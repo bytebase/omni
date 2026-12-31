@@ -284,7 +284,7 @@ func warpTablePartitions(m map[tableKey][]*metadatapb.TablePartitionMetadata, sc
 	if partitions, exists := m[key]; exists {
 		defer delete(m, key)
 		for _, partition := range partitions {
-			partition.Subpartitions = warpTablePartitions(m, schemaName, partition.Name)
+			partition.Subpartitions = warpTablePartitions(m, partition.Schema, partition.Name)
 		}
 		return partitions
 	}
@@ -2493,17 +2493,10 @@ func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey, isAtLea
 		// Parse sort order information from indoption string
 		keyCount := len(keyExpressions)
 		if keyCount > 0 {
-			descending, _ := parseIndexOptions(indexOptions, keyCount)
-			index.Descending = descending
-			// Note: nullsFirst would be used when we add the proto field for NULLS handling
+			index.Descending, _ = parseIndexOptions(indexOptions, keyCount)
 		}
 
-		// Ensure definition ends with semicolon
-		if !strings.HasSuffix(indexDefinition, ";") {
-			index.Definition = indexDefinition + ";"
-		} else {
-			index.Definition = indexDefinition
-		}
+		catalog.SetIndexClauses(index, indexDefinition)
 
 		if comment.Valid {
 			index.Comment = comment.String

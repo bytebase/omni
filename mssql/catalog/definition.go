@@ -1130,33 +1130,23 @@ func writeXMLIndex(out *strings.Builder, schemaName, tableName string, index *me
 	if len(index.Expressions) > 0 {
 		column = quote(index.Expressions[0])
 	}
-	if strings.HasPrefix(index.Definition, "USING XML INDEX ") {
-		rest := strings.TrimPrefix(index.Definition, "USING XML INDEX ")
-		parent, secondaryType := rest, "PATH"
-		if before, after, ok := strings.Cut(rest, " FOR "); ok {
-			parent, secondaryType = before, after
-		}
+	config := xmlIndex(index)
+	if config.PrimaryIndex != "" {
 		fmt.Fprintf(out, "CREATE XML INDEX %s ON %s.%s (%s)\nUSING XML INDEX %s FOR %s;\n\n",
-			quote(index.Name), quote(schemaName), quote(tableName), column, quote(parent), secondaryType)
+			quote(index.Name), quote(schemaName), quote(tableName), column, quote(config.PrimaryIndex), config.Kind)
 		return
 	}
-	if index.Definition == "SELECTIVE" || strings.HasPrefix(index.Definition, "SELECTIVE ") {
-		rest := strings.TrimSpace(strings.TrimPrefix(index.Definition, "SELECTIVE"))
-		if rest != "" {
-			fmt.Fprintf(out, "CREATE SELECTIVE XML INDEX %s ON %s.%s (%s)\n%s;\n\n",
-				quote(index.Name), quote(schemaName), quote(tableName), column, rest)
-			return
+	if config.Kind == "SELECTIVE" {
+		clauses := config.SelectiveClauses
+		if clauses != "" {
+			clauses = "\n" + clauses
 		}
-		fmt.Fprintf(out, "CREATE SELECTIVE XML INDEX %s ON %s.%s (%s);\n\n",
-			quote(index.Name), quote(schemaName), quote(tableName), column)
+		fmt.Fprintf(out, "CREATE SELECTIVE XML INDEX %s ON %s.%s (%s)%s;\n\n",
+			quote(index.Name), quote(schemaName), quote(tableName), column, clauses)
 		return
 	}
 	fmt.Fprintf(out, "CREATE PRIMARY XML INDEX %s ON %s.%s (%s);\n\n",
 		quote(index.Name), quote(schemaName), quote(tableName), column)
-}
-
-func isPrimaryXMLIndex(index *metadata.IndexMetadata) bool {
-	return index.Type == "XML" && (index.Definition == "PRIMARY" || index.Definition == "SELECTIVE" || strings.HasPrefix(index.Definition, "SELECTIVE "))
 }
 
 func orderedIndexes(indexes []*metadata.IndexMetadata) []*metadata.IndexMetadata {
@@ -1187,7 +1177,7 @@ func writeNonClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableNa
 		fmt.Fprintf(out, "    %s", quote(column))
 	}
 	out.WriteString("\n)")
-	if where := indexWhereClause(index.Definition); where != "" {
+	if where := indexPredicate(index); where != "" {
 		fmt.Fprintf(out, "\nWHERE %s", where)
 	}
 	fmt.Fprintf(out, "%s;\n\n", compressionClause(index.DataCompression))
@@ -1219,7 +1209,7 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 		}
 	}
 	out.WriteString("\n)")
-	if include := indexIncludeColumns(index.Definition); len(include) > 0 {
+	if include := includedColumns(index); len(include) > 0 {
 		out.WriteString(" INCLUDE (")
 		for i, column := range include {
 			if i != 0 {
@@ -1229,7 +1219,7 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 		}
 		out.WriteString(")")
 	}
-	if where := indexWhereClause(index.Definition); where != "" {
+	if where := indexPredicate(index); where != "" {
 		fmt.Fprintf(out, "\nWHERE %s", where)
 	}
 	fmt.Fprintf(out, "%s;\n\n", compressionClause(index.DataCompression))
@@ -1618,20 +1608,6 @@ func GetViewDefinition(view *metadata.ViewMetadata) (string, error) {
 	var buf strings.Builder
 	writeView(&buf, "", view)
 	return buf.String(), nil
-}
-
-// indexWhereClause returns the predicate of a filtered index from either a
-// bare predicate or a definition that carries it after WHERE.
-func indexWhereClause(definition string) string {
-	trimmed := strings.TrimSpace(definition)
-	upper := strings.ToUpper(trimmed)
-	if strings.HasPrefix(upper, "WHERE ") {
-		return strings.TrimSpace(trimmed[len("WHERE "):])
-	}
-	if whereIndex := strings.Index(upper, " WHERE "); whereIndex != -1 {
-		return strings.TrimSpace(trimmed[whereIndex+len(" WHERE "):])
-	}
-	return ""
 }
 
 func generateSpatialIndexDefinition(index *metadata.IndexMetadata, schemaName, tableName string) string {

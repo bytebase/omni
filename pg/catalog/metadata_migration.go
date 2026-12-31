@@ -1875,6 +1875,8 @@ func restoreAttributeComment(ops []MigrationOp, schema, composite string, attrib
 	return append(ops, comment)
 }
 
+// restoreIndexDefinitions writes each index the plan makes as its snapshot
+// states it.
 func restoreIndexDefinitions(plan *MigrationPlan, meta *metadatapb.DatabaseSchemaMetadata) {
 	for i, op := range plan.Ops {
 		if op.Type != OpCreateIndex {
@@ -1882,11 +1884,28 @@ func restoreIndexDefinitions(plan *MigrationPlan, meta *metadatapb.DatabaseSchem
 		}
 		ownerSchema, ownerObject := indexOwnerFromSQL(op.SQL)
 		index := indexByName(meta, op.SchemaName, ownerSchema, ownerObject, op.ObjectName)
-		if index == nil || index.GetDefinition() == "" {
+		if index == nil || ownerSchema == "" {
 			continue
 		}
-		plan.Ops[i].SQL = strings.TrimRight(strings.TrimSpace(index.GetDefinition()), ";")
+		// Each partition's index is made on its own and attached.
+		plan.Ops[i].SQL = indexStatement(ownerSchema, ownerObject, index, hasPartitions(meta, ownerSchema, ownerObject))
 	}
+}
+
+// hasPartitions reports whether a table, or a partition of one, has partitions.
+func hasPartitions(meta *metadatapb.DatabaseSchemaMetadata, schemaName, name string) bool {
+	found := false
+	for _, schema := range meta.GetSchemas() {
+		for _, table := range schema.GetTables() {
+			if schema.GetName() == schemaName && table.GetName() == name {
+				return len(table.GetPartitions()) > 0
+			}
+			forEachPartitionWithSchema(table.GetPartitions(), schema.GetName(), func(partition *metadatapb.TablePartitionMetadata, partitionSchema string) {
+				found = found || partitionSchema == schemaName && partition.GetName() == name && len(partition.GetSubpartitions()) > 0
+			})
+		}
+	}
+	return found
 }
 
 func restoreRebuiltMatViewIndexes(plan *MigrationPlan, meta *metadatapb.DatabaseSchemaMetadata) {
@@ -1919,7 +1938,8 @@ func restoreRebuiltMatViewIndexes(plan *MigrationPlan, meta *metadatapb.Database
 			}
 			insertAt := createIdx + 1
 			for _, idx := range mv.GetIndexes() {
-				if idx.GetDefinition() == "" {
+				if strings.Contains(plan.Ops[createIdx].SQL, `INDEX "`+escapeIdentifier(idx.GetName())+`" ON `) {
+					// A restored view's own statements make its indexes.
 					continue
 				}
 				ownerKey := mvKey + "\x00" + idx.GetName()
@@ -1931,7 +1951,7 @@ func restoreRebuiltMatViewIndexes(plan *MigrationPlan, meta *metadatapb.Database
 						Type:          OpCreateIndex,
 						SchemaName:    schemaName,
 						ObjectName:    idx.GetName(),
-						SQL:           trimDefinition(idx.GetDefinition()),
+						SQL:           IndexStatement(schemaName, mv.GetName(), idx),
 						Transactional: true,
 						Phase:         PhaseMain,
 						ObjType:       'i',

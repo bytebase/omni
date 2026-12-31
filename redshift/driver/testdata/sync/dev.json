@@ -51,8 +51,7 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true,
-              "definition": "CREATE UNIQUE INDEX facts_pkey ON app.facts USING btree (id)"
+              "primary": true
             }
           ],
           "foreignKeys": [
@@ -241,8 +240,7 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true,
-              "definition": "CREATE UNIQUE INDEX lookup_pkey ON lookup USING btree (id)"
+              "primary": true
             }
           ],
           "comment": "a synced comment"

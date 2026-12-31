@@ -15,6 +15,7 @@ import (
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 
 	crrawanalysis "github.com/bytebase/omni/cockroachdb/analysis"
+	"github.com/bytebase/omni/cockroachdb/catalog"
 	"github.com/bytebase/omni/driver"
 )
 
@@ -1031,18 +1032,14 @@ func getCreateClauses(txn *sql.Tx, blocked bool, columnMap map[tableKey][]*metad
 						column.OnUpdate = tree.AsString(d.OnUpdateExpr.Expr)
 					}
 				case *tree.IndexTableDef:
-					if err := completeIndex(indexes[string(d.Name)], d.StorageParams, d.PartitionByIndex); err != nil {
-						return nil, err
-					}
+					completeIndex(indexes[string(d.Name)], d.StorageParams, d.PartitionByIndex)
 				case *tree.UniqueConstraintTableDef:
 					partition := d.PartitionByIndex
 					if d.PrimaryKey && create.PartitionByTable.ContainsPartitions() && !create.PartitionByTable.All {
 						// A table's partitions are its primary key's.
 						partition = &tree.PartitionByIndex{PartitionBy: create.PartitionByTable.PartitionBy}
 					}
-					if err := completeIndex(indexes[string(d.Name)], d.StorageParams, partition); err != nil {
-						return nil, err
-					}
+					completeIndex(indexes[string(d.Name)], d.StorageParams, partition)
 				}
 			}
 		}
@@ -1087,28 +1084,12 @@ func statedType(catalogType string, ref tree.ResolvableTypeReference) string {
 // interval's fields.
 var typeModifiers = regexp.MustCompile(`\([^)]*\)|^INTERVAL (?:YEAR|MONTH|DAY|HOUR|MINUTE|SECOND)\b.*`)
 
-// completeIndex adds the storage parameters and partitions its table states to
-// an index's definition, which the catalogs state without them.
-func completeIndex(index *metadatapb.IndexMetadata, params tree.StorageParams, partition *tree.PartitionByIndex) error {
-	if index == nil || len(params) == 0 && !partition.ContainsPartitions() {
-		return nil
+// completeIndex sets the storage parameters and partitions of an index that
+// its table states.
+func completeIndex(index *metadatapb.IndexMetadata, params tree.StorageParams, partition *tree.PartitionByIndex) {
+	if index != nil && (len(params) > 0 || partition.ContainsPartitions()) {
+		catalog.SetIndexStorage(index, params, partition)
 	}
-	stmt, err := crparser.ParseOne(index.Definition)
-	if err != nil {
-		return fmt.Errorf("index %s: %w", index.Name, err)
-	}
-	create, ok := stmt.AST.(*tree.CreateIndex)
-	if !ok {
-		return fmt.Errorf("index %s: %s is not an index definition", index.Name, index.Definition)
-	}
-	if len(create.StorageParams) > 0 && !partition.ContainsPartitions() {
-		// The catalogs state a hash-sharded index's bucket_count.
-		return nil
-	}
-	create.StorageParams = params
-	create.PartitionByIndex = partition
-	index.Definition = tree.AsString(create)
-	return nil
 }
 
 // emptyFamily matches the clause SHOW CREATE states for a table's first
@@ -1593,9 +1574,7 @@ func getIndexes(txn *sql.Tx, blocked bool) (map[tableKey][]*metadatapb.IndexMeta
 		index := &metadatapb.IndexMetadata{Name: row.name}
 		statement, constraintType, comment := row.statement, row.constraintType, row.comment
 
-		// FIXME(zp): Get expression.
-		index.Type = getIndexMethodType(statement)
-		indexDef, err := crrawanalysis.ParseIndexDefinition(statement)
+		create, err := parseCreateIndex(statement)
 		if err != nil && (row.createStatement.Valid || blocked) {
 			// Until 26.2 pg_indexes writes a hash-sharded index's STORING after
 			// its WITH, which CockroachDB's parser rejects; the CREATE INDEX of
@@ -1606,15 +1585,12 @@ func getIndexes(txn *sql.Tx, blocked bool) (map[tableKey][]*metadatapb.IndexMeta
 					return nil, fmt.Errorf("index %s of %s.%s: %w", row.name, row.table.Schema, row.table.Table, err)
 				}
 			}
-			indexDef, err = crrawanalysis.ParseIndexDefinition(statement)
+			create, err = parseCreateIndex(statement)
 		}
 		if err != nil {
 			return nil, err
 		}
-		index.Expressions = indexDef.Expressions
-		index.Descending = indexDef.Descending
-		index.Definition = statement
-		index.Unique = indexDef.Unique
+		catalog.SetIndexParts(index, create)
 		if constraintType.Valid {
 			switch constraintType.String {
 			case "PRIMARY KEY":
@@ -1636,13 +1612,16 @@ func getIndexes(txn *sql.Tx, blocked bool) (map[tableKey][]*metadatapb.IndexMeta
 	return indexMap, nil
 }
 
-func getIndexMethodType(stmt string) string {
-	re := regexp.MustCompile(`USING (\w+) `)
-	matches := re.FindStringSubmatch(stmt)
-	if len(matches) == 0 {
-		return ""
+func parseCreateIndex(statement string) (*tree.CreateIndex, error) {
+	stmt, err := crparser.ParseOne(statement)
+	if err != nil {
+		return nil, err
 	}
-	return matches[1]
+	create, ok := stmt.AST.(*tree.CreateIndex)
+	if !ok {
+		return nil, fmt.Errorf("%s is not an index definition", statement)
+	}
+	return create, nil
 }
 
 // listFunctionQuery reads each routine's CREATE statement. CockroachDB's

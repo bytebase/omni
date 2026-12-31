@@ -55,7 +55,7 @@ func writeSessionSettings(buf *strings.Builder, schemas []*metadatapb.SchemaMeta
 // implicitlyPartitioned reports whether an index is partitioned by columns that
 // do not begin its key, which CockroachDB then adds to it.
 func implicitlyPartitioned(index *metadataIndex) bool {
-	parsed, ok := parseIndex(index.Definition)
+	parsed, ok := parseIndex("", "", index)
 	if !ok || !parsed.PartitionByIndex.ContainsPartitions() {
 		return false
 	}

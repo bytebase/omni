@@ -234,6 +234,12 @@
 | CREATE INDEX customers_created_idx ON fid_cols.customers (created) NOT VISIBLE;
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1)) WHERE email != ' WHERE ' VISIBILITY 0.5;
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small, doc) WHERE small > 1;
+< ok 0 -
+> exec
 | CREATE TABLE fid_cols.order_lines (
 |     order_id INT8 NOT NULL,
 |     line INT4 NOT NULL,
@@ -885,7 +891,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -1313,6 +1319,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes.fid_cols.customers USING btree (lower(email) ASC)
@@ -1359,6 +1378,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -1511,6 +1543,8 @@
 | 	INVERTED INDEX customers_doc_idx (doc),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	CONSTRAINT customers_email_check CHECK (email != '':::STRING),
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
@@ -2102,6 +2136,12 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_created_idx ON fid_cols.customers (created) NOT VISIBLE;
+< ok 0 -
+> exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1)) WHERE email != ' WHERE ' VISIBILITY 0.5;
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small, doc) WHERE small > 1;
 < ok 0 -
 > exec
 | CREATE TABLE fid_cols.order_lines (
@@ -2764,7 +2804,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -3192,6 +3232,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes.fid_cols.customers USING btree (lower(email) ASC)
@@ -3238,6 +3291,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -3390,6 +3456,8 @@
 | 	INVERTED INDEX customers_doc_idx (doc),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	CONSTRAINT customers_email_check CHECK (email != '':::STRING),
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
@@ -3992,6 +4060,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -4002,6 +4073,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -4674,7 +4748,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -5102,6 +5176,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v24_1_database.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v24_1_database.fid_cols.customers USING btree (lower(email) ASC)
@@ -5148,6 +5235,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v24_1_database.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v24_1_database.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -5297,9 +5397,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -5890,6 +5992,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -5897,6 +6002,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -6605,7 +6713,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -7033,6 +7141,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v24_1_metadata_migration_24_1.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v24_1_metadata_migration_24_1.fid_cols.customers USING btree (lower(email) ASC)
@@ -7079,6 +7200,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v24_1_metadata_migration_24_1.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v24_1_metadata_migration_24_1.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -7228,9 +7362,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -7836,6 +7972,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -7846,6 +7985,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -8526,7 +8668,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -8954,6 +9096,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v24_1_multi_file.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v24_1_multi_file.fid_cols.customers USING btree (lower(email) ASC)
@@ -9000,6 +9155,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v24_1_multi_file.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v24_1_multi_file.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -9149,9 +9317,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -9754,6 +9924,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -9764,6 +9937,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -10450,7 +10626,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -10878,6 +11054,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes.fid_cols.customers USING btree (lower(email) ASC)
@@ -10924,6 +11113,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -11073,9 +11275,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -11678,6 +11882,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -11688,6 +11895,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -12374,7 +12584,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -12802,6 +13012,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes.fid_cols.customers USING btree (lower(email) ASC)
@@ -12848,6 +13071,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -12997,9 +13233,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -13605,6 +13843,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -13615,6 +13856,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -14288,7 +14532,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -14716,6 +14960,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v24_1_sdl.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v24_1_sdl.fid_cols.customers USING btree (lower(email) ASC)
@@ -14762,6 +15019,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v24_1_sdl.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v24_1_sdl.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -14911,9 +15181,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -15501,7 +15773,10 @@
 | CREATE INDEX customers_created_idx ON fid_cols.customers (created ASC) NOT VISIBLE;
 < ok 0 -
 > exec
-| CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc ASC);
+| CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
+< ok 0 -
+> exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
 < ok 0 -
 > exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
@@ -15511,6 +15786,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -16226,7 +16504,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -16654,6 +16932,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v24_1_sdl_migration_24_1.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v24_1_sdl_migration_24_1.fid_cols.customers USING btree (lower(email) ASC)
@@ -16700,6 +16991,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v24_1_sdl_migration_24_1.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v24_1_sdl_migration_24_1.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -16849,9 +17153,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -17459,6 +17765,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -17469,6 +17778,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -18176,7 +18488,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -18604,6 +18916,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v25_2_database.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v25_2_database.fid_cols.customers USING btree (lower(email) ASC)
@@ -18650,6 +18975,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v25_2_database.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v25_2_database.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -18799,9 +19137,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -19392,6 +19732,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -19399,6 +19742,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -20147,7 +20493,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -20575,6 +20921,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v25_2_metadata_migration_24_1.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v25_2_metadata_migration_24_1.fid_cols.customers USING btree (lower(email) ASC)
@@ -20621,6 +20980,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v25_2_metadata_migration_24_1.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v25_2_metadata_migration_24_1.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -20770,9 +21142,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -21383,6 +21757,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -21393,6 +21770,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -22113,7 +22493,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -22541,6 +22921,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v25_2_multi_file.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v25_2_multi_file.fid_cols.customers USING btree (lower(email) ASC)
@@ -22587,6 +22980,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v25_2_multi_file.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v25_2_multi_file.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -22736,9 +23142,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -23346,6 +23754,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -23356,6 +23767,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -24082,7 +24496,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -24510,6 +24924,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes.fid_cols.customers USING btree (lower(email) ASC)
@@ -24556,6 +24983,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -24705,9 +25145,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -25315,6 +25757,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -25325,6 +25770,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -26051,7 +26499,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -26479,6 +26927,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes.fid_cols.customers USING btree (lower(email) ASC)
@@ -26525,6 +26986,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -26674,9 +27148,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -27287,6 +27763,9 @@
 | CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 < ok 0 -
 > exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
+< ok 0 -
+> exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
 < ok 0 -
 > exec
@@ -27297,6 +27776,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -28010,7 +28492,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -28438,6 +28920,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v25_2_sdl.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v25_2_sdl.fid_cols.customers USING btree (lower(email) ASC)
@@ -28484,6 +28979,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v25_2_sdl.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v25_2_sdl.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -28633,9 +29141,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),
@@ -29223,7 +29733,10 @@
 | CREATE INDEX customers_created_idx ON fid_cols.customers (created ASC) NOT VISIBLE;
 < ok 0 -
 > exec
-| CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc ASC);
+| CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
+< ok 0 -
+> exec
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50;
 < ok 0 -
 > exec
 | CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email) ASC);
@@ -29233,6 +29746,9 @@
 < ok 0 -
 > exec
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH ('bucket_count' = 8);
+< ok 0 -
+> exec
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE (small > 1);
 < ok 0 -
 > exec
 | CREATE INDEX customers_small_idx ON fid_cols.customers (small ASC) WHERE (small > 0);
@@ -29988,7 +30504,7 @@
 : null
 : int64 64
 : int64 0
-: int64 16
+: int64 18
 : null
 : string
 | NO
@@ -30416,6 +30932,19 @@
 : string
 | customers
 : string
+| customers_half_idx
+: string
+| CREATE INDEX customers_half_idx ON columns_keys_indexes_v25_2_sdl_migration_24_1.fid_cols.customers USING btree (upper(email) DESC, (small + 1) ASC) WHERE (email != ' WHERE '::STRING) VISIBILITY 0.50
+: string
+| CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
 | customers_lower_email_idx
 : string
 | CREATE INDEX customers_lower_email_idx ON columns_keys_indexes_v25_2_sdl_migration_24_1.fid_cols.customers USING btree (lower(email) ASC)
@@ -30462,6 +30991,19 @@
 | CREATE INDEX customers_ratio_idx ON columns_keys_indexes_v25_2_sdl_migration_24_1.fid_cols.customers USING btree (ratio ASC) USING HASH WITH (bucket_count=8)
 : string
 | CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio ASC) USING HASH WITH (bucket_count=8)
+: null
+: null
+< row
+: string
+| fid_cols
+: string
+| customers
+: string
+| customers_small_doc_idx
+: string
+| CREATE INDEX customers_small_doc_idx ON columns_keys_indexes_v25_2_sdl_migration_24_1.fid_cols.customers USING gin (small ASC, doc) WHERE (small > 1)
+: string
+| CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small ASC, doc) WHERE small > 1:::INT8
 : null
 : null
 < row
@@ -30611,9 +31153,11 @@
 | 	INDEX customers_alt_idx (alt_id ASC) USING HASH STORING (email) WITH (bucket_count=4),
 | 	INDEX customers_created_idx (created ASC) NOT VISIBLE,
 | 	INVERTED INDEX customers_doc_idx (doc),
+| 	INDEX customers_half_idx (upper(email) DESC, (small + 1:::INT8) ASC) WHERE email != ' WHERE ':::STRING VISIBILITY 0.50,
 | 	INDEX customers_lower_email_idx (lower(email) ASC),
 | 	INDEX customers_name_idx (name DESC) STORING (balance),
 | 	INDEX customers_ratio_idx (ratio ASC) USING HASH WITH (bucket_count=8),
+| 	INVERTED INDEX customers_small_doc_idx (small ASC, doc) WHERE small > 1:::INT8,
 | 	INDEX customers_small_idx (small ASC) WHERE small > 0:::INT8,
 | 	CONSTRAINT check_balance CHECK (balance != 13:::DECIMAL),
 | 	CONSTRAINT check_balance1 CHECK (balance >= 0:::DECIMAL),

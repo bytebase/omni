@@ -199,5 +199,7 @@ CREATE TYPE dbo.y AS TABLE (id INT NOT NULL, a INT NULL, INDEX i UNIQUE (a) INCL
 	// left out.
 	require.Empty(t, c.GetTable("dbo", "part").DataCompression)
 	require.Equal(t, "PAGE", c.GetTable("dbo", "whole").DataCompression)
-	require.Equal(t, "INCLUDE:id WHERE a IS NOT NULL", c.GetSchema("dbo").UserDefinedTypes[0].Indexes[0].Definition)
+	index := c.GetSchema("dbo").UserDefinedTypes[0].Indexes[0]
+	require.Equal(t, []string{"id"}, index.StoringColumns)
+	require.Equal(t, "a IS NOT NULL", index.Predicate)
 }

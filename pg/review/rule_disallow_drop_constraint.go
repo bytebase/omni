@@ -6,6 +6,7 @@ import (
 
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/ast"
+	pgcatalog "github.com/bytebase/omni/pg/catalog"
 	"github.com/bytebase/omni/review"
 )
 
@@ -904,7 +905,7 @@ func (s *scan) refusesIndex(t tableRef, name string, droppedColumns, droppedCons
 		}
 		key := keyColumns(i)
 		return droppedConstraints[name] || s.index.constraintIndexes[tableRef{t.schema, name}] || !i.GetUnique() || key == nil ||
-			strings.Contains(strings.ToUpper(i.GetDefinition()), " WHERE ") || slices.Contains(i.GetDescending(), true) ||
+			pgcatalog.IndexPredicate(i) != "" || slices.Contains(i.GetDescending(), true) ||
 			slices.ContainsFunc(key, func(c string) bool { return droppedColumns[c] }), false
 	}
 	return true, false
@@ -970,7 +971,7 @@ func hasDuplicate(names []string) bool {
 // reference, still there: a primary key or a unique index that is not
 // partial.
 func (s *scan) isKey(t tableRef, i *metadata.IndexMetadata) bool {
-	return (i.GetUnique() || i.GetPrimary()) && s.indexHolds(t, i) && !strings.Contains(strings.ToUpper(i.GetDefinition()), " WHERE ")
+	return (i.GetUnique() || i.GetPrimary()) && s.indexHolds(t, i) && pgcatalog.IndexPredicate(i) == ""
 }
 
 // sameKey reports whether a key's columns, nil when unknown, are exactly

@@ -963,7 +963,7 @@
                     false
                   ],
                   "type": "NONCLUSTERED",
-                  "definition": "WHERE email IS NOT NULL"
+                  "predicate": "email IS NOT NULL"
                 }
               ],
               "check_constraints": [

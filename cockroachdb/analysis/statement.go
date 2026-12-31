@@ -2,7 +2,6 @@ package analysis
 
 import (
 	"errors"
-	"fmt"
 	"regexp"
 	"strings"
 
@@ -104,46 +103,4 @@ func isSelectStatement(statement string) bool {
 		return true
 	}
 	return false
-}
-
-// indexDefinition holds the parsed structure of a CockroachDB CREATE INDEX
-// statement.
-type indexDefinition struct {
-	Expressions []string
-	Descending  []bool
-	Unique      bool
-}
-
-// ParseIndexDefinition parses a single CREATE INDEX statement (such as
-// pg_indexes.indexdef) and extracts its key expressions, sort directions, and
-// uniqueness.
-func ParseIndexDefinition(statement string) (*indexDefinition, error) {
-	nodes, err := parse(statement)
-	if err != nil {
-		return nil, err
-	}
-	if len(nodes) != 1 {
-		return nil, fmt.Errorf("invalid number of statement %v, expecting one", len(nodes))
-	}
-	node, ok := nodes[0].AST.(*tree.CreateIndex)
-	if !ok {
-		return nil, fmt.Errorf("invalid statement type %T, expecting CreateIndex", nodes[0].AST)
-	}
-	def := &indexDefinition{
-		Unique: node.Unique,
-	}
-	for _, indexElem := range node.Columns {
-		switch {
-		case indexElem.Column != "":
-			def.Expressions = append(def.Expressions, indexElem.Column.String())
-		case indexElem.Expr != nil:
-			def.Expressions = append(def.Expressions, indexElem.Expr.String())
-		case indexElem.OpClass != "":
-			def.Expressions = append(def.Expressions, indexElem.OpClass.String())
-		default:
-			continue
-		}
-		def.Descending = append(def.Descending, indexElem.Direction == tree.Descending)
-	}
-	return def, nil
 }

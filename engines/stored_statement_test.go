@@ -30,9 +30,6 @@ var sourceFields = map[string]bool{
 // (docs/specs/2026-12-30-metadata-fields-mean-one-thing-design.md). An entry
 // that no longer holds fails the test.
 var statementFields = []string{
-	"cockroachdb IndexMetadata.definition",
-	"pg IndexMetadata.definition",
-	"redshift IndexMetadata.definition",
 	"snowflake ObjectMetadata.definition",
 }
 

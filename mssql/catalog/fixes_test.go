@@ -141,7 +141,7 @@ CREATE UNIQUE NONCLUSTERED INDEX [UX_t_value] ON [dbo].[t] ([value]) WHERE [valu
 	require.NotNil(t, table)
 	require.Equal(t, "AS ([value] * 2) PERSISTED", table.Columns[2].Type)
 	require.Len(t, table.Indexes, 2)
-	require.Equal(t, "WHERE [value] IS NOT NULL", table.Indexes[1].Definition)
+	require.Equal(t, "[value] IS NOT NULL", table.Indexes[1].Predicate)
 	def, err := c.Definition(DefinitionOptions{})
 	require.NoError(t, err)
 	require.Contains(t, def, "[doubled] AS ([value] * 2) PERSISTED")
@@ -634,8 +634,8 @@ CREATE XML INDEX [sxml] ON [dbo].[t] ([doc]) USING XML INDEX [pxml] FOR PATH;
 	require.NoError(t, err)
 	indexes := c.GetTable("dbo", "t").Indexes
 	require.Len(t, indexes, 2)
-	require.Equal(t, "PRIMARY", indexes[0].Definition)
-	require.Equal(t, "USING XML INDEX pxml FOR PATH", indexes[1].Definition)
+	require.Equal(t, "PRIMARY", indexes[0].XmlConfig.Kind)
+	require.Equal(t, []string{"PATH", "pxml"}, []string{indexes[1].XmlConfig.Kind, indexes[1].XmlConfig.PrimaryIndex})
 }
 
 func TestSynonymDiffAndMigration(t *testing.T) {
@@ -1040,7 +1040,7 @@ CREATE NONCLUSTERED INDEX [IX_orders_amount] ON [sales].[orders] ([amount] DESC)
 		require.Equal(t, "DF_orders_amount", table.Columns[1].DefaultConstraintName)
 		require.Equal(t, "", table.Columns[2].DefaultConstraintName)
 		require.Len(t, table.Indexes, 2)
-		require.Equal(t, "WHERE [amount] > 0", table.Indexes[1].Definition)
+		require.Equal(t, "[amount] > 0", table.Indexes[1].Predicate)
 	})
 
 	t.Run("preserves case-distinct schema names without merging tables", func(t *testing.T) {
@@ -1140,7 +1140,7 @@ func TestGetTableDefinition(t *testing.T) {
 			},
 			Indexes: []*metadata.IndexMetadata{
 				{Name: "PK_orders", Type: "CLUSTERED", Primary: true, Unique: true, IsConstraint: true, Expressions: []string{"id"}},
-				{Name: "IX_orders_total", Type: "NONCLUSTERED", Expressions: []string{"total"}, Descending: []bool{true}, Definition: "WHERE [total] > 0"},
+				{Name: "IX_orders_total", Type: "NONCLUSTERED", Expressions: []string{"total"}, Descending: []bool{true}, Predicate: "[total] > 0"},
 			},
 			CheckConstraints: []*metadata.CheckConstraintMetadata{
 				{Name: "CK_orders_total", Expression: "([total]>=(0))"},

@@ -1187,11 +1187,8 @@ func (c *Catalog) installAttachedIndex(o *metadataObject) error {
 	}
 	for _, idx := range c.IndexesOf(rel.OID) {
 		if idx.ParentIndexOID == parent.OID {
-			// A snapshot states an index's storage parameters in its
-			// definition, and leaves the definition out when it has none.
-			if o.index.GetDefinition() == "" {
-				idx.Options = nil
-			} else if stmt, err := parseStatement[*nodes.IndexStmt](o.index.GetDefinition()); err == nil {
+			idx.Options = nil
+			if stmt := metadataIndexClauses(upgradedIndex(o.index)); stmt != nil {
 				idx.Options = relOptionStrings(stmt.Options)
 			}
 			return c.renameAttachedIndex(schema, idx, o.name)
@@ -1840,33 +1837,40 @@ func metadataKeyConstraint(idx *metadata.IndexMetadata) ConstraintDef {
 	for _, expr := range idx.GetExpressions() {
 		def.Columns = append(def.Columns, unquoteIdent(expr))
 	}
-	// Expressions holds only the key columns; INCLUDE columns, NULLS NOT
-	// DISTINCT and storage parameters are in the definition.
-	if stmt, err := parseStatement[*nodes.IndexStmt](idx.GetDefinition()); err == nil {
+	idx = upgradedIndex(idx)
+	def.IncludeColumns = idx.GetStoringColumns()
+	if stmt := metadataIndexClauses(idx); stmt != nil {
 		def.NullsNotDistinct = stmt.Nulls_not_distinct && !idx.GetPrimary()
 		def.Options = stmt.Options
-		if stmt.IndexIncludingParams != nil {
-			for _, item := range stmt.IndexIncludingParams.Items {
-				if elem, ok := item.(*nodes.IndexElem); ok && elem.Name != "" {
-					def.IncludeColumns = append(def.IncludeColumns, elem.Name)
-				}
-			}
-		}
 	}
 	return def
 }
 
-// metadataIndexStmt parses the index's definition, which keeps a partial
-// index's predicate. Without one that parses, it rebuilds the index from its
-// keys: a quoted identifier is a column, and so is a bare key unless it looks
+// metadataIndexClauses parses the clauses of an index held by its parts, and
+// returns nil when it states none.
+func metadataIndexClauses(idx *metadata.IndexMetadata) *nodes.IndexStmt {
+	if idx.GetClauses() == "" {
+		return nil
+	}
+	stmt, err := parseStatement[*nodes.IndexStmt]("CREATE INDEX ON t (c) " + idx.GetClauses())
+	if err != nil {
+		return nil
+	}
+	return stmt
+}
+
+// metadataIndexStmt parses the index's CREATE INDEX. When that does not parse,
+// it takes the index's keys alone: a quoted identifier is a column, and so is a bare key unless it looks
 // like an expression in pg_get_indexdef's shape, a function call or a
 // parenthesized, cast, or spaced expression.
 func metadataIndexStmt(schema, relation string, idx *metadata.IndexMetadata) (*nodes.IndexStmt, error) {
-	if stmt, err := parseStatement[*nodes.IndexStmt](idx.GetDefinition()); err == nil {
-		return stmt, nil
-	}
 	if idx.GetName() == "" {
 		return nil, errors.New("index has no name")
+	}
+	if stmt, err := parseStatement[*nodes.IndexStmt](IndexStatement(schema, relation, idx)); err == nil {
+		// The table's partitions state their own indexes.
+		stmt.Relation.Inh = false
+		return stmt, nil
 	}
 	params := make([]nodes.Node, 0, len(idx.GetExpressions()))
 	for i, expr := range idx.GetExpressions() {

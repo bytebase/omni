@@ -1285,7 +1285,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 		if indexDiff.Action != DiffCreate {
 			continue
 		}
-		if indexDiff.NewIndex.Type == "XML" && strings.HasPrefix(indexDiff.NewIndex.Definition, "USING XML INDEX ") {
+		if isSecondaryXMLIndex(indexDiff.NewIndex) {
 			secondaryXML = append(secondaryXML, indexDiff.NewIndex)
 			continue
 		}
@@ -2607,12 +2607,12 @@ func dropTablesAndFunctionsInOrder(droppedTables []tableWithSchema, functionDrop
 				droppedAnyIndex = true
 			}
 			for _, idx := range tws.table.Indexes {
-				if idx.Type == "XML" && strings.HasPrefix(idx.Definition, "USING XML INDEX ") {
+				if isSecondaryXMLIndex(idx) {
 					emitIndexDrop(idx)
 				}
 			}
 			for _, idx := range tws.table.Indexes {
-				if idx.Primary || (idx.Type == "XML" && strings.HasPrefix(idx.Definition, "USING XML INDEX ")) {
+				if idx.Primary || isSecondaryXMLIndex(idx) {
 					continue
 				}
 				emitIndexDrop(idx)
@@ -3386,12 +3386,12 @@ func indexUsesColumn(index *metadata.IndexMetadata, name string) bool {
 			return true
 		}
 	}
-	for _, column := range indexIncludeColumns(index.Definition) {
+	for _, column := range includedColumns(index) {
 		if strings.EqualFold(column, name) {
 			return true
 		}
 	}
-	if predicate := indexWhereClause(index.Definition); predicate != "" {
+	if predicate := indexPredicate(index); predicate != "" {
 		if strings.Contains(strings.ToLower(predicate), strings.ToLower(name)) {
 			return true
 		}
@@ -3789,7 +3789,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 			}
 			buf.WriteString(")")
 		}
-		if where := indexWhereClause(index.Definition); where != "" {
+		if where := indexPredicate(index); where != "" {
 			fmt.Fprintf(&buf, " WHERE %s", where)
 		}
 		buf.WriteString(compressionClause(index.DataCompression))
@@ -3815,7 +3815,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 			appendMigrationDirection(&buf, index.Descending, i)
 		}
 		buf.WriteString(")")
-		if include := indexIncludeColumns(index.Definition); len(include) > 0 {
+		if include := includedColumns(index); len(include) > 0 {
 			buf.WriteString(" INCLUDE (")
 			for i, column := range include {
 				if i > 0 {
@@ -3825,7 +3825,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 			}
 			buf.WriteString(")")
 		}
-		if where := indexWhereClause(index.Definition); where != "" {
+		if where := indexPredicate(index); where != "" {
 			fmt.Fprintf(&buf, " WHERE %s", where)
 		}
 		buf.WriteString(compressionClause(index.DataCompression))
@@ -3838,23 +3838,18 @@ func generateXMLIndex(schemaName, tableName string, index *metadata.IndexMetadat
 	if len(index.Expressions) > 0 {
 		column = quote(index.Expressions[0])
 	}
-	if strings.HasPrefix(index.Definition, "USING XML INDEX ") {
-		rest := strings.TrimPrefix(index.Definition, "USING XML INDEX ")
-		parent, secondaryType := rest, "PATH"
-		if before, after, ok := strings.Cut(rest, " FOR "); ok {
-			parent, secondaryType = before, after
-		}
+	config := xmlIndex(index)
+	if config.PrimaryIndex != "" {
 		return fmt.Sprintf("CREATE XML INDEX %s ON %s.%s (%s) USING XML INDEX %s FOR %s",
-			quote(index.Name), quote(schemaName), quote(tableName), column, quote(parent), secondaryType)
+			quote(index.Name), quote(schemaName), quote(tableName), column, quote(config.PrimaryIndex), config.Kind)
 	}
-	if index.Definition == "SELECTIVE" || strings.HasPrefix(index.Definition, "SELECTIVE ") {
-		rest := strings.TrimSpace(strings.TrimPrefix(index.Definition, "SELECTIVE"))
-		if rest != "" {
-			return fmt.Sprintf("CREATE SELECTIVE XML INDEX %s ON %s.%s (%s) %s",
-				quote(index.Name), quote(schemaName), quote(tableName), column, rest)
+	if config.Kind == "SELECTIVE" {
+		clauses := config.SelectiveClauses
+		if clauses != "" {
+			clauses = " " + clauses
 		}
-		return fmt.Sprintf("CREATE SELECTIVE XML INDEX %s ON %s.%s (%s)",
-			quote(index.Name), quote(schemaName), quote(tableName), column)
+		return fmt.Sprintf("CREATE SELECTIVE XML INDEX %s ON %s.%s (%s)%s",
+			quote(index.Name), quote(schemaName), quote(tableName), column, clauses)
 	}
 	return fmt.Sprintf("CREATE PRIMARY XML INDEX %s ON %s.%s (%s)",
 		quote(index.Name), quote(schemaName), quote(tableName), column)

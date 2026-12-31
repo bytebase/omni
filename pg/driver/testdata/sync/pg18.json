@@ -32,7 +32,6 @@
               "type":  "btree",
               "unique":  true,
               "primary":  true,
-              "definition":  "CREATE UNIQUE INDEX \"Table_pkey\" ON \"Mixed Case\".\"Table\" USING btree (\"Id\") WITH (fillfactor='90');",
               "isConstraint":  true,
               "opclassNames":  [
                 "int4_ops"
@@ -41,7 +40,8 @@
                 true
               ],
               "deferrable":  true,
-              "initiallyDeferred":  true
+              "initiallyDeferred":  true,
+              "clauses":  "WITH (fillfactor='90')"
             }
           ],
           "dataSize":  "8192",
@@ -80,7 +80,6 @@
                 false
               ],
               "type":  "btree",
-              "definition":  "CREATE INDEX own_measure_id ON ONLY app.\"Own Measure\" USING btree (\"Id\");",
               "opclassNames":  [
                 "int4_ops"
               ],
@@ -105,7 +104,6 @@
                     false
                   ],
                   "type":  "btree",
-                  "definition":  "CREATE INDEX \"Own Measure 2025_Id_idx\" ON app.\"Own Measure 2025\" USING btree (\"Id\");",
                   "parentIndexSchema":  "app",
                   "parentIndexName":  "own_measure_id",
                   "opclassNames":  [
@@ -206,7 +204,6 @@
                     false
                   ],
                   "type":  "btree",
-                  "definition":  "CREATE INDEX attached_x_id ON app.attached_x USING btree (id);",
                   "opclassNames":  [
                     "int4_ops"
                   ],
@@ -264,7 +261,6 @@
                 false
               ],
               "type":  "gist",
-              "definition":  "CREATE INDEX booking_no_overlap ON app.booking USING gist (room, during) WITH (fillfactor='60');",
               "isConstraint":  true,
               "opclassNames":  [
                 "gist_int4_ops",
@@ -273,7 +269,8 @@
               "opclassDefaults":  [
                 true,
                 true
-              ]
+              ],
+              "clauses":  "WITH (fillfactor='60')"
             }
           ],
           "dataSize":  "8192",
@@ -302,14 +299,128 @@
               "notNullConstraintName":  "cross_schema_v_not_null"
             }
           ],
+          "indexes":  [
+            {
+              "name":  "cross_schema_id",
+              "expressions":  [
+                "id"
+              ],
+              "descending":  [
+                false
+              ],
+              "type":  "btree",
+              "opclassNames":  [
+                "int4_ops"
+              ],
+              "opclassDefaults":  [
+                true
+              ]
+            }
+          ],
           "partitions":  [
             {
               "name":  "cross_schema_a",
               "type":  "LIST",
               "expression":  "LIST (v)",
               "value":  "FOR VALUES IN ('a')",
+              "indexes":  [
+                {
+                  "name":  "cross_schema_a_id_idx",
+                  "expressions":  [
+                    "id"
+                  ],
+                  "descending":  [
+                    false
+                  ],
+                  "type":  "btree",
+                  "parentIndexSchema":  "app",
+                  "parentIndexName":  "cross_schema_id",
+                  "opclassNames":  [
+                    "int4_ops"
+                  ],
+                  "opclassDefaults":  [
+                    true
+                  ]
+                }
+              ],
               "schema":  "audit",
               "comment":  "remote",
+              "notNullConstraints":  [
+                {
+                  "column":  "id",
+                  "name":  "cross_schema_id_not_null"
+                },
+                {
+                  "column":  "v",
+                  "name":  "cross_schema_v_not_null"
+                }
+              ]
+            },
+            {
+              "name":  "cross_schema_b",
+              "type":  "LIST",
+              "expression":  "LIST (v)",
+              "value":  "FOR VALUES IN ('b')",
+              "subpartitions":  [
+                {
+                  "name":  "cross_schema_b1",
+                  "type":  "RANGE",
+                  "expression":  "RANGE (id)",
+                  "value":  "FOR VALUES FROM (1) TO (10)",
+                  "indexes":  [
+                    {
+                      "name":  "cross_schema_b1_id_idx",
+                      "expressions":  [
+                        "id"
+                      ],
+                      "descending":  [
+                        false
+                      ],
+                      "type":  "btree",
+                      "parentIndexSchema":  "audit",
+                      "parentIndexName":  "cross_schema_b_id_idx",
+                      "opclassNames":  [
+                        "int4_ops"
+                      ],
+                      "opclassDefaults":  [
+                        true
+                      ]
+                    }
+                  ],
+                  "schema":  "audit",
+                  "notNullConstraints":  [
+                    {
+                      "column":  "id",
+                      "name":  "cross_schema_id_not_null"
+                    },
+                    {
+                      "column":  "v",
+                      "name":  "cross_schema_v_not_null"
+                    }
+                  ]
+                }
+              ],
+              "indexes":  [
+                {
+                  "name":  "cross_schema_b_id_idx",
+                  "expressions":  [
+                    "id"
+                  ],
+                  "descending":  [
+                    false
+                  ],
+                  "type":  "btree",
+                  "parentIndexSchema":  "app",
+                  "parentIndexName":  "cross_schema_id",
+                  "opclassNames":  [
+                    "int4_ops"
+                  ],
+                  "opclassDefaults":  [
+                    true
+                  ]
+                }
+              ],
+              "schema":  "audit",
               "notNullConstraints":  [
                 {
                   "column":  "id",
@@ -639,13 +750,13 @@
                 false
               ],
               "type":  "brin",
-              "definition":  "CREATE INDEX customer_brin ON app.customer USING brin (ts) WITH (pages_per_range='16');",
               "opclassNames":  [
                 "timestamp_minmax_ops"
               ],
               "opclassDefaults":  [
                 true
-              ]
+              ],
+              "clauses":  "WITH (pages_per_range='16')"
             },
             {
               "name":  "customer_email_key",
@@ -658,7 +769,6 @@
               "type":  "btree",
               "unique":  true,
               "comment":  "one account per email",
-              "definition":  "CREATE UNIQUE INDEX customer_email_key ON app.customer USING btree (email) WITH (fillfactor='70');",
               "isConstraint":  true,
               "opclassNames":  [
                 "citext_ops"
@@ -666,7 +776,8 @@
               "opclassDefaults":  [
                 true
               ],
-              "deferrable":  true
+              "deferrable":  true,
+              "clauses":  "WITH (fillfactor='70')"
             },
             {
               "name":  "customer_include",
@@ -677,12 +788,15 @@
                 false
               ],
               "type":  "btree",
-              "definition":  "CREATE INDEX customer_include ON app.customer USING btree (alt_id) INCLUDE (name, mood);",
               "opclassNames":  [
                 "int4_ops"
               ],
               "opclassDefaults":  [
                 true
+              ],
+              "storingColumns":  [
+                "name",
+                "mood"
               ]
             },
             {
@@ -694,12 +808,14 @@
                 true
               ],
               "type":  "btree",
-              "definition":  "CREATE INDEX customer_lower_name ON app.customer USING btree (lower(name) DESC NULLS LAST);",
               "opclassNames":  [
                 "text_ops"
               ],
               "opclassDefaults":  [
                 true
+              ],
+              "nullsFirst":  [
+                false
               ]
             },
             {
@@ -713,7 +829,6 @@
                 false
               ],
               "type":  "btree",
-              "definition":  "CREATE INDEX customer_opclass ON app.customer USING btree (name text_pattern_ops, nick);",
               "opclassNames":  [
                 "text_pattern_ops",
                 "text_ops"
@@ -735,7 +850,6 @@
               ],
               "type":  "btree",
               "comment":  "happy flags",
-              "definition":  "CREATE INDEX customer_partial ON app.customer USING btree (mood, id) WHERE flag;",
               "opclassNames":  [
                 "enum_ops",
                 "int8_ops"
@@ -743,7 +857,8 @@
               "opclassDefaults":  [
                 true,
                 true
-              ]
+              ],
+              "predicate":  "flag"
             },
             {
               "name":  "customer_pkey",
@@ -756,7 +871,6 @@
               "type":  "btree",
               "unique":  true,
               "primary":  true,
-              "definition":  "CREATE UNIQUE INDEX customer_pkey ON app.customer USING btree (id);",
               "isConstraint":  true,
               "opclassNames":  [
                 "int8_ops"
@@ -774,7 +888,6 @@
                 false
               ],
               "type":  "gin",
-              "definition":  "CREATE INDEX customer_tags ON app.customer USING gin (tags);",
               "opclassNames":  [
                 "array_ops"
               ],
@@ -983,7 +1096,6 @@
                 false
               ],
               "type":  "btree",
-              "definition":  "CREATE INDEX measurement_city ON ONLY app.measurement USING btree (city_id, logdate);",
               "opclassNames":  [
                 "int4_ops",
                 "date_ops"
@@ -1007,7 +1119,6 @@
               ],
               "type":  "btree",
               "unique":  true,
-              "definition":  "CREATE UNIQUE INDEX measurement_key ON ONLY app.measurement USING btree (city_id, logdate, region);",
               "opclassNames":  [
                 "int4_ops",
                 "date_ops",
@@ -1044,7 +1155,6 @@
                         false
                       ],
                       "type":  "btree",
-                      "definition":  "CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu USING btree (city_id, logdate);",
                       "parentIndexSchema":  "app",
                       "parentIndexName":  "measurement_2025_city_id_logdate_idx",
                       "opclassNames":  [
@@ -1070,7 +1180,6 @@
                       ],
                       "type":  "btree",
                       "unique":  true,
-                      "definition":  "CREATE UNIQUE INDEX measurement_2025_eu_city_id_logdate_region_idx ON app.measurement_2025_eu USING btree (city_id, logdate, region);",
                       "parentIndexSchema":  "app",
                       "parentIndexName":  "measurement_2025_city_id_logdate_region_idx",
                       "opclassNames":  [
@@ -1124,7 +1233,6 @@
                         false
                       ],
                       "type":  "btree",
-                      "definition":  "CREATE INDEX measurement_2025_other_city_id_logdate_idx ON app.measurement_2025_other USING btree (city_id, logdate);",
                       "parentIndexSchema":  "app",
                       "parentIndexName":  "measurement_2025_city_id_logdate_idx",
                       "opclassNames":  [
@@ -1150,7 +1258,6 @@
                       ],
                       "type":  "btree",
                       "unique":  true,
-                      "definition":  "CREATE UNIQUE INDEX measurement_2025_other_city_id_logdate_region_idx ON app.measurement_2025_other USING btree (city_id, logdate, region);",
                       "parentIndexSchema":  "app",
                       "parentIndexName":  "measurement_2025_city_id_logdate_region_idx",
                       "opclassNames":  [
@@ -1200,7 +1307,6 @@
                     false
                   ],
                   "type":  "btree",
-                  "definition":  "CREATE INDEX measurement_2025_city_id_logdate_idx ON ONLY app.measurement_2025 USING btree (city_id, logdate);",
                   "parentIndexSchema":  "app",
                   "parentIndexName":  "measurement_city",
                   "opclassNames":  [
@@ -1226,7 +1332,6 @@
                   ],
                   "type":  "btree",
                   "unique":  true,
-                  "definition":  "CREATE UNIQUE INDEX measurement_2025_city_id_logdate_region_idx ON ONLY app.measurement_2025 USING btree (city_id, logdate, region);",
                   "parentIndexSchema":  "app",
                   "parentIndexName":  "measurement_key",
                   "opclassNames":  [
@@ -1280,7 +1385,6 @@
                     false
                   ],
                   "type":  "btree",
-                  "definition":  "CREATE INDEX measurement_2026_city_id_logdate_idx ON app.measurement_2026 USING btree (city_id, logdate);",
                   "parentIndexSchema":  "app",
                   "parentIndexName":  "measurement_city",
                   "opclassNames":  [
@@ -1306,7 +1410,6 @@
                   ],
                   "type":  "btree",
                   "unique":  true,
-                  "definition":  "CREATE UNIQUE INDEX measurement_2026_city_id_logdate_region_idx ON app.measurement_2026 USING btree (city_id, logdate, region);",
                   "parentIndexSchema":  "app",
                   "parentIndexName":  "measurement_key",
                   "opclassNames":  [
@@ -1474,7 +1577,6 @@
               "type":  "btree",
               "unique":  true,
               "primary":  true,
-              "definition":  "CREATE UNIQUE INDEX orders_pkey ON app.orders USING btree (id, placed_on);",
               "isConstraint":  true,
               "opclassNames":  [
                 "int8_ops",
@@ -1622,7 +1724,6 @@
               ],
               "type":  "btree",
               "unique":  true,
-              "definition":  "CREATE UNIQUE INDEX ref_target_a_b_key ON app.ref_target USING btree (a, b);",
               "isConstraint":  true,
               "opclassNames":  [
                 "int4_ops",
@@ -1716,6 +1817,45 @@
           ],
           "indexes":  [
             {
+              "name":  "ticket_mixed",
+              "expressions":  [
+                "note",
+                "lower(note)",
+                "(id + 1)"
+              ],
+              "descending":  [
+                true,
+                false,
+                false
+              ],
+              "type":  "btree",
+              "opclassNames":  [
+                "text_ops",
+                "text_pattern_ops",
+                "int4_ops"
+              ],
+              "opclassDefaults":  [
+                true,
+                false,
+                true
+              ],
+              "storingColumns":  [
+                "waited"
+              ],
+              "predicate":  "(note <> ' WHERE '::text)",
+              "collations":  [
+                "\"C\"",
+                "\"POSIX\"",
+                ""
+              ],
+              "nullsFirst":  [
+                false,
+                false,
+                true
+              ],
+              "clauses":  "WITH (fillfactor='70')"
+            },
+            {
               "name":  "ticket_note_trgm",
               "expressions":  [
                 "note"
@@ -1724,9 +1864,8 @@
                 false
               ],
               "type":  "gin",
-              "definition":  "CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);",
               "opclassNames":  [
-                "gin_trgm_ops"
+                "trgm.gin_trgm_ops"
               ],
               "opclassDefaults":  [
                 false
@@ -1734,7 +1873,7 @@
             }
           ],
           "dataSize":  "8192",
-          "indexSize":  "16384",
+          "indexSize":  "24576",
           "owner":  "postgres"
         }
       ],
@@ -2008,7 +2147,6 @@
               ],
               "type":  "btree",
               "unique":  true,
-              "definition":  "CREATE UNIQUE INDEX order_totals_customer ON app.order_totals USING btree (customer_id);",
               "opclassNames":  [
                 "int8_ops"
               ],

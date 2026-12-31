@@ -89,7 +89,8 @@ func TestSyncDatabase(t *testing.T) {
 // in to the order Cassandra's SELECT * returns them, which is the order a
 // masking policy is applied by, and a materialized view to its base table:
 // testdata/sync/column_order.json. A static column sorts after the clustering
-// columns and before every regular one, whatever their names.
+// columns and before every regular one, whatever their names. It also holds an
+// index on a map's entries and one of a custom class.
 func TestSyncDatabaseColumnOrder(t *testing.T) {
 	d := openDriver(t)
 	executeCorpus(t, d, `CREATE TABLE readings (
@@ -99,8 +100,11 @@ func TestSyncDatabaseColumnOrder(t *testing.T) {
     alpha text,
     zone text STATIC,
     beta text,
+    tags map<text, text>,
     PRIMARY KEY ((sensor, day), seq)
 );
+CREATE INDEX readings_tags ON readings (ENTRIES(tags));
+CREATE CUSTOM INDEX readings_beta ON readings (beta) USING 'StorageAttachedIndex' WITH OPTIONS = {'case_sensitive': 'false'};
 CREATE MATERIALIZED VIEW readings_by_alpha AS
     SELECT sensor, day, seq, alpha, beta FROM readings
     WHERE alpha IS NOT NULL AND sensor IS NOT NULL AND day IS NOT NULL AND seq IS NOT NULL

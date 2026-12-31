@@ -603,11 +603,10 @@ func getIndexes(txn *sql.Tx) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 		// One row per key position: the index itself is read from the first.
 		if _, exists := indexData[key]; !exists {
 			indexData[key] = &metadatapb.IndexMetadata{
-				Name:       indexName,
-				Definition: indexDef,
-				Type:       getIndexMethodType(indexDef),
-				Unique:     isUnique,
-				Primary:    isPrimary,
+				Name:    indexName,
+				Type:    getIndexMethodType(indexDef),
+				Unique:  isUnique,
+				Primary: isPrimary,
 			}
 			if comment.Valid {
 				indexData[key].Comment = comment.String

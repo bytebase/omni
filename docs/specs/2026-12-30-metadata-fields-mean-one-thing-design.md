@@ -170,6 +170,14 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 
 *As built:* step 4 gives a view three fields. `lists_columns` says that a SQL Server view states its columns' names after its own, which `columns` holds. A dump cannot work it out: a list guessed for a `SELECT *` view older than a column of its table is refused. `options` holds SQL Server's `WITH` list, and `mongodb` a MongoDB view's source, stages and other options, such as a collation. A Snowflake task gets `body`, and `options` for the clauses only `GET_DDL` states; the rest come from `SHOW TASKS`. The task's `definition` is deprecated and no sync writes it. A task the role may not read, or whose statement does not parse, has no `body`, and a dump writes a comment in its place. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields.
 
+*As built:* step 3 adds four fields to an index: `collations`, `nulls_first`, `clauses` and `xml_config`. `clauses` holds the rarer clauses as SQL, such as `NULLS NOT DISTINCT WITH (fillfactor='70')` or `USING HASH WITH ('bucket_count' = 4)`, so a new one needs no new field. An operator class's parameters are part of `opclass_names`. Cassandra's options other than the column go to `properties`.
+
+- The parts come from the statement the server returns, split by the function that also reads an old snapshot, so no sync query changed.
+- Each of the 189 PostgreSQL indexes in the sync goldens, built again from its parts, is the string `pg_get_indexdef` returned.
+- There is no tablespace field: `pg_get_indexdef` never stated it.
+- CockroachDB 24.1 does not state the operator class of a trigram index anywhere, so its dump still lacks it.
+- Three other PostgreSQL faults are fixed on the way: the dump left out an index's collations and operator class parameters, the sync lost the subpartitions of a partition in another schema, and a migration could create a restored materialized view's index twice.
+
 *As built, after step 4:* a view holds PostgreSQL's `security_invoker` (in `sql_security`, as `INVOKER`) and `security_barrier`, which the sync did not read and a dump lost. MySQL and TiDB leave `algorithm` and `sql_security` empty for the defaults, as MariaDB does, and their dumps still write them. A Snowflake view no longer lists its own columns as its `dependency_columns`.
 
 **The definer** is left out on purpose for functions, procedures, triggers and views in the MySQL family. Events were the exception: MySQL's and MariaDB's strings held it, and the restore script wrote it. Q1 in §7 settles it for all of them.
@@ -208,7 +216,7 @@ Eight engines generate a migration from two snapshots: PostgreSQL, CockroachDB, 
 - **Bytebase reads stored metadata when it compares schemas, exports SDL or applies a declarative release.** A changelog's snapshot is never written again, and a database syncs on a schedule only where an interval is set, so the old form does not go away by itself. The dump text stored beside the metadata is shown as it is.
 - **Bytebase's API has to carry the parts.** Its schema editor sends the metadata through `v1.EventMetadata`, which has only `definition`. An event that comes back without its parts stops the migration with an error, so that conversion has to change with the omni version.
 - An earlier version of step 1 left the conversion to Bytebase, and failed on metadata that was not converted. That would have broken the dump of every stored schema with an event until Bytebase called it.
-- The cost is a parse of each old string on each load until the database is synced again. This is not measured, and should be on a schema with thousands of indexes before step 3.
+- The cost is a parse of each old string on each load until the database is synced again. Measured for step 3 on 10,000 old indexes: PostgreSQL's dump takes 0.09 s instead of 0.03 s, and CockroachDB writes the statements in 0.6 s instead of 0.4 s. A SQL Server index costs no parse.
 
 The alternative is that each reader looks at the old string itself. About 20 files read `IndexMetadata.definition`, and each would hold both forms for good.
 
@@ -218,7 +226,7 @@ The alternative is that each reader looks at the old string itself. About 20 fil
 
 - **Syncs** (`<engine>/driver`), which fill the fields.
 - **Catalogs** (`<engine>/catalog`), which read them to dump and compare, and also write them when a script is replayed (`pg/catalog/metadata_apply.go`, `mssql/catalog/exec.go`, `mysql/catalog/database_metadata.go` and others). Both sides have to change together.
-- **Reviews**: `pg/review` reads an index's and a trigger's string.
+- **Reviews**: `pg/review` reads an index and a trigger.
 - **`metadata/describe`**, which writes the objects as text.
 - **Bytebase**:
   - Its API copies these fields in both directions (`backend/api/v1/database_converter.go`), so a field the API lacks is lost when a client sends metadata back. The API's index has no `predicate` today, its materialized view no `refresh`, and its event only `definition`.

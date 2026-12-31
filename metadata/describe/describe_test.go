@@ -570,7 +570,7 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 			want:   "TABLE t (\n  note STRING\n)",
 		},
 		{
-			name:   "index options kept as the definition",
+			name:   "index options an older sync kept as the definition",
 			engine: engine.Cassandra,
 			table: &metadata.TableMetadata{
 				Name:    "t",
@@ -578,6 +578,16 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 				Indexes: []*metadata.IndexMetadata{{Name: "t_email_idx", Type: "COMPOSITES", Definition: `{"target": "email"}`}},
 			},
 			want: "TABLE t (\n  email text\n)\n\nINDEX t_email_idx USING COMPOSITES OPTIONS {\"target\": \"email\"}",
+		},
+		{
+			name:   "index clauses",
+			engine: engine.Cassandra,
+			table: &metadata.TableMetadata{
+				Name:    "t",
+				Columns: []*metadata.ColumnMetadata{{Name: "email", Type: "text", Nullable: true}},
+				Indexes: []*metadata.IndexMetadata{{Name: "i", Type: "btree", Expressions: []string{"email"}, StoringColumns: []string{"a", "b"}, Clauses: "WITH (fillfactor=70)", Predicate: "a > 0"}},
+			},
+			want: "TABLE t (\n  email text\n)\n\nINDEX i USING btree (email) STORING COLUMNS: a, b, CLAUSES: WITH (fillfactor=70), PREDICATE: a > 0",
 		},
 	}
 	for _, tc := range tests {

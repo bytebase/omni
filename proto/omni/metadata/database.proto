@@ -2383,7 +2383,11 @@ message IndexMetadata {
   // The comment is the comment of an index.
   string comment = 7;
 
-  // The definition of an index.
+  // What an engine states of an index in a form of its own, which no other
+  // field repeats: the query of a Doris rollup, and MongoDB's index options as
+  // JSON. A sync writes no CREATE INDEX statement here. PostgreSQL, CockroachDB,
+  // Redshift, SQL Server and Cassandra syncs from before the fields below did,
+  // or a part of one, and their readers still take it.
   string definition = 8;
 
   // The schema name of the parent index.
@@ -2417,7 +2421,9 @@ message IndexMetadata {
   SpatialIndexConfig spatial_config = 15;
 
   // https://www.postgresql.org/docs/current/catalog-pg-opclass.html
-  // Name of the operator class for each column. (PostgreSQL specific).
+  // The operator class of each key, as SQL, with its parameters if it states
+  // any: tsvector_ops (siglen='100') (PostgreSQL and CockroachDB). One outside
+  // the search path is qualified with its schema.
   repeated string opclass_names = 16;
   // True if the operator class is the default. (PostgreSQL specific).
   repeated bool opclass_defaults = 17;
@@ -2431,8 +2437,9 @@ message IndexMetadata {
   // OceanBase index scope ("GLOBAL", "LOCAL", or empty).
   string scope = 21;
 
-  // The columns an index carries beside its keys: OceanBase and Spanner STORING
-  // (...), Snowflake INCLUDE (...).
+  // The columns an index carries beside its keys: OceanBase, Spanner and
+  // CockroachDB STORING (...), PostgreSQL, SQL Server and Snowflake INCLUDE
+  // (...).
   repeated string storing_columns = 22;
 
   // OceanBase VECTOR INDEX ... WITH (...) parameter entries ("KEY=VAL").
@@ -2473,8 +2480,8 @@ message IndexMetadata {
   // the engine keeps it apart from the comment on the index (CockroachDB).
   string constraint_comment = 31;
 
-  // The condition of the rows the index holds (Spanner's WHERE), or empty for
-  // all.
+  // The condition of the rows the index holds (the WHERE of PostgreSQL,
+  // CockroachDB, SQL Server and Spanner), or empty for all.
   string predicate = 32;
 
   // Whether the index leaves out a row with a NULL key (Spanner
@@ -2498,8 +2505,24 @@ message IndexMetadata {
   bool rely = 38;
 
   // What the index type takes, by name, such as gram_num of an NGRAMBF index
-  // (StarRocks and Doris).
+  // (StarRocks and Doris) or class_name of a custom one (Cassandra).
   map<string, string> properties = 39;
+
+  // The collation of each key, as SQL, and empty for a key that has its
+  // column's (PostgreSQL). The list is empty when every key has.
+  repeated string collations = 40;
+
+  // Whether each key sorts nulls first (PostgreSQL). The list is empty when
+  // every key has its direction's default: last ascending, first descending.
+  repeated bool nulls_first = 41;
+
+  // The rarer clauses of the index, as SQL and in the order the engine states
+  // them: PostgreSQL's NULLS NOT DISTINCT and WITH (...), and CockroachDB's
+  // USING HASH, PARTITION BY, WITH (...) and visibility.
+  string clauses = 42;
+
+  // What a SQL Server XML index is.
+  XmlIndexConfig xml_config = 43;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -2514,6 +2537,19 @@ message IndexConstraintMetadata {
 
   // Whether the constraint is the primary key.
   bool primary = 3;
+}
+
+// XmlIndexConfig is what a SQL Server XML index states beside its column.
+message XmlIndexConfig {
+  // PRIMARY, SELECTIVE, or the kind of a secondary index: PATH, VALUE or
+  // PROPERTY.
+  string kind = 1;
+
+  // The primary XML index a secondary one is built on.
+  string primary_index = 2;
+
+  // The clauses of a selective index, as SQL: WITH XMLNAMESPACES and FOR.
+  string selective_clauses = 3;
 }
 
 // SpatialIndexConfig is the configuration for spatial indexes across different database engines.

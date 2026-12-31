@@ -269,7 +269,7 @@ func newPgSnapshot(db *metadata.DatabaseSchemaMetadata) *pgSnapshot {
 			cons := make(map[string]string)
 			for _, idx := range t.GetIndexes() {
 				rel(idx.GetName(), relIndex)
-				if idxInfo := parseSyncedIndex(idx.GetDefinition()); idxInfo != nil {
+				if idxInfo := parseSyncedIndex(pgcatalog.IndexStatement(name, t.GetName(), idx)); idxInfo != nil {
 					s.indexDefs[[2]string{name, idx.GetName()}] = idxInfo
 					if idx.GetPrimary() && !idxInfo.hasExpr && idxInfo.nkey > 0 {
 						s.pkCols[key] = idxInfo.colNames[:idxInfo.nkey]
@@ -357,7 +357,7 @@ func newPgSnapshot(db *metadata.DatabaseSchemaMetadata) *pgSnapshot {
 			s.addTriggers([2]string{name, v.GetName()}, v.GetTriggers())
 			for _, idx := range v.GetIndexes() {
 				rel(idx.GetName(), relIndex)
-				if idxInfo := parseSyncedIndex(idx.GetDefinition()); idxInfo != nil {
+				if idxInfo := parseSyncedIndex(pgcatalog.IndexStatement(name, v.GetName(), idx)); idxInfo != nil {
 					s.indexDefs[[2]string{name, idx.GetName()}] = idxInfo
 				}
 			}
@@ -511,8 +511,9 @@ func (s *pgSnapshot) addPartitions(root string, partitions []*metadata.TablePart
 	}
 }
 
-// partitionPlace reads, from the definitions of a partition's indexes,
-// whether the partition is partitioned itself and, if so, its schema.
+// partitionPlace reads, from the definitions an older sync stored of a
+// partition's indexes, whether the partition is partitioned itself and, if so,
+// its schema.
 // pg_get_indexdef writes ON ONLY for every index of a partitioned table
 // and qualifies the table with its schema, as Bytebase's sync runs it on
 // an empty search path (verified on PostgreSQL 12 and 17). A partition
@@ -521,7 +522,8 @@ func partitionPlace(p *metadata.TablePartitionMetadata) (schema string, partitio
 	for _, idx := range p.GetIndexes() {
 		def := idx.GetDefinition()
 		if def == "" {
-			continue
+			// The sync that stores no definition finds every partition.
+			return "", false, true
 		}
 		if !strings.Contains(def, " ON ONLY ") {
 			return "", false, true

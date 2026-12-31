@@ -548,7 +548,7 @@ func metadataPeriodFK(fk *metadatapb.ForeignKeyMetadata, tables map[string]*meta
 		if index.GetDeferrable() {
 			continue
 		}
-		if stmt, err := parseStatement[*nodes.IndexStmt](index.GetDefinition()); err == nil && stmt.WhereClause != nil {
+		if IndexPredicate(index) != "" {
 			continue
 		}
 		if !metadataTemporalKey(index) || !index.GetIsConstraint() {
