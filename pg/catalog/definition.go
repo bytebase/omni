@@ -215,8 +215,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			for _, parent := range table.Inherits {
 				graph.AddEdge(getObjectID(parent.Schema, parent.Table), tableID)
 			}
-			addColumnFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, table)
-			addForeignPartitionEdges(graph, functionMap, functionIDsByName, schema.Name, table, externalTables, serverIDsByName)
+			addForeignPartitionEdges(graph, schema.Name, table, externalTables, serverIDsByName)
 		}
 
 		for _, externalTable := range schema.ExternalTables {
@@ -231,11 +230,6 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			}
 			foreignTableMap[externalTableID] = externalTable
 			graph.AddNode(externalTableID)
-			addColumnFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, &metadatapb.TableMetadata{
-				Name:    externalTable.Name,
-				Columns: externalTable.Columns,
-			})
-			addCheckFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, externalTable.Name, externalTable.CheckConstraints)
 			if serverID := serverIDsByName[externalTable.ExternalServerName]; serverID != "" {
 				graph.AddEdge(serverID, externalTableID)
 			}
@@ -299,9 +293,16 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
 		}
 	}
-	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
 	addRelationTypeEdges(graph, foreignTableMap, tableMap, relationIDs, partitionParents)
 	addPartitionRelationTypeEdges(graph, externalTables, partitionParents, relationIDs)
+
+	// Write each object, then order them by what their statements use.
+	inh := newInheritance(tableMap)
+	statements, err := writeStatements(functionMap, tableMap, foreignTableMap, viewMap, materializedViewMap, sequenceOwnershipMap, externalTables, inh)
+	if err != nil {
+		return "", err
+	}
+	addStatementEdges(graph, functionIDsByName, rowTypeDomains, statements)
 
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
@@ -365,9 +366,6 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 		orderedList = append(orderedList, functionIDs...)
 	}
 
-	// Construct functions, wrappers, servers, tables, views and materialized
-	// views in order.
-	inh := newInheritance(tableMap)
 	for _, objectID := range orderedList {
 		if t, ok := rowTypeDomains[objectID]; ok {
 			if err := writeTypesSection(&buf, []qualifiedType{t}, &deferredDomains, late); err != nil {
@@ -387,63 +385,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			}
 			continue
 		}
-		if function, ok := functionMap[objectID]; ok {
-			if err := writeFunction(&buf, getSchemaNameFromID(objectID), function); err != nil {
-				return "", err
-			}
-			continue
-		}
-		if table, ok := tableMap[objectID]; ok {
-			schemaName := getSchemaNameFromID(objectID)
-			if err := writeTable(&buf, schemaName, table, sequenceOwnershipMap[objectID], externalTables, inh); err != nil {
-				return "", err
-			}
-			if err := writeForeignPartitionSequences(&buf, schemaName, table, externalTables, sequenceOwnershipMap); err != nil {
-				return "", err
-			}
-		}
-		if externalTable, ok := foreignTableMap[objectID]; ok {
-			if err := writeForeignTable(&buf, getSchemaNameFromID(objectID), externalTable, externalTable.CheckConstraints, false); err != nil {
-				return "", err
-			}
-			if err := writeForeignTableComment(&buf, getSchemaNameFromID(objectID), externalTable); err != nil {
-				return "", err
-			}
-			for _, sequence := range sequenceOwnershipMap[objectID] {
-				if err := writeAlterSequenceOwnedBy(&buf, getSchemaNameFromID(objectID), sequence); err != nil {
-					return "", err
-				}
-			}
-			foreignSchema := getSchemaNameFromID(objectID)
-			for _, column := range externalTable.Columns {
-				if len(column.Comment) > 0 {
-					if err := writeColumnComment(&buf, foreignSchema, externalTable.Name, column); err != nil {
-						return "", err
-					}
-				}
-			}
-			for _, check := range externalTable.CheckConstraints {
-				if len(check.Comment) > 0 {
-					if err := writeConstraintComment(&buf, foreignSchema, externalTable.Name, check.Name, check.Comment); err != nil {
-						return "", err
-					}
-				}
-			}
-			if err := writeNotNullComments(&buf, foreignSchema, externalTable.Name, externalTable.Columns, nil); err != nil {
-				return "", err
-			}
-		}
-		if view, ok := viewMap[objectID]; ok {
-			if err := writeView(&buf, getSchemaNameFromID(objectID), view); err != nil {
-				return "", err
-			}
-			continue
-		}
-		if view, ok := materializedViewMap[objectID]; ok {
-			if err := writeMaterializedView(&buf, getSchemaNameFromID(objectID), view); err != nil {
-				return "", err
-			}
-		}
+		buf.WriteString(statements[objectID])
 	}
 
 	if err := inh.writeDeferredNotValidChecks(&buf, orderedList); err != nil {
@@ -469,6 +411,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	tablesMissingColumns := collectTables(metadata.Schemas, tableMissingColumnMetadata)
 	for _, schema := range metadata.Schemas {
 		if err := writeSchemaForeignKeys(&buf, schema, tablesMissingColumns, collectTableMap(metadata.Schemas)); err != nil {
+			return "", err
+		}
+	}
+	for _, schema := range metadata.Schemas {
+		if err := writeSchemaAlters(&buf, schema, tablesMissingColumns); err != nil {
 			return "", err
 		}
 	}
@@ -531,6 +478,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	materializedViewMap := make(map[string]*metadatapb.MaterializedViewMetadata)
 
 	// Construct functions.
+	functionIDsByName := make(map[string][]string)
 	for _, function := range schema.Functions {
 		if function.SkipDump {
 			continue
@@ -538,6 +486,8 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		funcID := getObjectID(schema.Name, metadataFuncIdentity(function))
 		functionMap[funcID] = function
 		graph.AddNode(funcID)
+		qualified := schema.Name + "." + function.Name
+		functionIDsByName[qualified] = append(functionIDsByName[qualified], funcID)
 		for _, dependency := range function.DependencyTables {
 			dependencyID := getObjectID(dependency.Schema, dependency.Table)
 			graph.AddEdge(dependencyID, funcID)
@@ -624,16 +574,14 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			}
 		}
 	}
-	for _, id := range sortedMapIDs(tableMap) {
-		for _, column := range tableMap[id].Columns {
-			if refSchema, name, ok := parseQualifiedTypeIdent(column.Type); ok {
-				if _, deferred := rowTypeDomains[getObjectID(refSchema, name)]; deferred {
-					graph.AddEdge(getObjectID(refSchema, name), id)
-				}
-			}
-		}
+
+	// Write each object, then order them by what their statements use.
+	inh := newInheritance(tableMap)
+	statements, err := writeStatements(functionMap, tableMap, nil, viewMap, materializedViewMap, sequenceOwnershipMap, collectExternalTables(schemas), inh)
+	if err != nil {
+		return "", err
 	}
-	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
+	addStatementEdges(graph, functionIDsByName, rowTypeDomains, statements)
 
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
@@ -675,8 +623,6 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		orderedList = append(orderedList, functionIDs...)
 	}
 
-	// Construct functions, tables, views and materialized views in order.
-	inh := newInheritance(tableMap)
 	for _, objectID := range orderedList {
 		if t, ok := rowTypeDomains[objectID]; ok {
 			if err := writeTypesSection(&buf, []qualifiedType{t}, &deferredDomains, late); err != nil {
@@ -684,28 +630,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			}
 			continue
 		}
-		if function, ok := functionMap[objectID]; ok {
-			if err := writeFunction(&buf, getSchemaNameFromID(objectID), function); err != nil {
-				return "", err
-			}
-			continue
-		}
-		if table, ok := tableMap[objectID]; ok {
-			if err := writeTable(&buf, getSchemaNameFromID(objectID), table, sequenceOwnershipMap[objectID], collectExternalTables([]*metadatapb.SchemaMetadata{schema}), inh); err != nil {
-				return "", err
-			}
-		}
-		if view, ok := viewMap[objectID]; ok {
-			if err := writeView(&buf, getSchemaNameFromID(objectID), view); err != nil {
-				return "", err
-			}
-			continue
-		}
-		if view, ok := materializedViewMap[objectID]; ok {
-			if err := writeMaterializedView(&buf, getSchemaNameFromID(objectID), view); err != nil {
-				return "", err
-			}
-		}
+		buf.WriteString(statements[objectID])
 	}
 
 	if err := inh.writeDeferredNotValidChecks(&buf, orderedList); err != nil {
@@ -724,7 +649,11 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	}
 
 	// Construct foreign keys.
-	if err := writeSchemaForeignKeys(&buf, schema, collectTables([]*metadatapb.SchemaMetadata{schema}, tableMissingColumnMetadata), collectTableMap([]*metadatapb.SchemaMetadata{schema})); err != nil {
+	tablesMissingColumns := collectTables(schemas, tableMissingColumnMetadata)
+	if err := writeSchemaForeignKeys(&buf, schema, tablesMissingColumns, collectTableMap(schemas)); err != nil {
+		return "", err
+	}
+	if err := writeSchemaAlters(&buf, schema, tablesMissingColumns); err != nil {
 		return "", err
 	}
 	if err := writeSchemaRowSecurity(&buf, schema); err != nil {
@@ -764,6 +693,9 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences [
 		if err := writeForeignKey(&buf, schema, table.Name, fk, metadataPeriodFK(fk, map[string]*metadatapb.TableMetadata{getObjectID(schema, table.Name): table})); err != nil {
 			return "", err
 		}
+	}
+	if err := writeTableAlters(&buf, schema, table); err != nil {
+		return "", err
 	}
 	if err := writeRowSecurity(&buf, schema, table); err != nil {
 		return "", err
@@ -1356,38 +1288,6 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 		}
 	}
 	return nil
-}
-
-// addFunctionTypeEdges orders each function after the deferred types its
-// parameters and result name.
-func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, deferred map[string]qualifiedType) {
-	if len(deferred) == 0 {
-		return
-	}
-	for _, id := range sortedMapIDs(functions) {
-		stmt, err := parseStatement[*nodes.CreateFunctionStmt](functions[id].Definition)
-		if err != nil {
-			continue
-		}
-		typeNames := []*nodes.TypeName{stmt.ReturnType}
-		if stmt.Parameters != nil {
-			for _, item := range stmt.Parameters.Items {
-				if p, ok := item.(*nodes.FunctionParameter); ok {
-					typeNames = append(typeNames, p.ArgType)
-				}
-			}
-		}
-		for _, tn := range typeNames {
-			if tn == nil {
-				continue
-			}
-			if schema, name := typeNameParts(tn); schema != "" {
-				if _, ok := deferred[getObjectID(schema, name)]; ok {
-					graph.AddEdge(getObjectID(schema, name), id)
-				}
-			}
-		}
-	}
 }
 
 // typeReferences names the types t is declared over.
@@ -2583,54 +2483,6 @@ func metadataFuncIdentity(f *metadatapb.FunctionMetadata) string {
 	return f.Name
 }
 
-// addColumnFunctionEdges adds an edge from each user function a column's
-// default or generation expression calls to the column's table, so the
-// function is created first. A STORED generated column's expression and a
-// column default are validated against their functions at CREATE TABLE time,
-// and TopologicalSort otherwise orders a table before a function it needs
-// whenever the table's id sorts first. Built-in functions and unparsable
-// expressions add no edge.
-//
-// The call's exact overload is not resolved, so an edge is added for every
-// function sharing the referenced name — except an overload that itself
-// depends on this table (for example one taking the table's row type), which
-// the referenced overload never is and which would make a cycle that drops
-// the sort to its all-tables-then-all-functions fallback.
-func addColumnFunctionEdges(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema string, table *metadatapb.TableMetadata) {
-	addColumnFunctionEdgesTo(graph, functionMap, functionIDsByName, schema, table.Name, getObjectID(schema, table.Name), table.Columns)
-}
-
-// addColumnFunctionEdgesTo adds the edges for columns of a relation named
-// relation that is written as targetID. A foreign partition is written by its
-// parent, so its overload dependencies are checked against the partition while
-// the edge points at the parent.
-func addColumnFunctionEdgesTo(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema, relation, targetID string, columns []*metadatapb.ColumnMetadata) {
-	for _, column := range columns {
-		var exprs []string
-		if column.Default != "" {
-			exprs = append(exprs, column.Default)
-		}
-		if column.Generation != nil && column.Generation.Expression != "" {
-			exprs = append(exprs, column.Generation.Expression)
-		}
-		for _, expr := range exprs {
-			node, err := parseScalar("SELECT " + expr)
-			if err != nil {
-				continue
-			}
-			funcRefs, _, _ := collectExprDeps(node)
-			for _, ref := range funcRefs {
-				for _, funcID := range functionIDsByName[ref] {
-					if functionDependsOnTable(functionMap[funcID], schema, relation) {
-						continue
-					}
-					graph.AddEdge(funcID, targetID)
-				}
-			}
-		}
-	}
-}
-
 // checkExpressionForDependencies drops the constraint suffixes that are not
 // part of the expression, so the rest parses as a SELECT.
 func checkExpressionForDependencies(expression string) string {
@@ -2854,42 +2706,109 @@ func addPartitionRelationTypeEdges(graph *definitionGraph, externalTables map[st
 	}
 }
 
-// addCheckFunctionEdges adds an edge from each user function a check expression
-// calls to the relation that states the check, so the function exists first.
-func addCheckFunctionEdges(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema, table string, checks []*metadatapb.CheckConstraintMetadata) {
-	addCheckFunctionEdgesTo(graph, functionMap, functionIDsByName, schema, table, getObjectID(schema, table), checks)
-}
-
-func addCheckFunctionEdgesTo(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema, relation, targetID string, checks []*metadatapb.CheckConstraintMetadata) {
-	for _, check := range checks {
-		node, err := parseScalar("SELECT " + checkExpressionForDependencies(check.Expression))
-		if err != nil {
-			continue
+// writeStandaloneForeignTable writes a foreign table that is no partition, with
+// its comments and the ownership of its sequences.
+func writeStandaloneForeignTable(out io.Writer, schema string, externalTable *metadatapb.ExternalTableMetadata, sequences []*metadatapb.SequenceMetadata) error {
+	if err := writeForeignTable(out, schema, externalTable, externalTable.CheckConstraints, false); err != nil {
+		return err
+	}
+	if err := writeForeignTableComment(out, schema, externalTable); err != nil {
+		return err
+	}
+	for _, sequence := range sequences {
+		if err := writeAlterSequenceOwnedBy(out, schema, sequence); err != nil {
+			return err
 		}
-		funcRefs, _, _ := collectExprDeps(node)
-		for _, ref := range funcRefs {
-			for _, funcID := range functionIDsByName[ref] {
-				if functionDependsOnTable(functionMap[funcID], schema, relation) {
-					continue
-				}
-				graph.AddEdge(funcID, targetID)
+	}
+	for _, column := range externalTable.Columns {
+		if len(column.Comment) > 0 {
+			if err := writeColumnComment(out, schema, externalTable.Name, column); err != nil {
+				return err
 			}
 		}
 	}
-}
-
-// functionDependsOnTable reports whether function lists (schema, table) among
-// its dependency tables.
-func functionDependsOnTable(function *metadatapb.FunctionMetadata, schema, table string) bool {
-	if function == nil {
-		return false
-	}
-	for _, dependency := range function.DependencyTables {
-		if dependency.Schema == schema && dependency.Table == table {
-			return true
+	for _, check := range externalTable.CheckConstraints {
+		if len(check.Comment) > 0 {
+			if err := writeConstraintComment(out, schema, externalTable.Name, check.Name, check.Comment); err != nil {
+				return err
+			}
 		}
 	}
-	return false
+	return writeNotNullComments(out, schema, externalTable.Name, externalTable.Columns, nil)
+}
+
+// writeStatements returns the statements of each object by its ID.
+func writeStatements(functions map[string]*metadatapb.FunctionMetadata, tables map[string]*metadatapb.TableMetadata, foreignTables map[string]*metadatapb.ExternalTableMetadata, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata, sequences map[string][]*metadatapb.SequenceMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata, inh *inheritance) (map[string]string, error) {
+	statements := make(map[string]string)
+	var err error
+	write := func(id string, object func(out io.Writer, schema string) error) {
+		var out strings.Builder
+		if err == nil {
+			err = object(&out, getSchemaNameFromID(id))
+		}
+		statements[id] = out.String()
+	}
+	for _, id := range sortedMapIDs(functions) {
+		write(id, func(out io.Writer, schema string) error { return writeFunction(out, schema, functions[id]) })
+	}
+	for _, id := range sortedMapIDs(tables) {
+		write(id, func(out io.Writer, schema string) error {
+			if err := writeTable(out, schema, tables[id], sequences[id], externalTables, inh); err != nil {
+				return err
+			}
+			return writeForeignPartitionSequences(out, schema, tables[id], externalTables, sequences)
+		})
+	}
+	for _, id := range sortedMapIDs(foreignTables) {
+		write(id, func(out io.Writer, schema string) error {
+			return writeStandaloneForeignTable(out, schema, foreignTables[id], sequences[id])
+		})
+	}
+	for _, id := range sortedMapIDs(views) {
+		write(id, func(out io.Writer, schema string) error { return writeView(out, schema, views[id]) })
+	}
+	for _, id := range sortedMapIDs(materializedViews) {
+		write(id, func(out io.Writer, schema string) error {
+			return writeMaterializedView(out, schema, materializedViews[id])
+		})
+	}
+	return statements, err
+}
+
+// addStatementEdges orders each object after the functions its statements call
+// and the deferred types they name. A function's body in a string is not read,
+// as PostgreSQL does not read it either.
+func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]string, deferred map[string]qualifiedType, statements map[string]string) {
+	if len(functionIDsByName) == 0 && len(deferred) == 0 {
+		return
+	}
+	for _, id := range sortedMapIDs(statements) {
+		for _, segment := range parser.Split(statements[id]) {
+			parsed, err := parser.Parse(segment.Text)
+			if err != nil || parsed == nil {
+				continue
+			}
+			nodes.Inspect(parsed, func(node nodes.Node) bool {
+				switch n := node.(type) {
+				case *nodes.TypeName:
+					schema, name := typeNameParts(n)
+					for _, typeID := range []string{getObjectID(schema, name), getObjectID(schema, strings.TrimPrefix(name, "_"))} {
+						if _, ok := deferred[typeID]; ok {
+							graph.AddEdge(typeID, id)
+							break
+						}
+					}
+				case *nodes.FuncCall:
+					// A name without a schema is a built-in's.
+					schema, name := typeNameParts(&nodes.TypeName{Names: n.Funcname})
+					for _, functionID := range functionIDsByName[schema+"."+name] {
+						graph.AddCallEdge(functionID, id)
+					}
+				}
+				return true
+			})
+		}
+	}
 }
 
 // collectExternalTables indexes every foreign table by object ID.
@@ -3189,17 +3108,15 @@ func splitQualifiedIdentifier(name string) ([]string, bool) {
 	return append(parts, b.String()), true
 }
 
-// addForeignPartitionEdges makes the functions a foreign partition's columns
-// call, and its server, precede the parent table that creates the partition.
-func addForeignPartitionEdges(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema string, table *metadatapb.TableMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata, serverIDsByName map[string]string) {
+// addForeignPartitionEdges makes a foreign partition's server precede the parent
+// table that creates the partition.
+func addForeignPartitionEdges(graph *definitionGraph, schema string, table *metadatapb.TableMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata, serverIDsByName map[string]string) {
 	parentID := getObjectID(schema, table.Name)
 	walkPartitions(schema, table.Partitions, func(partitionSchema string, partition *metadatapb.TablePartitionMetadata) {
 		externalTable := externalTables[getObjectID(partitionSchema, partition.Name)]
 		if externalTable == nil {
 			return
 		}
-		addColumnFunctionEdgesTo(graph, functionMap, functionIDsByName, partitionSchema, partition.Name, parentID, externalTable.Columns)
-		addCheckFunctionEdgesTo(graph, functionMap, functionIDsByName, partitionSchema, partition.Name, parentID, externalTable.CheckConstraints)
 		if serverID := serverIDsByName[externalTable.ExternalServerName]; serverID != "" {
 			graph.AddEdge(serverID, parentID)
 		}
@@ -4497,8 +4414,63 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		}
 	}
 
-	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+notEnforcedClause(fk.GetNotEnforced())+";\n\n")
+	notValid := ""
+	if fk.NotValidated {
+		notValid = " NOT VALID"
+	}
+	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+notEnforcedClause(fk.GetNotEnforced())+notValid+";\n\n")
 	return err
+}
+
+// writeSchemaAlters writes what only an ALTER sets on the schema's tables and
+// their partitions, and the views' column defaults. It follows the indexes,
+// triggers and functions these name.
+func writeSchemaAlters(out io.Writer, schema *metadatapb.SchemaMetadata, tablesMissingColumns map[string]bool) error {
+	for _, table := range schema.Tables {
+		if table.SkipDump || tablesMissingColumns[getObjectID(schema.Name, table.Name)] {
+			continue
+		}
+		if err := writeTableAlters(out, schema.Name, table); err != nil {
+			return err
+		}
+	}
+	for _, view := range schema.Views {
+		if view.SkipDump {
+			continue
+		}
+		if err := writeViewDefaults(out, schema.Name, view); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeTableAlters(out io.Writer, schema string, table *metadatapb.TableMetadata) error {
+	var b strings.Builder
+	write := func(schema, name string, alters []string) {
+		for _, alter := range alters {
+			fmt.Fprintf(&b, "ALTER TABLE ONLY \"%s\".\"%s\" %s;\n\n", escapeIdentifier(schema), escapeIdentifier(name), alter)
+		}
+	}
+	write(schema, table.Name, table.Alters)
+	walkPartitions(schema, table.Partitions, func(schema string, partition *metadatapb.TablePartitionMetadata) {
+		write(schema, partition.Name, partition.Alters)
+	})
+	_, err := io.WriteString(out, b.String())
+	return err
+}
+
+func writeViewDefaults(out io.Writer, schema string, view *metadatapb.ViewMetadata) error {
+	for _, column := range view.Columns {
+		if column.Default == "" {
+			continue
+		}
+		if _, err := fmt.Fprintf(out, "ALTER VIEW \"%s\".\"%s\" ALTER COLUMN \"%s\" SET DEFAULT %s;\n\n",
+			escapeIdentifier(schema), escapeIdentifier(view.Name), escapeIdentifier(column.Name), column.Default); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // notEnforcedClause renders a PostgreSQL 18 foreign key's NOT ENFORCED as
@@ -5513,6 +5485,7 @@ func parseDefinition(sql string) ([]ast.Node, error) {
 type definitionGraph struct {
 	nodes map[string]bool
 	edges [][2]string
+	calls [][2]string
 }
 
 func newDefinitionGraph() *definitionGraph {
@@ -5529,14 +5502,42 @@ func (g *definitionGraph) AddEdge(start, end string) {
 	g.edges = append(g.edges, [2]string{start, end})
 }
 
+// AddCallEdge adds an edge from what a call in end may be to. A call has only a
+// name, which other functions can have, so the edge gives way to a cycle.
+func (g *definitionGraph) AddCallEdge(start, end string) {
+	g.calls = append(g.calls, [2]string{start, end})
+}
+
 // TopologicalSort returns the IDs in dependency order, or an error when the
 // graph has a cycle.
 func (g *definitionGraph) TopologicalSort() ([]string, error) {
 	inDegree := make(map[string]int)
 	outEdges := make(map[string][]string)
-	for _, edge := range g.edges {
+	add := func(edge [2]string) {
 		inDegree[edge[1]]++
 		outEdges[edge[0]] = append(outEdges[edge[0]], edge[1])
+	}
+	for _, edge := range g.edges {
+		add(edge)
+	}
+	// Of the calls that make a cycle, those in name order stay, as the order
+	// has been without them.
+	slices.SortStableFunc(g.calls, func(a, b [2]string) int {
+		return cmp.Compare(strings.Compare(a[0], a[1]), strings.Compare(b[0], b[1]))
+	})
+	for _, call := range g.calls {
+		reached := map[string]bool{call[1]: true}
+		for queue := []string{call[1]}; len(queue) > 0; queue = queue[1:] {
+			for _, end := range outEdges[queue[0]] {
+				if !reached[end] {
+					reached[end] = true
+					queue = append(queue, end)
+				}
+			}
+		}
+		if !reached[call[0]] {
+			add(call)
+		}
 	}
 
 	var queue []string

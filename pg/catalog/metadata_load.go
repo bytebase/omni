@@ -1892,19 +1892,22 @@ func metadataForeignKey(schema string, fk *metadata.ForeignKeyMetadata) Constrai
 	if refSchema == "" {
 		refSchema = schema
 	}
+	action, columns := deleteSetColumns(fk.GetOnDelete())
 	return ConstraintDef{
-		Name:        fk.GetName(),
-		Type:        ConstraintFK,
-		Columns:     fk.GetColumns(),
-		RefSchema:   refSchema,
-		RefTable:    fk.GetReferencedTable(),
-		RefColumns:  fk.GetReferencedColumns(),
-		FKUpdAction: fkActionCode(fk.GetOnUpdate()),
-		FKDelAction: fkActionCode(fk.GetOnDelete()),
-		FKMatchType: fkMatchCode(fk.GetMatchType()),
-		Deferrable:  fk.GetDeferrable(),
-		Deferred:    fk.GetInitiallyDeferred(),
-		NotEnforced: fk.GetNotEnforced(),
+		Name:             fk.GetName(),
+		Type:             ConstraintFK,
+		Columns:          fk.GetColumns(),
+		RefSchema:        refSchema,
+		RefTable:         fk.GetReferencedTable(),
+		RefColumns:       fk.GetReferencedColumns(),
+		FKUpdAction:      fkActionCode(fk.GetOnUpdate()),
+		FKDelAction:      fkActionCode(action),
+		DeleteSetColumns: columns,
+		FKMatchType:      fkMatchCode(fk.GetMatchType()),
+		Deferrable:       fk.GetDeferrable(),
+		Deferred:         fk.GetInitiallyDeferred(),
+		NotEnforced:      fk.GetNotEnforced(),
+		SkipValidation:   fk.GetNotValidated(),
 		// A key that does not state PERIOD may still use it; AddConstraint
 		// infers it from the key it references (snapshotPeriodFK).
 		FKWithPeriod: fk.GetPeriod(),
@@ -1921,6 +1924,17 @@ func metadataConstraintStmt(o *metadataObject) (*nodes.AlterTableStmt, error) {
 	}
 	return parseStatement[*nodes.AlterTableStmt](fmt.Sprintf("ALTER TABLE %s.%s ADD CONSTRAINT %s %s",
 		quoteIdent(o.schema), quoteIdent(o.parent), quoteIdent(o.name), def))
+}
+
+// deleteSetColumns splits the columns off SET NULL ("a", "b"), which are
+// empty when the action sets the whole key.
+func deleteSetColumns(onDelete string) (action string, columns []string) {
+	action, list, ok := strings.Cut(onDelete, " (")
+	if !ok {
+		return onDelete, nil
+	}
+	names, _ := splitIdentifierString(strings.TrimSuffix(list, ")"), ',')
+	return action, names
 }
 
 func fkActionCode(action string) byte {

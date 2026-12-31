@@ -102,7 +102,7 @@ func constraintsEqual(from, to *Catalog, a, b *Constraint) bool {
 	if a.FKUpdAction != b.FKUpdAction {
 		return false
 	}
-	if a.FKDelAction != b.FKDelAction {
+	if a.FKDelAction != b.FKDelAction || !sameColumns(from, a.RelOID, a.FKDelSetCols, to, b.RelOID, b.FKDelSetCols) {
 		return false
 	}
 	if a.FKMatchType != b.FKMatchType {

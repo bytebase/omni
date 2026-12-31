@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -1699,6 +1700,49 @@ func TestDatabaseDefinitionRowTypeArrayDomainsAndConflictingGeneration(t *testin
 	require.Contains(t, got, `ALTER DOMAIN "public"."e" SET DEFAULT ((ROW(1))::public.a)::text;`)
 	require.Contains(t, got, `ALTER DOMAIN "public"."a" SET DEFAULT (ARRAY[ROW(1)])::public.z[];`)
 	require.Contains(t, got, "CREATE TABLE \"public\".\"c\" (\n    \"y\" integer GENERATED ALWAYS AS ((x * 2)) STORED\n) INHERITS")
+}
+
+// TestCallEdgesGiveWayToCycles holds that a call by name does not order an object
+// after a function that needs the object, however far.
+func TestCallEdgesGiveWayToCycles(t *testing.T) {
+	graph := newDefinitionGraph()
+	graph.AddNode("f(int)")
+	graph.AddEdge("b", "c")
+	graph.AddEdge("c", "f(c)")
+	graph.AddCallEdge("f(c)", "b")
+	graph.AddCallEdge("f(int)", "b")
+	got, err := graph.TopologicalSort()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"f(int)", "b", "c", "f(c)"}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}
+
+// TestSchemaDefinitionOrdersCalledFunctions holds that a table's default and a
+// view follow the functions they call.
+func TestSchemaDefinitionOrdersCalledFunctions(t *testing.T) {
+	got, err := SchemaDefinition(&metadatapb.SchemaMetadata{
+		Name: "public",
+		Functions: []*metadatapb.FunctionMetadata{{
+			Name:       "z",
+			Signature:  `"z"()`,
+			Definition: "CREATE OR REPLACE FUNCTION public.z()\n RETURNS integer\n LANGUAGE sql\nAS $function$SELECT 1$function$\n",
+		}},
+		Tables:            []*metadatapb.TableMetadata{{Name: "a", Columns: []*metadatapb.ColumnMetadata{{Name: "c", Type: "integer", Default: "public.z()"}}}},
+		Views:             []*metadatapb.ViewMetadata{{Name: "b", Definition: "SELECT public.z() AS z;"}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "c", Definition: "SELECT z.z FROM public.z() z(z);"}},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	function := strings.Index(got, "CREATE OR REPLACE FUNCTION")
+	for _, relation := range []string{"CREATE TABLE", "CREATE VIEW", "CREATE MATERIALIZED VIEW"} {
+		if at := strings.Index(got, relation); function < 0 || at < function {
+			t.Errorf("want the function before %s:\n%s", relation, got)
+		}
+	}
 }
 
 func TestSchemaDefinitionOrdersRowTypeDomains(t *testing.T) {

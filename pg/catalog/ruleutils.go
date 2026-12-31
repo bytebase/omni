@@ -2954,8 +2954,8 @@ func (c *Catalog) formatType(typeOID uint32, typmod int32) string {
 	case NUMERICOID:
 		if typmod >= 0 {
 			precision := ((typmod - 4) >> 16) & 0xFFFF
-			scale := (typmod - 4) & 0xFFFF
-			if scale > 0 {
+			scale := (((typmod - 4) & 0x7FF) ^ 1024) - 1024
+			if scale != 0 {
 				return fmt.Sprintf("numeric(%d,%d)", precision, scale)
 			}
 			return fmt.Sprintf("numeric(%d)", precision)

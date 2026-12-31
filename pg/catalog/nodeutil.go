@@ -177,7 +177,8 @@ func encodeTypModByName(typName string, rawMods []int32) int32 {
 		if len(rawMods) > 1 {
 			scale = rawMods[1]
 		}
-		return ((rawMods[0] << 16) | scale) + 4 // VARHDRSZ
+		// The scale keeps 11 bits, of which the top one is its sign (15).
+		return ((rawMods[0] << 16) | scale&0x7FF) + 4 // VARHDRSZ
 	case "interval":
 		// pg: src/backend/utils/adt/timestamp.c — intervaltypmodin
 		precision := int32(intervalFullPrecision)

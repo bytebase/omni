@@ -352,6 +352,9 @@ func buildAddConstraintOp(to *Catalog, schemaName, tableName string, con *Constr
 		// ON DELETE action.
 		if action := fkActionString(con.FKDelAction); action != "" {
 			fkClause += " ON DELETE " + action
+			if len(con.FKDelSetCols) > 0 {
+				fkClause += " (" + strings.Join(quotedNames(resolveAttnumsToNames(to, con.RelOID, con.FKDelSetCols)), ", ") + ")"
+			}
 		}
 		// ON UPDATE action.
 		if action := fkActionString(con.FKUpdAction); action != "" {

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -107,6 +108,118 @@ func TestDumpRestoresRangeOverRange(t *testing.T) {
 		t.Errorf("the restored database differs from the source (-source +restored):\n%s", diff)
 	}
 }
+
+// TestDumpRestoresTableAttributes checks that what only an ALTER sets on a
+// table restores, a partition's own defaults and trigger states among it, and
+// so do a type's modifier and a foreign key's columns to set.
+func TestDumpRestoresTableAttributes(t *testing.T) {
+	want := []string{
+		"part_1 ALTER COLUMN v SET DEFAULT 9",
+		"part_1 ENABLE ALWAYS TRIGGER part_touch",
+		"part_1a ALTER COLUMN v SET DEFAULT 9",
+		"part_1a ENABLE ALWAYS TRIGGER part_touch",
+		"part_1b ALTER COLUMN v DROP DEFAULT",
+		"part_2 REPLICA IDENTITY NOTHING",
+		"part_2 DISABLE TRIGGER part_touch",
+		"t ALTER COLUMN c SET STORAGE EXTERNAL",
+		"t ALTER COLUMN c SET STATISTICS 500",
+		"t ALTER COLUMN a SET (n_distinct=-0.5)",
+		"t ALTER COLUMN c SET COMPRESSION pglz",
+		"t CLUSTER ON t_c",
+		"t REPLICA IDENTITY FULL",
+		"typed OF public.pair",
+		"typed REPLICA IDENTITY USING INDEX typed_x",
+	}
+	for _, role := range []string{testcontainer.Default, testcontainer.PG18} {
+		t.Run(role, func(t *testing.T) {
+			source, restored := restoreDump(t, role, "omni_table_attributes", tableAttributesSchema)
+			var got []string
+			for _, table := range source.Schemas[0].Tables {
+				for _, alter := range table.Alters {
+					got = append(got, table.Name+" "+alter)
+				}
+				partitions := table.Partitions
+				for len(partitions) > 0 {
+					for _, alter := range partitions[0].Alters {
+						got = append(got, partitions[0].Name+" "+alter)
+					}
+					partitions = append(slices.Clone(partitions[0].Subpartitions), partitions[1:]...)
+				}
+			}
+			if diff := cmp.Diff(want, got); diff != "" {
+				t.Errorf("the sync reads other attributes (-want +got):\n%s", diff)
+			}
+			if diff := restoreDiff(source, restored); diff != "" {
+				t.Errorf("the restored database differs from the source (-source +restored):\n%s", diff)
+			}
+		})
+	}
+}
+
+const tableAttributesSchema = `
+CREATE TYPE public.pair AS (x int, y text);
+CREATE TABLE public.typed OF public.pair (x NOT NULL);
+CREATE UNIQUE INDEX typed_x ON public.typed (x);
+ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
+CREATE TABLE public.a_dropped (id int, gone text COMPRESSION pglz);
+ALTER TABLE public.a_dropped ALTER gone SET (n_distinct = 5);
+ALTER TABLE public.a_dropped DROP gone;
+CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[]);
+CREATE INDEX t_c ON public.t (c);
+ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
+ALTER TABLE public.t REPLICA IDENTITY FULL;
+CREATE TABLE public.child (a numeric(20,-2), "B b" int,
+	CONSTRAINT child_a FOREIGN KEY (a) REFERENCES public.t ON DELETE SET NULL (a));
+ALTER TABLE public.child ADD CONSTRAINT child_nv FOREIGN KEY (a) REFERENCES public.t NOT VALID;
+CREATE FUNCTION public.touched(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
+CREATE FUNCTION public.touch() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
+CREATE TABLE public.part (k int NOT NULL, v int DEFAULT 1) PARTITION BY RANGE (k);
+CREATE TRIGGER part_touch AFTER INSERT ON public.part FOR EACH ROW EXECUTE FUNCTION public.touch();
+CREATE TABLE public.part_1 PARTITION OF public.part (v DEFAULT 9) FOR VALUES FROM (1) TO (10) PARTITION BY LIST (v);
+CREATE TABLE public.part_1a PARTITION OF public.part_1 FOR VALUES IN (1);
+CREATE TABLE public.part_1b PARTITION OF public.part_1 FOR VALUES IN (2);
+CREATE TABLE public.part_2 PARTITION OF public.part DEFAULT;
+ALTER TABLE public.part_1b ALTER v DROP DEFAULT;
+ALTER TABLE public.part_2 REPLICA IDENTITY NOTHING;
+ALTER TABLE public.part_2 DISABLE TRIGGER part_touch;
+ALTER TABLE public.part_1 ENABLE ALWAYS TRIGGER part_touch;
+ALTER TABLE public.part_1b ENABLE TRIGGER part_touch;
+CREATE FUNCTION public.z_rows(x int) RETURNS SETOF int LANGUAGE sql AS 'SELECT x';
+CREATE VIEW public.a_calls AS SELECT z, public.z_rows(1) FROM public.z_rows(2) z;
+CREATE FUNCTION public.z_rows(x public.a_calls) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.z_first(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
+CREATE FUNCTION public.a_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
+CREATE VIEW public.b AS SELECT public.a_f(1) AS x;
+CREATE VIEW public.c AS SELECT x FROM public.b;
+CREATE FUNCTION public.a_f(x public.c) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT public.z_first(2) = 2; END;
+CREATE FUNCTION public.a_return() RETURNS int LANGUAGE sql RETURN public.z_first(3);
+CREATE SCHEMA "s.x";
+CREATE TABLE "s.x".z (id int);
+CREATE DOMAIN "s.x".d AS "s.x".z;
+CREATE FUNCTION "s.x".a(x "s.x".d) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE DOMAIN "s.x"._e AS "s.x".z;
+CREATE FUNCTION "s.x".f(x "s.x"._e) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE TABLE "s.x".a_row (id int DEFAULT "s.x".f(NULL::"s.x"._e));
+CREATE DOMAIN "s.x".e AS "s.x".a_row;
+CREATE FUNCTION public.b_calls() RETURNS int LANGUAGE sql RETURN abs(1);
+CREATE FUNCTION public.abs(x text) RETURNS int LANGUAGE sql RETURN public.b_calls();
+CREATE FUNCTION public.c_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
+CREATE FUNCTION public.c_f(x numeric) RETURNS int LANGUAGE sql RETURN public.c_f(x::int);
+CREATE FUNCTION public.c_f(x text) RETURNS int LANGUAGE sql RETURN public.c_f(x::numeric);
+CREATE FUNCTION public.z_fixed(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';
+CREATE TABLE public.a_uses (x int, CHECK (public.z_fixed(x) > 0), EXCLUDE USING btree (public.z_fixed(x) WITH =));
+CREATE INDEX a_uses_x ON public.a_uses (public.z_fixed(x));
+CREATE TABLE public.a_parts (id int) PARTITION BY RANGE (id);
+CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (public.z_fixed(id) > 0)) DEFAULT;
+CREATE FOREIGN DATA WRAPPER w;
+CREATE SERVER s FOREIGN DATA WRAPPER w;
+CREATE FOREIGN TABLE public.a_far (x int DEFAULT public.z_first(1)) SERVER s;
+CREATE VIEW public.a_view AS SELECT public.touched(1) AS t;
+CREATE MATERIALIZED VIEW public.a_kept AS SELECT z FROM public.z_rows(public.touched(2)) z;
+CREATE VIEW public.v AS SELECT a, c FROM public.t;
+ALTER VIEW public.v ALTER c SET DEFAULT 'x';
+`
 
 // TestDumpRestoresChildGenerationExpression checks that a table's own
 // expression for a generated column it inherits, which PostgreSQL 17's SET
