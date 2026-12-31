@@ -23,8 +23,9 @@ var predicateCatalog = testCatalog{
 func predicateColumns(t *testing.T, sql string) ([]string, error) {
 	t.Helper()
 	span, err := checkedSpan(t, sql, resolveOptions{
-		DefaultDatabase: "DB",
-		ResolveTable:    predicateCatalog.resolve,
+		DefaultDatabase:  "DB",
+		ResolveTable:     predicateCatalog.resolve,
+		ResolveFunctions: noFunctions,
 	})
 	if err != nil {
 		return nil, err

@@ -1,4 +1,4 @@
-package completion
+package builtins
 
 import (
 	"crypto/sha256"
@@ -31,13 +31,13 @@ func TestFunctionsPin(t *testing.T) {
 	}
 }
 
-func TestBuiltinFunctions(t *testing.T) {
+func TestFunctions(t *testing.T) {
 	var names []string
-	for _, f := range builtinFunctions() {
-		if f.name == "" || f.comment == "" {
+	for _, f := range Functions() {
+		if f.Name == "" || f.Comment == "" {
 			t.Errorf("incomplete row %+v", f)
 		}
-		names = append(names, f.name)
+		names = append(names, f.Name)
 	}
 	for _, want := range []string{"COALESCE", "FLATTEN", "PARSE_JSON", "IFF", "LEN", "LENGTH", "SYSTEM$TYPEOF"} {
 		if !slices.Contains(names, want) {

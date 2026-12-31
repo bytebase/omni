@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/parser"
 )
 
@@ -113,6 +114,9 @@ func requestOptions(ctx context.Context, request analysis.QuerySpanRequest, data
 		ResolveTable: func(database, schema, table string) (*Table, error) {
 			return relations.table(ctx, database, schema, table)
 		},
+		ResolveFunctions: func(database, schema, name string) ([]*metadata.FunctionMetadata, error) {
+			return relations.functions(ctx, database, schema, name)
+		},
 	}
 }
 
@@ -133,6 +137,10 @@ func querySpan(ctx context.Context, request analysis.QuerySpanRequest, database,
 	var notFound *analysis.ResourceNotFoundError
 	if errors.As(resolveErr.Err, &notFound) {
 		return &analysis.ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []analysis.QuerySpanResult{}, NotFoundError: notFound}, use, nil
+	}
+	var function *analysis.FunctionNotSupportedError
+	if errors.As(resolveErr.Err, &function) {
+		return &analysis.ResolvedSpan{Type: resolveErr.Type, SourceColumns: resolveErr.SourceColumns, Results: []analysis.QuerySpanResult{}, FunctionNotSupportedError: function}, use, nil
 	}
 	return nil, "", resolveErr.Err
 }

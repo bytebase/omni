@@ -20,6 +20,8 @@ type namedSources struct {
 	// functions are the table functions the statement reads rows from, apart
 	// from the built-in ones that read no table.
 	functions []*ast.ObjectName
+	// calls are the calls of any function.
+	calls []*ast.FuncCallExpr
 	// selectors are the built-in table functions it reads the rows of a query
 	// or a table from that only their arguments select.
 	selectors []string
@@ -133,6 +135,7 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 	case *ast.TableRef:
 		w.tableRef(n)
 	case *ast.FuncCallExpr:
+		w.sources.calls = append(w.sources.calls, n)
 		if !unqualified(&n.Name) || !n.Method.IsEmpty() || !valueFunctions()[normalizeIdentifier(n.Name.Name)] {
 			w.sources.elsewhere = true
 		}

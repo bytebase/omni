@@ -191,7 +191,7 @@ func TestAccessesCTEScope(t *testing.T) {
 			got, err := accesses("", tc.statement)
 			require.NoError(t, err)
 			require.Equal(t, tc.want, accessNames(got[0].Tables), tc.statement)
-			_, err = checkedSpan(t, tc.statement, resolveOptions{DefaultDatabase: "DB", ResolveTable: predicateCatalog.resolve})
+			_, err = checkedSpan(t, tc.statement, resolveOptions{DefaultDatabase: "DB", ResolveTable: predicateCatalog.resolve, ResolveFunctions: noFunctions})
 			if err != nil {
 				require.ErrorAs(t, err, new(*resolveError))
 			}

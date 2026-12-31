@@ -21,18 +21,18 @@ import (
 // stored for the fixture, and as the account's plans state them.
 // testdata/README.md says where each of the account's answers comes from.
 func TestQuerySpanFidelity(t *testing.T) {
-	span.Check(t, span.Suite[[]testcontainer.SpanRelation]{
+	span.Check(t, span.Suite[testcontainer.SpanFixture]{
 		Pins:    testcontainer.Pins,
 		PinRole: testcontainer.Span,
 		Queries: span.ReadQueries(t),
 		Omni:    omniSpan,
-		Engine: func(t testing.TB) span.Engine[[]testcontainer.SpanRelation] {
+		Engine: func(t testing.TB) span.Engine[testcontainer.SpanFixture] {
 			o := testcontainer.OpenSpans(t)
-			return span.Engine[[]testcontainer.SpanRelation]{
+			return span.Engine[testcontainer.SpanFixture]{
 				Build: o.Fixture,
-				Ask: func(relations []testcontainer.SpanRelation, schema, query string) (span.Answer, error) {
+				Ask: func(fixture testcontainer.SpanFixture, schema, query string) (span.Answer, error) {
 					a, err := o.Span(schema, query)
-					return accountSpan(relations, a), err
+					return accountSpan(fixture.Relations, a), err
 				},
 			}
 		},
@@ -44,8 +44,8 @@ const refused = "refused"
 
 // omniSpan is omni's answer in schema, against the metadata a sync stores. A
 // plan reads through a view and names none, so the views are left out.
-func omniSpan(relations []testcontainer.SpanRelation, schema, query string) span.Answer {
-	database := spanMetadata(relations)
+func omniSpan(fixture testcontainer.SpanFixture, schema, query string) span.Answer {
+	database := spanMetadata(fixture)
 	spans, err := Engine.QuerySpans(context.Background(), analysis.QuerySpanRequest{
 		DefaultDatabase: database.Name,
 		DefaultSchema:   schema,
@@ -56,14 +56,14 @@ func omniSpan(relations []testcontainer.SpanRelation, schema, query string) span
 			},
 		},
 	}, []analysis.QuerySpanStatement{{Text: query, Start: analysis.Position{Line: 1, Column: 1}}})
-	if err == nil && spans[0].NotFoundError != nil {
-		err = errors.New("not found")
+	if err == nil && (spans[0].NotFoundError != nil || spans[0].FunctionNotSupportedError != nil) {
+		err = errors.New("not resolved")
 	}
 	if err != nil {
 		return span.Answer{Error: refused}
 	}
 	isView := func(c analysis.ColumnResource) bool {
-		return slices.ContainsFunc(relations, func(r testcontainer.SpanRelation) bool {
+		return slices.ContainsFunc(fixture.Relations, func(r testcontainer.SpanRelation) bool {
 			return r.Schema == c.Schema && r.Name == c.Table && r.Kind == "VIEW"
 		})
 	}
@@ -87,15 +87,15 @@ func without(set analysis.ColumnSet, drop func(analysis.ColumnResource) bool) an
 	return out
 }
 
-// spanMetadata is the stored relations as snowflake/driver's sync records them.
-func spanMetadata(relations []testcontainer.SpanRelation) *metadata.DatabaseSchemaMetadata {
+// spanMetadata is the stored fixture as snowflake/driver's sync records them.
+func spanMetadata(fixture testcontainer.SpanFixture) *metadata.DatabaseSchemaMetadata {
 	database := &metadata.DatabaseSchemaMetadata{Name: testcontainer.Database}
 	schemas := map[string]*metadata.SchemaMetadata{}
 	for _, name := range []string{"HR", "PUBLIC", "SALES"} {
 		schemas[name] = &metadata.SchemaMetadata{Name: name}
 		database.Schemas = append(database.Schemas, schemas[name])
 	}
-	for _, r := range relations {
+	for _, r := range fixture.Relations {
 		var columns []*metadata.ColumnMetadata
 		for _, name := range r.Columns {
 			columns = append(columns, &metadata.ColumnMetadata{Name: name})
@@ -107,6 +107,9 @@ func spanMetadata(relations []testcontainer.SpanRelation) *metadata.DatabaseSche
 			continue
 		}
 		schema.Tables = append(schema.Tables, &metadata.TableMetadata{Name: r.Name, Columns: columns})
+	}
+	for _, f := range fixture.Functions {
+		schemas[f.Schema].Functions = append(schemas[f.Schema].Functions, &metadata.FunctionMetadata{Name: f.Name, Definition: f.Definition})
 	}
 	return database
 }
