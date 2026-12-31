@@ -34,8 +34,7 @@ func TestTableStatementsConstraints(t *testing.T) {
 			{Name: "b", Type: "int"},
 		},
 		CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "ck", Expression: "1", NotEnforced: true, Rely: true}},
-		Clauses:          []string{"TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE')"},
-	}, "TABLE", "")
+	}, "TABLE", "", []string{"TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE')"})
 	require.NoError(t, err)
 	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `a` int CONSTRAINT `nn` NOT NULL ENABLE NOVALIDATE RELY COMMENT 'c',\n  `b` int)\nTBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE')", create)
 	require.Equal(t, []string{
@@ -53,17 +52,17 @@ func TestTableStatementsClauses(t *testing.T) {
 		Clauses: []string{"CLUSTERED BY (`id`) INTO 4 BUCKETS", "TBLPROPERTIES ('k'='v')"}, PartitionBy: "PARTITIONED BY (`a`, `b``c`)",
 	}
 	const storage = "\nCLUSTERED BY (`id`) INTO 4 BUCKETS\nLOCATION 'l'\nTBLPROPERTIES ('k'='v')"
-	create, _, _, err := tableStatements("db", table, "EXTERNAL TABLE", "l")
+	create, _, _, err := tableStatements("db", table, "EXTERNAL TABLE", "l", table.GetClauses())
 	require.NoError(t, err)
 	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`t` (\n  `id` int)\nPARTITIONED BY (\n  `a` int,\n  `b``c` int)"+storage, create)
 
 	table.PartitionBy = "PARTITIONED BY SPEC (BUCKET(4, `id`))"
-	create, _, _, err = tableStatements("db", table, "EXTERNAL TABLE", "l")
+	create, _, _, err = tableStatements("db", table, "EXTERNAL TABLE", "l", table.GetClauses())
 	require.NoError(t, err)
 	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`t` (\n  `id` int,\n  `a` int,\n  `b``c` int)\nPARTITIONED BY SPEC (BUCKET(4, `id`))"+storage, create)
 
 	table.PartitionBy = "PARTITIONED BY (`a`)"
-	_, _, _, err = tableStatements("db", table, "EXTERNAL TABLE", "l")
+	_, _, _, err = tableStatements("db", table, "EXTERNAL TABLE", "l", table.GetClauses())
 	require.EqualError(t, err, "its partition columns are not the last of its columns: PARTITIONED BY (`a`)")
 }
 
@@ -72,7 +71,7 @@ func TestTableStatementsClauses(t *testing.T) {
 func TestPartitionStatements(t *testing.T) {
 	got, err := partitionStatements("db", "t", &metadatapb.TablePartitionMetadata{
 		Name: "dt=1", Clauses: []string{"LOCATION 'l'"}, Alters: []string{"UNSET SERDEPROPERTIES ('a')", "SET SERDEPROPERTIES ('b'='c')"},
-	})
+	}, nil)
 	require.NoError(t, err)
 	require.Equal(t, []string{
 		"ALTER TABLE `db`.`t` ADD PARTITION (`dt`='1') LOCATION 'l'",
@@ -101,4 +100,37 @@ func TestViewStatement(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "CREATE VIEW `db`.`v` (`id`, `label` COMMENT 'a \\\\label') COMMENT 'it\\'s' PARTITIONED ON (`label`)"+
 		" TBLPROPERTIES ('team'='core') AS SELECT `t`.`id`, `t`.`dt` FROM `db`.`t`", got)
+}
+
+// TestORCTableWithAnotherFormat holds an ORC table one partition of which is not
+// ORC: it is created as text, and its partitions and then it take their own
+// storage.
+func TestORCTableWithAnotherFormat(t *testing.T) {
+	clauses := []string{"ROW FORMAT SERDE 'x.OrcSerde'", "WITH SERDEPROPERTIES ('a'='1')", "STORED AS INPUTFORMAT 'in'\nOUTPUTFORMAT 'out'", "TBLPROPERTIES ('p'='q')"}
+	table := &metadatapb.TableMetadata{
+		Name: "t", Clauses: clauses, PartitionBy: "PARTITIONED BY (`dt`)",
+		Columns: []*metadatapb.ColumnMetadata{{Name: "a", Type: "int"}, {Name: "dt", Type: "string"}},
+		Partitions: []*metadatapb.TablePartitionMetadata{
+			{Name: "dt=1", Clauses: []string{"LOCATION 'l1'"}, Alters: []string{"SET FILEFORMAT TEXT"}},
+			{Name: "dt=2", Clauses: []string{"LOCATION 'l2'"}},
+		},
+	}
+	got, err := tableObject("db", table, "TABLE", "")
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"CREATE TABLE `db`.`t` (\n  `a` int)\nPARTITIONED BY (\n  `dt` string)\nSTORED AS TEXTFILE\nTBLPROPERTIES ('p'='q')",
+		"ALTER TABLE `db`.`t` ADD PARTITION (`dt`='1') LOCATION 'l1'",
+		"ALTER TABLE `db`.`t` PARTITION (`dt`='1') SET SERDEPROPERTIES ('a'='1')",
+		"ALTER TABLE `db`.`t` PARTITION (`dt`='1') SET FILEFORMAT TEXT",
+		"ALTER TABLE `db`.`t` ADD PARTITION (`dt`='2') LOCATION 'l2'",
+		"ALTER TABLE `db`.`t` PARTITION (`dt`='2') SET FILEFORMAT INPUTFORMAT 'in' OUTPUTFORMAT 'out' SERDE 'x.OrcSerde'",
+		"ALTER TABLE `db`.`t` PARTITION (`dt`='2') SET SERDEPROPERTIES ('a'='1')",
+		"ALTER TABLE `db`.`t` SET FILEFORMAT INPUTFORMAT 'in' OUTPUTFORMAT 'out' SERDE 'x.OrcSerde'",
+		"ALTER TABLE `db`.`t` SET SERDEPROPERTIES ('a'='1')",
+	}, got.stmts)
+
+	table.Partitions = table.Partitions[1:]
+	got, err = tableObject("db", table, "TABLE", "")
+	require.NoError(t, err)
+	require.Len(t, got.stmts, 2)
 }
