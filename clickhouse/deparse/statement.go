@@ -3,6 +3,7 @@ package deparse
 import (
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -219,11 +220,18 @@ func writeStorage(b *strings.Builder, engine string, table *metadatapb.TableMeta
 	}
 	writeClause(b, "PARTITION BY ", table.GetLayout().GetPartitionBy())
 	writeClause(b, "PRIMARY KEY ", primaryKey(table))
-	writeClause(b, "ORDER BY ", keyList(table.GetSortingKeys()))
+	if !oldMergeTree.MatchString(stated.GetEngineArguments()) {
+		writeClause(b, "ORDER BY ", keyList(table.GetSortingKeys()))
+	}
 	writeClause(b, "SAMPLE BY ", stated.GetSampleBy())
 	writeClause(b, "TTL ", stated.GetTtl())
 	writeClause(b, "SETTINGS ", settingList(table.GetOptions()))
 }
+
+// oldMergeTree matches the arguments of an old MergeTree(date, key, 8192), which
+// hold the table's keys. No other form has an integer among them, which is the
+// granularity of its index.
+var oldMergeTree = regexp.MustCompile(`, \d+(,|$)`)
 
 // primaryKey returns what follows PRIMARY KEY, or "" for a table whose
 // statement states none: its sorting key is the one it has.

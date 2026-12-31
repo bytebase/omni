@@ -557,13 +557,14 @@ func (o *objectLayout) setTable(table *metadatapb.TableMetadata) {
 	if o.partitionBy != "" {
 		table.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: o.partitionBy}
 	}
-	// system.tables leaves a key's direction out, and states the keys that the
-	// arguments of an old MergeTree(date, key, 8192) hold.
-	table.SortingKeys = o.sortingKeys
-	if len(o.primaryKey) > 0 || len(o.sortingKeys) == 0 {
-		table.Indexes = slices.DeleteFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary })
+	// system.tables leaves a key's direction out, so the statement's keys replace
+	// its own. A table that states none has its keys in the arguments of an old
+	// MergeTree(date, key, 8192).
+	if len(o.sortingKeys) > 0 {
+		table.SortingKeys = o.sortingKeys
 	}
 	if len(o.primaryKey) > 0 {
+		table.Indexes = slices.DeleteFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary })
 		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{Primary: true, IsConstraint: true, Expressions: o.primaryKey})
 	}
 	for _, column := range table.Columns {
