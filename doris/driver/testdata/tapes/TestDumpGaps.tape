@@ -385,8 +385,7 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE TABLE `omni_dump_gap_rollup`.`r`;
-| SHOW CREATE MATERIALIZED VIEW `r1` ON `omni_dump_gap_rollup`.`r`
+| SHOW CREATE TABLE `omni_dump_gap_rollup`.`r`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -414,6 +413,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE MATERIALIZED VIEW `r1` ON `omni_dump_gap_rollup`.`r`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -640,9 +641,7 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`;
-| SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`;
-| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -669,6 +668,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_gap_relocate`.`t`.`k` FROM `internal`.`omni_dump_gap_relocate`.`t`
+> query
+| SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -694,6 +695,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
