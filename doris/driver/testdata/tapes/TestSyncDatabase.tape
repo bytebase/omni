@@ -609,11 +609,7 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`;
-| SHOW CREATE TABLE `omni_sync_corpus`.`metrics`;
-| SHOW CREATE TABLE `omni_sync_corpus`.`orders`;
-| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`;
-| SHOW CREATE MATERIALIZED VIEW `omni_sync_corpus`.`mv_account_status`
+| SHOW CREATE TABLE `omni_sync_corpus`.`accounts`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -650,6 +646,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_sync_corpus`.`metrics`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -679,6 +677,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_sync_corpus`.`orders`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -707,6 +707,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE VIEW `omni_sync_corpus`.`v_open_accounts`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -723,6 +725,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_sync_corpus`.`mv_account_status`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -750,9 +754,7 @@
 | )
 | AS SELECT `internal`.`omni_sync_corpus`.`accounts`.`id`, `internal`.`omni_sync_corpus`.`accounts`.`status` FROM `internal`.`omni_sync_corpus`.`accounts`
 > query
-| DESC `omni_sync_corpus`.`accounts` ALL;
-| DESC `omni_sync_corpus`.`metrics` ALL;
-| DESC `omni_sync_corpus`.`orders` ALL
+| DESC `omni_sync_corpus`.`accounts` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -1035,6 +1037,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_sync_corpus`.`metrics` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -1096,6 +1100,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_sync_corpus`.`orders` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
