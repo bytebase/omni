@@ -166,7 +166,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_f0a153a2-f8b1-4148-a82e-3678e7604d12",
+              "name": "SYS_CONSTRAINT_13e6cce3-7566-4026-9df0-ca9d5a9b9997",
               "expressions": [
                 "a b"
               ],
@@ -397,7 +397,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_1749bbfe-253c-4883-88f2-f4e3aa09c1c3",
+              "name": "SYS_CONSTRAINT_5eb17220-c582-49a1-b7d5-08de1e86812d",
               "expressions": [
                 "ID"
               ],
@@ -409,7 +409,7 @@
           ],
           "foreignKeys": [
             {
-              "name": "SYS_CONSTRAINT_89705e76-610e-4458-821d-30ba822f7ae7",
+              "name": "SYS_CONSTRAINT_cd0c415e-7eb8-40e0-8170-e580e885c008",
               "columns": [
                 "Z_ID"
               ],
@@ -519,7 +519,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_ab5b4ef9-584c-417d-b3ca-1546da00cddc",
+              "name": "SYS_CONSTRAINT_135a2cad-c6c7-419c-bb8b-62c1280fe7df",
               "expressions": [
                 "B"
               ],
@@ -542,7 +542,7 @@
               "rely": true
             },
             {
-              "name": "SYS_CONSTRAINT_5ce62dfb-ea15-491f-87cb-73fb3849e18a",
+              "name": "SYS_CONSTRAINT_7059b440-0dcb-4cd7-bb2d-6fb04972c30f",
               "expressions": [
                 "A"
               ],
@@ -551,7 +551,7 @@
               "isConstraint": true
             },
             {
-              "name": "SYS_CONSTRAINT_e695cf46-3e1e-433f-8313-1505b51c3fe7",
+              "name": "SYS_CONSTRAINT_eedb8150-ae2b-4ea1-95c2-636b29d7bd73",
               "expressions": [
                 "C",
                 "d e"
@@ -575,7 +575,7 @@
               "rely": true
             },
             {
-              "name": "SYS_CONSTRAINT_6297fa78-5545-40f1-bec1-bd5af55534ed",
+              "name": "SYS_CONSTRAINT_1769c51e-b3fe-495f-bbfd-8ceb56719b0b",
               "columns": [
                 "C"
               ],
@@ -805,7 +805,7 @@
           ],
           "foreignKeys": [
             {
-              "name": "SYS_CONSTRAINT_08f7b6d0-bd75-4fb8-960d-774506f4d454",
+              "name": "SYS_CONSTRAINT_708e479e-2510-4706-8803-d1e32737348d",
               "columns": [
                 "ID"
               ],
@@ -1176,7 +1176,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_cfbef8c5-dc46-491a-a88e-467b63dad8d4",
+              "name": "SYS_CONSTRAINT_d19fdd37-4132-44ce-81d6-130a7c1d0120",
               "expressions": [
                 "ID"
               ],
@@ -1186,7 +1186,7 @@
               "isConstraint": true
             },
             {
-              "name": "SYS_CONSTRAINT_007e359e-e1f4-4461-b63e-a496b439cb7d",
+              "name": "SYS_CONSTRAINT_16e517b4-ccb2-46d5-8e23-7f8f32e17614",
               "expressions": [
                 "D"
               ],
@@ -1257,7 +1257,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_3c07c6bc-c32f-41d2-b79d-67b95ce29599",
+              "name": "SYS_CONSTRAINT_66362b9c-fc45-4fb0-bc14-c515a3427a01",
               "expressions": [
                 "ID"
               ],
@@ -1331,7 +1331,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_a658c385-d619-447c-ab56-5350ec8148b0",
+              "name": "SYS_CONSTRAINT_902f96a9-7918-4a8e-a080-aec5c72729b8",
               "expressions": [
                 "ID"
               ],
@@ -1436,7 +1436,7 @@
           },
           "foreignKeys": [
             {
-              "name": "SYS_CONSTRAINT_b5c96c55-eef0-414d-b79c-40c0abfde960",
+              "name": "SYS_CONSTRAINT_91299793-28b2-45ce-b530-de922e97c051",
               "columns": [
                 "C"
               ],
@@ -1576,7 +1576,7 @@
               "isConstraint": true
             },
             {
-              "name": "SYS_CONSTRAINT_35e86ec1-e3b3-4794-a7aa-697edcc1b955",
+              "name": "SYS_CONSTRAINT_637f95c3-4abf-427b-9bf8-31878b0ff3b9",
               "expressions": [
                 "S"
               ],
@@ -1999,16 +1999,32 @@
       ],
       "tasks": [
         {
+          "name": "A_JOIN",
+          "id": "01c96dc3-3149-ed53-0000-000000002948",
+          "owner": "OMNI_ROLE",
+          "warehouse": "OMNI_WH",
+          "predecessors": [
+            "OMNI_DUMP.A_APP.A_LEAF",
+            "OMNI_DUMP.A_APP.Z_ROOT"
+          ],
+          "state": "STATE_SUSPENDED",
+          "condition": "SYSTEM$STREAM_HAS_DATA('A_APP.A_STREAM')",
+          "body": "SELECT 1"
+        },
+        {
           "name": "A_LAST",
-          "id": "01c96b0c-1fc6-ec31-0000-000000002983",
+          "id": "01c96dc3-7d89-1196-0000-000000002887",
           "owner": "OMNI_ROLE",
           "warehouse": "OMNI_WH",
           "state": "STATE_SUSPENDED",
-          "definition": "create or replace task OMNI_DUMP.A_APP.A_LAST\n\twarehouse=OMNI_WH\n\tfinalize=OMNI_DUMP.A_APP.Z_ROOT\n\tas SELECT 1;"
+          "body": "SELECT 1",
+          "options": [
+            "finalize=OMNI_DUMP.A_APP.Z_ROOT"
+          ]
         },
         {
           "name": "A_LEAF",
-          "id": "01c96b0c-998d-9b0b-0000-000000002981",
+          "id": "01c96dc3-a98e-2fd7-0000-000000002886",
           "owner": "OMNI_ROLE",
           "comment": "after the root",
           "warehouse": "OMNI_WH",
@@ -2016,17 +2032,20 @@
             "OMNI_DUMP.A_APP.Z_ROOT"
           ],
           "state": "STATE_SUSPENDED",
-          "definition": "create or replace task OMNI_DUMP.A_APP.A_LEAF\n WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')\n\twarehouse=OMNI_WH\n\tCOMMENT='after the root'\n\tafter OMNI_DUMP.A_APP.Z_ROOT\n\tas BEGIN\n  CALL OMNI_DUMP.A_APP.A_CLEAN(1);\n  INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');\nEND;"
+          "body": "BEGIN\n  CALL OMNI_DUMP.A_APP.A_CLEAN(1);\n  INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');\nEND",
+          "options": [
+            "WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')"
+          ]
         },
         {
           "name": "Z_ROOT",
-          "id": "01c96b0c-fba3-9474-0000-000000002885",
+          "id": "01c96dc3-2ece-717b-0000-0000000029c0",
           "owner": "OMNI_ROLE",
           "warehouse": "OMNI_WH",
           "schedule": "60 MINUTE",
           "state": "STATE_SUSPENDED",
           "condition": "SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')",
-          "definition": "create or replace task OMNI_DUMP.A_APP.Z_ROOT\n\twarehouse=OMNI_WH\n\tschedule='60 MINUTE'\n\twhen SYSTEM$STREAM_HAS_DATA('OMNI_DUMP.A_APP.A_STREAM')\n\tas INSERT INTO OMNI_DUMP.Z_BASE.Z_MAPPING SELECT 'x', WORD FROM OMNI_DUMP.A_APP.A_STREAM;"
+          "body": "INSERT INTO OMNI_DUMP.Z_BASE.Z_MAPPING SELECT 'x', WORD FROM OMNI_DUMP.A_APP.A_STREAM"
         }
       ],
       "comment": "reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT",
@@ -2483,13 +2502,32 @@
       ],
       "tasks": [
         {
-          "name": "a task",
-          "id": "01c96b0c-fa88-ef37-0000-000000002982",
+          "name": "a leaf",
+          "id": "01c96dc3-30b1-456e-0000-0000000029c1",
           "owner": "OMNI_ROLE",
+          "warehouse": "OMNI_WH",
+          "predecessors": [
+            "OMNI_DUMP.\"mixed Case\".\"a task\""
+          ],
+          "state": "STATE_SUSPENDED",
+          "body": "SELECT 'a;b'"
+        },
+        {
+          "name": "a task",
+          "id": "01c96dc3-9770-5bf0-0000-000000002947",
+          "owner": "OMNI_ROLE",
+          "comment": "it's \\\\ \"quoted\"",
           "warehouse": "OMNI_WH",
           "schedule": "USING CRON 0 0 * * * UTC",
           "state": "STATE_SUSPENDED",
-          "definition": "create or replace task OMNI_DUMP.\"mixed Case\".\"a task\"\n\twarehouse=OMNI_WH\n\tschedule='USING CRON 0 0 * * * UTC'\n\tconfig='{\"a\":1}'\n\tSUSPEND_TASK_AFTER_NUM_FAILURES=3\n\tTIMEZONE='UTC'\n\tUSER_TASK_TIMEOUT_MS=100000\n\tallow_overlapping_execution=true\n\tas SELECT 1;"
+          "body": "SELECT 1",
+          "options": [
+            "config='{\"a\":1}'",
+            "SUSPEND_TASK_AFTER_NUM_FAILURES=3",
+            "TIMEZONE='UTC'",
+            "USER_TASK_TIMEOUT_MS=100000",
+            "allow_overlapping_execution=true"
+          ]
         }
       ],
       "sequences": [

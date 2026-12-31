@@ -462,7 +462,7 @@
       "views":  [
         {
           "name":  "v_open_accounts",
-          "definition":  "CREATE VIEW app.v_open_accounts AS\n\tSELECT id AS acct_id, email AS acct_email FROM app.accounts WHERE status = 'open';",
+          "definition":  "SELECT id AS acct_id, email AS acct_email FROM app.accounts WHERE status = 'open'",
           "columns":  [
             {
               "name":  "acct_id",

@@ -31,11 +31,9 @@ var sourceFields = map[string]bool{
 // that no longer holds fails the test.
 var statementFields = []string{
 	"cockroachdb IndexMetadata.definition",
-	"mssql ViewMetadata.definition",
 	"pg IndexMetadata.definition",
 	"redshift IndexMetadata.definition",
 	"snowflake ObjectMetadata.definition",
-	"snowflake TaskMetadata.definition",
 }
 
 // TestSyncsStoreNoStatement holds every engine's sync to parts: no string of

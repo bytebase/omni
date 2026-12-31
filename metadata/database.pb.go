@@ -3947,8 +3947,14 @@ type TaskMetadata struct {
 	State TaskMetadata_State `protobuf:"varint,8,opt,name=state,proto3,enum=omni.metadata.TaskMetadata_State" json:"state,omitempty"`
 	// The condition of the task.
 	Condition string `protobuf:"bytes,9,opt,name=condition,proto3" json:"condition,omitempty"`
-	// The definition of the task.
-	Definition    string `protobuf:"bytes,10,opt,name=definition,proto3" json:"definition,omitempty"`
+	// The whole CREATE TASK, as an older sync stored it, or as the sync read it
+	// when it could not read the parts.
+	Definition string `protobuf:"bytes,10,opt,name=definition,proto3" json:"definition,omitempty"`
+	// The SQL the task runs.
+	Body string `protobuf:"bytes,11,opt,name=body,proto3" json:"body,omitempty"`
+	// The clauses of the task's CREATE that no other field holds, such as
+	// USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
+	Options       []string `protobuf:"bytes,12,rep,name=options,proto3" json:"options,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4051,6 +4057,20 @@ func (x *TaskMetadata) GetDefinition() string {
 		return x.Definition
 	}
 	return ""
+}
+
+func (x *TaskMetadata) GetBody() string {
+	if x != nil {
+		return x.Body
+	}
+	return ""
+}
+
+func (x *TaskMetadata) GetOptions() []string {
+	if x != nil {
+		return x.Options
+	}
+	return nil
 }
 
 type StreamMetadata struct {
@@ -7963,7 +7983,8 @@ type ViewMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the view.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The definition is the definition of a view.
+	// The view's query. An older sync of SQL Server stored the whole CREATE VIEW
+	// here, of MariaDB the check option too, and of MongoDB the view's options.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
 	// The comment is the comment of a view.
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -7993,7 +8014,18 @@ type ViewMetadata struct {
 	// What only Hive states of the view.
 	Hive *HiveTableMetadata `protobuf:"bytes,15,opt,name=hive,proto3" json:"hive,omitempty"`
 	// What only Databricks states of the view, as TableMetadata.databricks.
-	Databricks    *DatabricksTableMetadata `protobuf:"bytes,16,opt,name=databricks,proto3" json:"databricks,omitempty"`
+	Databricks *DatabricksTableMetadata `protobuf:"bytes,16,opt,name=databricks,proto3" json:"databricks,omitempty"`
+	// Its rarer clauses, as the statement writes them: WITH SCHEMABINDING,
+	// VIEW_METADATA of SQL Server. Of a MongoDB view, the options beyond view_on
+	// and pipeline, such as its collation, as an Extended JSON document.
+	Options string `protobuf:"bytes,17,opt,name=options,proto3" json:"options,omitempty"`
+	// The names the statement gives the columns after the view's name, where it
+	// lists them (SQL Server).
+	ColumnNames []string `protobuf:"bytes,18,rep,name=column_names,json=columnNames,proto3" json:"column_names,omitempty"`
+	// The collection or view that a MongoDB view reads, and the aggregation
+	// pipeline it runs over it, as an Extended JSON array.
+	ViewOn        string `protobuf:"bytes,19,opt,name=view_on,json=viewOn,proto3" json:"view_on,omitempty"`
+	Pipeline      string `protobuf:"bytes,20,opt,name=pipeline,proto3" json:"pipeline,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8140,6 +8172,34 @@ func (x *ViewMetadata) GetDatabricks() *DatabricksTableMetadata {
 	return nil
 }
 
+func (x *ViewMetadata) GetOptions() string {
+	if x != nil {
+		return x.Options
+	}
+	return ""
+}
+
+func (x *ViewMetadata) GetColumnNames() []string {
+	if x != nil {
+		return x.ColumnNames
+	}
+	return nil
+}
+
+func (x *ViewMetadata) GetViewOn() string {
+	if x != nil {
+		return x.ViewOn
+	}
+	return ""
+}
+
+func (x *ViewMetadata) GetPipeline() string {
+	if x != nil {
+		return x.Pipeline
+	}
+	return ""
+}
+
 // DependencyColumn is the metadata for dependency columns.
 type DependencyColumn struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -8211,7 +8271,8 @@ type MaterializedViewMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the materialized view.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The definition is the definition of a view.
+	// The view's query. An older sync of Oracle stored the refresh clause before
+	// it.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
 	// The comment is the comment of a view.
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -8239,7 +8300,8 @@ type MaterializedViewMetadata struct {
 	// When the view is built and refreshed, as the statement writes it, such as
 	// REFRESH ASYNC START("2030-01-01 00:00:00") EVERY(INTERVAL 1 DAY) of
 	// StarRocks, BUILD DEFERRED REFRESH COMPLETE ON MANUAL of Doris, or SCHEDULE
-	// EVERY 1 WEEKS of Databricks.
+	// EVERY 1 WEEKS of Databricks. Oracle's sync states REFRESH FAST and ON
+	// PREBUILT TABLE too, which its dump cannot write.
 	Refresh string `protobuf:"bytes,14,opt,name=refresh,proto3" json:"refresh,omitempty"`
 	// What only Hive states of the view.
 	Hive *HiveTableMetadata `protobuf:"bytes,15,opt,name=hive,proto3" json:"hive,omitempty"`
@@ -10615,7 +10677,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"is_enabled\x18\x06 \x01(\bR\tisEnabled\x12\"\n" +
 	"\n" +
 	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
-	"definition\"\xff\x02\n" +
+	"definition\"\xad\x03\n" +
 	"\fTaskMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
@@ -10629,7 +10691,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"definition\x18\n" +
 	" \x01(\tR\n" +
-	"definition\"F\n" +
+	"definition\x12\x12\n" +
+	"\x04body\x18\v \x01(\tR\x04body\x12\x18\n" +
+	"\aoptions\x18\f \x03(\tR\aoptions\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_STARTED\x10\x01\x12\x13\n" +
@@ -11093,7 +11157,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fTYPE_VIRTUAL\x10\x01\x12\x0f\n" +
-	"\vTYPE_STORED\x10\x02\"\xe5\x05\n" +
+	"\vTYPE_STORED\x10\x02\"\xd7\x06\n" +
 	"\fViewMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -11115,7 +11179,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04hive\x18\x0f \x01(\v2 .omni.metadata.HiveTableMetadataR\x04hive\x12F\n" +
 	"\n" +
 	"databricks\x18\x10 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
-	"databricks\"X\n" +
+	"databricks\x12\x18\n" +
+	"\aoptions\x18\x11 \x01(\tR\aoptions\x12!\n" +
+	"\fcolumn_names\x18\x12 \x03(\tR\vcolumnNames\x12\x17\n" +
+	"\aview_on\x18\x13 \x01(\tR\x06viewOn\x12\x1a\n" +
+	"\bpipeline\x18\x14 \x01(\tR\bpipeline\"X\n" +
 	"\x10DependencyColumn\x12\x16\n" +
 	"\x06schema\x18\x01 \x01(\tR\x06schema\x12\x14\n" +
 	"\x05table\x18\x02 \x01(\tR\x05table\x12\x16\n" +

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
 	"github.com/bytebase/omni/review/walk"
@@ -349,7 +350,7 @@ func syncedViewCols(v *metadata.ViewMetadata) []string {
 		}
 		return names
 	}
-	list, err := parser.Parse(v.GetDefinition())
+	list, err := parser.Parse(analysis.ViewStatement("", v))
 	if err != nil || len(list.Items) != 1 {
 		return nil
 	}
@@ -369,16 +370,12 @@ func syncedViewCols(v *metadata.ViewMetadata) []string {
 	return names
 }
 
-// viewUnbound reports whether a synced view's definition is a CREATE VIEW
-// without SCHEMABINDING. It reads a definition the server accepted, so a
-// definition that does not parse is only left unjudged.
-func viewUnbound(definition string) bool {
-	list, err := parser.Parse(definition)
-	if err != nil || len(list.Items) != 1 {
-		return false
-	}
-	v, ok := list.Items[0].(*ast.CreateViewStmt)
-	return ok && !v.SchemaBinding && !hasOption(v.Options, "SCHEMABINDING")
+// viewUnbound reports whether a synced view is known to be without
+// SCHEMABINDING. A view with no definition is left unjudged, and so is an
+// encrypted one that an older sync stored: its options are not recorded.
+func viewUnbound(v *metadata.ViewMetadata) bool {
+	known := v.GetOptions() != "" || strings.HasPrefix(analysis.ViewStatement("", v), "CREATE VIEW")
+	return known && !analysis.IsSchemaBound(v)
 }
 
 func newMSSQLSnapshot(db *metadata.DatabaseSchemaMetadata) *mssqlSnapshot {
@@ -532,7 +529,7 @@ func newMSSQLSnapshot(db *metadata.DatabaseSchemaMetadata) *mssqlSnapshot {
 					s.ambiguous[path] = true
 				}
 				views[path] = true
-				if viewUnbound(v.GetDefinition()) {
+				if viewUnbound(v) {
 					s.unbound[path] = true
 				}
 				s.viewCols[path] = syncedViewCols(v)

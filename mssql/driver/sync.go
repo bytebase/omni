@@ -17,6 +17,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/catalog"
 )
 
@@ -1782,7 +1783,10 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 			SCHEMA_NAME(v.schema_id) AS schema_name,
 			v.name AS view_name,
 			v.object_id,
-			m.definition
+			m.definition,
+			m.is_schema_bound,
+			v.has_opaque_metadata,
+			v.with_check_option
 		FROM sys.views v
 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 		ORDER BY schema_name, view_name;`
@@ -1796,21 +1800,30 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		var schemaName string
 		var objectID sql.NullInt32
 		var definition sql.NullString
-		if err := rows.Scan(&schemaName, &view.Name, &objectID, &definition); err != nil {
+		var schemaBound, opaqueMetadata, withCheck sql.NullBool
+		if err := rows.Scan(&schemaName, &view.Name, &objectID, &definition, &schemaBound, &opaqueMetadata, &withCheck); err != nil {
 			return nil, err
 		}
 
-		var viewDefinition string
-		if !definition.Valid {
+		if parts, ok := analysis.ViewParts(definition.String); ok {
+			view.Definition, view.ColumnNames, view.Options, view.CheckOption = parts.Definition, parts.ColumnNames, parts.Options, parts.CheckOption
+		} else {
 			// Definition is null if the view is encrypted.
 			// https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-all-sql-modules-transact-sql?view=sql-server-ver16
 			// https://www.mssqltips.com/sqlservertip/7465/encrypt-stored-procedure-sql-server/
 			// We will write a pseudo definition in pure comment.
-			viewDefinition = encryptedDefinition("view", schemaName+"."+view.Name)
-		} else {
-			viewDefinition = catalog.RenamedModule(definition.String, schemaName, view.Name)
+			view.Definition = encryptedDefinition("view", schemaName+"."+view.Name)
+			view.Options = "WITH ENCRYPTION"
+			if schemaBound.Bool {
+				view.Options += ", SCHEMABINDING"
+			}
+			if opaqueMetadata.Bool {
+				view.Options += ", VIEW_METADATA"
+			}
+			if withCheck.Bool {
+				view.CheckOption = "CASCADED"
+			}
 		}
-		view.Definition = viewDefinition
 
 		// Join with comments in Go
 		if objectID.Valid {

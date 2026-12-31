@@ -89,7 +89,7 @@ CREATE PROCEDURE [enc].[p] WITH ENCRYPTION AS SELECT 1 AS n;
 GO
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'procedure note', @level0type = N'SCHEMA', @level0name = N'enc', @level1type = N'PROCEDURE', @level1name = N'p';
 GO
-CREATE VIEW [enc].[v] WITH ENCRYPTION AS SELECT 1 AS n;
+CREATE VIEW [enc].[v] WITH SCHEMABINDING, ENCRYPTION AS SELECT 1 AS n;
 GO
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'view note', @level0type = N'SCHEMA', @level0name = N'enc', @level1type = N'VIEW', @level1name = N'v';
 GO
@@ -110,6 +110,11 @@ GO
 		t.Fatal(err)
 	}
 	for _, schema := range source.Schemas {
+		for _, view := range schema.Views {
+			if view.Options != "WITH ENCRYPTION, SCHEMABINDING" {
+				t.Errorf("the encrypted view is %q", view.Options)
+			}
+		}
 		for _, table := range schema.Tables {
 			for _, trigger := range table.Triggers {
 				if trigger.Timing != "INSTEAD OF" || trigger.Event != "INSERT,DELETE" {
@@ -140,9 +145,9 @@ GO
 }
 
 // assertRendering pins what restoring the dump cannot judge. A filtered index
-// restored without its predicate, and a view followed by a second semicolon,
-// both execute and resync into a database SQL Server treats as the source's,
-// so only the script's text holds the shapes Dump renders.
+// restored without its predicate executes and resyncs into a database SQL Server
+// treats as the source's, so only the script's text holds the shapes Dump
+// renders.
 func assertRendering(t *testing.T, dump string) {
 	t.Helper()
 	// The predicate is SQL Server's text, brackets and term order kept, and it
@@ -151,16 +156,13 @@ func assertRendering(t *testing.T, dump string) {
 	if !strings.Contains(dump, filteredIndex) {
 		t.Errorf("the filtered index does not render its predicate after its INCLUDE list; restoring the dump then drops the filter. Want:\n%s", filteredIndex)
 	}
-	// A synced view definition keeps the trailing semicolon the CREATE VIEW was
-	// run with, so the dump trims it and adds one back. Appending
-	// unconditionally would grow a semicolon on every restore.
-	const view = "CREATE VIEW [dump].[v_parents] AS\n" +
-		"\tSELECT [id], [name] FROM [dump].[parents];\n" +
+	const view = "CREATE VIEW [dump].[v_parents]\nAS\n" +
+		"SELECT [id], [name] FROM [dump].[parents]\n" +
 		"\nGO\n\n" +
 		"EXEC sp_addextendedproperty 'MS_Description', N'view note', 'SCHEMA', 'dump', 'VIEW', 'v_parents';\n" +
 		"GO\n"
 	if !strings.Contains(dump, view) {
-		t.Errorf("the view does not render its body once, ending in one semicolon, with its comment in the next batch. Want:\n%s", view)
+		t.Errorf("the view does not render its query once, with its comment in the next batch. Want:\n%s", view)
 	}
 }
 

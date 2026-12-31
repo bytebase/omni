@@ -1,6 +1,6 @@
 # One meaning per metadata field, in every engine
 
-Status: 2026-12-30. Accepted, with the decisions in §7. Steps 1 and 2 of §6.2 are built in omni.
+Status: 2026-12-30. Accepted, with the decisions in §7. Steps 1, 2 and 4 of §6.2 are built in omni.
 
 Every claim about code, and *today*, is omni `d41b93681`, before step 1, and Bytebase `08e02958cd`. A claim about a server says whether it was *measured* (§8) or is *assumed*.
 
@@ -160,13 +160,15 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 | --- | --- | --- |
 | A trigger is disabled | PostgreSQL, Oracle | The dump creates it enabled. PostgreSQL's `pg_get_triggerdef` gives the same text either way (measured). Oracle's sync does not read `STATUS` (read) |
 | An object's new name | SQL Server: views, triggers, procedures, functions | The dump uses the old one (§3.1) |
-| `REFRESH FAST` | Oracle | Stored as `FORCE` (read). The dump cannot write `FAST` until it writes materialized view logs, but the metadata should state it |
-| `ON PREBUILT TABLE` | Oracle | Dropped (read) |
+| `REFRESH FAST` | Oracle | Stored as `FORCE`. Step 4 stores it. The dump still writes `FORCE`, because it writes no materialized view logs |
+| `ON PREBUILT TABLE` | Oracle | Dropped. Step 4 stores it. The dump still leaves it out, because the sync does not list the table under the view |
 | A trigger's `WHEN` condition | Oracle | Lost: `ALL_TRIGGERS` states it apart from the header (measured on 23ai), and the sync did not read it. Step 2 does |
 
 **A trigger's state needs more than `disabled`.** PostgreSQL also has *always* and *replica only*. The proposal is one field with the values enabled, disabled, always and replica, where empty means *not recorded*. §5 says why that last one matters. SQL Server's `disabled` moves to it.
 
 *As built:* step 2 keeps `disabled` and fills it for PostgreSQL and Oracle too. *Always* and *replica only* are still not recorded, and an older snapshot reads as enabled. A trigger's rare clauses (`DEFERRABLE`, `FOLLOWS`, `EXECUTE AS`, `NOT FOR REPLICATION`) share one text field, `options`, and `UPDATE OF` columns stay in `event`. SQL Server still joins events with a comma.
+
+*As built:* step 4 gives a view four fields. `column_names` holds the names SQL Server states after the view's name, `options` SQL Server's `WITH` list and what else a MongoDB view was created with (a collation), and `view_on` and `pipeline` MongoDB's source and stages. A Snowflake task gets `body`, and `options` for the clauses only `GET_DDL` states; the rest come from `SHOW TASKS`. Two cases keep the old text. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields. A task whose statement the sync cannot read keeps it whole, and the sync logs it.
 
 **The definer** is left out on purpose for functions, procedures, triggers and views in the MySQL family. Events were the exception: MySQL's and MariaDB's strings held it, and the restore script wrote it. Q1 in §7 settles it for all of them.
 
@@ -229,7 +231,7 @@ Each step is one pull request in omni, and one in Bytebase with the version bump
 | 1 | Events (1), with the test and the conversion of §5 | Proves the approach on the smallest object |
 | 2 | Rules (11) and event triggers (12) in one pull request, then triggers (2, 3), their enabled state, and SQL Server's names after a rename in the next | About 17 files read a trigger's text in `pg`, `cockroachdb`, `oracle` and `mssql` |
 | 3 | Indexes (4, 5, 6) | The largest: about 20 files, and most of the new fields |
-| 4 | Views (7, 8, 9), Oracle's materialized views (10), Snowflake's tasks (13) | Independent of the rest |
+| 4 | Views (7, 8, 9), Oracle's materialized views (10), Snowflake's tasks (13) | Independent of the rest, and built before step 3 |
 
 Redshift's part of item 4 is only to stop writing the string: nothing under `redshift/` reads it back.
 
@@ -264,6 +266,9 @@ On 2026-12-30, on throwaway containers:
 | `mysql:8.0.46` | An event for another account, created by an ordinary one | Refused with error 1227 |
 | PostgreSQL 17 | A trigger before and after `DISABLE TRIGGER` | `pg_get_triggerdef` is the same; `tgenabled` changes from `O` to `D` |
 | PostgreSQL 17 | An index with an expression key, collation, operator class, `DESC NULLS LAST`, `INCLUDE`, `NULLS NOT DISTINCT`, `fillfactor` and `WHERE` | `pg_index`, `pg_class`, `pg_opclass` and `pg_collation` state each part |
+| Oracle 23ai | Materialized views with `REFRESH FAST ON COMMIT`, `BUILD DEFERRED` and `ON PREBUILT TABLE NEVER REFRESH` | `ALL_MVIEWS` states each |
+| Snowflake 10.44 | Six tasks: a schedule, a condition, one and two predecessors, a finalizer, tags, six settings and a comment | The dump restores each and a second sync reads the same parts. Five statements are `GET_DDL`'s, without the database's name. In the sixth the comment follows the other settings, and its double quotes have no backslash |
+| MongoDB 8.0.38 | A view with a collation | A dump restores it, and a second sync reads the same parts |
 | SQL Server 2022 | A view and a trigger renamed with `sp_rename` | `sys.sql_modules` and `information_schema.VIEWS` still hold the old name |
 
-Not measured: `SHOW VIEW` for a late-binding view on Redshift, a disabled trigger and the two materialized view facts on Oracle, whether `SHOW TASKS` states every setting `GET_DDL` does, and the cost of converting on load.
+Not measured: `SHOW VIEW` for a late-binding view on Redshift, and the cost of converting on load.

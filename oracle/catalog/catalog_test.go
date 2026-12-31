@@ -421,13 +421,15 @@ CREATE MATERIALIZED VIEW "HR"."MV_T"
 		if len(codeIdx.Constraints) != 1 || codeIdx.Constraints[0].Name != "UK_T_CODE" || codeIdx.Constraints[0].Primary {
 			t.Fatalf("T_CODE_IX.Constraints = %+v, want UK_T_CODE", codeIdx.Constraints)
 		}
-		// LoadCatalog/LoadSQL still preserves the BUILD/REFRESH prefix on MVs.
+		if mv.Refresh != "BUILD IMMEDIATE REFRESH COMPLETE ON DEMAND" {
+			t.Fatalf("mv.Refresh = %q", mv.Refresh)
+		}
 		cat, err := LoadSQL(`CREATE MATERIALIZED VIEW "HR"."MV_T" BUILD IMMEDIATE REFRESH COMPLETE ON DEMAND AS SELECT 1 FROM DUAL;`)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if !strings.HasPrefix(cat.Metadata().Schemas[0].MaterializedViews[0].Definition, "BUILD IMMEDIATE") {
-			t.Fatalf("LoadSQL mv.Definition = %q, want BUILD IMMEDIATE prefix preserved", cat.Metadata().Schemas[0].MaterializedViews[0].Definition)
+		if mv := cat.Metadata().Schemas[0].MaterializedViews[0]; mv.Refresh != "BUILD IMMEDIATE REFRESH COMPLETE ON DEMAND" || mv.Definition != "SELECT 1 FROM DUAL\n" {
+			t.Fatalf("LoadSQL mv.Refresh = %q, mv.Definition = %q", mv.Refresh, mv.Definition)
 		}
 		if _, err := GetDatabaseMetadata(`
 CREATE TABLE "HR"."T" (

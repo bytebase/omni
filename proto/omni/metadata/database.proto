@@ -952,8 +952,16 @@ message TaskMetadata {
   // The condition of the task.
   string condition = 9;
 
-  // The definition of the task.
+  // The whole CREATE TASK, as an older sync stored it, or as the sync read it
+  // when it could not read the parts.
   string definition = 10;
+
+  // The SQL the task runs.
+  string body = 11;
+
+  // The clauses of the task's CREATE that no other field holds, such as
+  // USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
+  repeated string options = 12;
 }
 
 message StreamMetadata {
@@ -2080,7 +2088,8 @@ message ViewMetadata {
   // The name of the view.
   string name = 1;
 
-  // The definition is the definition of a view.
+  // The view's query. An older sync of SQL Server stored the whole CREATE VIEW
+  // here, of MariaDB the check option too, and of MongoDB the view's options.
   string definition = 2;
 
   // The comment is the comment of a view.
@@ -2124,6 +2133,20 @@ message ViewMetadata {
 
   // What only Databricks states of the view, as TableMetadata.databricks.
   DatabricksTableMetadata databricks = 16;
+
+  // Its rarer clauses, as the statement writes them: WITH SCHEMABINDING,
+  // VIEW_METADATA of SQL Server. Of a MongoDB view, the options beyond view_on
+  // and pipeline, such as its collation, as an Extended JSON document.
+  string options = 17;
+
+  // The names the statement gives the columns after the view's name, where it
+  // lists them (SQL Server).
+  repeated string column_names = 18;
+
+  // The collection or view that a MongoDB view reads, and the aggregation
+  // pipeline it runs over it, as an Extended JSON array.
+  string view_on = 19;
+  string pipeline = 20;
 }
 
 // DependencyColumn is the metadata for dependency columns.
@@ -2145,7 +2168,8 @@ message MaterializedViewMetadata {
   // The name of the materialized view.
   string name = 1;
 
-  // The definition is the definition of a view.
+  // The view's query. An older sync of Oracle stored the refresh clause before
+  // it.
   string definition = 2;
 
   // The comment is the comment of a view.
@@ -2185,7 +2209,8 @@ message MaterializedViewMetadata {
   // When the view is built and refreshed, as the statement writes it, such as
   // REFRESH ASYNC START("2030-01-01 00:00:00") EVERY(INTERVAL 1 DAY) of
   // StarRocks, BUILD DEFERRED REFRESH COMPLETE ON MANUAL of Doris, or SCHEDULE
-  // EVERY 1 WEEKS of Databricks.
+  // EVERY 1 WEEKS of Databricks. Oracle's sync states REFRESH FAST and ON
+  // PREBUILT TABLE too, which its dump cannot write.
   string refresh = 14;
 
   // What only Hive states of the view.

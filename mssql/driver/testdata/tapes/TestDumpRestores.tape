@@ -95,6 +95,11 @@
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'view note', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'VIEW', @level1name = N'v_parents';
 < ok 2 -
 > exec
+| CREATE VIEW [dump].[v_clauses] ([parent id], [as]) WITH SCHEMABINDING, VIEW_METADATA AS
+| -- only the named
+| SELECT [id], [name] FROM [dump].[parents] WHERE [name] IS NOT NULL WITH CHECK OPTION;
+< ok 0 -
+> exec
 | CREATE FUNCTION [dump].[fn_name] (@id INT) RETURNS NVARCHAR(100) AS
 | BEGIN
 | 	RETURN (SELECT [name] FROM [dump].[parents] WHERE [id] = @id);
@@ -310,11 +315,11 @@
 : string
 | DF_audits_row_guid
 < row
-: int64 1365579903
+: int64 1381579960
 : string
 | ((0))
 : string
-| DF__TT_lines_4E__qty__standin1
+| DF__TT_lines_4F__qty__standin1
 > query
 |
 | 	SELECT
@@ -876,8 +881,61 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| v_clauses
+: int64 1221579390
+: int64 1
+: string
+| parent id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| v_clauses
+: int64 1221579390
+: int64 2
+: string
+| as
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 1
 : string
 | id
@@ -902,8 +960,8 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 2
 : string
 | phone
@@ -929,8 +987,8 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 3
 : string
 | qty
@@ -945,7 +1003,7 @@
 : null
 : bool true
 : bool false
-: int64 1365579903
+: int64 1381579960
 : null
 : null
 : bool false
@@ -955,8 +1013,8 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 4
 : string
 | label
@@ -982,8 +1040,8 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 5
 : string
 | seq
@@ -1008,8 +1066,8 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 6
 : string
 | twice
@@ -1036,7 +1094,7 @@
 | dump
 : string
 | contacts
-: int64 1397580017
+: int64 1413580074
 : int64 1
 : string
 | id
@@ -1062,7 +1120,7 @@
 | dump
 : string
 | contacts
-: int64 1397580017
+: int64 1413580074
 : int64 2
 : string
 | phone
@@ -1089,7 +1147,7 @@
 | dump
 : string
 | contacts
-: int64 1397580017
+: int64 1413580074
 : int64 3
 : string
 | fax
@@ -1116,7 +1174,7 @@
 | dump
 : string
 | new_table
-: int64 1461580245
+: int64 1477580302
 : int64 1
 : string
 | id
@@ -1142,7 +1200,7 @@
 | dump
 : string
 | new_view
-: int64 1477580302
+: int64 1493580359
 : int64 1
 : string
 | id
@@ -1277,7 +1335,7 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
+| TT_lines_4F7CD00D
 : string
 | PK__TT_lines__standin2
 : string
@@ -1292,7 +1350,7 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
+| TT_lines_4F7CD00D
 : string
 | UQ__TT_lines__standin3
 : string
@@ -1307,7 +1365,7 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
+| TT_lines_4F7CD00D
 : string
 | UQ__TT_lines__standin3
 : string
@@ -1573,8 +1631,8 @@
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
-: int64 1317579732
+| TT_lines_4F7CD00D
+: int64 1333579789
 : int64 2
 : string
 | IX_lines_phone
@@ -1873,19 +1931,19 @@
 : string
 | events
 < row
-: int64 1317579732
+: int64 1333579789
 : string
 | dump
 : string
-| TT_lines_4E88ABD4
+| TT_lines_4F7CD00D
 < row
-: int64 1397580017
+: int64 1413580074
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1461580245
+: int64 1477580302
 : string
 | dump
 : string
@@ -1951,10 +2009,10 @@
 : bool true
 : bool false
 < row
-: int64 1317579732
+: int64 1333579789
 : string
-| CK__TT_lines_4E__qty__standin4
-: int64 1381579960
+| CK__TT_lines_4F__qty__standin4
+: int64 1397580017
 : string
 | ([qty]>=(0))
 : bool false
@@ -2124,13 +2182,13 @@
 : string
 | events
 < row
-: int64 1397580017
+: int64 1413580074
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1461580245
+: int64 1477580302
 : string
 | dump
 : string
@@ -2168,19 +2226,19 @@
 : string
 | view note
 < row
-: int64 1221579390
+: int64 1237579447
 : string
 | function note
 < row
-: int64 1237579447
+: int64 1253579504
 : string
 | procedure note
 < row
-: int64 1253579504
+: int64 1269579561
 : string
 | insert hook
 < row
-: int64 1269579561
+: int64 1285579618
 : string
 | sequence note
 > query
@@ -2207,10 +2265,10 @@
 : int64 1189579276
 : int64 0
 < row
-: int64 1397580017
+: int64 1413580074
 : int64 0
 < row
-: int64 1461580245
+: int64 1477580302
 : int64 0
 > query
 |
@@ -2258,7 +2316,7 @@
 : string
 | children
 < row
-: int64 1397580017
+: int64 1413580074
 : string
 | dump
 : string
@@ -2270,7 +2328,7 @@
 : string
 | events
 < row
-: int64 1461580245
+: int64 1477580302
 : string
 | dump
 : string
@@ -2321,7 +2379,7 @@
 : int64 0
 : bool false
 : string
-| TT_lines_4E88ABD4
+| TT_lines_4F7CD00D
 < row
 : string
 | dump
@@ -2369,7 +2427,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -2378,14 +2439,33 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | dump
 : string
 | new_view
-: int64 1477580302
+: int64 1493580359
 : string
 | CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| v_clauses
+: int64 1221579390
+: string
+| CREATE VIEW [dump].[v_clauses] ([parent id], [as]) WITH SCHEMABINDING, VIEW_METADATA AS
+| -- only the named
+| SELECT [id], [name] FROM [dump].[parents] WHERE [name] IS NOT NULL WITH CHECK OPTION;
+: bool true
+: bool true
+: bool true
 < row
 : string
 | dump
@@ -2395,6 +2475,9 @@
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -2615,7 +2698,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1253579504
+: int64 1269579561
 : string
 | insert hook
 > query
@@ -2653,7 +2736,7 @@
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
 < row
-: int64 1541580530
+: int64 1557580587
 : string
 | new view trigger
 : string
@@ -2670,7 +2753,7 @@
 | V 
 : bool false
 < row
-: int64 1525580473
+: int64 1541580530
 : string
 | new_trigger
 : string
@@ -2687,7 +2770,7 @@
 | U 
 : bool false
 < row
-: int64 1253579504
+: int64 1269579561
 : string
 | trg_parents
 : string
@@ -2707,7 +2790,7 @@
 | U 
 : bool false
 < row
-: int64 1301579675
+: int64 1317579732
 : string
 | trg_parents_off
 : string
@@ -2761,6 +2844,7 @@
 < ok
 > exec
 | DROP VIEW IF EXISTS [dump].[new_view];
+| DROP VIEW IF EXISTS [dump].[v_clauses];
 | DROP VIEW IF EXISTS [dump].[v_parents];
 | DROP PROCEDURE IF EXISTS [dump].[new_proc];
 | DROP PROCEDURE IF EXISTS [dump].[sp_lines];
@@ -2950,11 +3034,22 @@
 | ALTER TABLE [dump].[audits] WITH NOCHECK ADD CONSTRAINT [CK_audits_parent] CHECK ([parent_id]>(0));
 < ok 0 -
 > exec
-| CREATE VIEW [dump].[new_view] AS SELECT [id] FROM [dump].[parents]
+| CREATE VIEW [dump].[new_view]
+| AS
+| SELECT [id] FROM [dump].[parents]
 < ok 0 -
 > exec
-| CREATE VIEW [dump].[v_parents] AS
-| 	SELECT [id], [name] FROM [dump].[parents];
+| CREATE VIEW [dump].[v_clauses] ([parent id], [as])
+| WITH SCHEMABINDING, VIEW_METADATA
+| AS
+| -- only the named
+| SELECT [id], [name] FROM [dump].[parents] WHERE [name] IS NOT NULL
+| WITH CHECK OPTION
+< ok 0 -
+> exec
+| CREATE VIEW [dump].[v_parents]
+| AS
+| SELECT [id], [name] FROM [dump].[parents]
 < ok 0 -
 > exec
 | EXEC sp_addextendedproperty 'MS_Description', N'view note', 'SCHEMA', 'dump', 'VIEW', 'v_parents';
@@ -3066,7 +3161,7 @@
 < column "column_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1749581271
+: int64 1765581328
 : int64 2
 : string
 | the display name
@@ -3084,31 +3179,31 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1605580758
+: int64 1621580815
 : string
 | ((0))
 : string
-| DF__TT_lines_5C__qty__standin5
+| DF__TT_lines_5D__qty__standin5
 < row
-: int64 1797581442
+: int64 1813581499
 : string
 | ('open')
 : string
 | DF_parents_status
 < row
-: int64 1813581499
+: int64 1829581556
 : string
 | (sysutcdatetime())
 : string
 | DF_parents_created
 < row
-: int64 1829581556
+: int64 1845581613
 : string
 | ((0))
 : string
 | DF_parents_balance
 < row
-: int64 1941581955
+: int64 1957582012
 : string
 | (newsequentialid())
 : string
@@ -3173,8 +3268,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 1
 : string
 | id
@@ -3199,8 +3294,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 2
 : string
 | phone
@@ -3226,8 +3321,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 3
 : string
 | qty
@@ -3242,7 +3337,7 @@
 : null
 : bool true
 : bool false
-: int64 1605580758
+: int64 1621580815
 : null
 : null
 : bool false
@@ -3252,8 +3347,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 4
 : string
 | label
@@ -3279,8 +3374,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 5
 : string
 | seq
@@ -3305,8 +3400,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 6
 : string
 | twice
@@ -3333,7 +3428,7 @@
 | dump
 : string
 | contacts
-: int64 1685581043
+: int64 1701581100
 : int64 1
 : string
 | id
@@ -3359,7 +3454,7 @@
 | dump
 : string
 | contacts
-: int64 1685581043
+: int64 1701581100
 : int64 2
 : string
 | phone
@@ -3386,7 +3481,7 @@
 | dump
 : string
 | contacts
-: int64 1685581043
+: int64 1701581100
 : int64 3
 : string
 | fax
@@ -3413,7 +3508,7 @@
 | dump
 : string
 | events
-: int64 1717581157
+: int64 1733581214
 : int64 1
 : string
 | id
@@ -3439,7 +3534,7 @@
 | dump
 : string
 | events
-: int64 1717581157
+: int64 1733581214
 : int64 2
 : string
 | tenant
@@ -3465,7 +3560,7 @@
 | dump
 : string
 | events
-: int64 1717581157
+: int64 1733581214
 : int64 3
 : string
 | payload
@@ -3492,7 +3587,7 @@
 | dump
 : string
 | new_table
-: int64 1733581214
+: int64 1749581271
 : int64 1
 : string
 | id
@@ -3518,7 +3613,7 @@
 | dump
 : string
 | parents
-: int64 1749581271
+: int64 1765581328
 : int64 1
 : string
 | id
@@ -3544,7 +3639,7 @@
 | dump
 : string
 | parents
-: int64 1749581271
+: int64 1765581328
 : int64 2
 : string
 | name
@@ -3571,7 +3666,7 @@
 | dump
 : string
 | parents
-: int64 1749581271
+: int64 1765581328
 : int64 3
 : string
 | status
@@ -3587,7 +3682,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool false
 : bool false
-: int64 1797581442
+: int64 1813581499
 : null
 : null
 : bool false
@@ -3598,7 +3693,7 @@
 | dump
 : string
 | parents
-: int64 1749581271
+: int64 1765581328
 : int64 4
 : string
 | created_at
@@ -3613,7 +3708,7 @@
 : null
 : bool false
 : bool false
-: int64 1813581499
+: int64 1829581556
 : null
 : null
 : bool false
@@ -3624,7 +3719,7 @@
 | dump
 : string
 | parents
-: int64 1749581271
+: int64 1765581328
 : int64 5
 : string
 | balance
@@ -3639,7 +3734,7 @@
 : null
 : bool false
 : bool false
-: int64 1829581556
+: int64 1845581613
 : null
 : null
 : bool false
@@ -3650,7 +3745,7 @@
 | dump
 : string
 | parents
-: int64 1749581271
+: int64 1765581328
 : int64 6
 : string
 | computed
@@ -3677,7 +3772,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 1
 : string
 | id
@@ -3703,7 +3798,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 2
 : string
 | parent_id
@@ -3729,7 +3824,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 3
 : string
 | status
@@ -3756,7 +3851,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 4
 : string
 | note
@@ -3783,7 +3878,7 @@
 | dump
 : string
 | audits
-: int64 1909581841
+: int64 1925581898
 : int64 1
 : string
 | id
@@ -3809,7 +3904,7 @@
 | dump
 : string
 | audits
-: int64 1909581841
+: int64 1925581898
 : int64 2
 : string
 | row_guid
@@ -3824,7 +3919,7 @@
 : null
 : bool false
 : bool false
-: int64 1941581955
+: int64 1957582012
 : null
 : null
 : bool false
@@ -3835,7 +3930,7 @@
 | dump
 : string
 | audits
-: int64 1909581841
+: int64 1925581898
 : int64 3
 : string
 | parent_id
@@ -3861,7 +3956,7 @@
 | dump
 : string
 | audits
-: int64 1909581841
+: int64 1925581898
 : int64 4
 : string
 | child_id
@@ -3887,32 +3982,6 @@
 | dump
 : string
 | new_view
-: int64 2037582297
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool true
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-< row
-: string
-| dump
-: string
-| v_parents
 : int64 2053582354
 : int64 1
 : string
@@ -3938,8 +4007,87 @@
 : string
 | dump
 : string
+| v_clauses
+: int64 2069582411
+: int64 1
+: string
+| parent id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| v_clauses
+: int64 2069582411
+: int64 2
+: string
+| as
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 200
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
 | v_parents
-: int64 2053582354
+: int64 2085582468
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| v_parents
+: int64 2085582468
 : int64 2
 : string
 | name
@@ -4075,7 +4223,7 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
+| TT_lines_5DCAEF64
 : string
 | PK__TT_lines__standin6
 : string
@@ -4090,7 +4238,7 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
+| TT_lines_5DCAEF64
 : string
 | UQ__TT_lines__standin7
 : string
@@ -4105,7 +4253,7 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
+| TT_lines_5DCAEF64
 : string
 | UQ__TT_lines__standin7
 : string
@@ -4129,7 +4277,7 @@
 < column "index_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1861581670
+: int64 1877581727
 : int64 4
 : string
 | by status
@@ -4189,7 +4337,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 3
 : string
 | IX_children_open
@@ -4210,7 +4358,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 3
 : string
 | IX_children_open
@@ -4231,7 +4379,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 4
 : string
 | IX_children_status
@@ -4251,7 +4399,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 4
 : string
 | IX_children_status
@@ -4271,7 +4419,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 5
 : string
 | IX_children_status_note
@@ -4291,7 +4439,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 5
 : string
 | IX_children_status_note
@@ -4311,7 +4459,7 @@
 | dump
 : string
 | children
-: int64 1861581670
+: int64 1877581727
 : int64 6
 : string
 | UX_children_note
@@ -4332,7 +4480,7 @@
 | dump
 : string
 | events
-: int64 1717581157
+: int64 1733581214
 : int64 1
 : string
 | IX_events_id
@@ -4351,8 +4499,8 @@
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
-: int64 1557580587
+| TT_lines_5DCAEF64
+: int64 1573580644
 : int64 2
 : string
 | IX_lines_phone
@@ -4611,7 +4759,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | no debt
 > query
@@ -4627,43 +4775,43 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1557580587
+: int64 1573580644
 : string
 | dump
 : string
-| TT_lines_5CD6CB2B
+| TT_lines_5DCAEF64
 < row
-: int64 1685581043
+: int64 1701581100
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1717581157
+: int64 1733581214
 : string
 | dump
 : string
 | events
 < row
-: int64 1733581214
+: int64 1749581271
 : string
 | dump
 : string
 | new_table
 < row
-: int64 1749581271
+: int64 1765581328
 : string
 | dump
 : string
 | parents
 < row
-: int64 1861581670
+: int64 1877581727
 : string
 | dump
 : string
 | children
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | dump
 : string
@@ -4689,50 +4837,50 @@
 < column "is_not_trusted" "BIT"
 < column "is_not_for_replication" "BIT"
 < row
-: int64 1557580587
+: int64 1573580644
 : string
-| CK__TT_lines_5C__qty__standin8
-: int64 1621580815
+| CK__TT_lines_5D__qty__standin8
+: int64 1637580872
 : string
 | ([qty]>=(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 1749581271
+: int64 1765581328
 : string
 | CK_parents_balance
-: int64 1845581613
+: int64 1861581670
 : string
 | ([balance]>=(0))
 : bool false
 : bool false
 : bool false
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | CK_audits_child
-: int64 2005582183
+: int64 2021582240
 : string
 | ([child_id]>(0))
 : bool true
 : bool true
 : bool false
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | CK_audits_nfr
-: int64 1957582012
+: int64 1973582069
 : string
 | ([id]>(0))
 : bool false
 : bool true
 : bool true
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | CK_audits_parent
-: int64 2021582240
+: int64 2037582297
 : string
 | ([parent_id]>(0))
 : bool false
@@ -4750,7 +4898,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | owned by a parent
 > query
@@ -4797,7 +4945,7 @@
 | dump
 : string
 | children
-: int64 1893581784
+: int64 1909581841
 : string
 | FK_children_parents
 : string
@@ -4818,7 +4966,7 @@
 | dump
 : string
 | audits
-: int64 1973582069
+: int64 1989582126
 : string
 | FK_audits_children
 : string
@@ -4839,7 +4987,7 @@
 | dump
 : string
 | audits
-: int64 1989582126
+: int64 2005582183
 : string
 | FK_audits_parents
 : string
@@ -4878,37 +5026,37 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1685581043
+: int64 1701581100
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1717581157
+: int64 1733581214
 : string
 | dump
 : string
 | events
 < row
-: int64 1733581214
+: int64 1749581271
 : string
 | dump
 : string
 | new_table
 < row
-: int64 1749581271
+: int64 1765581328
 : string
 | dump
 : string
 | parents
 < row
-: int64 1861581670
+: int64 1877581727
 : string
 | dump
 : string
 | children
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | dump
 : string
@@ -4922,45 +5070,45 @@
 < column "major_id" "INT"
 < column "value" "SQL_VARIANT"
 < row
-: int64 50099219
+: int64 18099105
+: string
+| function note
+< row
+: int64 82099333
 : string
 | procedure note
 < row
-: int64 1653580929
+: int64 1669580986
 : string
 | sequence note
 < row
-: int64 1749581271
+: int64 1765581328
 : string
 | parent rows
 < row
-: int64 1765581328
+: int64 1781581385
 : string
 | parent key
 < row
-: int64 1781581385
+: int64 1797581442
 : string
 | unique name
 < row
-: int64 1845581613
+: int64 1861581670
 : string
 | no debt
 < row
-: int64 1893581784
+: int64 1909581841
 : string
 | owned by a parent
 < row
-: int64 2053582354
+: int64 2085582468
 : string
 | view note
 < row
-: int64 2085582468
+: int64 2117582582
 : string
 | insert hook
-< row
-: int64 2133582639
-: string
-| function note
 > query
 |
 | 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
@@ -4973,10 +5121,7 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1685581043
-: int64 0
-< row
-: int64 1717581157
+: int64 1701581100
 : int64 0
 < row
 : int64 1733581214
@@ -4985,10 +5130,13 @@
 : int64 1749581271
 : int64 0
 < row
-: int64 1861581670
+: int64 1765581328
 : int64 0
 < row
-: int64 1909581841
+: int64 1877581727
+: int64 0
+< row
+: int64 1925581898
 : int64 0
 > query
 |
@@ -5024,37 +5172,37 @@
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
 < row
-: int64 1909581841
+: int64 1925581898
 : string
 | dump
 : string
 | audits
 < row
-: int64 1861581670
+: int64 1877581727
 : string
 | dump
 : string
 | children
 < row
-: int64 1685581043
+: int64 1701581100
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1717581157
+: int64 1733581214
 : string
 | dump
 : string
 | events
 < row
-: int64 1733581214
+: int64 1749581271
 : string
 | dump
 : string
 | new_table
 < row
-: int64 1749581271
+: int64 1765581328
 : string
 | dump
 : string
@@ -5099,7 +5247,7 @@
 : int64 0
 : bool false
 : string
-| TT_lines_5CD6CB2B
+| TT_lines_5DCAEF64
 < row
 : string
 | dump
@@ -5138,7 +5286,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 2053582354
+: int64 2085582468
 : string
 | view note
 > query
@@ -5147,7 +5295,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -5156,23 +5307,51 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | dump
 : string
 | new_view
-: int64 2037582297
+: int64 2053582354
 : string
-| CREATE VIEW [dump].[new_view] AS SELECT [id] FROM [dump].[parents]
+| CREATE VIEW [dump].[new_view]
+| AS
+| SELECT [id] FROM [dump].[parents]
+: bool false
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| v_clauses
+: int64 2069582411
+: string
+| CREATE VIEW [dump].[v_clauses] ([parent id], [as])
+| WITH SCHEMABINDING, VIEW_METADATA
+| AS
+| -- only the named
+| SELECT [id], [name] FROM [dump].[parents] WHERE [name] IS NOT NULL
+| WITH CHECK OPTION
+: bool true
+: bool true
+: bool true
 < row
 : string
 | dump
 : string
 | v_parents
-: int64 2053582354
+: int64 2085582468
 : string
-| CREATE VIEW [dump].[v_parents] AS
-| 	SELECT [id], [name] FROM [dump].[parents];
+| CREATE VIEW [dump].[v_parents]
+| AS
+| SELECT [id], [name] FROM [dump].[parents]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -5393,7 +5572,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 2085582468
+: int64 2117582582
 : string
 | insert hook
 > query
@@ -5431,7 +5610,7 @@
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
 < row
-: int64 2117582582
+: int64 2099048
 : string
 | new view trigger
 : string
@@ -5451,7 +5630,7 @@
 | V 
 : bool false
 < row
-: int64 2069582411
+: int64 2101582525
 : string
 | new_trigger
 : string
@@ -5473,7 +5652,7 @@
 | U 
 : bool false
 < row
-: int64 2085582468
+: int64 2117582582
 : string
 | trg_parents
 : string
@@ -5495,7 +5674,7 @@
 | U 
 : bool false
 < row
-: int64 2101582525
+: int64 2133582639
 : string
 | trg_parents_off
 : string

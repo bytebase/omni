@@ -1359,7 +1359,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1368,6 +1371,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | only2022
@@ -1376,6 +1382,9 @@
 : int64 1029578706
 : string
 | CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -1385,6 +1394,9 @@
 : string
 | CREATE VIEW [only2022].[running] AS
 | SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -1394,6 +1406,9 @@
 : string
 | CREATE VIEW [only2022].[series] AS
 | SELECT [value] FROM GENERATE_SERIES(1, 10);
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -1663,19 +1678,23 @@
 < error
 | 128 1 15 25 The name "day" is not permitted in this context. Valid expressions are constants, constant expressions, and (in some contexts) variables. Column names are not permitted.
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < error
-| 208 1 16 1 proc=events_Ledger Invalid object name 'only2022.events'.
+| 208 1 16 3 proc=events_Ledger Invalid object name 'only2022.events'.
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);;
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < error
-| 102 1 15 2 proc=running Incorrect syntax near 'w'.
+| 102 1 15 3 proc=running Incorrect syntax near 'w'.
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);;
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < error
-| 208 1 16 2 proc=series Invalid object name 'GENERATE_SERIES'.
+| 208 1 16 3 proc=series Invalid object name 'GENERATE_SERIES'.
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
 | BEGIN
@@ -2199,7 +2218,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -2208,6 +2230,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -2421,19 +2446,23 @@
 < error
 | 128 1 15 25 The name "day" is not permitted in this context. Valid expressions are constants, constant expressions, and (in some contexts) variables. Column names are not permitted.
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < error
-| 208 1 16 1 proc=events_Ledger Invalid object name 'only2022.events'.
+| 208 1 16 3 proc=events_Ledger Invalid object name 'only2022.events'.
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < error
-| 102 1 15 2 proc=running Incorrect syntax near 'w'.
+| 102 1 15 3 proc=running Incorrect syntax near 'w'.
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < error
-| 208 1 16 2 proc=series Invalid object name 'GENERATE_SERIES'.
+| 208 1 16 3 proc=series Invalid object name 'GENERATE_SERIES'.
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
 | BEGIN
@@ -2957,7 +2986,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -2966,6 +2998,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -3655,7 +3690,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -3664,6 +3702,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -3871,19 +3912,23 @@
 < error
 | 128 1 15 21 The name "day" is not permitted in this context. Valid expressions are constants, constant expressions, and (in some contexts) variables. Column names are not permitted.
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < error
-| 208 1 16 1 proc=events_Ledger Invalid object name 'only2022.events'.
+| 208 1 16 3 proc=events_Ledger Invalid object name 'only2022.events'.
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < error
-| 102 1 15 2 proc=running Incorrect syntax near 'w'.
+| 102 1 15 3 proc=running Incorrect syntax near 'w'.
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < error
-| 208 1 16 2 proc=series Invalid object name 'GENERATE_SERIES'.
+| 208 1 16 3 proc=series Invalid object name 'GENERATE_SERIES'.
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
 | BEGIN
@@ -4407,7 +4452,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -4416,6 +4464,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -4632,18 +4683,22 @@
 < error
 | 128 1 15 5 The name "day" is not permitted in this context. Valid expressions are constants, constant expressions, and (in some contexts) variables. Column names are not permitted.
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);;
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < error
-| 102 1 15 2 proc=running Incorrect syntax near 'w'.
+| 102 1 15 3 proc=running Incorrect syntax near 'w'.
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);;
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < error
-| 208 1 16 2 proc=series Invalid object name 'GENERATE_SERIES'.
+| 208 1 16 3 proc=series Invalid object name 'GENERATE_SERIES'.
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
 | BEGIN
@@ -5685,7 +5740,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -5694,6 +5752,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | only2022
@@ -5701,7 +5762,12 @@
 | events_Ledger
 : int64 645577338
 : string
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -5946,15 +6012,19 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);;
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);;
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < ok 0 -
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
@@ -7268,7 +7338,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -7277,6 +7350,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | only2022
@@ -7284,7 +7360,12 @@
 | events_Ledger
 : int64 1029578706
 : string
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -7292,8 +7373,12 @@
 | running
 : int64 1045578763
 : string
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);;
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -7301,8 +7386,12 @@
 | series
 : int64 1061578820
 : string
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);;
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -7533,15 +7622,19 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < ok 0 -
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
@@ -8855,7 +8948,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -8864,6 +8960,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | only2022
@@ -8871,7 +8970,12 @@
 | events_Ledger
 : int64 1029578706
 : string
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -8879,8 +8983,12 @@
 | running
 : int64 1045578763
 : string
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -8888,8 +8996,12 @@
 | series
 : int64 1061578820
 : string
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -9597,7 +9709,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -9606,6 +9721,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -9812,15 +9930,19 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < ok 0 -
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
@@ -11134,7 +11256,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -11143,6 +11268,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | only2022
@@ -11150,7 +11278,12 @@
 | events_Ledger
 : int64 1029578706
 : string
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -11158,8 +11291,12 @@
 | running
 : int64 1045578763
 : string
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -11167,8 +11304,12 @@
 | series
 : int64 1061578820
 : string
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -11402,15 +11543,19 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);;
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
 < ok 0 -
 > exec
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);;
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
 < ok 0 -
 > exec
 | CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS
@@ -12724,7 +12869,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -12733,6 +12881,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | only2022
@@ -12740,7 +12891,12 @@
 | events_Ledger
 : int64 1029578706
 : string
-| CREATE VIEW [only2022].[events_Ledger] AS			SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events];
+| CREATE VIEW [only2022].[events_Ledger]
+| AS
+| SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledger_sequence_number], 1 AS [ledger_operation_type], N'INSERT' AS [ledger_operation_type_desc] FROM [only2022].[events]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -12748,8 +12904,12 @@
 | running
 : int64 1045578763
 : string
-| CREATE VIEW [only2022].[running] AS
-| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]);;
+| CREATE VIEW [only2022].[running]
+| AS
+| SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id])
+: bool false
+: bool false
+: bool false
 < row
 : string
 | only2022
@@ -12757,8 +12917,12 @@
 | series
 : int64 1061578820
 : string
-| CREATE VIEW [only2022].[series] AS
-| SELECT [value] FROM GENERATE_SERIES(1, 10);;
+| CREATE VIEW [only2022].[series]
+| AS
+| SELECT [value] FROM GENERATE_SERIES(1, 10)
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT

@@ -236,12 +236,11 @@ func TestDatabaseMetadataFull(t *testing.T) {
 	require.Len(t, child.CheckConstraints, 1)
 	require.Equal(t, "chk_score", child.CheckConstraints[0].Name)
 
-	// View exports explicit columns and CHECK OPTION in both CheckOption and Definition.
+	// View exports explicit columns, and its CHECK OPTION in CheckOption alone.
 	require.Len(t, s.Views, 1)
 	require.Equal(t, "v_parent", s.Views[0].Name)
 	require.Equal(t, "CASCADED", s.Views[0].CheckOption)
-	require.True(t, strings.HasSuffix(s.Views[0].Definition, " WITH CASCADED CHECK OPTION"),
-		"Definition = %q", s.Views[0].Definition)
+	require.NotContains(t, s.Views[0].Definition, "CHECK OPTION")
 	require.Len(t, s.Views[0].Columns, 2)
 	require.Equal(t, "vid", s.Views[0].Columns[0].Name)
 	require.Equal(t, "vcode", s.Views[0].Columns[1].Name)

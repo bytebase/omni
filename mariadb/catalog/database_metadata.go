@@ -115,17 +115,9 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 		if v == nil {
 			continue
 		}
-		def := v.Definition
-		if opt := strings.ToUpper(strings.TrimSpace(v.CheckOption)); opt == "CASCADED" || opt == "LOCAL" {
-			// Match live MariaDB sync (and writeView/writeViewSDL, which emit Definition verbatim).
-			suffix := " WITH " + opt + " CHECK OPTION"
-			if !strings.HasSuffix(strings.ToUpper(strings.TrimSpace(def)), suffix) {
-				def += suffix
-			}
-		}
 		schemaMeta.Views = append(schemaMeta.Views, &metadata.ViewMetadata{
 			Name:        v.Name,
-			Definition:  def,
+			Definition:  v.Definition,
 			Columns:     viewResolver.viewColumnsToProto(db, v),
 			Algorithm:   v.Algorithm,
 			SqlSecurity: v.SqlSecurity,

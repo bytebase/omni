@@ -19,3 +19,4 @@ db.runCommand({"createIndexes": "users", "indexes": [{"key": {"_id":1}, "name": 
 db.runCommand({"createIndexes": "users", "indexes": [{"key": {"age":-1,"name":1}, "name": "age_-1_name_1", "v": 2}]});
 db.runCommand({"createIndexes": "users", "indexes": [{"key": {"name":1}, "name": "name_1", "unique": true, "v": 2}]});
 db.runCommand({"create": "v_adults", "viewOn": "users", "pipeline": [{"$match": {"age": {"$gte": 18}}}]});
+db.runCommand({"create": "v_french", "viewOn": "users", "pipeline": [], "collation": {"locale": "fr", "caseLevel": false, "caseFirst": "off", "strength": 1, "numericOrdering": false, "alternate": "non-ignorable", "maxVariable": "punct", "normalization": false, "backwards": false, "version": "57.1"}});

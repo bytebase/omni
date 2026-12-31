@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mongo/analysis"
 )
 
 // DatabaseDefinition renders meta as the mongosh script that recreates its
@@ -15,7 +16,7 @@ import (
 //
 // A collection is created with the options its metadata holds, which a synced
 // time-series collection and a capped or validated collection need. A view is
-// created from its definition, the options listCollections reports. An index
+// created from the collection it reads, its pipeline and its other options. An index
 // is created from its key plus its definition, the options listIndexes reports
 // beyond the key and the name and uniqueness the metadata also carries.
 func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata) (string, error) {
@@ -71,24 +72,34 @@ func writeCollection(b *strings.Builder, table *metadata.TableMetadata) error {
 // recreated, so the dump names it in a comment instead of inventing a
 // definition.
 func writeView(b *strings.Builder, view *metadata.ViewMetadata) error {
-	definition := view.GetDefinition()
-	if definition == "" {
+	if view.GetViewOn() == "" && (view.GetDefinition() == "" || view.GetDefinition() == "{}") {
 		fmt.Fprintf(b, "// View %s is not restorable: the synced metadata carries no definition.\n", strconv.Quote(view.GetName()))
 		return nil
 	}
-	literal, err := renderExtendedJSON(definition)
+	view, err := analysis.UpgradedView(view)
 	if err != nil {
-		return fmt.Errorf("view %q definition: %w", view.GetName(), err)
+		return err
 	}
-	if literal == "{}" {
-		fmt.Fprintf(b, "// View %s is not restorable: the synced metadata carries no definition.\n", strconv.Quote(view.GetName()))
-		return nil
+	fields := []string{`"create": ` + strconv.Quote(view.GetName()), `"viewOn": ` + strconv.Quote(view.GetViewOn())}
+	if view.GetPipeline() != "" {
+		literal, err := renderExtendedJSON(view.GetPipeline())
+		if err != nil {
+			return fmt.Errorf("view %q pipeline: %w", view.GetName(), err)
+		}
+		fields = append(fields, `"pipeline": `+literal)
 	}
-	body, err := objectBody(literal)
-	if err != nil {
-		return fmt.Errorf("view %q definition: %w", view.GetName(), err)
+	if view.GetOptions() != "" {
+		literal, err := renderExtendedJSON(view.GetOptions())
+		if err != nil {
+			return fmt.Errorf("view %q options: %w", view.GetName(), err)
+		}
+		body, err := objectBody(literal)
+		if err != nil {
+			return fmt.Errorf("view %q options: %w", view.GetName(), err)
+		}
+		fields = append(fields, body)
 	}
-	fmt.Fprintf(b, "db.runCommand({\"create\": %s, %s});\n", strconv.Quote(view.GetName()), body)
+	fmt.Fprintf(b, "db.runCommand({%s});\n", strings.Join(fields, ", "))
 	return nil
 }
 

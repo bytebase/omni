@@ -181,7 +181,6 @@ func (e *spanEngine) query(stmt string) ([][]*string, error) {
 func literal(s string) string { return "N'" + strings.ReplaceAll(s, "'", "''") + "'" }
 
 // bracket quotes a name as a T-SQL bracketed identifier.
-func bracket(s string) string { return "[" + strings.ReplaceAll(s, "]", "]]") + "]" }
 
 var goLine = regexp.MustCompile(`(?mi)^\s*GO\s*$`)
 

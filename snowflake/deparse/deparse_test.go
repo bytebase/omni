@@ -530,6 +530,40 @@ create task S.B after S.M as select 1;
 	})))
 }
 
+// TestDatabaseDefinitionWritesATask writes a task from its parts in the clause
+// order the server takes, and the statement of a task as an older sync stored it.
+func TestDatabaseDefinitionWritesATask(t *testing.T) {
+	require.Equal(t, `create schema S;
+create task S.ROOT
+	schedule='60 MINUTE'
+	as select 1;
+create task S.W
+	warehouse=OMNI_WH
+	as select 1;
+create task S."a task"
+ WITH TAG (S.G='v')
+	warehouse="my wh"
+	USER_TASK_TIMEOUT_MS=100000
+	COMMENT='it''s'
+	after S.ROOT, S.W
+	EXECUTE AS USER U
+	when true
+	as BEGIN
+  select 1;
+END;
+`, render(t, database(&metadatapb.SchemaMetadata{
+		Name: "S",
+		Tasks: []*metadatapb.TaskMetadata{
+			{Name: "ROOT", Schedule: "60 MINUTE", Body: "select 1"},
+			{
+				Name: "a task", Warehouse: "my wh", Comment: "it's", Condition: "true", Predecessors: []string{"D.S.ROOT", "D.S.W"},
+				Options: []string{"WITH TAG (D.S.G='v')", "USER_TASK_TIMEOUT_MS=100000", "EXECUTE AS USER U"}, Body: "BEGIN\n  select 1;\nEND",
+			},
+			{Name: "W", Warehouse: "OMNI_WH", Comment: "kept", Definition: "create or replace task D.S.W\n\twarehouse=OMNI_WH\n\tas select 1;"},
+		},
+	})))
+}
+
 // TestDatabaseDefinitionLosesNoCycle renders objects that read each other,
 // which the server does not allow.
 func TestDatabaseDefinitionLosesNoCycle(t *testing.T) {

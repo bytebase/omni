@@ -11,7 +11,7 @@
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'procedure note', @level0type = N'SCHEMA', @level0name = N'enc', @level1type = N'PROCEDURE', @level1name = N'p';
 < ok 2 -
 > exec
-| CREATE VIEW [enc].[v] WITH ENCRYPTION AS SELECT 1 AS n;
+| CREATE VIEW [enc].[v] WITH SCHEMABINDING, ENCRYPTION AS SELECT 1 AS n;
 < ok 0 -
 > exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'view note', @level0type = N'SCHEMA', @level0name = N'enc', @level1type = N'VIEW', @level1name = N'v';
@@ -644,7 +644,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -653,6 +656,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | enc
@@ -660,6 +666,9 @@
 | v
 : int64 917578307
 : null
+: bool true
+: bool false
+: bool false
 > query
 |
 | 	SELECT

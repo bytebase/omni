@@ -1020,13 +1020,11 @@ type portableGap struct {
 
 // The causes of portableGaps.
 const (
-	gapViewSemicolon                 = "every release: Definitions writes a view's stored text and appends \";\" (mssql/catalog/definition.go writeView, viewDefinition), but the text already ends in one, so the restored view's text gains \";;\""
-	gapCheckOnAddedColumn            = "every release: MetadataMigration adds a column and a CHECK constraint naming it in one batch, and SQL Server compiles a batch before it runs any of it, so it refuses the batch (207) and neither lands"
-	gapMigrationIgnoresVersion       = "MetadataMigration ignores EngineVersion: asked for 2019, it writes the 2022-only syntax 2019 refuses (DATETRUNC, WINDOW, GENERATE_SERIES, JSON_OBJECT) where PostgreSQL's refuses the migration"
-	gapUnsyncedFacts                 = "2022 only: the sync reads no ledger table, XML compression or ordered columnstore index, so the restore silently makes events a plain table with its ledger columns visible and drops the other two"
-	gapUnsyncedFactsAndViewSemicolon = "2022 only: the sync reads no ledger table, XML compression or ordered columnstore index, which the restore drops silently; and, every release, a view's stored text gains \";;\" as in gapViewSemicolon"
-	gapRestoreComputed               = "every release: RestoreSQL leaves out a column with Generation, but the sync states a computed column as its Type (\"AS …\") with no Generation, so the restore's MERGE inserts into it and SQL Server refuses (271)"
-	gapRestoreHiddenPeriod           = "every release: the backup's SELECT * leaves out a HIDDEN period column, which RestoreSQL's MERGE names (207); a GENERATED ALWAYS column takes no value from an INSERT either"
+	gapCheckOnAddedColumn      = "every release: MetadataMigration adds a column and a CHECK constraint naming it in one batch, and SQL Server compiles a batch before it runs any of it, so it refuses the batch (207) and neither lands"
+	gapMigrationIgnoresVersion = "MetadataMigration ignores EngineVersion: asked for 2019, it writes the 2022-only syntax 2019 refuses (DATETRUNC, WINDOW, GENERATE_SERIES, JSON_OBJECT) where PostgreSQL's refuses the migration"
+	gapUnsyncedFacts           = "2022 only: the sync reads no ledger table, XML compression or ordered columnstore index, so the restore silently makes events a plain table with its ledger columns visible and drops the other two"
+	gapRestoreComputed         = "every release: RestoreSQL leaves out a column with Generation, but the sync states a computed column as its Type (\"AS …\") with no Generation, so the restore's MERGE inserts into it and SQL Server refuses (271)"
+	gapRestoreHiddenPeriod     = "every release: the backup's SELECT * leaves out a HIDDEN period column, which RestoreSQL's MERGE names (207); a GENERATED ALWAYS column takes no value from an INSERT either"
 )
 
 // portableGaps lists the cases of TestPortableDefinitions,
@@ -1044,67 +1042,6 @@ const (
 //
 // This is the work list. An entry is not a way to make a new failure pass.
 var portableGaps = map[string]portableGap{
-	// Definitions append a semicolon to a view's stored text.
-	"TestPortableDefinitions/2019_on_2019/definition": {
-		cause: gapViewSemicolon,
-		fails: []string{
-			"differs schemas app / views v_open_accounts",
-			"differs schemas dump / views new_view",
-			"differs schemas dump / views v_parents",
-			"differs schemas fid_iv / views customer_totals",
-			"differs schemas fid_tmp / views prices_all",
-		},
-	},
-	"TestPortableDefinitions/2019_on_2019/objects": {
-		cause: gapViewSemicolon,
-		fails: []string{
-			"differs schemas app / views v_open_accounts",
-			"differs schemas dump / views new_view",
-			"differs schemas dump / views v_parents",
-			"differs schemas fid_iv / views customer_totals",
-			"differs schemas fid_tmp / views prices_all",
-		},
-	},
-	"TestPortableDefinitions/2019_on_2022/definition": {
-		cause: gapViewSemicolon,
-		fails: []string{
-			"differs schemas app / views v_open_accounts",
-			"differs schemas dump / views new_view",
-			"differs schemas dump / views v_parents",
-			"differs schemas fid_iv / views customer_totals",
-			"differs schemas fid_tmp / views prices_all",
-		},
-	},
-	"TestPortableDefinitions/2019_on_2022/objects": {
-		cause: gapViewSemicolon,
-		fails: []string{
-			"differs schemas app / views v_open_accounts",
-			"differs schemas dump / views new_view",
-			"differs schemas dump / views v_parents",
-			"differs schemas fid_iv / views customer_totals",
-			"differs schemas fid_tmp / views prices_all",
-		},
-	},
-	"TestPortableDefinitions/2022_on_2019/definition": {
-		cause: gapViewSemicolon,
-		fails: []string{
-			"differs schemas app / views v_open_accounts",
-			"differs schemas dump / views new_view",
-			"differs schemas dump / views v_parents",
-			"differs schemas fid_iv / views customer_totals",
-			"differs schemas fid_tmp / views prices_all",
-		},
-	},
-	"TestPortableDefinitions/2022_on_2019/objects": {
-		cause: gapViewSemicolon,
-		fails: []string{
-			"differs schemas app / views v_open_accounts",
-			"differs schemas dump / views new_view",
-			"differs schemas dump / views v_parents",
-			"differs schemas fid_iv / views customer_totals",
-			"differs schemas fid_tmp / views prices_all",
-		},
-	},
 	// A metadata migration adds a column and a CHECK constraint on it in one batch.
 	"TestPortableDefinitions/2019_on_2019/migration_check_on_added_column/for_2019": {
 		cause: gapCheckOnAddedColumn,
@@ -1160,8 +1097,8 @@ var portableGaps = map[string]portableGap{
 		fails: []string{
 			"refused 128 CREATE TABLE [only2022].[scores] ( [id] int NOT NULL, [a] int NULL, [b] int NULL, [day] datetime2(0) NOT NULL CONSTRAINT [DF_scores_day] DEFAULT (datetrunc(day,... | The name \"day\" is not permitted in this context. Valid expressions are constants, constant expressions, and (in some contexts) variables. Column names are not permitted.",
 			"refused 208 CREATE VIEW [only2022].[events_Ledger] AS SELECT [id], [note], [ledger_start_transaction_id] AS [ledger_transaction_id], [ledger_start_sequence_number] AS [ledg... | Invalid object name 'only2022.events'.",
-			"refused 102 CREATE VIEW [only2022].[running] AS SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]); | Incorrect syntax near 'w'.",
-			"refused 208 CREATE VIEW [only2022].[series] AS SELECT [value] FROM GENERATE_SERIES(1, 10); | Invalid object name 'GENERATE_SERIES'.",
+			"refused 102 CREATE VIEW [only2022].[running] AS SELECT [id], SUM([a]) OVER w AS [running_a] FROM [only2022].[scores] WINDOW w AS (ORDER BY [id]) | Incorrect syntax near 'w'.",
+			"refused 208 CREATE VIEW [only2022].[series] AS SELECT [value] FROM GENERATE_SERIES(1, 10) | Invalid object name 'GENERATE_SERIES'.",
 			"refused 102 CREATE FUNCTION [only2022].[as_json] (@id INT) RETURNS NVARCHAR(200) AS BEGIN RETURN JSON_OBJECT('id': @id, 'capped': LEAST(@id, 10)); END; | Incorrect syntax near ':'.",
 		},
 	},
@@ -1198,26 +1135,20 @@ var portableGaps = map[string]portableGap{
 	},
 	// Both of the above.
 	"TestPortable2022OnlyDefinitions/2022_on_2022/definition": {
-		cause: gapUnsyncedFactsAndViewSemicolon,
+		cause: gapUnsyncedFacts,
 		fails: []string{
 			"differs schemas only2022 / tables events / columns ledger_start_sequence_number",
 			"differs schemas only2022 / tables events / columns ledger_start_transaction_id",
-			"differs schemas only2022 / views events_Ledger",
-			"differs schemas only2022 / views running",
-			"differs schemas only2022 / views series",
 			"loses columnstore order only2022.facts.id",
 			"loses ledger table only2022.events",
 			"loses XML compression of only2022.docs",
 		},
 	},
 	"TestPortable2022OnlyDefinitions/2022_on_2022/objects": {
-		cause: gapUnsyncedFactsAndViewSemicolon,
+		cause: gapUnsyncedFacts,
 		fails: []string{
 			"differs schemas only2022 / tables events / columns ledger_start_sequence_number",
 			"differs schemas only2022 / tables events / columns ledger_start_transaction_id",
-			"differs schemas only2022 / views events_Ledger",
-			"differs schemas only2022 / views running",
-			"differs schemas only2022 / views series",
 			"loses columnstore order only2022.facts.id",
 			"loses ledger table only2022.events",
 			"loses XML compression of only2022.docs",

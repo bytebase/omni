@@ -435,7 +435,8 @@ func (q *querySpanExtractor) findTableSchemaInMetadata(instance, link string, db
 	}
 
 	if materializedView != nil && materializedView.Definition != "" {
-		columns, err := q.getColumnsForMaterializedView(instance, databaseName, materializedView.Name, materializedView.Definition)
+		_, query := MaterializedViewParts(materializedView)
+		columns, err := q.getColumnsForMaterializedView(instance, databaseName, materializedView.Name, query)
 		if err != nil {
 			return nil, err
 		}

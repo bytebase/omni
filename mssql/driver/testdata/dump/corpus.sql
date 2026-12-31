@@ -91,6 +91,11 @@ GO
 EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'view note', @level0type = N'SCHEMA', @level0name = N'dump', @level1type = N'VIEW', @level1name = N'v_parents';
 GO
 
+CREATE VIEW [dump].[v_clauses] ([parent id], [as]) WITH SCHEMABINDING, VIEW_METADATA AS
+-- only the named
+SELECT [id], [name] FROM [dump].[parents] WHERE [name] IS NOT NULL WITH CHECK OPTION;
+GO
+
 CREATE FUNCTION [dump].[fn_name] (@id INT) RETURNS NVARCHAR(100) AS
 BEGIN
 	RETURN (SELECT [name] FROM [dump].[parents] WHERE [id] = @id);

@@ -28,7 +28,6 @@ func GetDatabaseMetadata(schemaText string) (*metadatapb.DatabaseSchemaMetadata,
 
 	extractor := newMetadataExtractor(schemaText)
 	extractor.allowUsingExistingIndex = true
-	extractor.omitMaterializedViewClauses = true
 	for _, item := range list.Items {
 		raw, ok := item.(*ast.RawStmt)
 		if !ok || raw.Stmt == nil {
@@ -101,39 +100,38 @@ func newMetadataExtractor(schemaText string) *oracleMetadataExtractor {
 }
 
 type oracleMetadataExtractor struct {
-	err                         error
-	units                       *unitBook
-	specItems                   map[string]map[string]*plSym
-	signatures                  map[string][]plSignature
-	serverConfig                ServerConfig
-	allowUsingExistingIndex     bool
-	omitMaterializedViewClauses bool
-	namedNotNull                map[string]bool
-	primaryKeyNotNull           map[string]bool
-	syntheticConstraints        map[string]bool
-	viewConstraints             map[string][]viewConstraint
-	editioningViews             map[string]bool
-	encryptedColumns            map[string]bool
-	domains                     map[string]bool
-	editions                    map[string]bool
-	sequenceCurrent             map[string]*big.Int
-	explicitSchema              bool
-	owner                       string
-	currentDatabase             string
-	currentSchema               string
-	tables                      map[string]*metadatapb.TableMetadata
-	views                       map[string]*metadatapb.ViewMetadata
-	materializedViews           map[string]*metadatapb.MaterializedViewMetadata
-	functions                   map[string]*metadatapb.FunctionMetadata
-	procedures                  map[string]*metadatapb.ProcedureMetadata
-	triggers                    map[string]*metadatapb.TriggerMetadata
-	sequences                   map[string]*metadatapb.SequenceMetadata
-	packages                    map[string]*metadatapb.PackageMetadata
-	synonyms                    map[string]*metadatapb.SynonymMetadata
-	publicSynonyms              map[string]*metadatapb.SynonymMetadata
-	checkNames                  map[string]map[string]bool
-	checkNameNext               map[string]map[string]int
-	schemaText                  string
+	err                     error
+	units                   *unitBook
+	specItems               map[string]map[string]*plSym
+	signatures              map[string][]plSignature
+	serverConfig            ServerConfig
+	allowUsingExistingIndex bool
+	namedNotNull            map[string]bool
+	primaryKeyNotNull       map[string]bool
+	syntheticConstraints    map[string]bool
+	viewConstraints         map[string][]viewConstraint
+	editioningViews         map[string]bool
+	encryptedColumns        map[string]bool
+	domains                 map[string]bool
+	editions                map[string]bool
+	sequenceCurrent         map[string]*big.Int
+	explicitSchema          bool
+	owner                   string
+	currentDatabase         string
+	currentSchema           string
+	tables                  map[string]*metadatapb.TableMetadata
+	views                   map[string]*metadatapb.ViewMetadata
+	materializedViews       map[string]*metadatapb.MaterializedViewMetadata
+	functions               map[string]*metadatapb.FunctionMetadata
+	procedures              map[string]*metadatapb.ProcedureMetadata
+	triggers                map[string]*metadatapb.TriggerMetadata
+	sequences               map[string]*metadatapb.SequenceMetadata
+	packages                map[string]*metadatapb.PackageMetadata
+	synonyms                map[string]*metadatapb.SynonymMetadata
+	publicSynonyms          map[string]*metadatapb.SynonymMetadata
+	checkNames              map[string]map[string]bool
+	checkNameNext           map[string]map[string]int
+	schemaText              string
 }
 
 func (e *oracleMetadataExtractor) databaseMetadata() *metadatapb.DatabaseSchemaMetadata {
@@ -3008,12 +3006,10 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 		definition = strings.TrimSpace(definition) + restriction
 	}
 	if n.Materialized {
-		if prefix := e.materializedViewPrefix(n); !e.omitMaterializedViewClauses && prefix != "" {
-			definition = prefix + " AS " + strings.TrimSpace(definition)
-		}
 		materializedView := &metadatapb.MaterializedViewMetadata{
 			Name:              viewName,
 			Definition:        definition,
+			Refresh:           e.materializedViewRefresh(n),
 			DependencyColumns: viewDependencyColumns(n.Query, e.currentSchema),
 		}
 		if table := e.tables[viewName]; table != nil {
@@ -3101,7 +3097,7 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 	}
 }
 
-func (e *oracleMetadataExtractor) materializedViewPrefix(n *ast.CreateViewStmt) string {
+func (e *oracleMetadataExtractor) materializedViewRefresh(n *ast.CreateViewStmt) string {
 	var parts []string
 	if n.OnPrebuilt {
 		parts = append(parts, "ON PREBUILT TABLE")

@@ -1062,7 +1062,7 @@ func referenceAction(action string) nodes.ReferenceAction {
 // names the columns once the body resolves.
 func metadataViewStmt(v *metadata.ViewMetadata, snapshotDatabase, database string) (*nodes.CreateViewStmt, error) {
 	body := stripBodyQualifier(v.GetDefinition(), snapshotDatabase, database)
-	body, checkOption := cutViewCheckOption(body)
+	body, checkOption := CutViewCheckOption(body)
 	if checkOption == "" {
 		checkOption = v.GetCheckOption()
 	}
@@ -1081,10 +1081,11 @@ func metadataViewStmt(v *metadata.ViewMetadata, snapshotDatabase, database strin
 	}, nil
 }
 
-// cutViewCheckOption takes the WITH CHECK OPTION MariaDB ends a view's
-// information_schema.VIEWS.VIEW_DEFINITION with off the body: "select ... WITH
-// CASCADED CHECK OPTION". Measured on mariadb:11.8.8.
-func cutViewCheckOption(body string) (string, string) {
+// CutViewCheckOption takes the WITH CHECK OPTION MariaDB ends a view's
+// information_schema.VIEWS.VIEW_DEFINITION and SHOW CREATE VIEW with off the
+// body: "select ... WITH CASCADED CHECK OPTION". Measured on mariadb:11.8.8. An
+// older sync stored the body with it.
+func CutViewCheckOption(body string) (string, string) {
 	for _, option := range []string{"CASCADED", "LOCAL"} {
 		if rest, ok := strings.CutSuffix(body, " WITH "+option+" CHECK OPTION"); ok {
 			return rest, option

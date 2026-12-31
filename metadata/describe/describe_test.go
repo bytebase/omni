@@ -615,12 +615,17 @@ func TestTheSchemaTaskAndAttributeFactsSynced(t *testing.T) {
 	text = definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "PUBLIC",
 		Tasks: []*metadata.TaskMetadata{
-			{Name: "refresh", Definition: "CREATE TASK refresh SCHEDULE = '5 MINUTE' AS CALL refresh()", State: metadata.TaskMetadata_STATE_SUSPENDED},
+			{Name: "refresh", Schedule: "5 MINUTE", Options: []string{"USER_TASK_TIMEOUT_MS=1000"}, Body: "CALL refresh()", State: metadata.TaskMetadata_STATE_SUSPENDED},
 			{Name: "unknown", Definition: "CREATE TASK unknown AS SELECT 1"},
 		},
 	}}})
-	require.Equal(t, "CREATE TASK refresh SCHEDULE = '5 MINUTE' AS CALL refresh()\n\nSTATE: suspended", text["PUBLIC.refresh"])
+	require.Equal(t, "TASK PUBLIC.refresh\n\nSCHEDULE: 5 MINUTE\n\nUSER_TASK_TIMEOUT_MS=1000\n\nAS CALL refresh()\n\nSTATE: suspended", text["PUBLIC.refresh"])
 	require.Equal(t, "CREATE TASK unknown AS SELECT 1", text["PUBLIC.unknown"])
+
+	text = definitions(engine.MongoDB, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Views: []*metadata.ViewMetadata{{Name: "adults", ViewOn: "users", Pipeline: `[{"$match":{}}]`}},
+	}}})
+	require.Equal(t, "VIEW adults ON users\n\nPIPELINE: [{\"$match\":{}}]", text[".adults"])
 }
 
 func TestTheFactsOutsideTheDefinition(t *testing.T) {

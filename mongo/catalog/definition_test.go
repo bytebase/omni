@@ -26,10 +26,19 @@ func TestDatabaseDefinition(t *testing.T) {
 					CreateOptions: `{"timeseries":{"timeField":"at","metaField":"sensor","granularity":"seconds","bucketMaxSpanSeconds":{"$numberInt":"3600"}}}`,
 				},
 			},
-			Views: []*metadata.ViewMetadata{{
-				Name:       "v_adults",
-				Definition: `{"viewOn":"users","pipeline":[{"$match":{"age":{"$gte":{"$numberInt":"18"}}}}]}`,
-			}},
+			Views: []*metadata.ViewMetadata{
+				{
+					Name:     "v_adults",
+					ViewOn:   "users",
+					Pipeline: `[{"$match":{"age":{"$gte":{"$numberInt":"18"}}}}]`,
+					Options:  `{"collation":{"locale":"fr"}}`,
+				},
+				// As an older sync stored it.
+				{
+					Name:       "v_adults_whole",
+					Definition: `{"viewOn":"users","pipeline":[{"$match":{"age":{"$gte":{"$numberInt":"18"}}}}],"collation":{"locale":"fr"}}`,
+				},
+			},
 		}},
 	}
 	got, err := DatabaseDefinition(meta)
@@ -40,7 +49,8 @@ db.runCommand({"createIndexes": "users", "indexes": [{"key": {"_id":1}, "name": 
 db.runCommand({"createIndexes": "users", "indexes": [{"key": {"name":1}, "name": "name_1", "unique": true, "v": 2}]});
 db.createCollection("empty");
 db.runCommand({"create": "telemetry", "timeseries": {"timeField": "at", "metaField": "sensor", "granularity": "seconds", "bucketMaxSpanSeconds": 3600}});
-db.runCommand({"create": "v_adults", "viewOn": "users", "pipeline": [{"$match": {"age": {"$gte": 18}}}]});
+db.runCommand({"create": "v_adults", "viewOn": "users", "pipeline": [{"$match": {"age": {"$gte": 18}}}], "collation": {"locale": "fr"}});
+db.runCommand({"create": "v_adults_whole", "viewOn": "users", "pipeline": [{"$match": {"age": {"$gte": 18}}}], "collation": {"locale": "fr"}});
 `, got)
 }
 
@@ -49,11 +59,12 @@ db.runCommand({"create": "v_adults", "viewOn": "users", "pipeline": [{"$match": 
 func TestDatabaseDefinitionNamesAViewWithoutADefinition(t *testing.T) {
 	got, err := DatabaseDefinition(&metadata.DatabaseSchemaMetadata{
 		Name:    "app",
-		Schemas: []*metadata.SchemaMetadata{{Views: []*metadata.ViewMetadata{{Name: "v_adults"}}}},
+		Schemas: []*metadata.SchemaMetadata{{Views: []*metadata.ViewMetadata{{Name: "v_adults"}, {Name: "v_empty", Definition: "{}"}}}},
 	})
 	require.NoError(t, err)
 	require.Equal(t, `// MongoDB schema dump of database "app"
 // View "v_adults" is not restorable: the synced metadata carries no definition.
+// View "v_empty" is not restorable: the synced metadata carries no definition.
 `, got)
 }
 

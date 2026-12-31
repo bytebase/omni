@@ -149,7 +149,7 @@ func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 		d.addStream(name, o)
 	}
 	for _, o := range schema.GetTasks() {
-		d.add("TASK", name, o.GetName(), o.GetDefinition())
+		d.add("TASK", name, o.GetName(), task(name, o))
 	}
 	for _, o := range schema.GetOtherObjects() {
 		if o.GetSkipDump() {
@@ -597,6 +597,44 @@ func (d *definition) addStream(schema string, stream *metadatapb.StreamMetadata)
 	}
 	d.add("STREAM", schema, stream.GetName(), stmt)
 	d.attach("stream", name, stream.GetSnowflake().GetAttachments())
+}
+
+// task writes a task's CREATE as GET_DDL does. The definition is the statement as
+// an older sync stored it, or as the sync could not read it.
+func task(schema string, task *metadatapb.TaskMetadata) string {
+	if task.GetBody() == "" {
+		return task.GetDefinition()
+	}
+	var attached, options, runAs string
+	for _, option := range task.GetOptions() {
+		switch upper := strings.ToUpper(option); {
+		case strings.HasPrefix(upper, "WITH "):
+			attached = "\n " + option
+		case strings.HasPrefix(upper, "EXECUTE AS "):
+			runAs = "\n\t" + option
+		default:
+			options += "\n\t" + option
+		}
+	}
+	stmt := "create task " + qualified(schema, task.GetName()) + attached
+	if task.GetWarehouse() != "" {
+		stmt += "\n\twarehouse=" + QuoteIdentifier(task.GetWarehouse())
+	}
+	if task.GetSchedule() != "" {
+		stmt += "\n\tschedule=" + quoteLiteral(task.GetSchedule())
+	}
+	stmt += options
+	if task.GetComment() != "" {
+		stmt += "\n\tCOMMENT=" + quoteLiteral(task.GetComment())
+	}
+	if len(task.GetPredecessors()) > 0 {
+		stmt += "\n\tafter " + strings.Join(task.GetPredecessors(), ", ")
+	}
+	stmt += runAs // The server reads it only after AFTER.
+	if task.GetCondition() != "" {
+		stmt += "\n\twhen " + task.GetCondition()
+	}
+	return stmt + "\n\tas " + task.GetBody()
 }
 
 // kindOf writes the words a CREATE states before noun.

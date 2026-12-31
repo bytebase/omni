@@ -173,7 +173,9 @@
       ]
     }
   expected: |+
-    CREATE VIEW [dbo].[v_active_users] AS SELECT u.id, u.name, u.email, COUNT(o.order_id) as order_count
+    CREATE VIEW [dbo].[v_active_users]
+    AS
+    SELECT u.id, u.name, u.email, COUNT(o.order_id) as order_count
     FROM dbo.users u
     LEFT JOIN dbo.orders o ON u.id = o.user_id
     WHERE u.created_at >= DATEADD(month, -6, GETDATE())
@@ -363,7 +365,9 @@
 
     GO
 
-    CREATE VIEW [dbo].[v_employee_list] AS SELECT employee_id, name FROM dbo.employees WHERE employee_id > 0
+    CREATE VIEW [dbo].[v_employee_list]
+    AS
+    SELECT employee_id, name FROM dbo.employees WHERE employee_id > 0
 
     GO
 
@@ -555,15 +559,21 @@
 
     GO
 
-    CREATE VIEW [dbo].[v_customer_orders] AS SELECT c.customer_id, c.name, o.order_id, o.total FROM dbo.customers c JOIN dbo.orders o ON c.customer_id = o.customer_id
+    CREATE VIEW [dbo].[v_customer_orders]
+    AS
+    SELECT c.customer_id, c.name, o.order_id, o.total FROM dbo.customers c JOIN dbo.orders o ON c.customer_id = o.customer_id
 
     GO
 
-    CREATE VIEW [dbo].[v_customer_summary] AS SELECT customer_id, name, COUNT(order_id) as order_count, SUM(total) as total_amount FROM dbo.v_customer_orders GROUP BY customer_id, name
+    CREATE VIEW [dbo].[v_customer_summary]
+    AS
+    SELECT customer_id, name, COUNT(order_id) as order_count, SUM(total) as total_amount FROM dbo.v_customer_orders GROUP BY customer_id, name
 
     GO
 
-    CREATE VIEW [dbo].[v_top_customers] AS SELECT TOP 10 * FROM dbo.v_customer_summary ORDER BY total_amount DESC
+    CREATE VIEW [dbo].[v_top_customers]
+    AS
+    SELECT TOP 10 * FROM dbo.v_customer_summary ORDER BY total_amount DESC
 
     GO
 
@@ -624,11 +634,15 @@
 
     GO
 
-    CREATE VIEW [sales].[v_product_list] AS SELECT product_id, name FROM sales.products
+    CREATE VIEW [sales].[v_product_list]
+    AS
+    SELECT product_id, name FROM sales.products
 
     GO
 
-    CREATE VIEW [reporting].[v_all_products] AS SELECT * FROM sales.v_product_list
+    CREATE VIEW [reporting].[v_all_products]
+    AS
+    SELECT * FROM sales.v_product_list
 
     GO
 
@@ -1166,16 +1180,18 @@
 
     GO
 
-    CREATE VIEW dbo.v_employee_summary AS
+    CREATE VIEW [dbo].[v_employee_summary]
+    AS
     SELECT department, COUNT(*) as emp_count, AVG(salary) as avg_salary
     FROM dbo.employees
-    GROUP BY department;
+    GROUP BY department
 
     GO
 
-    CREATE VIEW dbo.v_high_earners AS
+    CREATE VIEW [dbo].[v_high_earners]
+    AS
     SELECT * FROM dbo.v_employee_summary
-    WHERE avg_salary > 50000;
+    WHERE avg_salary > 50000
 
     GO
 
@@ -2344,8 +2360,8 @@
 
     GO
 
-    -- Create a view using spatial functions
-    CREATE VIEW dbo.v_spatial_summary AS
+    CREATE VIEW [dbo].[v_spatial_summary]
+    AS
     SELECT
         id,
         code,
@@ -2354,7 +2370,7 @@
         geom_shape.STArea() AS shape_area,
         status
     FROM dbo.spatial_mixed
-    WHERE status = 'active';
+    WHERE status = 'active'
 
     GO
 

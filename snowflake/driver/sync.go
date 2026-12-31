@@ -422,8 +422,8 @@ func (s *databaseSync) readStreams(ctx context.Context) error {
 	return err
 }
 
-// readTasks reads the database's tasks. A dump writes the statement of a task:
-// SHOW TASKS leaves out the parameters set on it.
+// readTasks reads the database's tasks. SHOW TASKS leaves out the parameters set
+// on a task, which readTaskParts takes from its statement.
 func (s *databaseSync) readTasks(ctx context.Context) error {
 	rows, err := s.show(ctx, "TASKS")
 	// https://docs.snowflake.com/en/sql-reference/sql/show-tasks#output
