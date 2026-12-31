@@ -3013,6 +3013,9 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 			Refresh:           e.materializedViewRefresh(n),
 			DependencyColumns: viewDependencyColumns(n.Query, e.currentSchema),
 		}
+		if n.EnableQuery {
+			materializedView.Clauses = []string{"ENABLE QUERY REWRITE"}
+		}
 		if table := e.tables[viewName]; table != nil {
 			materializedView.Triggers = append(materializedView.Triggers, table.Triggers...)
 			materializedView.Indexes = append(materializedView.Indexes, table.Indexes...)

@@ -609,11 +609,15 @@ func getTables(
 			case "IOT":
 				table.Clauses = []string{"ORGANIZATION INDEX"}
 				// The primary key's index is the table, so the table states
-				// what the index would.
+				// what the index would, and no statement names the index
+				// apart from the key, which a rename of the key sets apart.
 				for _, index := range table.Indexes {
 					if index.Type == indexOrganizedType {
 						table.Clauses = append(table.Clauses, index.Clauses...)
 						index.Clauses = nil
+						if len(index.Constraints) == 1 {
+							index.Name = index.Constraints[0].Name
+						}
 					}
 				}
 			case "IOT_MAPPING":
