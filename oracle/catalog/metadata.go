@@ -961,7 +961,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 		constraintName := e.resolveConstraintName(table, n.Name, fmt.Sprintf("PK_%s", table.Name))
 		if e.readsDefinition && n.UsingIndex != "" {
 			if e.attachConstraintToExistingIndex(table, n.UsingIndex, constraintName, columns, true) {
-				markColumnsNotNull(table, columns)
+				markKeyNotNull(n, table, columns)
 			} else {
 				_ = e.constraintUsesExistingIndex(n.UsingIndex)
 			}
@@ -976,7 +976,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 			Visible:      true,
 			IsConstraint: true,
 		})
-		markColumnsNotNull(table, columns)
+		markKeyNotNull(n, table, columns)
 	case ast.CONSTRAINT_UNIQUE:
 		if !e.readsDefinition && (n.Deferrable || n.Initially != "") {
 			if e.err == nil {
@@ -3894,7 +3894,12 @@ func hasUniqueIndex(table *metadatapb.TableMetadata, columns []string) bool {
 	return false
 }
 
-func markColumnsNotNull(table *metadatapb.TableMetadata, columns []string) {
+// markKeyNotNull makes the columns of a primary key not null, which Oracle 23.26
+// does unless the key is deferrable or not validated, as DISABLE leaves it.
+func markKeyNotNull(n *ast.TableConstraint, table *metadatapb.TableMetadata, columns []string) {
+	if n.Deferrable || n.NotValidated {
+		return
+	}
 	for _, column := range table.Columns {
 		if slices.Contains(columns, column.Name) {
 			column.Nullable = false

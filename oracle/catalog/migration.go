@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
 
@@ -1229,13 +1230,27 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 			writeSynonymDiff(buf, diff.DatabaseName, synDiff)
 		}
 	}
+
+	// A new table becomes READ ONLY once nothing else changes it.
+	for _, tableDiff := range diff.TableChanges {
+		if tableDiff.Action != DiffActionCreate {
+			continue
+		}
+		for _, alter := range tableDiff.NewTable.GetAlters() {
+			buf.WriteString("ALTER TABLE ")
+			if tableDiff.SchemaName != "" {
+				buf.WriteString(`"` + tableDiff.SchemaName + `".`)
+			}
+			buf.WriteString(`"` + tableDiff.TableName + `" ` + alter + ";\n")
+		}
+	}
 }
 
 func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMetadata, includeForeignKeys bool) (string, error) {
 	var buf strings.Builder
 
 	writeMigrationCreateTable(&buf, schemaName, tableName, table)
-	if err := writeTablePartitions(&buf, table.PartitionBy, table.Partitions); err != nil {
+	if err := writeTableProperties(&buf, table); err != nil {
 		return "", err
 	}
 
@@ -1245,6 +1260,9 @@ func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMe
 
 	// Add constraints (primary key, unique)
 	for _, index := range table.Indexes {
+		if index.Primary && isIndexOrganized(table) {
+			continue
+		}
 		if index.IsConstraint || index.Primary || needsReusedIndexClause(index) {
 			writeMigrationKey(&buf, schemaName, tableName, index)
 		}
@@ -2599,8 +2617,9 @@ func writeAddCheckConstraint(out *strings.Builder, schema, table string, check *
 	_, _ = out.WriteString(check.Name)
 	_, _ = out.WriteString(`" CHECK (`)
 	_, _ = out.WriteString(check.Expression)
-	_, _ = out.WriteString(`);`)
-	_, _ = out.WriteString("\n")
+	_, _ = out.WriteString(`)`)
+	writeConstraintState(out, check, "")
+	_, _ = out.WriteString(";\n")
 }
 
 func writeFunctionDiff(out *strings.Builder, funcDiff *FunctionDiff) {
@@ -3068,6 +3087,11 @@ func writeMigrationMaterializedView(out *strings.Builder, schema string, view *m
 	_, _ = out.WriteString(`"`)
 	_, _ = out.WriteString(view.Name)
 	_, _ = out.WriteString(`"`)
+	_, query := oracleanalysis.MaterializedViewParts(view)
+	if viewNeedsColumnList(&metadatapb.ViewMetadata{Definition: query, Columns: view.Columns}) {
+		_ = writeViewColumnList(out, view.Columns)
+	}
+	_ = writeTablePartitions(out, "", view.Partitions)
 	out.WriteString(` ` + endStatement(materializedViewText(view)) + "\n")
 
 	// Add comment if present
@@ -3134,6 +3158,7 @@ func writeMigrationForeignKey(out *strings.Builder, schema, table string, fk *me
 		_, _ = out.WriteString(` ON DELETE `)
 		_, _ = out.WriteString(fk.OnDelete)
 	}
+	writeConstraintState(out, fk, "")
 
 	_, _ = out.WriteString(`;`)
 	_, _ = out.WriteString("\n")
@@ -3141,7 +3166,11 @@ func writeMigrationForeignKey(out *strings.Builder, schema, table string, fk *me
 
 // writeCreateTable writes a CREATE TABLE statement
 func writeMigrationCreateTable(out *strings.Builder, schema, name string, table *metadatapb.TableMetadata) {
-	_, _ = out.WriteString(`CREATE TABLE `)
+	_, _ = out.WriteString(`CREATE `)
+	if table.IsGlobalTemporary {
+		out.WriteString(`GLOBAL TEMPORARY `)
+	}
+	_, _ = out.WriteString(`TABLE `)
 	if schema != "" {
 		_, _ = out.WriteString(`"`)
 		_, _ = out.WriteString(schema)
@@ -3172,6 +3201,14 @@ func writeMigrationCreateTable(out *strings.Builder, schema, name string, table 
 		_, _ = out.WriteString("\" CHECK (")
 		_, _ = out.WriteString(check.Expression)
 		_, _ = out.WriteString(")")
+		writeConstraintState(out, check, "")
+	}
+
+	for _, index := range table.Indexes {
+		if index.Primary && isIndexOrganized(table) {
+			out.WriteString(",\n    ")
+			_ = writeConstraint(out, index)
+		}
 	}
 
 	if fk := partitioningForeignKey(table); fk != nil {
@@ -3180,6 +3217,12 @@ func writeMigrationCreateTable(out *strings.Builder, schema, name string, table 
 	}
 
 	_, _ = out.WriteString("\n)")
+}
+
+// isIndexOrganized reports a table whose rows are its primary key's index, which
+// CREATE TABLE has to state.
+func isIndexOrganized(table *metadatapb.TableMetadata) bool {
+	return slices.Contains(table.GetClauses(), "ORGANIZATION INDEX")
 }
 
 // writeMigrationKey adds a primary or a unique key.
@@ -3225,7 +3268,9 @@ func writeMigrationReusedConstraint(out *strings.Builder, schema, table string, 
 			}
 			_, _ = out.WriteString(keyColumn(column))
 		}
-		_, _ = out.WriteString(`) USING INDEX "` + index.GetName() + `";` + "\n")
+		out.WriteString(`)`)
+		writeConstraintState(out, index, `"`+index.GetName()+`"`)
+		out.WriteString(";\n")
 	}
 }
 
@@ -3253,8 +3298,9 @@ func writeMigrationPrimaryKey(out *strings.Builder, schema, table string, index 
 		writeConstraintColumn(out, expr)
 	}
 
-	_, _ = out.WriteString(`);`)
-	_, _ = out.WriteString("\n")
+	_, _ = out.WriteString(`)`)
+	writeConstraintState(out, index, usingIndexProperties(index))
+	_, _ = out.WriteString(";\n")
 }
 
 // writeUniqueKey writes an ALTER TABLE ADD UNIQUE statement
@@ -3282,8 +3328,9 @@ func writeMigrationUniqueKey(out *strings.Builder, schema, table string, index *
 		writeConstraintColumn(out, expr)
 	}
 
-	_, _ = out.WriteString(`);`)
-	_, _ = out.WriteString("\n")
+	_, _ = out.WriteString(`)`)
+	writeConstraintState(out, index, usingIndexProperties(index))
+	_, _ = out.WriteString(";\n")
 }
 
 // writeIndex writes a CREATE INDEX statement
@@ -3313,6 +3360,8 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 	_, _ = out.WriteString(table)
 	_, _ = out.WriteString(`" (`)
 
+	// The key of a domain index has no direction.
+	domain := strings.HasSuffix(index.Type, "DOMAIN")
 	// Handle FUNCTION-BASED indexes differently from normal indexes
 	if strings.Contains(index.Type, "FUNCTION-BASED") {
 		for i, expression := range index.Expressions {
@@ -3322,6 +3371,9 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 			_, _ = out.WriteString(expression)
 
 			// For function-based indexes, always add explicit ASC/DESC
+			if domain {
+				continue
+			}
 			if i < len(index.Descending) && index.Descending[i] {
 				_, _ = out.WriteString(` DESC`)
 			} else {
@@ -3343,6 +3395,9 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 			_, _ = out.WriteString(`"`)
 
 			// For normal indexes, add explicit ASC/DESC
+			if domain {
+				continue
+			}
 			if i < len(index.Descending) && index.Descending[i] {
 				_, _ = out.WriteString(` DESC`)
 			} else {
@@ -3351,9 +3406,7 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 		}
 	}
 	_, _ = out.WriteString(`)`)
-	if !index.Visible {
-		_, _ = out.WriteString(` INVISIBLE`)
-	}
+	writeIndexAttributes(out, index)
 
 	_, _ = out.WriteString(`;`)
 	_, _ = out.WriteString("\n")

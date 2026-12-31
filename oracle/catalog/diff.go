@@ -673,7 +673,7 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 				return false
 			}
 		}
-		return descendingEqual(a.GetDescending(), b.GetDescending())
+		return constraintStateEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
 	}
 	if a.GetType() != b.GetType() || a.GetUnique() != b.GetUnique() || a.GetPrimary() != b.GetPrimary() || a.GetVisible() != b.GetVisible() {
 		return false
@@ -757,8 +757,19 @@ func unquoteIdentifiers(identifiers []string) []string {
 	return unquoted
 }
 
+// constraintStateEqual reports two constraints that are deferred, enforced and
+// trusted alike.
+func constraintStateEqual(a, b constraintState) bool {
+	return a.GetDeferrable() == b.GetDeferrable() &&
+		a.GetInitiallyDeferred() == b.GetInitiallyDeferred() &&
+		a.GetRely() == b.GetRely() &&
+		a.GetNotEnforced() == b.GetNotEnforced() &&
+		a.GetNotValidated() == b.GetNotValidated()
+}
+
 func foreignKeyEqual(a, b *metadatapb.ForeignKeyMetadata) bool {
-	return a.GetReferencedSchema() == b.GetReferencedSchema() &&
+	return constraintStateEqual(a, b) &&
+		a.GetReferencedSchema() == b.GetReferencedSchema() &&
 		a.GetReferencedTable() == b.GetReferencedTable() &&
 		a.GetOnDelete() == b.GetOnDelete() &&
 		a.GetOnUpdate() == b.GetOnUpdate() &&
@@ -802,7 +813,8 @@ func compareCheckConstraints(oldTable, newTable *metadatapb.TableMetadata) []*Ch
 		if oldEntry.periodClause != "" || newEntry.periodClause != "" {
 			same = oldEntry.periodClause == newEntry.periodClause
 		} else {
-			same = normalizeExpression(oldEntry.check.GetExpression()) == normalizeExpression(newEntry.check.GetExpression())
+			same = constraintStateEqual(oldEntry.check, newEntry.check) &&
+				normalizeExpression(oldEntry.check.GetExpression()) == normalizeExpression(newEntry.check.GetExpression())
 		}
 		if !same {
 			changes = append(changes, &CheckConstraintDiff{Action: DiffActionDrop, OldCheckConstraint: oldEntry.check})

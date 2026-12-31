@@ -698,14 +698,7 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 	if _, err := buf.WriteString("\n)"); err != nil {
 		return err
 	}
-	if table.OnCommit != "" {
-		buf.WriteString(" ON COMMIT " + table.OnCommit)
-	}
-	// Oracle takes ORGANIZATION INDEX before the partitions.
-	for _, clause := range table.Clauses {
-		buf.WriteString(" " + clause)
-	}
-	if err := writeTablePartitions(buf, table.PartitionBy, table.Partitions); err != nil {
+	if err := writeTableProperties(buf, table); err != nil {
 		return err
 	}
 	if _, err := buf.WriteString(";\n\n"); err != nil {
@@ -846,24 +839,22 @@ func writeIndex(buf *strings.Builder, table string, index *metadatapb.IndexMetad
 	if _, err := buf.WriteString(`)`); err != nil {
 		return err
 	}
+	writeIndexAttributes(buf, index)
+	buf.WriteString(";\n\n")
+	return nil
+}
+
+// writeIndexAttributes writes what follows the columns of an index.
+func writeIndexAttributes(buf *strings.Builder, index *metadatapb.IndexMetadata) {
 	if strings.HasSuffix(index.Type, "/REV") {
 		buf.WriteString(` REVERSE`)
 	}
 	if !index.Visible {
-		if _, err := buf.WriteString(` INVISIBLE`); err != nil {
-			return err
-		}
+		buf.WriteString(` INVISIBLE`)
 	}
 	for _, clause := range index.Clauses {
 		buf.WriteString(" " + clause)
 	}
-	if _, err := buf.WriteString(`;`); err != nil {
-		return err
-	}
-	if _, err := buf.WriteString("\n\n"); err != nil {
-		return err
-	}
-	return nil
 }
 
 // partitioningForeignKey returns the foreign key that PARTITION BY REFERENCE
@@ -1246,12 +1237,18 @@ func writeConstraint(buf *strings.Builder, constraint *metadatapb.IndexMetadata)
 	default:
 		// Other constraint types (e.g. CHECK, FOREIGN KEY)
 	}
-	usingIndex := constraint.Clauses
-	if strings.HasSuffix(constraint.Type, "/REV") {
-		usingIndex = append([]string{"REVERSE"}, usingIndex...)
-	}
-	writeConstraintState(buf, constraint, strings.Join(usingIndex, " "))
+	writeConstraintState(buf, constraint, usingIndexProperties(constraint))
 	return nil
+}
+
+// usingIndexProperties is what a key's USING INDEX says of the index Oracle makes
+// for it.
+func usingIndexProperties(key *metadatapb.IndexMetadata) string {
+	clauses := key.Clauses
+	if strings.HasSuffix(key.Type, "/REV") {
+		clauses = append([]string{"REVERSE"}, clauses...)
+	}
+	return strings.Join(clauses, " ")
 }
 
 func writeColumn(buf *strings.Builder, column *metadatapb.ColumnMetadata) error {
@@ -2062,6 +2059,18 @@ func splitPartitionKeyExpressions(expr string) []string {
 
 // writeTablePartitions writes the clause that partitions a table, which is
 // partitionBy, or without one what the first partition says, and the partitions.
+// writeTableProperties writes what follows the columns of a table.
+func writeTableProperties(buf *strings.Builder, table *metadatapb.TableMetadata) error {
+	if table.OnCommit != "" {
+		buf.WriteString(" ON COMMIT " + table.OnCommit)
+	}
+	// Oracle takes ORGANIZATION INDEX before the partitions.
+	for _, clause := range table.Clauses {
+		buf.WriteString(" " + clause)
+	}
+	return writeTablePartitions(buf, table.PartitionBy, table.Partitions)
+}
+
 func writeTablePartitions(buf *strings.Builder, partitionBy string, partitions []*metadatapb.TablePartitionMetadata) error {
 	if len(partitions) == 0 {
 		return nil

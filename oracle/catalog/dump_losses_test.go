@@ -162,3 +162,35 @@ func TestMaterializedViewIndexesOfLongName(t *testing.T) {
 		t.Errorf("kept %v", got)
 	}
 }
+
+// TestMigrationStatesWhatItReads: what ExtractMetadata reads of a definition, a
+// migration that creates it states too, and a constraint whose state changes is
+// made again.
+func TestMigrationStatesWhatItReads(t *testing.T) {
+	extract := func(definition string) *metadatapb.DatabaseSchemaMetadata {
+		t.Helper()
+		if definition == "" {
+			return &metadatapb.DatabaseSchemaMetadata{}
+		}
+		metadata, err := GetDatabaseMetadata(definition)
+		if err != nil {
+			t.Fatalf("%s: %v", definition, err)
+		}
+		return metadata
+	}
+	const plain = "CREATE TABLE T (A NUMBER, B NUMBER, CONSTRAINT C CHECK (A > 1));"
+	for _, tc := range []struct{ from, to, want string }{
+		{"", "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER);", "CREATE GLOBAL TEMPORARY TABLE \"T\" (\n    \"A\" NUMBER\n) ON COMMIT DELETE ROWS;"},
+		{"", "CREATE TABLE T (A NUMBER, CONSTRAINT P PRIMARY KEY (A)) ORGANIZATION INDEX OVERFLOW;", "    \"A\" NUMBER NOT NULL,\n    CONSTRAINT \"P\" PRIMARY KEY (\"A\")\n) ORGANIZATION INDEX OVERFLOW;"},
+		{"", "CREATE TABLE T (A NUMBER, CONSTRAINT P PRIMARY KEY (A) DISABLE);", "    \"A\" NUMBER\n);\nALTER TABLE \"T\" ADD CONSTRAINT \"P\" PRIMARY KEY (A) DISABLE;"},
+		{"", "CREATE TABLE T (A NUMBER, CONSTRAINT U UNIQUE (A) USING INDEX REVERSE);", `ADD CONSTRAINT "U" UNIQUE (A) USING INDEX REVERSE;`},
+		{"", "CREATE TABLE T (A NUMBER); ALTER TABLE T READ ONLY;", "ALTER TABLE \"T\" READ ONLY;\n"},
+		{plain, "CREATE TABLE T (A NUMBER, B NUMBER, CONSTRAINT C CHECK (A > 1) DISABLE);", `ADD CONSTRAINT "C" CHECK (A > 1) DISABLE;`},
+		{plain, plain + "CREATE INDEX I ON T (A) COMPRESS 1 UNUSABLE;", `CREATE INDEX "I" ON "T" ("A" ASC) COMPRESS 1 UNUSABLE;`},
+		{plain, plain + `CREATE INDEX I ON T (A) INDEXTYPE IS "CTXSYS"."CONTEXT";`, `CREATE INDEX "I" ON "T" ("A") INDEXTYPE IS "CTXSYS"."CONTEXT";`},
+	} {
+		if got := oracleMigration(t, extract(tc.from), extract(tc.to)); !strings.Contains(got, tc.want) {
+			t.Errorf("%s\nmigrates as\n%s\nwant\n%s", tc.to, got, tc.want)
+		}
+	}
+}
