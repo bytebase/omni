@@ -1702,31 +1702,6 @@ func TestDatabaseDefinitionRowTypeArrayDomainsAndConflictingGeneration(t *testin
 	require.Contains(t, got, "CREATE TABLE \"public\".\"c\" (\n    \"y\" integer GENERATED ALWAYS AS ((x * 2)) STORED\n) INHERITS")
 }
 
-// TestSchemaDefinitionOrdersFunctionRanges holds that a table follows the range
-// its columns are arrays or multiranges of, when the range follows its
-// subtype_diff.
-func TestSchemaDefinitionOrdersFunctionRanges(t *testing.T) {
-	for _, column := range []string{"public._slot", "public.slots"} {
-		got, err := SchemaDefinition(&metadatapb.SchemaMetadata{
-			Name:       "public",
-			RangeTypes: []*metadatapb.RangeTypeMetadata{{Name: "slot", Subtype: "time without time zone", SubtypeDiff: "public.z_diff", MultirangeName: "public.slots"}},
-			Functions: []*metadatapb.FunctionMetadata{{
-				Name:       "z_diff",
-				Signature:  `"z_diff"(x time without time zone, y time without time zone)`,
-				Definition: "CREATE OR REPLACE FUNCTION public.z_diff(x time without time zone, y time without time zone)\n RETURNS double precision\n LANGUAGE sql\nAS $function$SELECT 1$function$\n",
-			}},
-			Tables: []*metadatapb.TableMetadata{{Name: "a", Columns: []*metadatapb.ColumnMetadata{{Name: "c", Type: column}}}},
-		})
-		if err != nil {
-			t.Fatal(err)
-		}
-		function, rangeType, table := strings.Index(got, "CREATE OR REPLACE FUNCTION"), strings.Index(got, "CREATE TYPE"), strings.Index(got, "CREATE TABLE")
-		if function < 0 || function > rangeType || rangeType > table {
-			t.Errorf("%s: want the function, the range, then the table:\n%s", column, got)
-		}
-	}
-}
-
 // TestCallEdgesGiveWayToCycles holds that a call by name does not order an object
 // after a function that needs the object, however far.
 func TestCallEdgesGiveWayToCycles(t *testing.T) {

@@ -284,14 +284,15 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	// A domain over a row type, and a type over such a domain, follows what
 	// it is declared over and precedes the relations that use it, as a row
 	// type would.
-	maps.Copy(relationIDs, deferredTypeIDs(rowTypeDomains))
+	for id := range rowTypeDomains {
+		relationIDs[id] = true
+	}
 	for _, id := range sortedMapIDs(rowTypeDomains) {
-		addDeferredType(graph, id, rowTypeDomains[id])
+		graph.AddNode(id)
 		for _, ref := range typeReferences(rowTypeDomains[id]) {
 			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
 		}
 	}
-	addRangeFunctionEdges(graph, functionMap, rowTypeDomains)
 	addRelationTypeEdges(graph, foreignTableMap, tableMap, relationIDs, partitionParents)
 	addPartitionRelationTypeEdges(graph, externalTables, partitionParents, relationIDs)
 
@@ -301,7 +302,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 	if err != nil {
 		return "", err
 	}
-	addStatementEdges(graph, functionIDsByName, statements)
+	addStatementEdges(graph, functionIDsByName, rowTypeDomains, statements)
 
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
@@ -566,14 +567,13 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	// A domain over a row type follows what it is declared over and precedes
 	// the tables that use it.
 	for _, id := range sortedMapIDs(rowTypeDomains) {
-		addDeferredType(graph, id, rowTypeDomains[id])
+		graph.AddNode(id)
 		for _, ref := range typeReferences(rowTypeDomains[id]) {
 			if refSchema, name, ok := parseQualifiedTypeIdent(ref); ok {
 				graph.AddEdge(getObjectID(refSchema, name), id)
 			}
 		}
 	}
-	addRangeFunctionEdges(graph, functionMap, rowTypeDomains)
 
 	// Write each object, then order them by what their statements use.
 	inh := newInheritance(tableMap)
@@ -581,7 +581,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	addStatementEdges(graph, functionIDsByName, statements)
+	addStatementEdges(graph, functionIDsByName, rowTypeDomains, statements)
 
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
@@ -1282,64 +1282,12 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 				return err
 			}
 		default:
-			if err := writeRangeType(out, t.Schema, t.RangeType); err != nil {
+			if err := writeRangeType(out, t.Schema, t.RangeType, false); err != nil {
 				return err
 			}
 		}
 	}
 	return nil
-}
-
-// addRangeFunctionEdges orders each deferred range after its subtype_diff.
-func addRangeFunctionEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, deferred map[string]qualifiedType) {
-	diffs := make(map[string][]string)
-	for _, id := range sortedMapIDs(deferred) {
-		if t := deferred[id]; t.RangeType != nil {
-			if schema, name, ok := parseQualifiedTypeIdent(t.RangeType.SubtypeDiff); ok {
-				diffs[schema+"."+name] = append(diffs[schema+"."+name], id)
-			}
-		}
-	}
-	for _, id := range sortedMapIDs(functions) {
-		for _, rangeID := range diffs[getSchemaNameFromID(id)+"."+functions[id].Name] {
-			if subtype := deferred[rangeID].RangeType.Subtype; functionSignatureMatches(functions[id], []string{subtype, subtype}) {
-				graph.AddEdge(id, rangeID)
-			}
-		}
-	}
-}
-
-// deferredTypeIDs returns the IDs of the types that deferred creates.
-func deferredTypeIDs(deferred map[string]qualifiedType) map[string]bool {
-	ids := make(map[string]bool)
-	for id, t := range deferred {
-		ids[id] = true
-		if multirange := multirangeID(t); multirange != "" {
-			ids[multirange] = true
-		}
-	}
-	return ids
-}
-
-// addDeferredType adds t, whose ID is id, and the multirange type it creates,
-// which stands in the graph for what is declared over it and writes nothing.
-func addDeferredType(graph *definitionGraph, id string, t qualifiedType) {
-	graph.AddNode(id)
-	graph.deferred[id] = true
-	if multirange := multirangeID(t); multirange != "" {
-		graph.deferred[multirange] = true
-		graph.AddEdge(id, multirange)
-	}
-}
-
-// multirangeID returns the ID of the multirange type a range creates, or "".
-func multirangeID(t qualifiedType) string {
-	if t.RangeType != nil {
-		if schema, name, ok := parseQualifiedTypeIdent(t.RangeType.MultirangeName); ok {
-			return getObjectID(schema, name)
-		}
-	}
-	return ""
 }
 
 // typeReferences names the types t is declared over.
@@ -1406,9 +1354,8 @@ func relationNames(schemas []*metadatapb.SchemaMetadata) map[string]bool {
 }
 
 // splitRowTypeDomains takes out of types the domains over a relation's row
-// type, the ranges whose subtype_diff is a user's function, and the types
-// declared over those, keyed by getObjectID: the types section precedes every
-// relation and function.
+// type and the types declared over those, keyed by getObjectID: the types
+// section precedes every relation.
 func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMetadata) ([]qualifiedType, map[string]qualifiedType) {
 	relations := make(map[string]bool)
 	for _, schema := range schemas {
@@ -1426,7 +1373,6 @@ func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMeta
 		}
 	}
 	rowTypeDomains := make(map[string]qualifiedType)
-	deferredIDs := make(map[string]bool)
 	names := func(ref string) string {
 		schema, name, ok := parseQualifiedTypeIdent(ref)
 		if !ok {
@@ -1434,27 +1380,21 @@ func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMeta
 		}
 		return getObjectID(schema, name)
 	}
-	functions := make(map[string]bool)
-	for _, schema := range schemas {
-		for _, f := range schema.Functions {
-			functions[getObjectID(schema.Name, f.Name)] = true
-		}
-	}
 	kept := types
 	for moved := true; moved; {
 		moved = false
 		var rest []qualifiedType
 		for _, t := range kept {
-			deferred := t.RangeType != nil && functions[names(t.RangeType.SubtypeDiff)]
+			deferred := false
 			for _, ref := range typeReferences(t) {
 				id := names(ref)
-				if id != "" && (deferredIDs[id] || t.Domain != nil && relations[id]) {
+				_, isDeferred := rowTypeDomains[id]
+				if id != "" && (isDeferred || t.Domain != nil && relations[id]) {
 					deferred = true
 				}
 			}
 			if deferred {
 				rowTypeDomains[getObjectID(t.Schema, t.name())] = t
-				deferredIDs = deferredTypeIDs(rowTypeDomains)
 				moved = true
 				continue
 			}
@@ -2029,21 +1969,25 @@ func writeCollation(out io.Writer, schema string, collation *metadatapb.Collatio
 // writeRangeType writes CREATE TYPE ... AS RANGE and its comment. The subtype
 // is written as the server states it; the clauses it left out are the ones the
 // server derives, so writing only what pg_range filled keeps the restore to
-// what the source declared. canonical is not written: a range that declares one
-// is created from a shell type, then the function, then the full type, and that
-// function's definition is a C symbol in a LANGUAGE internal function, which a
-// dump cannot write. The metadata carries it, so a range that declares one shows
-// the loss in the restored snapshot rather than restoring a type that compares
-// differently. A subtype_diff takes the subtype, so its function precedes the
-// type (splitRowTypeDomains).
-func writeRangeType(out io.Writer, schema string, rangeType *metadatapb.RangeTypeMetadata) error {
+// what the source declared. canonical and subtype_diff are not written: a range
+// that declares one is created from a shell type, then the function, then the
+// full type, and that function's definition is a C symbol in a LANGUAGE
+// internal function, which a dump cannot write. The metadata carries both, so a
+// range that declares one shows the loss in the restored snapshot rather than
+// restoring a type that compares differently. SDL states subtype_diff, which
+// needs no shell type, because its loader creates the function first.
+func writeRangeType(out io.Writer, schema string, rangeType *metadatapb.RangeTypeMetadata, withSubtypeDiff bool) error {
+	subtypeDiff := ""
+	if withSubtypeDiff {
+		subtypeDiff = rangeType.SubtypeDiff
+	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "CREATE TYPE \"%s\".\"%s\" AS RANGE (\n    subtype = %s",
 		escapeIdentifier(schema), escapeIdentifier(rangeType.Name), rangeType.Subtype)
 	for _, clause := range []struct{ key, value string }{
 		{"subtype_opclass", rangeType.SubtypeOpclass},
 		{"collation", rangeType.Collation},
-		{"subtype_diff", rangeType.SubtypeDiff},
+		{"subtype_diff", subtypeDiff},
 		{"multirange_type_name", rangeType.MultirangeName},
 	} {
 		if clause.value == "" {
@@ -2834,8 +2778,8 @@ func writeStatements(functions map[string]*metadatapb.FunctionMetadata, tables m
 // addStatementEdges orders each object after the functions its statements call
 // and the deferred types they name. A function's body in a string is not read,
 // as PostgreSQL does not read it either.
-func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]string, statements map[string]string) {
-	if len(functionIDsByName) == 0 && len(graph.deferred) == 0 {
+func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]string, deferred map[string]qualifiedType, statements map[string]string) {
+	if len(functionIDsByName) == 0 && len(deferred) == 0 {
 		return
 	}
 	for _, id := range sortedMapIDs(statements) {
@@ -2849,25 +2793,16 @@ func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]st
 				case *nodes.TypeName:
 					schema, name := typeNameParts(n)
 					for _, typeID := range []string{getObjectID(schema, name), getObjectID(schema, strings.TrimPrefix(name, "_"))} {
-						if graph.deferred[typeID] {
+						if _, ok := deferred[typeID]; ok {
 							graph.AddEdge(typeID, id)
 							break
 						}
-					}
-				case *nodes.String:
-					// A constant can be the name of a type, as in 'public.r'::regtype.
-					if schema, name, ok := parseQualifiedTypeIdent(n.Str); ok && graph.deferred[getObjectID(schema, name)] {
-						graph.AddCallEdge(getObjectID(schema, name), id)
 					}
 				case *nodes.FuncCall:
 					// A name without a schema is a built-in's.
 					schema, name := typeNameParts(&nodes.TypeName{Names: n.Funcname})
 					for _, functionID := range functionIDsByName[schema+"."+name] {
 						graph.AddCallEdge(functionID, id)
-					}
-					// A range's constructor has its name.
-					if graph.deferred[getObjectID(schema, name)] {
-						graph.AddCallEdge(getObjectID(schema, name), id)
 					}
 				}
 				return true
@@ -5550,13 +5485,11 @@ func parseDefinition(sql string) ([]ast.Node, error) {
 type definitionGraph struct {
 	nodes map[string]bool
 	edges [][2]string
-	// deferred holds the IDs of the types addDeferredType added.
-	deferred map[string]bool
-	calls    [][2]string
+	calls [][2]string
 }
 
 func newDefinitionGraph() *definitionGraph {
-	return &definitionGraph{nodes: make(map[string]bool), deferred: make(map[string]bool)}
+	return &definitionGraph{nodes: make(map[string]bool)}
 }
 
 func (g *definitionGraph) AddNode(id string) {

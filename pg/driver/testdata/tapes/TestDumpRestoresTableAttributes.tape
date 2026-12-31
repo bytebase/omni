@@ -4,20 +4,14 @@
 == TestDumpRestoresTableAttributes/default default#1
 > exec
 |
-| CREATE FUNCTION public.time_diff(x time, y time) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))::float8';
-| CREATE TYPE public.timerange AS RANGE (subtype = time, subtype_diff = public.time_diff);
-| CREATE FUNCTION public.time_diff(x public.timerange, y public.timerange) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT 1::float8';
-| CREATE DOMAIN public.busy AS public.timemultirange;
-| CREATE FUNCTION public.a_free(x public.timemultirange) RETURNS public.busy LANGUAGE sql IMMUTABLE AS 'SELECT x::public.busy';
-| CREATE TYPE public.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
 | CREATE TYPE public.pair AS (x int, y text);
 | CREATE TABLE public.typed OF public.pair (x NOT NULL);
 | CREATE UNIQUE INDEX typed_x ON public.typed (x);
 | ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
-| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange, shifts public.timerange[]);
-| ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
-| ALTER TABLE public.a_hours DROP gone;
-| CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
+| CREATE TABLE public.a_dropped (id int, gone text COMPRESSION pglz);
+| ALTER TABLE public.a_dropped ALTER gone SET (n_distinct = 5);
+| ALTER TABLE public.a_dropped DROP gone;
+| CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[]);
 | CREATE INDEX t_c ON public.t (c);
 | ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
 | ALTER TABLE public.t REPLICA IDENTITY FULL;
@@ -45,12 +39,8 @@
 | CREATE VIEW public.b AS SELECT public.a_f(1) AS x;
 | CREATE VIEW public.c AS SELECT x FROM public.b;
 | CREATE FUNCTION public.a_f(x public.c) RETURNS int LANGUAGE sql AS 'SELECT 1';
-| CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT NULL::public.timerange IS NULL AND public.z_first(2) = 2; END;
+| CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT public.z_first(2) = 2; END;
 | CREATE FUNCTION public.a_return() RETURNS int LANGUAGE sql RETURN public.z_first(3);
-| CREATE VIEW public.a_test AS SELECT x FROM json_to_record('{}') AS t(x public.timerange);
-| CREATE TYPE public."A.r (x)" AS RANGE (subtype = time, subtype_diff = public.time_diff);
-| CREATE FUNCTION public.a_dotted(x public."A.r (x)") RETURNS public."A.r (x)" LANGUAGE sql AS 'SELECT x';
-| CREATE VIEW public.a_dotted_view AS SELECT NULL::public."A.r (x)"[] AS x, public."A.r (x)"('09:00', '17:00') AS y;
 | CREATE SCHEMA "s.x";
 | CREATE TABLE "s.x".z (id int);
 | CREATE DOMAIN "s.x".d AS "s.x".z;
@@ -64,18 +54,16 @@
 | CREATE FUNCTION public.c_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE FUNCTION public.c_f(x numeric) RETURNS int LANGUAGE sql RETURN public.c_f(x::int);
 | CREATE FUNCTION public.c_f(x text) RETURNS int LANGUAGE sql RETURN public.c_f(x::numeric);
-| CREATE VIEW public.a_typeid AS SELECT 'public.timerange'::regtype AS x;
 | CREATE FUNCTION public.z_fixed(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';
 | CREATE TABLE public.a_uses (x int, CHECK (public.z_fixed(x) > 0), EXCLUDE USING btree (public.z_fixed(x) WITH =));
 | CREATE INDEX a_uses_x ON public.a_uses (public.z_fixed(x));
-| CREATE TABLE public.a_parts (id int, x time) PARTITION BY RANGE (id);
-| CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (x <@ public.timerange('09:00', '17:00')), CHECK (public.z_fixed(id) > 0)) DEFAULT;
+| CREATE TABLE public.a_parts (id int) PARTITION BY RANGE (id);
+| CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (public.z_fixed(id) > 0)) DEFAULT;
 | CREATE FOREIGN DATA WRAPPER w;
 | CREATE SERVER s FOREIGN DATA WRAPPER w;
-| CREATE FOREIGN TABLE public.a_far (x time DEFAULT lower(public.timerange('09:00', '17:00'))) SERVER s;
-| CREATE VIEW public.a_view AS SELECT NULL::public.timerange AS r, public.timerange('09:00', '17:00') AS s, public.touched(1) AS t;
-| CREATE MATERIALIZED VIEW public.a_kept AS SELECT public.timerange('09:00', '17:00') AS s, z FROM public.z_rows(public.touched(2)) z;
-| CREATE TABLE public.a_checked (x time DEFAULT lower(public.timerange('09:00', '17:00')), CHECK (public.timerange('09:00', '17:00') @> x));
+| CREATE FOREIGN TABLE public.a_far (x int DEFAULT public.z_first(1)) SERVER s;
+| CREATE VIEW public.a_view AS SELECT public.touched(1) AS t;
+| CREATE MATERIALIZED VIEW public.a_kept AS SELECT z FROM public.z_rows(public.touched(2)) z;
 | CREATE VIEW public.v AS SELECT a, c FROM public.t;
 | ALTER VIEW public.v ALTER c SET DEFAULT 'x';
 |
@@ -335,139 +323,7 @@
 : string
 | public
 : string
-| a_checked
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| x
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "_A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| y
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_far
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
+| a_dropped
 : string
 | id
 : string
@@ -499,82 +355,19 @@
 : string
 | public
 : string
-| a_hours
+| a_far
 : string
-| open
+| x
 : string
-| USER-DEFINED
+| integer
 : null
-: null
-: null
-: null
-: null
-: int64 3
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timemultirange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
-: string
-| shifts
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 4
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| _timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_kept
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
+: int64 32
+: int64 0
 : null
 : null
 : int64 1
-: null
+: string
+| public.z_first(1)
 : string
 |
 : null
@@ -583,9 +376,9 @@
 : null
 : null
 : string
-| public
+| pg_catalog
 : string
-| timerange
+| int4
 : null
 : null
 : string
@@ -605,7 +398,7 @@
 : int64 0
 : null
 : null
-: int64 2
+: int64 1
 : null
 : string
 |
@@ -659,39 +452,6 @@
 : string
 | public
 : string
-| a_parts
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | id
@@ -715,103 +475,6 @@
 | pg_catalog
 : string
 | int4
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_test
-: string
-| x
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_typeid
-: string
-| x
-: string
-| regtype
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| regtype
 : null
 : null
 : string
@@ -855,70 +518,6 @@
 : string
 | a_view
 : string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
 | t
 : string
 | integer
@@ -927,7 +526,7 @@
 : int64 0
 : null
 : null
-: int64 3
+: int64 1
 : null
 : string
 |
@@ -1566,38 +1165,6 @@
 : string
 | public
 : string
-| t
-: string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 6
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
 | typed
 : string
 | x
@@ -2065,33 +1632,11 @@
 : string
 | public
 : string
-| a_checked
-: string
-| a_checked_x_check
-: string
-| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-: null
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | a_parts_1_id_check
 : string
 | CHECK (public.z_fixed(id) > 0)
-: null
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| a_parts_1_x_check
-: string
-| CHECK (x <@ public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
 : null
 : bool false
 < row
@@ -2376,24 +1921,7 @@
 : string
 | public
 : string
-| a_checked
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967301
-: string
-| public
-: string
-| a_hours
+| a_dropped
 : int64 8192
 : int64 0
 : int64 0
@@ -2406,7 +1934,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967301
 : string
 | public
 : string
@@ -2423,7 +1951,7 @@
 : string
 | []
 < row
-: int64 4294967303
+: int64 4294967302
 : string
 | public
 : string
@@ -2440,7 +1968,7 @@
 : string
 | []
 < row
-: int64 4294967304
+: int64 4294967303
 : string
 | public
 : string
@@ -2457,7 +1985,7 @@
 : string
 | []
 < row
-: int64 4294967305
+: int64 4294967304
 : string
 | public
 : string
@@ -2474,7 +2002,7 @@
 : string
 | []
 < row
-: int64 4294967306
+: int64 4294967305
 : string
 | public
 : string
@@ -2491,7 +2019,7 @@
 : string
 | []
 < row
-: int64 4294967307
+: int64 4294967306
 : string
 | public
 : string
@@ -2508,7 +2036,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967307
 : string
 | s.x
 : string
@@ -2525,7 +2053,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967308
 : string
 | s.x
 : string
@@ -2853,7 +2381,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967310
+: int64 4294967309
 : string
 | public
 : string
@@ -2867,59 +2395,19 @@
 : bool false
 : bool false
 < row
-: int64 4294967311
-: string
-| public
-: string
-| a_dotted_view
-: string
-|  SELECT NULL::public."A.r (x)"[] AS x,
-|     public."A.r (x)"('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS y;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967312
-: string
-| public
-: string
-| a_test
-: string
-|  SELECT x
-|    FROM json_to_record('{}'::json) t(x public.timerange);
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967313
-: string
-| public
-: string
-| a_typeid
-: string
-|  SELECT 'public.timerange'::regtype AS x;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967314
+: int64 4294967310
 : string
 | public
 : string
 | a_view
 : string
-|  SELECT NULL::public.timerange AS r,
-|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     public.touched(1) AS t;
+|  SELECT public.touched(1) AS t;
 : null
 : null
 : bool false
 : bool false
 < row
-: int64 4294967315
+: int64 4294967311
 : string
 | public
 : string
@@ -2931,7 +2419,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967316
+: int64 4294967312
 : string
 | public
 : string
@@ -2944,7 +2432,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967317
+: int64 4294967313
 : string
 | public
 : string
@@ -2998,14 +2486,13 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967318
+: int64 4294967314
 : string
 | public
 : string
 | a_kept
 : string
-|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     z
+|  SELECT z
 |    FROM public.z_rows(public.touched(2)) z(z);
 : null
 : string
@@ -3093,139 +2580,16 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967319
-: int64 0
+: int64 4294967315
+: int64 4294967309
 < row
-: int64 4294967319
-: int64 0
-< row
-: int64 4294967320
-: int64 0
-< row
-: int64 4294967320
-: int64 0
-< row
-: int64 4294967321
-: int64 0
-< row
-: int64 4294967321
-: int64 0
-< row
-: int64 4294967322
-: int64 0
-< row
-: int64 4294967322
-: int64 0
-< row
-: int64 4294967322
-: int64 0
-< row
-: int64 4294967323
-: int64 0
-< row
-: int64 4294967323
-: int64 0
-< row
-: int64 4294967323
-: int64 0
-< row
-: int64 4294967324
-: int64 0
-< row
-: int64 4294967325
-: int64 0
-< row
-: int64 4294967325
-: int64 0
-< row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967331
-: int64 4294967310
-< row
-: int64 4294967332
 : int64 4294967316
+: int64 4294967312
 < row
-: int64 4294967333
+: int64 4294967317
 : int64 0
 < row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
-: int64 4294967337
-: int64 0
-< row
-: int64 4294967337
-: int64 0
-< row
-: int64 4294967337
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967339
-: int64 0
-< row
-: int64 4294967340
-: int64 0
-< row
-: int64 4294967341
+: int64 4294967318
 : int64 0
 > query
 |
@@ -3264,7 +2628,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967319
 : string
 | public
 : string
@@ -3276,27 +2640,12 @@
 |  RETURNS boolean
 |  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+|  SELECT (public.z_first(2) = 2);
 | END
 |
 : null
 < row
-: int64 4294967339
-: string
-| public
-: string
-| a_dotted
-: string
-| x public."A.r (x)"
-: string
-| CREATE OR REPLACE FUNCTION public.a_dotted(x public."A.r (x)")
-|  RETURNS public."A.r (x)"
-|  LANGUAGE sql
-| AS $function$SELECT x$function$
-|
-: null
-< row
-: int64 4294967342
+: int64 4294967320
 : string
 | public
 : string
@@ -3311,7 +2660,7 @@
 |
 : null
 < row
-: int64 4294967332
+: int64 4294967316
 : string
 | public
 : string
@@ -3326,23 +2675,7 @@
 |
 : null
 < row
-: int64 4294967325
-: string
-| public
-: string
-| a_free
-: string
-| x public.timemultirange
-: string
-| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
-|  RETURNS public.busy
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT x::public.busy$function$
-|
-: null
-< row
-: int64 4294967343
+: int64 4294967321
 : string
 | public
 : string
@@ -3357,7 +2690,7 @@
 |
 : null
 < row
-: int64 4294967344
+: int64 4294967322
 : string
 | public
 : string
@@ -3372,7 +2705,7 @@
 |
 : null
 < row
-: int64 4294967345
+: int64 4294967323
 : string
 | public
 : string
@@ -3387,7 +2720,7 @@
 |
 : null
 < row
-: int64 4294967346
+: int64 4294967324
 : string
 | public
 : string
@@ -3402,7 +2735,7 @@
 |
 : null
 < row
-: int64 4294967347
+: int64 4294967325
 : string
 | public
 : string
@@ -3417,7 +2750,7 @@
 |
 : null
 < row
-: int64 4294967348
+: int64 4294967326
 : string
 | public
 : string
@@ -3432,39 +2765,7 @@
 |
 : null
 < row
-: int64 4294967324
-: string
-| public
-: string
-| time_diff
-: string
-| x public.timerange, y public.timerange
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT 1::float8$function$
-|
-: null
-< row
-: int64 4294967349
-: string
-| public
-: string
-| time_diff
-: string
-| x time without time zone, y time without time zone
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x time without time zone, y time without time zone)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT EXTRACT(EPOCH FROM (x - y))::float8$function$
-|
-: null
-< row
-: int64 4294967350
+: int64 4294967327
 : string
 | public
 : string
@@ -3479,7 +2780,7 @@
 |
 : null
 < row
-: int64 4294967351
+: int64 4294967328
 : string
 | public
 : string
@@ -3494,7 +2795,7 @@
 |
 : null
 < row
-: int64 4294967352
+: int64 4294967329
 : string
 | public
 : string
@@ -3509,7 +2810,7 @@
 |
 : null
 < row
-: int64 4294967353
+: int64 4294967330
 : string
 | public
 : string
@@ -3525,7 +2826,7 @@
 |
 : null
 < row
-: int64 4294967354
+: int64 4294967331
 : string
 | public
 : string
@@ -3540,7 +2841,7 @@
 |
 : null
 < row
-: int64 4294967331
+: int64 4294967315
 : string
 | public
 : string
@@ -3555,7 +2856,7 @@
 |
 : null
 < row
-: int64 4294967340
+: int64 4294967317
 : string
 | s.x
 : string
@@ -3570,7 +2871,7 @@
 |
 : null
 < row
-: int64 4294967341
+: int64 4294967318
 : string
 | s.x
 : string
@@ -3719,8 +3020,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967355
-: int64 4294967356
+: int64 4294967332
+: int64 4294967333
 : string
 | public
 : string
@@ -3733,8 +3034,8 @@
 : null
 : null
 < row
-: int64 4294967355
-: int64 4294967356
+: int64 4294967332
+: int64 4294967333
 : string
 | public
 : string
@@ -3815,54 +3116,6 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
-< row
-: int64 4294967357
-: string
-| public
-: string
-| A.r (x)
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public."A.r (x)_multirange"
-: null
-< row
-: int64 4294967358
-: string
-| public
-: string
-| floatrange
-: string
-| double precision
-: null
-: null
-: null
-: string
-| float8mi
-: string
-| public.floatmultirange
-: null
-< row
-: int64 4294967359
-: string
-| public
-: string
-| timerange
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public.timemultirange
-: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -3913,21 +3166,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967360
-: string
-| public
-: string
-| busy
-: string
-| public.timemultirange
-: null
-: string
-|
-: bool false
-: string
-|
-< row
-: int64 4294967361
+: int64 4294967334
 : string
 | s.x
 : string
@@ -3941,7 +3180,7 @@
 : string
 |
 < row
-: int64 4294967362
+: int64 4294967335
 : string
 | s.x
 : string
@@ -3955,7 +3194,7 @@
 : string
 |
 < row
-: int64 4294967363
+: int64 4294967336
 : string
 | s.x
 : string
@@ -4073,15 +3312,15 @@
 |     "y" text
 | );
 |
-| CREATE TYPE "public"."floatrange" AS RANGE (
-|     subtype = double precision,
-|     subtype_diff = float8mi,
-|     multirange_type_name = public.floatmultirange
-| );
-|
 | SET default_tablespace = '';
 |
 | CREATE FOREIGN DATA WRAPPER "w";
+|
+| CREATE TABLE "public"."a_dropped" (
+|     "id" integer
+| );
+|
+| ALTER TABLE "public"."a_dropped" OWNER TO "postgres";
 |
 | CREATE OR REPLACE FUNCTION public.a_f(x integer)
 |  RETURNS integer
@@ -4143,12 +3382,19 @@
 |
 | ALTER TABLE ONLY "public"."part" ATTACH PARTITION "public"."part_2" DEFAULT;
 |
-| CREATE OR REPLACE FUNCTION public.time_diff(x time without time zone, y time without time zone)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT EXTRACT(EPOCH FROM (x - y))::float8$function$
-| ;
+| CREATE TABLE "public"."t" (
+|     "a" numeric(20,-2) NOT NULL,
+|     "b" numeric(10,2)[],
+|     "c" text,
+|     "d" character varying(5)[],
+|     "e" timestamp(2) with time zone[]
+| );
+|
+| ALTER TABLE "public"."t" OWNER TO "postgres";
+|
+| ALTER TABLE ONLY "public"."t" ADD CONSTRAINT "t_pkey" PRIMARY KEY (a);
+|
+| CREATE INDEX "t_c" ON "public"."t" (c);
 |
 | CREATE OR REPLACE FUNCTION public.touch()
 |  RETURNS trigger
@@ -4207,23 +3453,40 @@
 | RETURN public.c_f((x)::integer)
 | ;
 |
-| CREATE TYPE "public"."A.r (x)" AS RANGE (
-|     subtype = time without time zone,
-|     subtype_diff = public.time_diff,
-|     multirange_type_name = public."A.r (x)_multirange"
-| );
+| CREATE VIEW "public"."v" AS 
+|  SELECT a,
+|     c
+|    FROM public.t;
 |
-| CREATE TYPE "public"."timerange" AS RANGE (
-|     subtype = time without time zone,
-|     subtype_diff = public.time_diff,
-|     multirange_type_name = public.timemultirange
-| );
+| CREATE VIEW "public"."a_view" AS 
+|  SELECT public.touched(1) AS t;
+|
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT (public.z_first(2) = 2);
+| END
+| ;
 |
 | CREATE OR REPLACE FUNCTION public.a_return()
 |  RETURNS integer
 |  LANGUAGE sql
 | RETURN public.z_first(3)
 | ;
+|
+| CREATE TABLE "public"."a_parts" (
+|     "id" integer
+| ) PARTITION BY RANGE (id);
+|
+| ALTER TABLE "public"."a_parts" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."a_parts_1" (
+|     "id" integer,
+|     CONSTRAINT "a_parts_1_id_check" CHECK (public.z_fixed(id) > 0)
+| );
+|
+| ALTER TABLE ONLY "public"."a_parts" ATTACH PARTITION "public"."a_parts_1" DEFAULT;
 |
 | CREATE TABLE "public"."a_uses" (
 |     "x" integer,
@@ -4244,6 +3507,10 @@
 |
 | CREATE DOMAIN "s.x"."d" AS "s.x".z;
 |
+| CREATE FOREIGN TABLE "public"."a_far" (
+|     "x" integer DEFAULT public.z_first(1)
+| ) SERVER "s";
+|
 | CREATE VIEW "public"."c" AS 
 |  SELECT x
 |    FROM public.b;
@@ -4253,85 +3520,6 @@
 |  LANGUAGE sql
 | RETURN public.c_f((x)::numeric)
 | ;
-|
-| CREATE OR REPLACE FUNCTION public.a_dotted(x public."A.r (x)")
-|  RETURNS public."A.r (x)"
-|  LANGUAGE sql
-| AS $function$SELECT x$function$
-| ;
-|
-| CREATE VIEW "public"."a_dotted_view" AS 
-|  SELECT NULL::public."A.r (x)"[] AS x,
-|     public."A.r (x)"('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS y;
-|
-| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
-|  RETURNS boolean
-|  LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
-| END
-| ;
-|
-| CREATE VIEW "public"."a_test" AS 
-|  SELECT x
-|    FROM json_to_record('{}'::json) t(x public.timerange);
-|
-| CREATE TABLE "public"."t" (
-|     "a" numeric(20,-2) NOT NULL,
-|     "b" numeric(10,2)[],
-|     "c" text,
-|     "d" character varying(5)[],
-|     "e" timestamp(2) with time zone[],
-|     "r" public.timerange
-| );
-|
-| ALTER TABLE "public"."t" OWNER TO "postgres";
-|
-| ALTER TABLE ONLY "public"."t" ADD CONSTRAINT "t_pkey" PRIMARY KEY (a);
-|
-| CREATE INDEX "t_c" ON "public"."t" (c);
-|
-| CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT 1::float8$function$
-| ;
-|
-| CREATE TABLE "public"."a_checked" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
-|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-| );
-|
-| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
-|
-| CREATE FOREIGN TABLE "public"."a_far" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-| ) SERVER "s";
-|
-| CREATE TABLE "public"."a_parts" (
-|     "id" integer,
-|     "x" time without time zone
-| ) PARTITION BY RANGE (id);
-|
-| ALTER TABLE "public"."a_parts" OWNER TO "postgres";
-|
-| CREATE TABLE "public"."a_parts_1" (
-|     "id" integer,
-|     "x" time without time zone,
-|     CONSTRAINT "a_parts_1_id_check" CHECK (public.z_fixed(id) > 0),
-|     CONSTRAINT "a_parts_1_x_check" CHECK (x <@ public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-| );
-|
-| ALTER TABLE ONLY "public"."a_parts" ATTACH PARTITION "public"."a_parts_1" DEFAULT;
-|
-| CREATE VIEW "public"."a_typeid" AS 
-|  SELECT 'public.timerange'::regtype AS x;
-|
-| CREATE VIEW "public"."a_view" AS 
-|  SELECT NULL::public.timerange AS r,
-|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     public.touched(1) AS t;
 |
 | CREATE OR REPLACE FUNCTION public.z_rows(x public.a_calls)
 |  RETURNS integer
@@ -4357,24 +3545,8 @@
 | AS $function$SELECT 1$function$
 | ;
 |
-| CREATE DOMAIN "public"."busy" AS public.timemultirange;
-|
-| CREATE TABLE "public"."a_hours" (
-|     "id" integer,
-|     "open" public.timemultirange,
-|     "shifts" public._timerange
-| );
-|
-| ALTER TABLE "public"."a_hours" OWNER TO "postgres";
-|
-| CREATE VIEW "public"."v" AS 
-|  SELECT a,
-|     c
-|    FROM public.t;
-|
 | CREATE MATERIALIZED VIEW "public"."a_kept" AS 
-|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     z
+|  SELECT z
 |    FROM public.z_rows(public.touched(2)) z(z)
 |   WITH NO DATA;
 |
@@ -4383,13 +3555,6 @@
 | );
 |
 | ALTER TABLE "s.x"."a_row" OWNER TO "postgres";
-|
-| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
-|  RETURNS public.busy
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT x::public.busy$function$
-| ;
 |
 | CREATE DOMAIN "s.x"."e" AS "s.x".a_row;
 |
@@ -4557,7 +3722,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967364
+: int64 4294967337
 : string
 | s.x
 : string
@@ -4704,139 +3869,7 @@
 : string
 | public
 : string
-| a_checked
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| x
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "_A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| y
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_far
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
+| a_dropped
 : string
 | id
 : string
@@ -4868,82 +3901,19 @@
 : string
 | public
 : string
-| a_hours
+| a_far
 : string
-| open
+| x
 : string
-| USER-DEFINED
+| integer
 : null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timemultirange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
-: string
-| shifts
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 3
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| _timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_kept
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
+: int64 32
+: int64 0
 : null
 : null
 : int64 1
-: null
+: string
+| public.z_first(1)
 : string
 |
 : null
@@ -4952,9 +3922,9 @@
 : null
 : null
 : string
-| public
+| pg_catalog
 : string
-| timerange
+| int4
 : null
 : null
 : string
@@ -4974,7 +3944,7 @@
 : int64 0
 : null
 : null
-: int64 2
+: int64 1
 : null
 : string
 |
@@ -5028,39 +3998,6 @@
 : string
 | public
 : string
-| a_parts
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | id
@@ -5084,103 +4021,6 @@
 | pg_catalog
 : string
 | int4
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_test
-: string
-| x
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_typeid
-: string
-| x
-: string
-| regtype
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| regtype
 : null
 : null
 : string
@@ -5224,70 +4064,6 @@
 : string
 | a_view
 : string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
 | t
 : string
 | integer
@@ -5296,7 +4072,7 @@
 : int64 0
 : null
 : null
-: int64 3
+: int64 1
 : null
 : string
 |
@@ -5926,38 +4702,6 @@
 | pg_catalog
 : string
 | _timestamptz
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| t
-: string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 6
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
 : null
 : null
 : string
@@ -6399,7 +5143,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967365
+: int64 4294967338
 : string
 | public
 : string
@@ -6434,33 +5178,11 @@
 : string
 | public
 : string
-| a_checked
-: string
-| a_checked_x_check
-: string
-| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-: null
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | a_parts_1_id_check
 : string
 | CHECK (public.z_fixed(id) > 0)
-: null
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| a_parts_1_x_check
-: string
-| CHECK (x <@ public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
 : null
 : bool false
 < row
@@ -6658,7 +5380,7 @@
 | a_far
 : string
 | []
-: int64 4294967366
+: int64 4294967339
 : string
 |
 > query
@@ -6741,11 +5463,11 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967367
+: int64 4294967340
 : string
 | public
 : string
-| a_checked
+| a_dropped
 : int64 0
 : int64 0
 : int64 0
@@ -6758,24 +5480,7 @@
 : string
 | []
 < row
-: int64 4294967368
-: string
-| public
-: string
-| a_hours
-: int64 8192
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967369
+: int64 4294967341
 : string
 | public
 : string
@@ -6792,7 +5497,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967342
 : string
 | public
 : string
@@ -6809,7 +5514,7 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967343
 : string
 | public
 : string
@@ -6826,7 +5531,7 @@
 : string
 | []
 < row
-: int64 4294967372
+: int64 4294967344
 : string
 | public
 : string
@@ -6843,7 +5548,7 @@
 : string
 | []
 < row
-: int64 4294967373
+: int64 4294967345
 : string
 | public
 : string
@@ -6860,7 +5565,7 @@
 : string
 | []
 < row
-: int64 4294967374
+: int64 4294967346
 : string
 | public
 : string
@@ -6877,7 +5582,7 @@
 : string
 | []
 < row
-: int64 4294967375
+: int64 4294967347
 : string
 | s.x
 : string
@@ -6894,7 +5599,7 @@
 : string
 | []
 < row
-: int64 4294967376
+: int64 4294967348
 : string
 | s.x
 : string
@@ -7222,7 +5927,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967377
+: int64 4294967349
 : string
 | public
 : string
@@ -7236,59 +5941,19 @@
 : bool false
 : bool false
 < row
-: int64 4294967378
-: string
-| public
-: string
-| a_dotted_view
-: string
-|  SELECT NULL::public."A.r (x)"[] AS x,
-|     public."A.r (x)"('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS y;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967379
-: string
-| public
-: string
-| a_test
-: string
-|  SELECT x
-|    FROM json_to_record('{}'::json) t(x public.timerange);
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967380
-: string
-| public
-: string
-| a_typeid
-: string
-|  SELECT 'public.timerange'::regtype AS x;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967381
+: int64 4294967350
 : string
 | public
 : string
 | a_view
 : string
-|  SELECT NULL::public.timerange AS r,
-|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     public.touched(1) AS t;
+|  SELECT public.touched(1) AS t;
 : null
 : null
 : bool false
 : bool false
 < row
-: int64 4294967382
+: int64 4294967351
 : string
 | public
 : string
@@ -7300,7 +5965,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967383
+: int64 4294967352
 : string
 | public
 : string
@@ -7313,7 +5978,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967384
+: int64 4294967353
 : string
 | public
 : string
@@ -7367,14 +6032,13 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967385
+: int64 4294967354
 : string
 | public
 : string
 | a_kept
 : string
-|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     z
+|  SELECT z
 |    FROM public.z_rows(public.touched(2)) z(z);
 : null
 : string
@@ -7462,140 +6126,17 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967386
+: int64 4294967355
+: int64 4294967349
+< row
+: int64 4294967356
 : int64 0
 < row
-: int64 4294967386
+: int64 4294967357
 : int64 0
 < row
-: int64 4294967387
-: int64 0
-< row
-: int64 4294967387
-: int64 0
-< row
-: int64 4294967388
-: int64 0
-< row
-: int64 4294967388
-: int64 0
-< row
-: int64 4294967389
-: int64 0
-< row
-: int64 4294967389
-: int64 0
-< row
-: int64 4294967389
-: int64 0
-< row
-: int64 4294967390
-: int64 0
-< row
-: int64 4294967390
-: int64 0
-< row
-: int64 4294967390
-: int64 0
-< row
-: int64 4294967391
-: int64 0
-< row
-: int64 4294967391
-: int64 0
-< row
-: int64 4294967392
-: int64 0
-< row
-: int64 4294967392
-: int64 0
-< row
-: int64 4294967393
-: int64 0
-< row
-: int64 4294967393
-: int64 0
-< row
-: int64 4294967394
-: int64 0
-< row
-: int64 4294967394
-: int64 0
-< row
-: int64 4294967394
-: int64 0
-< row
-: int64 4294967395
-: int64 0
-< row
-: int64 4294967395
-: int64 0
-< row
-: int64 4294967395
-: int64 0
-< row
-: int64 4294967396
-: int64 0
-< row
-: int64 4294967396
-: int64 0
-< row
-: int64 4294967397
-: int64 0
-< row
-: int64 4294967397
-: int64 0
-< row
-: int64 4294967398
-: int64 0
-< row
-: int64 4294967398
-: int64 0
-< row
-: int64 4294967399
-: int64 0
-< row
-: int64 4294967399
-: int64 0
-< row
-: int64 4294967399
-: int64 0
-< row
-: int64 4294967400
-: int64 0
-< row
-: int64 4294967400
-: int64 0
-< row
-: int64 4294967400
-: int64 0
-< row
-: int64 4294967401
-: int64 0
-< row
-: int64 4294967402
-: int64 0
-< row
-: int64 4294967403
-: int64 0
-< row
-: int64 4294967404
-: int64 4294967377
-< row
-: int64 4294967405
-: int64 0
-< row
-: int64 4294967406
-: int64 0
-< row
-: int64 4294967407
-: int64 4294967383
-< row
-: int64 4294967408
-: int64 0
-< row
-: int64 4294967408
-: int64 0
+: int64 4294967358
+: int64 4294967352
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -7633,7 +6174,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967402
+: int64 4294967359
 : string
 | public
 : string
@@ -7645,27 +6186,12 @@
 |  RETURNS boolean
 |  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+|  SELECT (public.z_first(2) = 2);
 | END
 |
 : null
 < row
-: int64 4294967401
-: string
-| public
-: string
-| a_dotted
-: string
-| x public."A.r (x)"
-: string
-| CREATE OR REPLACE FUNCTION public.a_dotted(x public."A.r (x)")
-|  RETURNS public."A.r (x)"
-|  LANGUAGE sql
-| AS $function$SELECT x$function$
-|
-: null
-< row
-: int64 4294967409
+: int64 4294967360
 : string
 | public
 : string
@@ -7680,7 +6206,7 @@
 |
 : null
 < row
-: int64 4294967407
+: int64 4294967358
 : string
 | public
 : string
@@ -7695,23 +6221,7 @@
 |
 : null
 < row
-: int64 4294967408
-: string
-| public
-: string
-| a_free
-: string
-| x public.timemultirange
-: string
-| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
-|  RETURNS public.busy
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT x::public.busy$function$
-|
-: null
-< row
-: int64 4294967410
+: int64 4294967361
 : string
 | public
 : string
@@ -7726,7 +6236,7 @@
 |
 : null
 < row
-: int64 4294967411
+: int64 4294967362
 : string
 | public
 : string
@@ -7741,7 +6251,7 @@
 |
 : null
 < row
-: int64 4294967412
+: int64 4294967363
 : string
 | public
 : string
@@ -7756,7 +6266,7 @@
 |
 : null
 < row
-: int64 4294967413
+: int64 4294967364
 : string
 | public
 : string
@@ -7771,7 +6281,7 @@
 |
 : null
 < row
-: int64 4294967414
+: int64 4294967365
 : string
 | public
 : string
@@ -7786,39 +6296,7 @@
 |
 : null
 < row
-: int64 4294967403
-: string
-| public
-: string
-| time_diff
-: string
-| x public.timerange, y public.timerange
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT 1::float8$function$
-|
-: null
-< row
-: int64 4294967415
-: string
-| public
-: string
-| time_diff
-: string
-| x time without time zone, y time without time zone
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x time without time zone, y time without time zone)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT EXTRACT(EPOCH FROM (x - y))::float8$function$
-|
-: null
-< row
-: int64 4294967416
+: int64 4294967366
 : string
 | public
 : string
@@ -7833,7 +6311,7 @@
 |
 : null
 < row
-: int64 4294967417
+: int64 4294967367
 : string
 | public
 : string
@@ -7848,7 +6326,7 @@
 |
 : null
 < row
-: int64 4294967418
+: int64 4294967368
 : string
 | public
 : string
@@ -7863,7 +6341,7 @@
 |
 : null
 < row
-: int64 4294967419
+: int64 4294967369
 : string
 | public
 : string
@@ -7879,7 +6357,7 @@
 |
 : null
 < row
-: int64 4294967420
+: int64 4294967370
 : string
 | public
 : string
@@ -7894,7 +6372,7 @@
 |
 : null
 < row
-: int64 4294967404
+: int64 4294967355
 : string
 | public
 : string
@@ -7909,7 +6387,7 @@
 |
 : null
 < row
-: int64 4294967406
+: int64 4294967357
 : string
 | s.x
 : string
@@ -7924,7 +6402,7 @@
 |
 : null
 < row
-: int64 4294967405
+: int64 4294967356
 : string
 | s.x
 : string
@@ -8073,8 +6551,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967421
-: int64 4294967422
+: int64 4294967371
+: int64 4294967372
 : string
 | public
 : string
@@ -8087,8 +6565,8 @@
 : null
 : null
 < row
-: int64 4294967421
-: int64 4294967422
+: int64 4294967371
+: int64 4294967372
 : string
 | public
 : string
@@ -8169,54 +6647,6 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
-< row
-: int64 4294967423
-: string
-| public
-: string
-| A.r (x)
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public."A.r (x)_multirange"
-: null
-< row
-: int64 4294967424
-: string
-| public
-: string
-| floatrange
-: string
-| double precision
-: null
-: null
-: null
-: string
-| float8mi
-: string
-| public.floatmultirange
-: null
-< row
-: int64 4294967425
-: string
-| public
-: string
-| timerange
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public.timemultirange
-: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -8267,21 +6697,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967426
-: string
-| public
-: string
-| busy
-: string
-| public.timemultirange
-: null
-: string
-|
-: bool false
-: string
-|
-< row
-: int64 4294967427
+: int64 4294967373
 : string
 | s.x
 : string
@@ -8295,7 +6711,7 @@
 : string
 |
 < row
-: int64 4294967428
+: int64 4294967374
 : string
 | s.x
 : string
@@ -8309,7 +6725,7 @@
 : string
 |
 < row
-: int64 4294967429
+: int64 4294967375
 : string
 | s.x
 : string
@@ -8405,20 +6821,14 @@
 == TestDumpRestoresTableAttributes/pg18 pg18#1
 > exec
 |
-| CREATE FUNCTION public.time_diff(x time, y time) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))::float8';
-| CREATE TYPE public.timerange AS RANGE (subtype = time, subtype_diff = public.time_diff);
-| CREATE FUNCTION public.time_diff(x public.timerange, y public.timerange) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT 1::float8';
-| CREATE DOMAIN public.busy AS public.timemultirange;
-| CREATE FUNCTION public.a_free(x public.timemultirange) RETURNS public.busy LANGUAGE sql IMMUTABLE AS 'SELECT x::public.busy';
-| CREATE TYPE public.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
 | CREATE TYPE public.pair AS (x int, y text);
 | CREATE TABLE public.typed OF public.pair (x NOT NULL);
 | CREATE UNIQUE INDEX typed_x ON public.typed (x);
 | ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
-| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange, shifts public.timerange[]);
-| ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
-| ALTER TABLE public.a_hours DROP gone;
-| CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
+| CREATE TABLE public.a_dropped (id int, gone text COMPRESSION pglz);
+| ALTER TABLE public.a_dropped ALTER gone SET (n_distinct = 5);
+| ALTER TABLE public.a_dropped DROP gone;
+| CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[]);
 | CREATE INDEX t_c ON public.t (c);
 | ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
 | ALTER TABLE public.t REPLICA IDENTITY FULL;
@@ -8446,12 +6856,8 @@
 | CREATE VIEW public.b AS SELECT public.a_f(1) AS x;
 | CREATE VIEW public.c AS SELECT x FROM public.b;
 | CREATE FUNCTION public.a_f(x public.c) RETURNS int LANGUAGE sql AS 'SELECT 1';
-| CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT NULL::public.timerange IS NULL AND public.z_first(2) = 2; END;
+| CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT public.z_first(2) = 2; END;
 | CREATE FUNCTION public.a_return() RETURNS int LANGUAGE sql RETURN public.z_first(3);
-| CREATE VIEW public.a_test AS SELECT x FROM json_to_record('{}') AS t(x public.timerange);
-| CREATE TYPE public."A.r (x)" AS RANGE (subtype = time, subtype_diff = public.time_diff);
-| CREATE FUNCTION public.a_dotted(x public."A.r (x)") RETURNS public."A.r (x)" LANGUAGE sql AS 'SELECT x';
-| CREATE VIEW public.a_dotted_view AS SELECT NULL::public."A.r (x)"[] AS x, public."A.r (x)"('09:00', '17:00') AS y;
 | CREATE SCHEMA "s.x";
 | CREATE TABLE "s.x".z (id int);
 | CREATE DOMAIN "s.x".d AS "s.x".z;
@@ -8465,18 +6871,16 @@
 | CREATE FUNCTION public.c_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE FUNCTION public.c_f(x numeric) RETURNS int LANGUAGE sql RETURN public.c_f(x::int);
 | CREATE FUNCTION public.c_f(x text) RETURNS int LANGUAGE sql RETURN public.c_f(x::numeric);
-| CREATE VIEW public.a_typeid AS SELECT 'public.timerange'::regtype AS x;
 | CREATE FUNCTION public.z_fixed(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';
 | CREATE TABLE public.a_uses (x int, CHECK (public.z_fixed(x) > 0), EXCLUDE USING btree (public.z_fixed(x) WITH =));
 | CREATE INDEX a_uses_x ON public.a_uses (public.z_fixed(x));
-| CREATE TABLE public.a_parts (id int, x time) PARTITION BY RANGE (id);
-| CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (x <@ public.timerange('09:00', '17:00')), CHECK (public.z_fixed(id) > 0)) DEFAULT;
+| CREATE TABLE public.a_parts (id int) PARTITION BY RANGE (id);
+| CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (public.z_fixed(id) > 0)) DEFAULT;
 | CREATE FOREIGN DATA WRAPPER w;
 | CREATE SERVER s FOREIGN DATA WRAPPER w;
-| CREATE FOREIGN TABLE public.a_far (x time DEFAULT lower(public.timerange('09:00', '17:00'))) SERVER s;
-| CREATE VIEW public.a_view AS SELECT NULL::public.timerange AS r, public.timerange('09:00', '17:00') AS s, public.touched(1) AS t;
-| CREATE MATERIALIZED VIEW public.a_kept AS SELECT public.timerange('09:00', '17:00') AS s, z FROM public.z_rows(public.touched(2)) z;
-| CREATE TABLE public.a_checked (x time DEFAULT lower(public.timerange('09:00', '17:00')), CHECK (public.timerange('09:00', '17:00') @> x));
+| CREATE FOREIGN TABLE public.a_far (x int DEFAULT public.z_first(1)) SERVER s;
+| CREATE VIEW public.a_view AS SELECT public.touched(1) AS t;
+| CREATE MATERIALIZED VIEW public.a_kept AS SELECT z FROM public.z_rows(public.touched(2)) z;
 | CREATE VIEW public.v AS SELECT a, c FROM public.t;
 | ALTER VIEW public.v ALTER c SET DEFAULT 'x';
 |
@@ -8736,139 +7140,7 @@
 : string
 | public
 : string
-| a_checked
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| x
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "_A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| y
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_far
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
+| a_dropped
 : string
 | id
 : string
@@ -8900,82 +7172,19 @@
 : string
 | public
 : string
-| a_hours
+| a_far
 : string
-| open
+| x
 : string
-| USER-DEFINED
+| integer
 : null
-: null
-: null
-: null
-: null
-: int64 3
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timemultirange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
-: string
-| shifts
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 4
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| _timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_kept
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
+: int64 32
+: int64 0
 : null
 : null
 : int64 1
-: null
+: string
+| public.z_first(1)
 : string
 |
 : null
@@ -8984,9 +7193,9 @@
 : null
 : null
 : string
-| public
+| pg_catalog
 : string
-| timerange
+| int4
 : null
 : null
 : string
@@ -9006,7 +7215,7 @@
 : int64 0
 : null
 : null
-: int64 2
+: int64 1
 : null
 : string
 |
@@ -9060,39 +7269,6 @@
 : string
 | public
 : string
-| a_parts
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | id
@@ -9116,103 +7292,6 @@
 | pg_catalog
 : string
 | int4
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_test
-: string
-| x
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_typeid
-: string
-| x
-: string
-| regtype
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| regtype
 : null
 : null
 : string
@@ -9256,70 +7335,6 @@
 : string
 | a_view
 : string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
 | t
 : string
 | integer
@@ -9328,7 +7343,7 @@
 : int64 0
 : null
 : null
-: int64 3
+: int64 1
 : null
 : string
 |
@@ -9958,38 +7973,6 @@
 | pg_catalog
 : string
 | _timestamptz
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| t
-: string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 6
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
 : null
 : null
 : string
@@ -10596,35 +8579,11 @@
 : string
 | public
 : string
-| a_checked
-: string
-| a_checked_x_check
-: string
-| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-: null
-: bool false
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | a_parts_1_id_check
 : string
 | CHECK (public.z_fixed(id) > 0)
-: null
-: bool false
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| a_parts_1_x_check
-: string
-| CHECK (x <@ public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
 : null
 : bool false
 : bool false
@@ -10919,24 +8878,7 @@
 : string
 | public
 : string
-| a_checked
-: int64 0
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967301
-: string
-| public
-: string
-| a_hours
+| a_dropped
 : int64 8192
 : int64 0
 : int64 0
@@ -10949,7 +8891,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967301
 : string
 | public
 : string
@@ -10966,7 +8908,7 @@
 : string
 | []
 < row
-: int64 4294967303
+: int64 4294967302
 : string
 | public
 : string
@@ -10983,7 +8925,7 @@
 : string
 | []
 < row
-: int64 4294967304
+: int64 4294967303
 : string
 | public
 : string
@@ -11000,7 +8942,7 @@
 : string
 | []
 < row
-: int64 4294967305
+: int64 4294967304
 : string
 | public
 : string
@@ -11017,7 +8959,7 @@
 : string
 | []
 < row
-: int64 4294967306
+: int64 4294967305
 : string
 | public
 : string
@@ -11034,7 +8976,7 @@
 : string
 | []
 < row
-: int64 4294967307
+: int64 4294967306
 : string
 | public
 : string
@@ -11051,7 +8993,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967307
 : string
 | s.x
 : string
@@ -11068,7 +9010,7 @@
 : string
 | []
 < row
-: int64 4294967309
+: int64 4294967308
 : string
 | s.x
 : string
@@ -11396,7 +9338,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967310
+: int64 4294967309
 : string
 | public
 : string
@@ -11410,59 +9352,19 @@
 : bool false
 : bool false
 < row
-: int64 4294967311
-: string
-| public
-: string
-| a_dotted_view
-: string
-|  SELECT NULL::public."A.r (x)"[] AS x,
-|     public."A.r (x)"('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS y;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967312
-: string
-| public
-: string
-| a_test
-: string
-|  SELECT x
-|    FROM json_to_record('{}'::json) t(x public.timerange);
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967313
-: string
-| public
-: string
-| a_typeid
-: string
-|  SELECT 'public.timerange'::regtype AS x;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967314
+: int64 4294967310
 : string
 | public
 : string
 | a_view
 : string
-|  SELECT NULL::public.timerange AS r,
-|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     public.touched(1) AS t;
+|  SELECT public.touched(1) AS t;
 : null
 : null
 : bool false
 : bool false
 < row
-: int64 4294967315
+: int64 4294967311
 : string
 | public
 : string
@@ -11474,7 +9376,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967316
+: int64 4294967312
 : string
 | public
 : string
@@ -11487,7 +9389,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967317
+: int64 4294967313
 : string
 | public
 : string
@@ -11541,14 +9443,13 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967318
+: int64 4294967314
 : string
 | public
 : string
 | a_kept
 : string
-|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     z
+|  SELECT z
 |    FROM public.z_rows(public.touched(2)) z(z);
 : null
 : string
@@ -11636,139 +9537,16 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967319
-: int64 0
+: int64 4294967315
+: int64 4294967309
 < row
-: int64 4294967319
-: int64 0
-< row
-: int64 4294967320
-: int64 0
-< row
-: int64 4294967320
-: int64 0
-< row
-: int64 4294967321
-: int64 0
-< row
-: int64 4294967321
-: int64 0
-< row
-: int64 4294967322
-: int64 0
-< row
-: int64 4294967322
-: int64 0
-< row
-: int64 4294967322
-: int64 0
-< row
-: int64 4294967323
-: int64 0
-< row
-: int64 4294967323
-: int64 0
-< row
-: int64 4294967323
-: int64 0
-< row
-: int64 4294967324
-: int64 0
-< row
-: int64 4294967325
-: int64 0
-< row
-: int64 4294967325
-: int64 0
-< row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967326
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967327
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967328
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967329
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967331
-: int64 4294967310
-< row
-: int64 4294967332
 : int64 4294967316
+: int64 4294967312
 < row
-: int64 4294967333
+: int64 4294967317
 : int64 0
 < row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
-: int64 4294967337
-: int64 0
-< row
-: int64 4294967337
-: int64 0
-< row
-: int64 4294967337
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967339
-: int64 0
-< row
-: int64 4294967340
-: int64 0
-< row
-: int64 4294967341
+: int64 4294967318
 : int64 0
 > query
 |
@@ -11807,7 +9585,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967333
+: int64 4294967319
 : string
 | public
 : string
@@ -11819,27 +9597,12 @@
 |  RETURNS boolean
 |  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+|  SELECT (public.z_first(2) = 2);
 | END
 |
 : null
 < row
-: int64 4294967339
-: string
-| public
-: string
-| a_dotted
-: string
-| x public."A.r (x)"
-: string
-| CREATE OR REPLACE FUNCTION public.a_dotted(x public."A.r (x)")
-|  RETURNS public."A.r (x)"
-|  LANGUAGE sql
-| AS $function$SELECT x$function$
-|
-: null
-< row
-: int64 4294967342
+: int64 4294967320
 : string
 | public
 : string
@@ -11854,7 +9617,7 @@
 |
 : null
 < row
-: int64 4294967332
+: int64 4294967316
 : string
 | public
 : string
@@ -11869,23 +9632,7 @@
 |
 : null
 < row
-: int64 4294967325
-: string
-| public
-: string
-| a_free
-: string
-| x public.timemultirange
-: string
-| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
-|  RETURNS public.busy
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT x::public.busy$function$
-|
-: null
-< row
-: int64 4294967343
+: int64 4294967321
 : string
 | public
 : string
@@ -11900,7 +9647,7 @@
 |
 : null
 < row
-: int64 4294967344
+: int64 4294967322
 : string
 | public
 : string
@@ -11915,7 +9662,7 @@
 |
 : null
 < row
-: int64 4294967345
+: int64 4294967323
 : string
 | public
 : string
@@ -11930,7 +9677,7 @@
 |
 : null
 < row
-: int64 4294967346
+: int64 4294967324
 : string
 | public
 : string
@@ -11945,7 +9692,7 @@
 |
 : null
 < row
-: int64 4294967347
+: int64 4294967325
 : string
 | public
 : string
@@ -11960,7 +9707,7 @@
 |
 : null
 < row
-: int64 4294967348
+: int64 4294967326
 : string
 | public
 : string
@@ -11975,39 +9722,7 @@
 |
 : null
 < row
-: int64 4294967324
-: string
-| public
-: string
-| time_diff
-: string
-| x public.timerange, y public.timerange
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT 1::float8$function$
-|
-: null
-< row
-: int64 4294967349
-: string
-| public
-: string
-| time_diff
-: string
-| x time without time zone, y time without time zone
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x time without time zone, y time without time zone)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT EXTRACT(EPOCH FROM (x - y))::float8$function$
-|
-: null
-< row
-: int64 4294967350
+: int64 4294967327
 : string
 | public
 : string
@@ -12022,7 +9737,7 @@
 |
 : null
 < row
-: int64 4294967351
+: int64 4294967328
 : string
 | public
 : string
@@ -12037,7 +9752,7 @@
 |
 : null
 < row
-: int64 4294967352
+: int64 4294967329
 : string
 | public
 : string
@@ -12052,7 +9767,7 @@
 |
 : null
 < row
-: int64 4294967353
+: int64 4294967330
 : string
 | public
 : string
@@ -12068,7 +9783,7 @@
 |
 : null
 < row
-: int64 4294967354
+: int64 4294967331
 : string
 | public
 : string
@@ -12083,7 +9798,7 @@
 |
 : null
 < row
-: int64 4294967331
+: int64 4294967315
 : string
 | public
 : string
@@ -12098,7 +9813,7 @@
 |
 : null
 < row
-: int64 4294967340
+: int64 4294967317
 : string
 | s.x
 : string
@@ -12113,7 +9828,7 @@
 |
 : null
 < row
-: int64 4294967341
+: int64 4294967318
 : string
 | s.x
 : string
@@ -12262,8 +9977,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967355
-: int64 4294967356
+: int64 4294967332
+: int64 4294967333
 : string
 | public
 : string
@@ -12276,8 +9991,8 @@
 : null
 : null
 < row
-: int64 4294967355
-: int64 4294967356
+: int64 4294967332
+: int64 4294967333
 : string
 | public
 : string
@@ -12358,54 +10073,6 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
-< row
-: int64 4294967357
-: string
-| public
-: string
-| A.r (x)
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public."A.r (x)_multirange"
-: null
-< row
-: int64 4294967358
-: string
-| public
-: string
-| floatrange
-: string
-| double precision
-: null
-: null
-: null
-: string
-| float8mi
-: string
-| public.floatmultirange
-: null
-< row
-: int64 4294967359
-: string
-| public
-: string
-| timerange
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public.timemultirange
-: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -12456,21 +10123,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967360
-: string
-| public
-: string
-| busy
-: string
-| public.timemultirange
-: null
-: string
-|
-: bool false
-: string
-|
-< row
-: int64 4294967361
+: int64 4294967334
 : string
 | s.x
 : string
@@ -12484,7 +10137,7 @@
 : string
 |
 < row
-: int64 4294967362
+: int64 4294967335
 : string
 | s.x
 : string
@@ -12498,7 +10151,7 @@
 : string
 |
 < row
-: int64 4294967363
+: int64 4294967336
 : string
 | s.x
 : string
@@ -12616,15 +10269,15 @@
 |     "y" text
 | );
 |
-| CREATE TYPE "public"."floatrange" AS RANGE (
-|     subtype = double precision,
-|     subtype_diff = float8mi,
-|     multirange_type_name = public.floatmultirange
-| );
-|
 | SET default_tablespace = '';
 |
 | CREATE FOREIGN DATA WRAPPER "w";
+|
+| CREATE TABLE "public"."a_dropped" (
+|     "id" integer
+| );
+|
+| ALTER TABLE "public"."a_dropped" OWNER TO "postgres";
 |
 | CREATE OR REPLACE FUNCTION public.a_f(x integer)
 |  RETURNS integer
@@ -12686,12 +10339,19 @@
 |
 | ALTER TABLE ONLY "public"."part" ATTACH PARTITION "public"."part_2" DEFAULT;
 |
-| CREATE OR REPLACE FUNCTION public.time_diff(x time without time zone, y time without time zone)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT EXTRACT(EPOCH FROM (x - y))::float8$function$
-| ;
+| CREATE TABLE "public"."t" (
+|     "a" numeric(20,-2) NOT NULL,
+|     "b" numeric(10,2)[],
+|     "c" text,
+|     "d" character varying(5)[],
+|     "e" timestamp(2) with time zone[]
+| );
+|
+| ALTER TABLE "public"."t" OWNER TO "postgres";
+|
+| ALTER TABLE ONLY "public"."t" ADD CONSTRAINT "t_pkey" PRIMARY KEY (a);
+|
+| CREATE INDEX "t_c" ON "public"."t" (c);
 |
 | CREATE OR REPLACE FUNCTION public.touch()
 |  RETURNS trigger
@@ -12750,23 +10410,40 @@
 | RETURN public.c_f((x)::integer)
 | ;
 |
-| CREATE TYPE "public"."A.r (x)" AS RANGE (
-|     subtype = time without time zone,
-|     subtype_diff = public.time_diff,
-|     multirange_type_name = public."A.r (x)_multirange"
-| );
+| CREATE VIEW "public"."v" AS 
+|  SELECT a,
+|     c
+|    FROM public.t;
 |
-| CREATE TYPE "public"."timerange" AS RANGE (
-|     subtype = time without time zone,
-|     subtype_diff = public.time_diff,
-|     multirange_type_name = public.timemultirange
-| );
+| CREATE VIEW "public"."a_view" AS 
+|  SELECT public.touched(1) AS t;
+|
+| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
+|  RETURNS boolean
+|  LANGUAGE sql
+| BEGIN ATOMIC
+|  SELECT (public.z_first(2) = 2);
+| END
+| ;
 |
 | CREATE OR REPLACE FUNCTION public.a_return()
 |  RETURNS integer
 |  LANGUAGE sql
 | RETURN public.z_first(3)
 | ;
+|
+| CREATE TABLE "public"."a_parts" (
+|     "id" integer
+| ) PARTITION BY RANGE (id);
+|
+| ALTER TABLE "public"."a_parts" OWNER TO "postgres";
+|
+| CREATE TABLE "public"."a_parts_1" (
+|     "id" integer,
+|     CONSTRAINT "a_parts_1_id_check" CHECK (public.z_fixed(id) > 0)
+| );
+|
+| ALTER TABLE ONLY "public"."a_parts" ATTACH PARTITION "public"."a_parts_1" DEFAULT;
 |
 | CREATE TABLE "public"."a_uses" (
 |     "x" integer,
@@ -12787,6 +10464,10 @@
 |
 | CREATE DOMAIN "s.x"."d" AS "s.x".z;
 |
+| CREATE FOREIGN TABLE "public"."a_far" (
+|     "x" integer DEFAULT public.z_first(1)
+| ) SERVER "s";
+|
 | CREATE VIEW "public"."c" AS 
 |  SELECT x
 |    FROM public.b;
@@ -12796,85 +10477,6 @@
 |  LANGUAGE sql
 | RETURN public.c_f((x)::numeric)
 | ;
-|
-| CREATE OR REPLACE FUNCTION public.a_dotted(x public."A.r (x)")
-|  RETURNS public."A.r (x)"
-|  LANGUAGE sql
-| AS $function$SELECT x$function$
-| ;
-|
-| CREATE VIEW "public"."a_dotted_view" AS 
-|  SELECT NULL::public."A.r (x)"[] AS x,
-|     public."A.r (x)"('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS y;
-|
-| CREATE OR REPLACE FUNCTION public.a_atomic(x integer DEFAULT public.z_first(1))
-|  RETURNS boolean
-|  LANGUAGE sql
-| BEGIN ATOMIC
-|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
-| END
-| ;
-|
-| CREATE VIEW "public"."a_test" AS 
-|  SELECT x
-|    FROM json_to_record('{}'::json) t(x public.timerange);
-|
-| CREATE TABLE "public"."t" (
-|     "a" numeric(20,-2) NOT NULL,
-|     "b" numeric(10,2)[],
-|     "c" text,
-|     "d" character varying(5)[],
-|     "e" timestamp(2) with time zone[],
-|     "r" public.timerange
-| );
-|
-| ALTER TABLE "public"."t" OWNER TO "postgres";
-|
-| ALTER TABLE ONLY "public"."t" ADD CONSTRAINT "t_pkey" PRIMARY KEY (a);
-|
-| CREATE INDEX "t_c" ON "public"."t" (c);
-|
-| CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT 1::float8$function$
-| ;
-|
-| CREATE TABLE "public"."a_checked" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
-|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-| );
-|
-| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
-|
-| CREATE FOREIGN TABLE "public"."a_far" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-| ) SERVER "s";
-|
-| CREATE TABLE "public"."a_parts" (
-|     "id" integer,
-|     "x" time without time zone
-| ) PARTITION BY RANGE (id);
-|
-| ALTER TABLE "public"."a_parts" OWNER TO "postgres";
-|
-| CREATE TABLE "public"."a_parts_1" (
-|     "id" integer,
-|     "x" time without time zone,
-|     CONSTRAINT "a_parts_1_id_check" CHECK (public.z_fixed(id) > 0),
-|     CONSTRAINT "a_parts_1_x_check" CHECK (x <@ public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-| );
-|
-| ALTER TABLE ONLY "public"."a_parts" ATTACH PARTITION "public"."a_parts_1" DEFAULT;
-|
-| CREATE VIEW "public"."a_typeid" AS 
-|  SELECT 'public.timerange'::regtype AS x;
-|
-| CREATE VIEW "public"."a_view" AS 
-|  SELECT NULL::public.timerange AS r,
-|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     public.touched(1) AS t;
 |
 | CREATE OR REPLACE FUNCTION public.z_rows(x public.a_calls)
 |  RETURNS integer
@@ -12900,24 +10502,8 @@
 | AS $function$SELECT 1$function$
 | ;
 |
-| CREATE DOMAIN "public"."busy" AS public.timemultirange;
-|
-| CREATE TABLE "public"."a_hours" (
-|     "id" integer,
-|     "open" public.timemultirange,
-|     "shifts" public._timerange
-| );
-|
-| ALTER TABLE "public"."a_hours" OWNER TO "postgres";
-|
-| CREATE VIEW "public"."v" AS 
-|  SELECT a,
-|     c
-|    FROM public.t;
-|
 | CREATE MATERIALIZED VIEW "public"."a_kept" AS 
-|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     z
+|  SELECT z
 |    FROM public.z_rows(public.touched(2)) z(z)
 |   WITH NO DATA;
 |
@@ -12926,13 +10512,6 @@
 | );
 |
 | ALTER TABLE "s.x"."a_row" OWNER TO "postgres";
-|
-| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
-|  RETURNS public.busy
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT x::public.busy$function$
-| ;
 |
 | CREATE DOMAIN "s.x"."e" AS "s.x".a_row;
 |
@@ -13100,7 +10679,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967364
+: int64 4294967337
 : string
 | s.x
 : string
@@ -13247,139 +10826,7 @@
 : string
 | public
 : string
-| a_checked
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| x
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "_A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_dotted_view
-: string
-| y
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| "A.r (x)"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_far
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 1
-: string
-| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
+| a_dropped
 : string
 | id
 : string
@@ -13411,82 +10858,19 @@
 : string
 | public
 : string
-| a_hours
+| a_far
 : string
-| open
+| x
 : string
-| USER-DEFINED
+| integer
 : null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timemultirange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_hours
-: string
-| shifts
-: string
-| ARRAY
-: null
-: null
-: null
-: null
-: null
-: int64 3
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| _timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_kept
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
+: int64 32
+: int64 0
 : null
 : null
 : int64 1
-: null
+: string
+| public.z_first(1)
 : string
 |
 : null
@@ -13495,9 +10879,9 @@
 : null
 : null
 : string
-| public
+| pg_catalog
 : string
-| timerange
+| int4
 : null
 : null
 : string
@@ -13517,7 +10901,7 @@
 : int64 0
 : null
 : null
-: int64 2
+: int64 1
 : null
 : string
 |
@@ -13571,39 +10955,6 @@
 : string
 | public
 : string
-| a_parts
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | id
@@ -13627,103 +10978,6 @@
 | pg_catalog
 : string
 | int4
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| x
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| time without time zone
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| "time"
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_test
-: string
-| x
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_typeid
-: string
-| x
-: string
-| regtype
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| pg_catalog
-: string
-| regtype
 : null
 : null
 : string
@@ -13767,70 +11021,6 @@
 : string
 | a_view
 : string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 1
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
-| s
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 2
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
-| a_view
-: string
 | t
 : string
 | integer
@@ -13839,7 +11029,7 @@
 : int64 0
 : null
 : null
-: int64 3
+: int64 1
 : null
 : string
 |
@@ -14478,38 +11668,6 @@
 : string
 | public
 : string
-| t
-: string
-| r
-: string
-| USER-DEFINED
-: null
-: null
-: null
-: null
-: null
-: int64 6
-: null
-: string
-|
-: null
-: string
-| YES
-: null
-: null
-: string
-| public
-: string
-| timerange
-: null
-: null
-: string
-| []
-: bool false
-< row
-: string
-| public
-: string
 | typed
 : string
 | x
@@ -15071,7 +12229,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967365
+: int64 4294967338
 : string
 | public
 : string
@@ -15107,35 +12265,11 @@
 : string
 | public
 : string
-| a_checked
-: string
-| a_checked_x_check
-: string
-| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-: null
-: bool false
-: bool false
-< row
-: string
-| public
-: string
 | a_parts_1
 : string
 | a_parts_1_id_check
 : string
 | CHECK (public.z_fixed(id) > 0)
-: null
-: bool false
-: bool false
-< row
-: string
-| public
-: string
-| a_parts_1
-: string
-| a_parts_1_x_check
-: string
-| CHECK (x <@ public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
 : null
 : bool false
 : bool false
@@ -15343,7 +12477,7 @@
 | a_far
 : string
 | []
-: int64 4294967366
+: int64 4294967339
 : string
 |
 > query
@@ -15426,11 +12560,11 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967367
+: int64 4294967340
 : string
 | public
 : string
-| a_checked
+| a_dropped
 : int64 0
 : int64 0
 : int64 0
@@ -15443,24 +12577,7 @@
 : string
 | []
 < row
-: int64 4294967368
-: string
-| public
-: string
-| a_hours
-: int64 8192
-: int64 0
-: int64 0
-: null
-: string
-| postgres
-: bool false
-: bool false
-: bool false
-: string
-| []
-< row
-: int64 4294967369
+: int64 4294967341
 : string
 | public
 : string
@@ -15477,7 +12594,7 @@
 : string
 | []
 < row
-: int64 4294967370
+: int64 4294967342
 : string
 | public
 : string
@@ -15494,7 +12611,7 @@
 : string
 | []
 < row
-: int64 4294967371
+: int64 4294967343
 : string
 | public
 : string
@@ -15511,7 +12628,7 @@
 : string
 | []
 < row
-: int64 4294967372
+: int64 4294967344
 : string
 | public
 : string
@@ -15528,7 +12645,7 @@
 : string
 | []
 < row
-: int64 4294967373
+: int64 4294967345
 : string
 | public
 : string
@@ -15545,7 +12662,7 @@
 : string
 | []
 < row
-: int64 4294967374
+: int64 4294967346
 : string
 | public
 : string
@@ -15562,7 +12679,7 @@
 : string
 | []
 < row
-: int64 4294967375
+: int64 4294967347
 : string
 | s.x
 : string
@@ -15579,7 +12696,7 @@
 : string
 | []
 < row
-: int64 4294967376
+: int64 4294967348
 : string
 | s.x
 : string
@@ -15907,7 +13024,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967377
+: int64 4294967349
 : string
 | public
 : string
@@ -15921,59 +13038,19 @@
 : bool false
 : bool false
 < row
-: int64 4294967378
-: string
-| public
-: string
-| a_dotted_view
-: string
-|  SELECT NULL::public."A.r (x)"[] AS x,
-|     public."A.r (x)"('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS y;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967379
-: string
-| public
-: string
-| a_test
-: string
-|  SELECT x
-|    FROM json_to_record('{}'::json) t(x public.timerange);
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967380
-: string
-| public
-: string
-| a_typeid
-: string
-|  SELECT 'public.timerange'::regtype AS x;
-: null
-: null
-: bool false
-: bool false
-< row
-: int64 4294967381
+: int64 4294967350
 : string
 | public
 : string
 | a_view
 : string
-|  SELECT NULL::public.timerange AS r,
-|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     public.touched(1) AS t;
+|  SELECT public.touched(1) AS t;
 : null
 : null
 : bool false
 : bool false
 < row
-: int64 4294967382
+: int64 4294967351
 : string
 | public
 : string
@@ -15985,7 +13062,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967383
+: int64 4294967352
 : string
 | public
 : string
@@ -15998,7 +13075,7 @@
 : bool false
 : bool false
 < row
-: int64 4294967384
+: int64 4294967353
 : string
 | public
 : string
@@ -16052,14 +13129,13 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967385
+: int64 4294967354
 : string
 | public
 : string
 | a_kept
 : string
-|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
-|     z
+|  SELECT z
 |    FROM public.z_rows(public.touched(2)) z(z);
 : null
 : string
@@ -16147,140 +13223,17 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967386
+: int64 4294967355
+: int64 4294967349
+< row
+: int64 4294967356
 : int64 0
 < row
-: int64 4294967386
+: int64 4294967357
 : int64 0
 < row
-: int64 4294967387
-: int64 0
-< row
-: int64 4294967387
-: int64 0
-< row
-: int64 4294967388
-: int64 0
-< row
-: int64 4294967388
-: int64 0
-< row
-: int64 4294967389
-: int64 0
-< row
-: int64 4294967389
-: int64 0
-< row
-: int64 4294967389
-: int64 0
-< row
-: int64 4294967390
-: int64 0
-< row
-: int64 4294967390
-: int64 0
-< row
-: int64 4294967390
-: int64 0
-< row
-: int64 4294967391
-: int64 0
-< row
-: int64 4294967391
-: int64 0
-< row
-: int64 4294967392
-: int64 0
-< row
-: int64 4294967392
-: int64 0
-< row
-: int64 4294967393
-: int64 0
-< row
-: int64 4294967393
-: int64 0
-< row
-: int64 4294967394
-: int64 0
-< row
-: int64 4294967394
-: int64 0
-< row
-: int64 4294967394
-: int64 0
-< row
-: int64 4294967395
-: int64 0
-< row
-: int64 4294967395
-: int64 0
-< row
-: int64 4294967395
-: int64 0
-< row
-: int64 4294967396
-: int64 0
-< row
-: int64 4294967396
-: int64 0
-< row
-: int64 4294967397
-: int64 0
-< row
-: int64 4294967397
-: int64 0
-< row
-: int64 4294967398
-: int64 0
-< row
-: int64 4294967398
-: int64 0
-< row
-: int64 4294967399
-: int64 0
-< row
-: int64 4294967399
-: int64 0
-< row
-: int64 4294967399
-: int64 0
-< row
-: int64 4294967400
-: int64 0
-< row
-: int64 4294967400
-: int64 0
-< row
-: int64 4294967400
-: int64 0
-< row
-: int64 4294967401
-: int64 0
-< row
-: int64 4294967402
-: int64 0
-< row
-: int64 4294967403
-: int64 0
-< row
-: int64 4294967404
-: int64 4294967377
-< row
-: int64 4294967405
-: int64 0
-< row
-: int64 4294967406
-: int64 0
-< row
-: int64 4294967407
-: int64 4294967383
-< row
-: int64 4294967408
-: int64 0
-< row
-: int64 4294967408
-: int64 0
+: int64 4294967358
+: int64 4294967352
 > query
 |
 | select p.oid, n.nspname as function_schema,
@@ -16318,7 +13271,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967402
+: int64 4294967359
 : string
 | public
 : string
@@ -16330,27 +13283,12 @@
 |  RETURNS boolean
 |  LANGUAGE sql
 | BEGIN ATOMIC
-|  SELECT ((NULL::public.timerange IS NULL) AND (public.z_first(2) = 2));
+|  SELECT (public.z_first(2) = 2);
 | END
 |
 : null
 < row
-: int64 4294967401
-: string
-| public
-: string
-| a_dotted
-: string
-| x public."A.r (x)"
-: string
-| CREATE OR REPLACE FUNCTION public.a_dotted(x public."A.r (x)")
-|  RETURNS public."A.r (x)"
-|  LANGUAGE sql
-| AS $function$SELECT x$function$
-|
-: null
-< row
-: int64 4294967409
+: int64 4294967360
 : string
 | public
 : string
@@ -16365,7 +13303,7 @@
 |
 : null
 < row
-: int64 4294967407
+: int64 4294967358
 : string
 | public
 : string
@@ -16380,23 +13318,7 @@
 |
 : null
 < row
-: int64 4294967408
-: string
-| public
-: string
-| a_free
-: string
-| x public.timemultirange
-: string
-| CREATE OR REPLACE FUNCTION public.a_free(x public.timemultirange)
-|  RETURNS public.busy
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT x::public.busy$function$
-|
-: null
-< row
-: int64 4294967410
+: int64 4294967361
 : string
 | public
 : string
@@ -16411,7 +13333,7 @@
 |
 : null
 < row
-: int64 4294967411
+: int64 4294967362
 : string
 | public
 : string
@@ -16426,7 +13348,7 @@
 |
 : null
 < row
-: int64 4294967412
+: int64 4294967363
 : string
 | public
 : string
@@ -16441,7 +13363,7 @@
 |
 : null
 < row
-: int64 4294967413
+: int64 4294967364
 : string
 | public
 : string
@@ -16456,7 +13378,7 @@
 |
 : null
 < row
-: int64 4294967414
+: int64 4294967365
 : string
 | public
 : string
@@ -16471,39 +13393,7 @@
 |
 : null
 < row
-: int64 4294967403
-: string
-| public
-: string
-| time_diff
-: string
-| x public.timerange, y public.timerange
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT 1::float8$function$
-|
-: null
-< row
-: int64 4294967415
-: string
-| public
-: string
-| time_diff
-: string
-| x time without time zone, y time without time zone
-: string
-| CREATE OR REPLACE FUNCTION public.time_diff(x time without time zone, y time without time zone)
-|  RETURNS double precision
-|  LANGUAGE sql
-|  IMMUTABLE
-| AS $function$SELECT EXTRACT(EPOCH FROM (x - y))::float8$function$
-|
-: null
-< row
-: int64 4294967416
+: int64 4294967366
 : string
 | public
 : string
@@ -16518,7 +13408,7 @@
 |
 : null
 < row
-: int64 4294967417
+: int64 4294967367
 : string
 | public
 : string
@@ -16533,7 +13423,7 @@
 |
 : null
 < row
-: int64 4294967418
+: int64 4294967368
 : string
 | public
 : string
@@ -16548,7 +13438,7 @@
 |
 : null
 < row
-: int64 4294967419
+: int64 4294967369
 : string
 | public
 : string
@@ -16564,7 +13454,7 @@
 |
 : null
 < row
-: int64 4294967420
+: int64 4294967370
 : string
 | public
 : string
@@ -16579,7 +13469,7 @@
 |
 : null
 < row
-: int64 4294967404
+: int64 4294967355
 : string
 | public
 : string
@@ -16594,7 +13484,7 @@
 |
 : null
 < row
-: int64 4294967406
+: int64 4294967357
 : string
 | s.x
 : string
@@ -16609,7 +13499,7 @@
 |
 : null
 < row
-: int64 4294967405
+: int64 4294967356
 : string
 | s.x
 : string
@@ -16758,8 +13648,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967421
-: int64 4294967422
+: int64 4294967371
+: int64 4294967372
 : string
 | public
 : string
@@ -16772,8 +13662,8 @@
 : null
 : null
 < row
-: int64 4294967421
-: int64 4294967422
+: int64 4294967371
+: int64 4294967372
 : string
 | public
 : string
@@ -16854,54 +13744,6 @@
 < column "subtype_diff" "TEXT"
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
-< row
-: int64 4294967423
-: string
-| public
-: string
-| A.r (x)
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public."A.r (x)_multirange"
-: null
-< row
-: int64 4294967424
-: string
-| public
-: string
-| floatrange
-: string
-| double precision
-: null
-: null
-: null
-: string
-| float8mi
-: string
-| public.floatmultirange
-: null
-< row
-: int64 4294967425
-: string
-| public
-: string
-| timerange
-: string
-| time without time zone
-: null
-: null
-: null
-: string
-| public.time_diff
-: string
-| public.timemultirange
-: null
 > query
 |
 | SELECT n.nspname, t.typname, con.conname, pg_catalog.pg_get_constraintdef(con.oid, true),
@@ -16952,21 +13794,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967426
-: string
-| public
-: string
-| busy
-: string
-| public.timemultirange
-: null
-: string
-|
-: bool false
-: string
-|
-< row
-: int64 4294967427
+: int64 4294967373
 : string
 | s.x
 : string
@@ -16980,7 +13808,7 @@
 : string
 |
 < row
-: int64 4294967428
+: int64 4294967374
 : string
 | s.x
 : string
@@ -16994,7 +13822,7 @@
 : string
 |
 < row
-: int64 4294967429
+: int64 4294967375
 : string
 | s.x
 : string

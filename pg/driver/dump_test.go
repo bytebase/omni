@@ -157,20 +157,14 @@ func TestDumpRestoresTableAttributes(t *testing.T) {
 }
 
 const tableAttributesSchema = `
-CREATE FUNCTION public.time_diff(x time, y time) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT EXTRACT(EPOCH FROM (x - y))::float8';
-CREATE TYPE public.timerange AS RANGE (subtype = time, subtype_diff = public.time_diff);
-CREATE FUNCTION public.time_diff(x public.timerange, y public.timerange) RETURNS float8 LANGUAGE sql IMMUTABLE AS 'SELECT 1::float8';
-CREATE DOMAIN public.busy AS public.timemultirange;
-CREATE FUNCTION public.a_free(x public.timemultirange) RETURNS public.busy LANGUAGE sql IMMUTABLE AS 'SELECT x::public.busy';
-CREATE TYPE public.floatrange AS RANGE (subtype = float8, subtype_diff = float8mi);
 CREATE TYPE public.pair AS (x int, y text);
 CREATE TABLE public.typed OF public.pair (x NOT NULL);
 CREATE UNIQUE INDEX typed_x ON public.typed (x);
 ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
-CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange, shifts public.timerange[]);
-ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
-ALTER TABLE public.a_hours DROP gone;
-CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
+CREATE TABLE public.a_dropped (id int, gone text COMPRESSION pglz);
+ALTER TABLE public.a_dropped ALTER gone SET (n_distinct = 5);
+ALTER TABLE public.a_dropped DROP gone;
+CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[]);
 CREATE INDEX t_c ON public.t (c);
 ALTER TABLE public.t ALTER c SET STORAGE EXTERNAL, ALTER c SET STATISTICS 500, ALTER c SET COMPRESSION pglz, ALTER a SET (n_distinct = -0.5), CLUSTER ON t_c;
 ALTER TABLE public.t REPLICA IDENTITY FULL;
@@ -198,12 +192,8 @@ CREATE FUNCTION public.a_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 CREATE VIEW public.b AS SELECT public.a_f(1) AS x;
 CREATE VIEW public.c AS SELECT x FROM public.b;
 CREATE FUNCTION public.a_f(x public.c) RETURNS int LANGUAGE sql AS 'SELECT 1';
-CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT NULL::public.timerange IS NULL AND public.z_first(2) = 2; END;
+CREATE FUNCTION public.a_atomic(x int DEFAULT public.z_first(1)) RETURNS boolean LANGUAGE sql BEGIN ATOMIC SELECT public.z_first(2) = 2; END;
 CREATE FUNCTION public.a_return() RETURNS int LANGUAGE sql RETURN public.z_first(3);
-CREATE VIEW public.a_test AS SELECT x FROM json_to_record('{}') AS t(x public.timerange);
-CREATE TYPE public."A.r (x)" AS RANGE (subtype = time, subtype_diff = public.time_diff);
-CREATE FUNCTION public.a_dotted(x public."A.r (x)") RETURNS public."A.r (x)" LANGUAGE sql AS 'SELECT x';
-CREATE VIEW public.a_dotted_view AS SELECT NULL::public."A.r (x)"[] AS x, public."A.r (x)"('09:00', '17:00') AS y;
 CREATE SCHEMA "s.x";
 CREATE TABLE "s.x".z (id int);
 CREATE DOMAIN "s.x".d AS "s.x".z;
@@ -217,18 +207,16 @@ CREATE FUNCTION public.abs(x text) RETURNS int LANGUAGE sql RETURN public.b_call
 CREATE FUNCTION public.c_f(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 CREATE FUNCTION public.c_f(x numeric) RETURNS int LANGUAGE sql RETURN public.c_f(x::int);
 CREATE FUNCTION public.c_f(x text) RETURNS int LANGUAGE sql RETURN public.c_f(x::numeric);
-CREATE VIEW public.a_typeid AS SELECT 'public.timerange'::regtype AS x;
 CREATE FUNCTION public.z_fixed(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';
 CREATE TABLE public.a_uses (x int, CHECK (public.z_fixed(x) > 0), EXCLUDE USING btree (public.z_fixed(x) WITH =));
 CREATE INDEX a_uses_x ON public.a_uses (public.z_fixed(x));
-CREATE TABLE public.a_parts (id int, x time) PARTITION BY RANGE (id);
-CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (x <@ public.timerange('09:00', '17:00')), CHECK (public.z_fixed(id) > 0)) DEFAULT;
+CREATE TABLE public.a_parts (id int) PARTITION BY RANGE (id);
+CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (public.z_fixed(id) > 0)) DEFAULT;
 CREATE FOREIGN DATA WRAPPER w;
 CREATE SERVER s FOREIGN DATA WRAPPER w;
-CREATE FOREIGN TABLE public.a_far (x time DEFAULT lower(public.timerange('09:00', '17:00'))) SERVER s;
-CREATE VIEW public.a_view AS SELECT NULL::public.timerange AS r, public.timerange('09:00', '17:00') AS s, public.touched(1) AS t;
-CREATE MATERIALIZED VIEW public.a_kept AS SELECT public.timerange('09:00', '17:00') AS s, z FROM public.z_rows(public.touched(2)) z;
-CREATE TABLE public.a_checked (x time DEFAULT lower(public.timerange('09:00', '17:00')), CHECK (public.timerange('09:00', '17:00') @> x));
+CREATE FOREIGN TABLE public.a_far (x int DEFAULT public.z_first(1)) SERVER s;
+CREATE VIEW public.a_view AS SELECT public.touched(1) AS t;
+CREATE MATERIALIZED VIEW public.a_kept AS SELECT z FROM public.z_rows(public.touched(2)) z;
 CREATE VIEW public.v AS SELECT a, c FROM public.t;
 ALTER VIEW public.v ALTER c SET DEFAULT 'x';
 `
