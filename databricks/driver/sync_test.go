@@ -155,6 +155,9 @@ func newFakeCatalog(t *testing.T) *fakeCatalog {
 		if tables[i].ViewDefinition == "" {
 			tables[i].Properties = nil
 		}
+		if tables[i].Name == "b" {
+			tables[i].Properties = map[string]string{"spark.sql.statistics.numRows": "7000", "spark.sql.statistics.totalSize": "2358"}
+		}
 	}
 	return &fakeCatalog{
 		t: t,
@@ -197,6 +200,8 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 			Databricks: &metadatapb.DatabricksTableMetadata{MetricView: name == "metric"},
 		}
 	}
+	counted := table("b")
+	counted.RowCount, counted.DataSize = 7000, 2358
 	want := &metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{
 		{Name: "empty"},
 		{Name: "information_schema", Views: []*metadatapb.ViewMetadata{{Name: "tables", Definition: "SELECT 1", Comment: "about tables", Columns: columns}}},
@@ -204,7 +209,7 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 		{
 			Name: "sch",
 			Tables: []*metadatapb.TableMetadata{
-				table("b"), table("clone"),
+				counted, table("clone"),
 				table("m", &metadatapb.DatabricksConstraintMetadata{Name: "m_pk", Definition: "PRIMARY KEY (`a`) RELY"}),
 				table("twice"),
 			},
