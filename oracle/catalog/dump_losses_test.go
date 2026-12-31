@@ -26,7 +26,10 @@ func TestDefinitionOrdersViewsBesideMaterializedView(t *testing.T) {
 		},
 		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{
 			Name: "MV", Definition: "SELECT A FROM T", DependencyColumns: reads("MV", "T"),
-			Indexes: []*metadatapb.IndexMetadata{{Name: "I_SNAP$_MV", Expressions: []string{`"M_ROW$$"`}, Unique: true, Visible: true}},
+			Indexes: []*metadatapb.IndexMetadata{
+				{Name: "I_SNAP$_MV", Expressions: []string{`"M_ROW$$"`}, Unique: true, Visible: true},
+				{Name: "I_SNAP$_MINE", Expressions: []string{`"A"`}, Unique: true, Visible: true},
+			},
 		}},
 	}}})
 	if err != nil {
@@ -35,8 +38,8 @@ func TestDefinitionOrdersViewsBesideMaterializedView(t *testing.T) {
 	if strings.Index(got, `VIEW "V1"`) > strings.Index(got, `VIEW "V0"`) {
 		t.Errorf("V0 is written before V1, which it reads:\n%s", got)
 	}
-	if strings.Contains(got, "I_SNAP$") {
-		t.Errorf("Oracle's own index is written:\n%s", got)
+	if strings.Contains(got, `"I_SNAP$_MV"`) || !strings.Contains(got, `"I_SNAP$_MINE"`) {
+		t.Errorf("Oracle's own index is written, or the user's is not:\n%s", got)
 	}
 }
 

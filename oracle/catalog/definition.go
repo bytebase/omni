@@ -1786,7 +1786,7 @@ func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedVi
 	if err := writeDefinitionComment(buf, "MATERIALIZED VIEW", view.Name, view.Comment); err != nil {
 		return err
 	}
-	for _, index := range materializedViewIndexes(view.Indexes) {
+	for _, index := range materializedViewIndexes(view) {
 		// A function-based index waits for the function it calls; the deferred
 		// pass after the functions writes it.
 		if strings.Contains(index.GetType(), "FUNCTION-BASED") {
@@ -1804,7 +1804,7 @@ func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedVi
 // call exist.
 func writeDeferredMaterializedViewFunctionIndexes(buf *strings.Builder, views []*metadatapb.MaterializedViewMetadata) error {
 	for _, view := range views {
-		for _, index := range materializedViewIndexes(view.Indexes) {
+		for _, index := range materializedViewIndexes(view) {
 			if !strings.Contains(index.GetType(), "FUNCTION-BASED") {
 				continue
 			}
@@ -1820,10 +1820,10 @@ func writeDeferredMaterializedViewFunctionIndexes(buf *strings.Builder, views []
 // view's container. Their name is SYS_C_SNAP$_<object id>, and the id differs
 // between snapshots, or I_SNAP$_ and the view's name, so neither a definition nor
 // a diff may carry them: the view makes Oracle create one again.
-func materializedViewIndexes(indexes []*metadatapb.IndexMetadata) []*metadatapb.IndexMetadata {
-	kept := make([]*metadatapb.IndexMetadata, 0, len(indexes))
-	for _, index := range indexes {
-		if strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") || strings.HasPrefix(index.GetName(), "I_SNAP$_") {
+func materializedViewIndexes(view *metadatapb.MaterializedViewMetadata) []*metadatapb.IndexMetadata {
+	kept := make([]*metadatapb.IndexMetadata, 0, len(view.GetIndexes()))
+	for _, index := range view.GetIndexes() {
+		if strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") || index.GetName() == "I_SNAP$_"+view.GetName() {
 			continue
 		}
 		kept = append(kept, index)

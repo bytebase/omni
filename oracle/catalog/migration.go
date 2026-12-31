@@ -2778,7 +2778,7 @@ func rebuildFunctionBasedIndexes(out *strings.Builder, diff *MetadataDiff) {
 			if recreatedViews[view.GetName()] {
 				continue
 			}
-			for _, index := range materializedViewIndexes(view.GetIndexes()) {
+			for _, index := range materializedViewIndexes(view) {
 				if !strings.Contains(index.GetType(), "FUNCTION-BASED") {
 					continue
 				}
@@ -3060,7 +3060,7 @@ func writeMigrationMaterializedView(out *strings.Builder, schema string, view *m
 	for _, trigger := range view.Triggers {
 		out.WriteString(triggerStatement(schema, view.Name, trigger) + "\n")
 	}
-	for _, index := range materializedViewIndexes(view.Indexes) {
+	for _, index := range materializedViewIndexes(view) {
 		if strings.Contains(index.GetType(), "FUNCTION-BASED") {
 			continue
 		}

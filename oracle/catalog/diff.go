@@ -928,7 +928,7 @@ func materializedViewChanged(a, b *metadatapb.MaterializedViewMetadata) bool {
 }
 
 func materializedViewNeedsRecreate(a, b *metadatapb.MaterializedViewMetadata) bool {
-	return !sameMaterializedViewText(a, b) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a.GetIndexes()), materializedViewIndexes(b.GetIndexes()))) > 0
+	return !sameMaterializedViewText(a, b) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a), materializedViewIndexes(b))) > 0
 }
 
 // sameMaterializedViewText reports whether two materialized views have the same
