@@ -3,6 +3,7 @@ package catalog
 import (
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -701,20 +702,52 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 	return indexClausesEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
 }
 
-// generatedPartition matches the name Oracle gives a partition of an index that has
-// none, which differs in every database, and a string literal, which may hold one.
-var generatedPartition = regexp.MustCompile(`'[^']*'|"SYS_P[0-9]+"`)
+// indexClauseToken matches a piece of an index clause: a string literal, a quoted
+// name, the partitions of a hash given as a number, a tablespace, or a word.
+var indexClauseToken = regexp.MustCompile(`(?i)'[^']*'|"[^"]*"|PARTITIONS\s+\d+|TABLESPACE\s+(?:"[^"]*"|[\w$#]+)|[\w$#]+|\s+`)
 
+// generatedPartition matches the name Oracle gives a partition that has none, which
+// differs in every database.
+var generatedPartition = regexp.MustCompile(`^"SYS_P[0-9]+"$`)
+
+// indexClausesEqual compares what two indexes say of themselves, whether it comes
+// from the dictionary, which quotes each name, names each partition and is read
+// without tablespaces, or from DDL.
 func indexClausesEqual(a, b *metadatapb.IndexMetadata) bool {
-	clauses := func(index *metadatapb.IndexMetadata) string {
-		return generatedPartition.ReplaceAllStringFunc(normalizeExpression(usingIndexProperties(index)), func(match string) string {
-			if match[0] == '"' {
-				return ""
-			}
-			return match
-		})
+	clauses := func(index *metadatapb.IndexMetadata) []string {
+		var out []string
+		for _, clause := range index.GetClauses() {
+			out = append(out, indexClauseToken.ReplaceAllStringFunc(clause, canonicalIndexClauseToken))
+		}
+		slices.Sort(out)
+		return out
 	}
-	return clauses(a) == clauses(b)
+	return strings.HasSuffix(a.GetType(), "/REV") == strings.HasSuffix(b.GetType(), "/REV") && slices.Equal(clauses(a), clauses(b))
+}
+
+func canonicalIndexClauseToken(token string) string {
+	word := strings.ToUpper(token)
+	switch {
+	case token[0] == '\'':
+		return token
+	case generatedPartition.MatchString(token):
+		return ""
+	case token[0] == '"':
+		if name := unquoteIdentifier(token); isSimpleIdentifier(name) && name == strings.ToUpper(name) {
+			return name
+		}
+		return token
+	case strings.TrimSpace(token) == "", strings.HasPrefix(word, "TABLESPACE") && word != "TABLESPACE":
+		return ""
+	case strings.HasPrefix(word, "PARTITIONS") && word != "PARTITIONS":
+		// Oracle allows up to 1024K - 1 partitions.
+		if n, err := strconv.Atoi(strings.TrimSpace(word[len("PARTITIONS"):])); err == nil && n > 0 && n < 1<<20 {
+			return "(" + strings.Repeat("PARTITION,", n-1) + "PARTITION)"
+		}
+		return word
+	default:
+		return word
+	}
 }
 
 func descendingEqual(a, b []bool) bool {

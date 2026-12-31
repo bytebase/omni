@@ -693,8 +693,26 @@ func (e *oracleMetadataExtractor) addIndexClauses(index *metadatapb.IndexMetadat
 		switch option.Key {
 		case "REVERSE":
 			index.Type += "/REV"
-		case "LOCAL", "GLOBAL", "COMPRESS", "INDEXTYPE", "PARAMETERS", "UNUSABLE":
-			if text := e.nodeText(option); text != "NOCOMPRESS" && text != "GLOBAL" {
+		case "LOCAL", "UNUSABLE":
+			// The dictionary keeps no more of LOCAL than that.
+			index.Clauses = append(index.Clauses, option.Key)
+		case "COMPRESS":
+			switch text := strings.ToUpper(normalizeExpression(e.nodeText(option))); text {
+			case "NOCOMPRESS":
+			case "COMPRESS":
+				// Oracle compresses every column of the key, but the last of a unique one.
+				columns := len(index.Expressions)
+				if index.Unique {
+					columns--
+				}
+				index.Clauses = append(index.Clauses, fmt.Sprintf("COMPRESS %d", columns))
+			case "COMPRESS ADVANCED":
+				index.Clauses = append(index.Clauses, "COMPRESS ADVANCED HIGH")
+			default:
+				index.Clauses = append(index.Clauses, text)
+			}
+		case "GLOBAL", "INDEXTYPE", "PARAMETERS":
+			if text := e.nodeText(option); !strings.EqualFold(text, "GLOBAL") {
 				index.Clauses = append(index.Clauses, text)
 			}
 		default:
@@ -1437,6 +1455,11 @@ func (e *oracleMetadataExtractor) extractAlterTable(n *ast.AlterTableStmt) {
 				table.Alters = []string{"READ ONLY"}
 			case "READ WRITE":
 				table.Alters = nil
+			case "ENABLE ROW MOVEMENT", "DISABLE ROW MOVEMENT":
+				table.Clauses = slices.DeleteFunc(table.Clauses, func(clause string) bool { return clause == "ENABLE ROW MOVEMENT" })
+				if action.Subtype == "ENABLE ROW MOVEMENT" {
+					table.Clauses = append(table.Clauses, action.Subtype)
+				}
 			default:
 			}
 		case ast.AT_ENABLE_DISABLE, ast.AT_MODIFY_CONSTRAINT:
