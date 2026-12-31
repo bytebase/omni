@@ -28,6 +28,8 @@ syntax = "proto3";
 //   - No field holds the whole CREATE statement, but for routines, packages, and
 //     objects whose engine states nothing else.
 //   - options is a list of name=value. clauses is SQL.
+//   - What a sync cannot read stays empty: the clauses of a table, the definition
+//     of a view. A dump writes a comment in the object's place.
 //
 // Bytebase persists DatabaseSchemaMetadata as protojson and reads it back with
 // DiscardUnknown, so renaming a field or enum value silently drops that value
@@ -39,21 +41,6 @@ syntax = "proto3";
 package omni.metadata;
 
 option go_package = "github.com/bytebase/omni/metadata";
-
-// DefinitionState is whether the metadata holds all that the object's CREATE
-// states, for the engines whose dump needs to know: ClickHouse, Databricks,
-// Doris, Hive, Snowflake and StarRocks.
-enum DefinitionState {
-  // Another engine, or a snapshot older than the field, which needs a new sync.
-  DEFINITION_STATE_UNSPECIFIED = 0;
-  // It holds all of it.
-  DEFINITION_STATE_COMPLETE = 1;
-  // The engine does not show the CREATE to the user that syncs. A dump holds a
-  // comment in the object's place.
-  DEFINITION_STATE_NOT_VISIBLE = 2;
-  // The CREATE has something the sync cannot read.
-  DEFINITION_STATE_NOT_READ = 3;
-}
 
 // DatabaseSchemaMetadata is a database.
 message DatabaseSchemaMetadata {
@@ -858,8 +845,6 @@ message TableMetadata {
   // Whether the CREATE lists no columns, as they come from an external catalog
   // (Snowflake).
   bool columns_omitted = 68;
-
-  DefinitionState definition_state = 69;
 }
 
 // UniqueConstraintMetadata is a UNIQUE WITHOUT INDEX of CockroachDB.
@@ -1034,8 +1019,6 @@ message ExternalTableMetadata {
 
   // Databricks and Hive.
   string partition_by = 26;
-
-  DefinitionState definition_state = 27;
 }
 
 // TablePartitionMetadata is a partition or a subpartition.
@@ -1333,8 +1316,6 @@ message ViewMetadata {
 
   // The tags and policies set on the view and its columns (Snowflake).
   repeated string alters = 24;
-
-  DefinitionState definition_state = 25;
 }
 
 // MongoDBViewMetadata is what a MongoDB view runs, which masking reads.
@@ -1415,8 +1396,6 @@ message MaterializedViewMetadata {
 
   // Databricks, Doris, Hive (PARTITIONED ON) and StarRocks.
   string partition_by = 24;
-
-  DefinitionState definition_state = 25;
 }
 
 // DependencyTable names a table that another object depends on.
