@@ -297,6 +297,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
 		}
 	}
+	addDeferredTypeEdges(graph, rowTypeDomains, tableMap, viewMap, materializedViewMap)
 	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
 	addRelationTypeEdges(graph, foreignTableMap, tableMap, relationIDs, partitionParents)
 	addPartitionRelationTypeEdges(graph, externalTables, partitionParents, relationIDs)
@@ -627,12 +628,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			}
 		}
 	}
-	deferredIDs := deferredTypeIDs(rowTypeDomains)
-	for _, id := range sortedMapIDs(tableMap) {
-		for _, column := range tableMap[id].Columns {
-			addTypeRefEdge(graph, id, column.Type, deferredIDs, nil)
-		}
-	}
+	addDeferredTypeEdges(graph, rowTypeDomains, tableMap, viewMap, materializedViewMap)
 	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
 
 	orderedList, err := graph.TopologicalSort()
@@ -1363,6 +1359,45 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 		}
 	}
 	return nil
+}
+
+// addDeferredTypeEdges orders each table and view after the deferred types its
+// columns and SQL name, as a cast or as a range's constructor.
+func addDeferredTypeEdges(graph *definitionGraph, deferred map[string]qualifiedType, tables map[string]*metadatapb.TableMetadata, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata) {
+	if len(deferred) == 0 {
+		return
+	}
+	deferredIDs := deferredTypeIDs(deferred)
+	addQuery := func(id, query string) {
+		stmt, err := parseSelect(query)
+		if err != nil {
+			return
+		}
+		functions, _, types := collectExprDeps(stmt)
+		for _, name := range append(functions, types...) {
+			addTypeRefEdge(graph, id, name, deferredIDs, nil)
+		}
+	}
+	for _, id := range sortedMapIDs(tables) {
+		for _, column := range tables[id].Columns {
+			addTypeRefEdge(graph, id, column.Type, deferredIDs, nil)
+			if column.Default != "" {
+				addQuery(id, "SELECT "+column.Default)
+			}
+			if column.Generation.GetExpression() != "" {
+				addQuery(id, "SELECT "+column.Generation.Expression)
+			}
+		}
+		for _, check := range tables[id].CheckConstraints {
+			addQuery(id, "SELECT "+checkExpressionForDependencies(check.Expression))
+		}
+	}
+	for _, id := range sortedMapIDs(views) {
+		addQuery(id, views[id].Definition)
+	}
+	for _, id := range sortedMapIDs(materializedViews) {
+		addQuery(id, materializedViews[id].Definition)
+	}
 }
 
 // addFunctionTypeEdges orders each function after the deferred types its

@@ -177,6 +177,7 @@ ALTER TABLE public.t REPLICA IDENTITY FULL;
 CREATE TABLE public.child (a numeric(20,-2), "B b" int,
 	CONSTRAINT child_a FOREIGN KEY (a) REFERENCES public.t ON DELETE SET NULL (a));
 ALTER TABLE public.child ADD CONSTRAINT child_nv FOREIGN KEY (a) REFERENCES public.t NOT VALID;
+CREATE FUNCTION public.touched(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 CREATE FUNCTION public.touch() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
 CREATE TABLE public.part (k int NOT NULL, v int DEFAULT 1) PARTITION BY RANGE (k);
 CREATE TRIGGER part_touch AFTER INSERT ON public.part FOR EACH ROW EXECUTE FUNCTION public.touch();
@@ -189,6 +190,9 @@ ALTER TABLE public.part_2 REPLICA IDENTITY NOTHING;
 ALTER TABLE public.part_2 DISABLE TRIGGER part_touch;
 ALTER TABLE public.part_1 ENABLE ALWAYS TRIGGER part_touch;
 ALTER TABLE public.part_1b ENABLE TRIGGER part_touch;
+CREATE VIEW public.a_view AS SELECT NULL::public.timerange AS r, public.timerange('09:00', '17:00') AS s, public.touched(1) AS t;
+CREATE MATERIALIZED VIEW public.a_kept AS SELECT public.timerange('09:00', '17:00') AS s;
+CREATE TABLE public.a_checked (x time DEFAULT lower(public.timerange('09:00', '17:00')), CHECK (public.timerange('09:00', '17:00') @> x));
 CREATE VIEW public.v AS SELECT a, c FROM public.t;
 ALTER VIEW public.v ALTER c SET DEFAULT 'x';
 `

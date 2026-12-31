@@ -24,6 +24,7 @@
 | CREATE TABLE public.child (a numeric(20,-2), "B b" int,
 | 	CONSTRAINT child_a FOREIGN KEY (a) REFERENCES public.t ON DELETE SET NULL (a));
 | ALTER TABLE public.child ADD CONSTRAINT child_nv FOREIGN KEY (a) REFERENCES public.t NOT VALID;
+| CREATE FUNCTION public.touched(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE FUNCTION public.touch() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
 | CREATE TABLE public.part (k int NOT NULL, v int DEFAULT 1) PARTITION BY RANGE (k);
 | CREATE TRIGGER part_touch AFTER INSERT ON public.part FOR EACH ROW EXECUTE FUNCTION public.touch();
@@ -36,6 +37,9 @@
 | ALTER TABLE public.part_2 DISABLE TRIGGER part_touch;
 | ALTER TABLE public.part_1 ENABLE ALWAYS TRIGGER part_touch;
 | ALTER TABLE public.part_1b ENABLE TRIGGER part_touch;
+| CREATE VIEW public.a_view AS SELECT NULL::public.timerange AS r, public.timerange('09:00', '17:00') AS s, public.touched(1) AS t;
+| CREATE MATERIALIZED VIEW public.a_kept AS SELECT public.timerange('09:00', '17:00') AS s;
+| CREATE TABLE public.a_checked (x time DEFAULT lower(public.timerange('09:00', '17:00')), CHECK (public.timerange('09:00', '17:00') @> x));
 | CREATE VIEW public.v AS SELECT a, c FROM public.t;
 | ALTER VIEW public.v ALTER c SET DEFAULT 'x';
 |
@@ -224,6 +228,40 @@
 : string
 | public
 : string
+| a_checked
+: string
+| x
+: string
+| time without time zone
+: null
+: null
+: null
+: string
+| time without time zone
+: null
+: int64 1
+: string
+| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| "time"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | a_hours
 : string
 | id
@@ -311,6 +349,134 @@
 | public
 : string
 | _timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_kept
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| r
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| t
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
 : null
 : null
 : string
@@ -1253,6 +1419,17 @@
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
 < column "?column?" "BOOL"
+< row
+: string
+| public
+: string
+| a_checked
+: string
+| a_checked_x_check
+: string
+| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
@@ -1494,6 +1671,23 @@
 : string
 | public
 : string
+| a_checked
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967299
+: string
+| public
+: string
 | a_hours
 : int64 8192
 : int64 0
@@ -1507,7 +1701,7 @@
 : string
 | []
 < row
-: int64 4294967299
+: int64 4294967300
 : string
 | public
 : string
@@ -1524,7 +1718,7 @@
 : string
 | []
 < row
-: int64 4294967300
+: int64 4294967301
 : string
 | public
 : string
@@ -1541,7 +1735,7 @@
 : string
 | []
 < row
-: int64 4294967301
+: int64 4294967302
 : string
 | public
 : string
@@ -1558,7 +1752,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | public
 : string
@@ -1868,7 +2062,21 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967303
+: int64 4294967304
+: string
+| public
+: string
+| a_view
+: string
+|  SELECT NULL::public.timerange AS r,
+|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
+|     public.touched(1) AS t;
+: null
+: null
+: bool false
+: bool false
+< row
+: int64 4294967305
 : string
 | public
 : string
@@ -1921,6 +2129,17 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: int64 4294967306
+: string
+| public
+: string
+| a_kept
+: string
+|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s;
+: null
+: string
+| []
 > query
 |
 | SELECT dependency_ns.nspname as view_schema,
@@ -1993,34 +2212,10 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967304
-: int64 0
-< row
-: int64 4294967304
-: int64 0
-< row
-: int64 4294967305
-: int64 0
-< row
-: int64 4294967305
-: int64 0
-< row
-: int64 4294967306
-: int64 0
-< row
-: int64 4294967306
-: int64 0
-< row
 : int64 4294967307
 : int64 0
 < row
 : int64 4294967307
-: int64 0
-< row
-: int64 4294967307
-: int64 0
-< row
-: int64 4294967308
 : int64 0
 < row
 : int64 4294967308
@@ -2032,6 +2227,12 @@
 : int64 4294967309
 : int64 0
 < row
+: int64 4294967309
+: int64 0
+< row
+: int64 4294967310
+: int64 0
+< row
 : int64 4294967310
 : int64 0
 < row
@@ -2044,7 +2245,7 @@
 : int64 4294967311
 : int64 0
 < row
-: int64 4294967312
+: int64 4294967311
 : int64 0
 < row
 : int64 4294967312
@@ -2062,16 +2263,34 @@
 : int64 4294967314
 : int64 0
 < row
-: int64 4294967314
-: int64 0
-< row
 : int64 4294967315
 : int64 0
 < row
 : int64 4294967315
 : int64 0
 < row
-: int64 4294967315
+: int64 4294967316
+: int64 0
+< row
+: int64 4294967316
+: int64 0
+< row
+: int64 4294967317
+: int64 0
+< row
+: int64 4294967317
+: int64 0
+< row
+: int64 4294967317
+: int64 0
+< row
+: int64 4294967318
+: int64 0
+< row
+: int64 4294967318
+: int64 0
+< row
+: int64 4294967318
 : int64 0
 > query
 |
@@ -2110,7 +2329,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967313
 : string
 | public
 : string
@@ -2126,7 +2345,7 @@
 |
 : null
 < row
-: int64 4294967309
+: int64 4294967312
 : string
 | public
 : string
@@ -2142,7 +2361,7 @@
 |
 : null
 < row
-: int64 4294967316
+: int64 4294967319
 : string
 | public
 : string
@@ -2158,7 +2377,7 @@
 |
 : null
 < row
-: int64 4294967317
+: int64 4294967320
 : string
 | public
 : string
@@ -2170,6 +2389,21 @@
 |  RETURNS trigger
 |  LANGUAGE plpgsql
 | AS $function$BEGIN RETURN NEW; END$function$
+|
+: null
+< row
+: int64 4294967321
+: string
+| public
+: string
+| touched
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.touched(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
 |
 : null
 > query
@@ -2307,8 +2541,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967318
-: int64 4294967319
+: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -2321,8 +2555,8 @@
 : null
 : null
 < row
-: int64 4294967318
-: int64 4294967319
+: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -2404,7 +2638,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967320
+: int64 4294967324
 : string
 | public
 : string
@@ -2420,7 +2654,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967321
+: int64 4294967325
 : string
 | public
 : string
@@ -2485,7 +2719,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967326
 : string
 | public
 : string
@@ -2644,6 +2878,12 @@
 | AS $function$BEGIN RETURN NEW; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION public.touched(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+| ;
+|
 | CREATE TABLE "public"."typed" (
 |     "x" integer NOT NULL,
 |     "y" text
@@ -2658,6 +2898,22 @@
 |     subtype_diff = public.time_diff,
 |     multirange_type_name = public.timemultirange
 | );
+|
+| CREATE TABLE "public"."a_checked" (
+|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
+|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+| );
+|
+| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
+|
+| CREATE VIEW "public"."a_view" AS 
+|  SELECT NULL::public.timerange AS r,
+|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
+|     public.touched(1) AS t;
+|
+| CREATE MATERIALIZED VIEW "public"."a_kept" AS 
+|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s
+|   WITH NO DATA;
 |
 | CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
 |  RETURNS double precision
@@ -2943,6 +3199,40 @@
 : string
 | public
 : string
+| a_checked
+: string
+| x
+: string
+| time without time zone
+: null
+: null
+: null
+: string
+| time without time zone
+: null
+: int64 1
+: string
+| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| "time"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | a_hours
 : string
 | id
@@ -3030,6 +3320,134 @@
 | public
 : string
 | _timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_kept
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| r
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| t
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
 : null
 : null
 : string
@@ -3941,7 +4359,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967327
 : string
 | public
 : string
@@ -3972,6 +4390,17 @@
 < column "pg_get_constraintdef" "TEXT"
 < column "obj_description" "TEXT"
 < column "?column?" "BOOL"
+< row
+: string
+| public
+: string
+| a_checked
+: string
+| a_checked_x_check
+: string
+| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+: null
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
@@ -4209,7 +4638,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967324
+: int64 4294967328
+: string
+| public
+: string
+| a_checked
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967329
 : string
 | public
 : string
@@ -4226,7 +4672,7 @@
 : string
 | []
 < row
-: int64 4294967325
+: int64 4294967330
 : string
 | public
 : string
@@ -4243,7 +4689,7 @@
 : string
 | []
 < row
-: int64 4294967326
+: int64 4294967331
 : string
 | public
 : string
@@ -4260,7 +4706,7 @@
 : string
 | []
 < row
-: int64 4294967327
+: int64 4294967332
 : string
 | public
 : string
@@ -4277,7 +4723,7 @@
 : string
 | []
 < row
-: int64 4294967328
+: int64 4294967333
 : string
 | public
 : string
@@ -4587,7 +5033,21 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967329
+: int64 4294967334
+: string
+| public
+: string
+| a_view
+: string
+|  SELECT NULL::public.timerange AS r,
+|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
+|     public.touched(1) AS t;
+: null
+: null
+: bool false
+: bool false
+< row
+: int64 4294967335
 : string
 | public
 : string
@@ -4640,6 +5100,17 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: int64 4294967336
+: string
+| public
+: string
+| a_kept
+: string
+|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s;
+: null
+: string
+| []
 > query
 |
 | SELECT dependency_ns.nspname as view_schema,
@@ -4712,54 +5183,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967331
-: int64 0
-< row
-: int64 4294967331
-: int64 0
-< row
-: int64 4294967332
-: int64 0
-< row
-: int64 4294967332
-: int64 0
-< row
-: int64 4294967333
-: int64 0
-< row
-: int64 4294967333
-: int64 0
-< row
-: int64 4294967333
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
 : int64 4294967337
 : int64 0
 < row
@@ -4770,12 +5193,6 @@
 : int64 0
 < row
 : int64 4294967338
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967339
 : int64 0
 < row
 : int64 4294967339
@@ -4787,10 +5204,64 @@
 : int64 4294967340
 : int64 0
 < row
+: int64 4294967340
+: int64 0
+< row
+: int64 4294967340
+: int64 0
+< row
 : int64 4294967341
 : int64 0
 < row
 : int64 4294967341
+: int64 0
+< row
+: int64 4294967341
+: int64 0
+< row
+: int64 4294967342
+: int64 0
+< row
+: int64 4294967342
+: int64 0
+< row
+: int64 4294967343
+: int64 0
+< row
+: int64 4294967343
+: int64 0
+< row
+: int64 4294967344
+: int64 0
+< row
+: int64 4294967344
+: int64 0
+< row
+: int64 4294967345
+: int64 0
+< row
+: int64 4294967345
+: int64 0
+< row
+: int64 4294967345
+: int64 0
+< row
+: int64 4294967346
+: int64 0
+< row
+: int64 4294967346
+: int64 0
+< row
+: int64 4294967346
+: int64 0
+< row
+: int64 4294967347
+: int64 0
+< row
+: int64 4294967348
+: int64 0
+< row
+: int64 4294967348
 : int64 0
 > query
 |
@@ -4829,7 +5300,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967348
 : string
 | public
 : string
@@ -4845,7 +5316,7 @@
 |
 : null
 < row
-: int64 4294967340
+: int64 4294967347
 : string
 | public
 : string
@@ -4861,7 +5332,7 @@
 |
 : null
 < row
-: int64 4294967342
+: int64 4294967349
 : string
 | public
 : string
@@ -4877,7 +5348,7 @@
 |
 : null
 < row
-: int64 4294967343
+: int64 4294967350
 : string
 | public
 : string
@@ -4889,6 +5360,21 @@
 |  RETURNS trigger
 |  LANGUAGE plpgsql
 | AS $function$BEGIN RETURN NEW; END$function$
+|
+: null
+< row
+: int64 4294967351
+: string
+| public
+: string
+| touched
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.touched(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
 |
 : null
 > query
@@ -5026,8 +5512,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967344
-: int64 4294967345
+: int64 4294967352
+: int64 4294967353
 : string
 | public
 : string
@@ -5040,8 +5526,8 @@
 : null
 : null
 < row
-: int64 4294967344
-: int64 4294967345
+: int64 4294967352
+: int64 4294967353
 : string
 | public
 : string
@@ -5123,7 +5609,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967346
+: int64 4294967354
 : string
 | public
 : string
@@ -5139,7 +5625,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967347
+: int64 4294967355
 : string
 | public
 : string
@@ -5204,7 +5690,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967356
 : string
 | public
 : string
@@ -5302,6 +5788,7 @@
 | CREATE TABLE public.child (a numeric(20,-2), "B b" int,
 | 	CONSTRAINT child_a FOREIGN KEY (a) REFERENCES public.t ON DELETE SET NULL (a));
 | ALTER TABLE public.child ADD CONSTRAINT child_nv FOREIGN KEY (a) REFERENCES public.t NOT VALID;
+| CREATE FUNCTION public.touched(x int) RETURNS int LANGUAGE sql AS 'SELECT x';
 | CREATE FUNCTION public.touch() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END';
 | CREATE TABLE public.part (k int NOT NULL, v int DEFAULT 1) PARTITION BY RANGE (k);
 | CREATE TRIGGER part_touch AFTER INSERT ON public.part FOR EACH ROW EXECUTE FUNCTION public.touch();
@@ -5314,6 +5801,9 @@
 | ALTER TABLE public.part_2 DISABLE TRIGGER part_touch;
 | ALTER TABLE public.part_1 ENABLE ALWAYS TRIGGER part_touch;
 | ALTER TABLE public.part_1b ENABLE TRIGGER part_touch;
+| CREATE VIEW public.a_view AS SELECT NULL::public.timerange AS r, public.timerange('09:00', '17:00') AS s, public.touched(1) AS t;
+| CREATE MATERIALIZED VIEW public.a_kept AS SELECT public.timerange('09:00', '17:00') AS s;
+| CREATE TABLE public.a_checked (x time DEFAULT lower(public.timerange('09:00', '17:00')), CHECK (public.timerange('09:00', '17:00') @> x));
 | CREATE VIEW public.v AS SELECT a, c FROM public.t;
 | ALTER VIEW public.v ALTER c SET DEFAULT 'x';
 |
@@ -5502,6 +5992,40 @@
 : string
 | public
 : string
+| a_checked
+: string
+| x
+: string
+| time without time zone
+: null
+: null
+: null
+: string
+| time without time zone
+: null
+: int64 1
+: string
+| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| "time"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | a_hours
 : string
 | id
@@ -5589,6 +6113,134 @@
 | public
 : string
 | _timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_kept
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| r
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| t
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
 : null
 : null
 : string
@@ -6659,6 +7311,18 @@
 < column "obj_description" "TEXT"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< row
+: string
+| public
+: string
+| a_checked
+: string
+| a_checked_x_check
+: string
+| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+: null
+: bool false
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
@@ -6908,6 +7572,23 @@
 : string
 | public
 : string
+| a_checked
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967299
+: string
+| public
+: string
 | a_hours
 : int64 8192
 : int64 0
@@ -6921,7 +7602,7 @@
 : string
 | []
 < row
-: int64 4294967299
+: int64 4294967300
 : string
 | public
 : string
@@ -6938,7 +7619,7 @@
 : string
 | []
 < row
-: int64 4294967300
+: int64 4294967301
 : string
 | public
 : string
@@ -6955,7 +7636,7 @@
 : string
 | []
 < row
-: int64 4294967301
+: int64 4294967302
 : string
 | public
 : string
@@ -6972,7 +7653,7 @@
 : string
 | []
 < row
-: int64 4294967302
+: int64 4294967303
 : string
 | public
 : string
@@ -7282,7 +7963,21 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967303
+: int64 4294967304
+: string
+| public
+: string
+| a_view
+: string
+|  SELECT NULL::public.timerange AS r,
+|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
+|     public.touched(1) AS t;
+: null
+: null
+: bool false
+: bool false
+< row
+: int64 4294967305
 : string
 | public
 : string
@@ -7335,6 +8030,17 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: int64 4294967306
+: string
+| public
+: string
+| a_kept
+: string
+|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s;
+: null
+: string
+| []
 > query
 |
 | SELECT dependency_ns.nspname as view_schema,
@@ -7407,34 +8113,10 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967304
-: int64 0
-< row
-: int64 4294967304
-: int64 0
-< row
-: int64 4294967305
-: int64 0
-< row
-: int64 4294967305
-: int64 0
-< row
-: int64 4294967306
-: int64 0
-< row
-: int64 4294967306
-: int64 0
-< row
 : int64 4294967307
 : int64 0
 < row
 : int64 4294967307
-: int64 0
-< row
-: int64 4294967307
-: int64 0
-< row
-: int64 4294967308
 : int64 0
 < row
 : int64 4294967308
@@ -7446,6 +8128,12 @@
 : int64 4294967309
 : int64 0
 < row
+: int64 4294967309
+: int64 0
+< row
+: int64 4294967310
+: int64 0
+< row
 : int64 4294967310
 : int64 0
 < row
@@ -7458,7 +8146,7 @@
 : int64 4294967311
 : int64 0
 < row
-: int64 4294967312
+: int64 4294967311
 : int64 0
 < row
 : int64 4294967312
@@ -7476,16 +8164,34 @@
 : int64 4294967314
 : int64 0
 < row
-: int64 4294967314
-: int64 0
-< row
 : int64 4294967315
 : int64 0
 < row
 : int64 4294967315
 : int64 0
 < row
-: int64 4294967315
+: int64 4294967316
+: int64 0
+< row
+: int64 4294967316
+: int64 0
+< row
+: int64 4294967317
+: int64 0
+< row
+: int64 4294967317
+: int64 0
+< row
+: int64 4294967317
+: int64 0
+< row
+: int64 4294967318
+: int64 0
+< row
+: int64 4294967318
+: int64 0
+< row
+: int64 4294967318
 : int64 0
 > query
 |
@@ -7524,7 +8230,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967313
 : string
 | public
 : string
@@ -7540,7 +8246,7 @@
 |
 : null
 < row
-: int64 4294967309
+: int64 4294967312
 : string
 | public
 : string
@@ -7556,7 +8262,7 @@
 |
 : null
 < row
-: int64 4294967316
+: int64 4294967319
 : string
 | public
 : string
@@ -7572,7 +8278,7 @@
 |
 : null
 < row
-: int64 4294967317
+: int64 4294967320
 : string
 | public
 : string
@@ -7584,6 +8290,21 @@
 |  RETURNS trigger
 |  LANGUAGE plpgsql
 | AS $function$BEGIN RETURN NEW; END$function$
+|
+: null
+< row
+: int64 4294967321
+: string
+| public
+: string
+| touched
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.touched(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
 |
 : null
 > query
@@ -7721,8 +8442,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967318
-: int64 4294967319
+: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -7735,8 +8456,8 @@
 : null
 : null
 < row
-: int64 4294967318
-: int64 4294967319
+: int64 4294967322
+: int64 4294967323
 : string
 | public
 : string
@@ -7818,7 +8539,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967320
+: int64 4294967324
 : string
 | public
 : string
@@ -7834,7 +8555,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967321
+: int64 4294967325
 : string
 | public
 : string
@@ -7899,7 +8620,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967326
 : string
 | public
 : string
@@ -8058,6 +8779,12 @@
 | AS $function$BEGIN RETURN NEW; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION public.touched(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
+| ;
+|
 | CREATE TABLE "public"."typed" (
 |     "x" integer NOT NULL,
 |     "y" text
@@ -8072,6 +8799,22 @@
 |     subtype_diff = public.time_diff,
 |     multirange_type_name = public.timemultirange
 | );
+|
+| CREATE TABLE "public"."a_checked" (
+|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
+|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+| );
+|
+| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
+|
+| CREATE VIEW "public"."a_view" AS 
+|  SELECT NULL::public.timerange AS r,
+|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
+|     public.touched(1) AS t;
+|
+| CREATE MATERIALIZED VIEW "public"."a_kept" AS 
+|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s
+|   WITH NO DATA;
 |
 | CREATE OR REPLACE FUNCTION public.time_diff(x public.timerange, y public.timerange)
 |  RETURNS double precision
@@ -8357,6 +9100,40 @@
 : string
 | public
 : string
+| a_checked
+: string
+| x
+: string
+| time without time zone
+: null
+: null
+: null
+: string
+| time without time zone
+: null
+: int64 1
+: string
+| lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| "time"
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
 | a_hours
 : string
 | id
@@ -8444,6 +9221,134 @@
 | public
 : string
 | _timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_kept
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| r
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| s
+: string
+| USER-DEFINED
+: null
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| timerange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_view
+: string
+| t
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
 : null
 : null
 : string
@@ -9482,7 +10387,7 @@
 < column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967323
+: int64 4294967327
 : string
 | public
 : string
@@ -9514,6 +10419,18 @@
 < column "obj_description" "TEXT"
 < column "?column?" "BOOL"
 < column "?column?" "BOOL"
+< row
+: string
+| public
+: string
+| a_checked
+: string
+| a_checked_x_check
+: string
+| CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+: null
+: bool false
+: bool false
 > query
 |
 | SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true),
@@ -9759,7 +10676,24 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967324
+: int64 4294967328
+: string
+| public
+: string
+| a_checked
+: int64 0
+: int64 0
+: int64 0
+: null
+: string
+| postgres
+: bool false
+: bool false
+: bool false
+: string
+| []
+< row
+: int64 4294967329
 : string
 | public
 : string
@@ -9776,7 +10710,7 @@
 : string
 | []
 < row
-: int64 4294967325
+: int64 4294967330
 : string
 | public
 : string
@@ -9793,7 +10727,7 @@
 : string
 | []
 < row
-: int64 4294967326
+: int64 4294967331
 : string
 | public
 : string
@@ -9810,7 +10744,7 @@
 : string
 | []
 < row
-: int64 4294967327
+: int64 4294967332
 : string
 | public
 : string
@@ -9827,7 +10761,7 @@
 : string
 | []
 < row
-: int64 4294967328
+: int64 4294967333
 : string
 | public
 : string
@@ -10137,7 +11071,21 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967329
+: int64 4294967334
+: string
+| public
+: string
+| a_view
+: string
+|  SELECT NULL::public.timerange AS r,
+|     public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s,
+|     public.touched(1) AS t;
+: null
+: null
+: bool false
+: bool false
+< row
+: int64 4294967335
 : string
 | public
 : string
@@ -10190,6 +11138,17 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
+< row
+: int64 4294967336
+: string
+| public
+: string
+| a_kept
+: string
+|  SELECT public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) AS s;
+: null
+: string
+| []
 > query
 |
 | SELECT dependency_ns.nspname as view_schema,
@@ -10262,54 +11221,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967330
-: int64 0
-< row
-: int64 4294967331
-: int64 0
-< row
-: int64 4294967331
-: int64 0
-< row
-: int64 4294967332
-: int64 0
-< row
-: int64 4294967332
-: int64 0
-< row
-: int64 4294967333
-: int64 0
-< row
-: int64 4294967333
-: int64 0
-< row
-: int64 4294967333
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967334
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967335
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
-: int64 4294967336
-: int64 0
-< row
 : int64 4294967337
 : int64 0
 < row
@@ -10320,12 +11231,6 @@
 : int64 0
 < row
 : int64 4294967338
-: int64 0
-< row
-: int64 4294967338
-: int64 0
-< row
-: int64 4294967339
 : int64 0
 < row
 : int64 4294967339
@@ -10337,10 +11242,64 @@
 : int64 4294967340
 : int64 0
 < row
+: int64 4294967340
+: int64 0
+< row
+: int64 4294967340
+: int64 0
+< row
 : int64 4294967341
 : int64 0
 < row
 : int64 4294967341
+: int64 0
+< row
+: int64 4294967341
+: int64 0
+< row
+: int64 4294967342
+: int64 0
+< row
+: int64 4294967342
+: int64 0
+< row
+: int64 4294967343
+: int64 0
+< row
+: int64 4294967343
+: int64 0
+< row
+: int64 4294967344
+: int64 0
+< row
+: int64 4294967344
+: int64 0
+< row
+: int64 4294967345
+: int64 0
+< row
+: int64 4294967345
+: int64 0
+< row
+: int64 4294967345
+: int64 0
+< row
+: int64 4294967346
+: int64 0
+< row
+: int64 4294967346
+: int64 0
+< row
+: int64 4294967346
+: int64 0
+< row
+: int64 4294967347
+: int64 0
+< row
+: int64 4294967348
+: int64 0
+< row
+: int64 4294967348
 : int64 0
 > query
 |
@@ -10379,7 +11338,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967341
+: int64 4294967348
 : string
 | public
 : string
@@ -10395,7 +11354,7 @@
 |
 : null
 < row
-: int64 4294967340
+: int64 4294967347
 : string
 | public
 : string
@@ -10411,7 +11370,7 @@
 |
 : null
 < row
-: int64 4294967342
+: int64 4294967349
 : string
 | public
 : string
@@ -10427,7 +11386,7 @@
 |
 : null
 < row
-: int64 4294967343
+: int64 4294967350
 : string
 | public
 : string
@@ -10439,6 +11398,21 @@
 |  RETURNS trigger
 |  LANGUAGE plpgsql
 | AS $function$BEGIN RETURN NEW; END$function$
+|
+: null
+< row
+: int64 4294967351
+: string
+| public
+: string
+| touched
+: string
+| x integer
+: string
+| CREATE OR REPLACE FUNCTION public.touched(x integer)
+|  RETURNS integer
+|  LANGUAGE sql
+| AS $function$SELECT x$function$
 |
 : null
 > query
@@ -10576,8 +11550,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967344
-: int64 4294967345
+: int64 4294967352
+: int64 4294967353
 : string
 | public
 : string
@@ -10590,8 +11564,8 @@
 : null
 : null
 < row
-: int64 4294967344
-: int64 4294967345
+: int64 4294967352
+: int64 4294967353
 : string
 | public
 : string
@@ -10673,7 +11647,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967346
+: int64 4294967354
 : string
 | public
 : string
@@ -10689,7 +11663,7 @@
 | public.floatmultirange
 : null
 < row
-: int64 4294967347
+: int64 4294967355
 : string
 | public
 : string
@@ -10754,7 +11728,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967348
+: int64 4294967356
 : string
 | public
 : string
