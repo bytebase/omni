@@ -589,7 +589,6 @@ func TestDatabaseDefinitionOfNarrowedMetadata(t *testing.T) {
 			Sequences:         []*metadatapb.SequenceMetadata{{Name: "Q", SkipDump: true}},
 			Functions:         []*metadatapb.FunctionMetadata{{Name: "F", SkipDump: true}},
 			Procedures:        []*metadatapb.ProcedureMetadata{{Name: "P", SkipDump: true}},
-			OtherObjects:      []*metadatapb.ObjectMetadata{{Type: "TAG", Name: "G", SkipDump: true}},
 		},
 	)))
 }
@@ -611,7 +610,6 @@ func TestDatabaseDefinitionWithoutAStatement(t *testing.T) {
 		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, `table S."t": ` + notSynced},
 		{&metadatapb.SchemaMetadata{Streams: []*metadatapb.StreamMetadata{{Name: "SELECT"}}}, `stream S."SELECT": ` + notSynced},
 		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T"}}}, "external table S.T: " + notSynced},
-		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T", Snowflake: standard, CreateOptions: "create or replace external table D.S.T\nlocation=@D.S.F/;"}}}, "external table S.T: " + whole},
 		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "DYNAMIC"}, CreateOptions: "create or replace dynamic table D.S.T(A) as select 1;"}}}, "table S.T: " + whole},
 		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Snowflake: unread}}}, "dynamic table S.T: " + notRead},
 		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V", Definition: "\nCREATE VIEW V AS SELECT 1"}}}, "view S.V: " + whole},

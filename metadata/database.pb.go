@@ -4,10 +4,25 @@
 // 	protoc        (unknown)
 // source: omni/metadata/database.proto
 
+// The metadata of a database, which a sync fills and everything else reads: the
+// pages of Bytebase, schema comparison, SQL review, masking and the dump.
+//
+//   - A fact gets a field of its own when something other than the dump uses it.
+//     Engines that state the same fact share the field.
+//   - clauses is the rest of what a CREATE states, as the engine's own SQL. One
+//     entry is one whole clause and starts with its keywords. Only the engine that
+//     wrote it reads it.
+//   - options is a list of name=value.
+//   - No field holds the whole CREATE statement, but for routines, packages, and
+//     objects whose engine states nothing else.
+//
 // Bytebase persists DatabaseSchemaMetadata as protojson and reads it back with
 // DiscardUnknown, so renaming a field or enum value silently drops that value
 // from every stored snapshot. Field names, field numbers, and enum value names
 // are frozen; the WIRE_JSON breaking rules in buf.yaml catch changes to them.
+//
+// A comment names the engines that fill a field when only some do. "MySQL family"
+// is MySQL, MariaDB, TiDB and OceanBase.
 
 package metadata
 
@@ -83,8 +98,7 @@ const (
 	EventMetadata_STATUS_UNSPECIFIED EventMetadata_Status = 0
 	EventMetadata_STATUS_ENABLED     EventMetadata_Status = 1
 	EventMetadata_STATUS_DISABLED    EventMetadata_Status = 2
-	// Runs on the source and not on this replica: DISABLE ON SLAVE, which
-	// MySQL 8.4 writes DISABLE ON REPLICA.
+	// Runs on the source and not on this replica (DISABLE ON SLAVE).
 	EventMetadata_STATUS_REPLICA_DISABLED EventMetadata_Status = 3
 )
 
@@ -278,13 +292,6 @@ func (StreamMetadata_Mode) EnumDescriptor() ([]byte, []int) {
 	return file_omni_metadata_database_proto_rawDescGZIP(), []int{34, 1}
 }
 
-// The type is the type of a table partition. Some database engines may not
-// support all types. Only available for the following database engines now:
-// MySQL: RANGE, RANGE COLUMNS, LIST, LIST COLUMNS, HASH, LINEAR HASH, KEY,
-// LINEAR_KEY
-// (https://dev.mysql.com/doc/refman/8.0/en/partitioning-types.html) TiDB:
-// RANGE, RANGE COLUMNS, LIST, LIST COLUMNS, HASH, KEY PostgreSQL: RANGE,
-// LIST, HASH (https://www.postgresql.org/docs/current/ddl-partitioning.html)
 type TablePartitionMetadata_Type int32
 
 const (
@@ -297,7 +304,7 @@ const (
 	TablePartitionMetadata_LINEAR_HASH      TablePartitionMetadata_Type = 6
 	TablePartitionMetadata_KEY              TablePartitionMetadata_Type = 7
 	TablePartitionMetadata_LINEAR_KEY       TablePartitionMetadata_Type = 8
-	// MariaDB's PARTITION BY SYSTEM_TIME of a system-versioned table.
+	// MariaDB's PARTITION BY SYSTEM_TIME.
 	TablePartitionMetadata_SYSTEM_TIME TablePartitionMetadata_Type = 9
 )
 
@@ -409,8 +416,10 @@ type GenerationMetadata_Type int32
 
 const (
 	GenerationMetadata_TYPE_UNSPECIFIED GenerationMetadata_Type = 0
-	GenerationMetadata_TYPE_VIRTUAL     GenerationMetadata_Type = 1
-	GenerationMetadata_TYPE_STORED      GenerationMetadata_Type = 2
+	// Computed when read: VIRTUAL, ALIAS of ClickHouse.
+	GenerationMetadata_TYPE_VIRTUAL GenerationMetadata_Type = 1
+	// Kept in the table: STORED, PERSISTED, MATERIALIZED of ClickHouse.
+	GenerationMetadata_TYPE_STORED GenerationMetadata_Type = 2
 )
 
 // Enum value maps for GenerationMetadata_Type.
@@ -454,57 +463,45 @@ func (GenerationMetadata_Type) EnumDescriptor() ([]byte, []int) {
 	return file_omni_metadata_database_proto_rawDescGZIP(), []int{60, 0}
 }
 
-// DatabaseSchemaMetadata is the schema metadata for databases.
+// DatabaseSchemaMetadata is a database.
 type DatabaseSchemaMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The list of schemas in a database.
-	Schemas []*SchemaMetadata `protobuf:"bytes,2,rep,name=schemas,proto3" json:"schemas,omitempty"`
-	// The character set of the database.
-	CharacterSet string `protobuf:"bytes,3,opt,name=character_set,json=characterSet,proto3" json:"character_set,omitempty"`
-	// The collation of the database.
-	Collation string `protobuf:"bytes,4,opt,name=collation,proto3" json:"collation,omitempty"`
-	// The list of extensions in a database.
+	state        protoimpl.MessageState `protogen:"open.v1"`
+	Name         string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Schemas      []*SchemaMetadata      `protobuf:"bytes,2,rep,name=schemas,proto3" json:"schemas,omitempty"`
+	CharacterSet string                 `protobuf:"bytes,3,opt,name=character_set,json=characterSet,proto3" json:"character_set,omitempty"`
+	Collation    string                 `protobuf:"bytes,4,opt,name=collation,proto3" json:"collation,omitempty"`
+	// PostgreSQL and CockroachDB.
 	Extensions []*ExtensionMetadata `protobuf:"bytes,5,rep,name=extensions,proto3" json:"extensions,omitempty"`
-	// The database belongs to a datashare.
+	// Whether the database belongs to a datashare (Redshift).
 	Datashare bool `protobuf:"varint,6,opt,name=datashare,proto3" json:"datashare,omitempty"`
-	// The service name of the database. It's an Oracle-specific concept.
-	ServiceName     string                    `protobuf:"bytes,7,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
+	// Oracle.
+	ServiceName string `protobuf:"bytes,7,opt,name=service_name,json=serviceName,proto3" json:"service_name,omitempty"`
+	// The database links (Oracle).
 	LinkedDatabases []*LinkedDatabaseMetadata `protobuf:"bytes,8,rep,name=linked_databases,json=linkedDatabases,proto3" json:"linked_databases,omitempty"`
-	Owner           string                    `protobuf:"bytes,9,opt,name=owner,proto3" json:"owner,omitempty"`
-	// The search_path is the search path of a PostgreSQL database.
+	// PostgreSQL.
+	Owner string `protobuf:"bytes,9,opt,name=owner,proto3" json:"owner,omitempty"`
+	// PostgreSQL and CockroachDB.
 	SearchPath string `protobuf:"bytes,10,opt,name=search_path,json=searchPath,proto3" json:"search_path,omitempty"`
-	// The list of event triggers in a database (PostgreSQL specific).
-	// Event triggers are database-level objects, not schema-scoped.
+	// PostgreSQL.
 	EventTriggers []*EventTriggerMetadata `protobuf:"bytes,11,rep,name=event_triggers,json=eventTriggers,proto3" json:"event_triggers,omitempty"`
-	// The public synonyms of the database's instance (Oracle): the synonyms
-	// owned by PUBLIC, to which an unqualified name resolves when the current
-	// schema holds no object of that name. Every database of an instance holds
-	// the same list, as with linked_databases.
+	// The synonyms owned by PUBLIC (Oracle), which an unqualified name reaches
+	// when the schema has no such object. Every database of an instance has the
+	// same ones.
 	PublicSynonyms []*SynonymMetadata `protobuf:"bytes,12,rep,name=public_synonyms,json=publicSynonyms,proto3" json:"public_synonyms,omitempty"`
-	// The default schema of the user that syncs the database (SQL Server's
-	// SCHEMA_NAME()): where an unqualified name is created, and where it is
-	// looked up before dbo. A sysadmin's is dbo.
+	// The default schema of the user that syncs (SQL Server), where an unqualified
+	// name is created and first looked up.
 	DefaultSchema string `protobuf:"bytes,13,opt,name=default_schema,json=defaultSchema,proto3" json:"default_schema,omitempty"`
-	// The foreign servers of a database (PostgreSQL CREATE SERVER). A foreign
-	// table names one through ExternalTableMetadata.external_server_name, so a
-	// dump writes the server before the table. An engine that holds no foreign
-	// server leaves it empty.
+	// What CREATE SERVER made (PostgreSQL).
 	ForeignServers []*ForeignServerMetadata `protobuf:"bytes,14,rep,name=foreign_servers,json=foreignServers,proto3" json:"foreign_servers,omitempty"`
-	// The foreign data wrappers the database declares itself (PostgreSQL CREATE
-	// FOREIGN DATA WRAPPER). A wrapper an extension provides is not in the list:
-	// the extension creates it. An engine that holds no foreign data wrapper
-	// leaves it empty.
+	// What CREATE FOREIGN DATA WRAPPER made (PostgreSQL). A wrapper of an extension
+	// is left out.
 	ForeignDataWrappers []*ForeignDataWrapperMetadata `protobuf:"bytes,15,rep,name=foreign_data_wrappers,json=foreignDataWrappers,proto3" json:"foreign_data_wrappers,omitempty"`
-	// TiDB database-level PLACEMENT POLICY name (empty when unset).
+	// The name of the PLACEMENT POLICY (TiDB).
 	PlacementPolicy string `protobuf:"bytes,16,opt,name=placement_policy,json=placementPolicy,proto3" json:"placement_policy,omitempty"`
-	// TiDB database-level TIFLASH REPLICA count (0 when unset).
-	TiflashReplica int32 `protobuf:"varint,17,opt,name=tiflash_replica,json=tiflashReplica,proto3" json:"tiflash_replica,omitempty"`
-	// TiDB database-level TIFLASH LOCATION LABELS list.
+	// The TIFLASH REPLICA count and its LOCATION LABELS (TiDB).
+	TiflashReplica        int32    `protobuf:"varint,17,opt,name=tiflash_replica,json=tiflashReplica,proto3" json:"tiflash_replica,omitempty"`
 	TiflashLocationLabels []string `protobuf:"bytes,18,rep,name=tiflash_location_labels,json=tiflashLocationLabels,proto3" json:"tiflash_location_labels,omitempty"`
-	// Whether the database compares the names in it (schemas, tables, columns)
-	// case-sensitively, for an engine where each database decides that: SQL
-	// Server, by its catalog collation. Other engines leave it false.
+	// Whether names in the database are case-sensitive (SQL Server).
 	CaseSensitiveNames bool `protobuf:"varint,19,opt,name=case_sensitive_names,json=caseSensitiveNames,proto3" json:"case_sensitive_names,omitempty"`
 	// The options ALTER DATABASE sets (Spanner), each "name=value" with the value
 	// a SQL literal.
@@ -974,21 +971,14 @@ func (x *GrantMetadata) GetColumns() []string {
 	return nil
 }
 
-// ForeignDataWrapperMetadata is a foreign data wrapper the database declares
-// itself: what a foreign server names as the code that reaches its data.
+// ForeignDataWrapperMetadata is a PostgreSQL foreign data wrapper.
 type ForeignDataWrapperMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the foreign data wrapper.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The handler function the wrapper states, as PostgreSQL's
-	// pg_foreign_data_wrapper.fdwhandler names it. Empty when it declares none.
-	Handler string `protobuf:"bytes,2,opt,name=handler,proto3" json:"handler,omitempty"`
-	// The validator function the wrapper states, as PostgreSQL's
-	// pg_foreign_data_wrapper.fdwvalidator names it. Empty when it declares none.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The functions it names, or empty.
+	Handler   string `protobuf:"bytes,2,opt,name=handler,proto3" json:"handler,omitempty"`
 	Validator string `protobuf:"bytes,3,opt,name=validator,proto3" json:"validator,omitempty"`
-	// The wrapper's options as pg_foreign_data_wrapper.fdwoptions states them:
-	// each entry is "key=value", with the value unquoted. Empty when it declares
-	// none.
+	// Each name=value, with the value unquoted.
 	Options       []string `protobuf:"bytes,4,rep,name=options,proto3" json:"options,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1052,25 +1042,17 @@ func (x *ForeignDataWrapperMetadata) GetOptions() []string {
 	return nil
 }
 
-// ForeignServerMetadata is a foreign server (PostgreSQL CREATE SERVER): the
-// connection a foreign table that names it reaches its data through.
+// ForeignServerMetadata is a PostgreSQL foreign server.
 type ForeignServerMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the server.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The foreign data wrapper the server uses, such as "postgres_fdw".
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The foreign data wrapper it uses, such as postgres_fdw.
 	Fdw string `protobuf:"bytes,2,opt,name=fdw,proto3" json:"fdw,omitempty"`
-	// The server's options as PostgreSQL's pg_foreign_server.srvoptions states
-	// them: each entry is "key=value", with the value unquoted. Empty when the
-	// server declares none.
+	// Each name=value, with the value unquoted.
 	Options []string `protobuf:"bytes,3,rep,name=options,proto3" json:"options,omitempty"`
-	// The server's TYPE clause. Unset when the server declares none; set to ""
-	// when it declares an empty type, which pg_foreign_server.srvtype keeps
-	// apart from NULL.
-	Type *string `protobuf:"bytes,4,opt,name=type,proto3,oneof" json:"type,omitempty"`
-	// The server's VERSION clause. Unset when the server declares none; set to
-	// "" when it declares an empty version, which pg_foreign_server.srvversion
-	// keeps apart from NULL.
+	// The TYPE and VERSION clauses. Unset without the clause, which PostgreSQL
+	// keeps apart from ''.
+	Type          *string `protobuf:"bytes,4,opt,name=type,proto3,oneof" json:"type,omitempty"`
 	Version       *string `protobuf:"bytes,5,opt,name=version,proto3,oneof" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1141,6 +1123,7 @@ func (x *ForeignServerMetadata) GetVersion() string {
 	return ""
 }
 
+// LinkedDatabaseMetadata is an Oracle database link.
 type LinkedDatabaseMetadata struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -1201,64 +1184,53 @@ func (x *LinkedDatabaseMetadata) GetHost() string {
 	return ""
 }
 
-// SchemaMetadata is the metadata for schemas.
-// This is the concept of schema in Postgres, but it's a no-op for MySQL.
+// SchemaMetadata is a schema.
 type SchemaMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The schema name.
-	// It is an empty string for databases without such concept such as MySQL.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The list of tables in a schema.
-	Tables []*TableMetadata `protobuf:"bytes,2,rep,name=tables,proto3" json:"tables,omitempty"`
-	// The list of external tables in a schema.
+	// Empty for an engine without schemas, such as MySQL.
+	Name           string                   `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Tables         []*TableMetadata         `protobuf:"bytes,2,rep,name=tables,proto3" json:"tables,omitempty"`
 	ExternalTables []*ExternalTableMetadata `protobuf:"bytes,3,rep,name=external_tables,json=externalTables,proto3" json:"external_tables,omitempty"`
-	// The list of views in a schema.
-	Views []*ViewMetadata `protobuf:"bytes,4,rep,name=views,proto3" json:"views,omitempty"`
-	// The list of functions in a schema.
-	Functions []*FunctionMetadata `protobuf:"bytes,5,rep,name=functions,proto3" json:"functions,omitempty"`
-	// The list of procedures in a schema.
-	Procedures []*ProcedureMetadata `protobuf:"bytes,6,rep,name=procedures,proto3" json:"procedures,omitempty"`
-	// The list of streams in a schema, currently only used for Snowflake.
+	Views          []*ViewMetadata          `protobuf:"bytes,4,rep,name=views,proto3" json:"views,omitempty"`
+	Functions      []*FunctionMetadata      `protobuf:"bytes,5,rep,name=functions,proto3" json:"functions,omitempty"`
+	Procedures     []*ProcedureMetadata     `protobuf:"bytes,6,rep,name=procedures,proto3" json:"procedures,omitempty"`
+	// Snowflake.
 	Streams []*StreamMetadata `protobuf:"bytes,7,rep,name=streams,proto3" json:"streams,omitempty"`
-	// The list of tasks in a schema, currently only used for Snowflake.
-	Tasks []*TaskMetadata `protobuf:"bytes,8,rep,name=tasks,proto3" json:"tasks,omitempty"`
-	// The list of materialized views in a schema.
+	// Snowflake.
+	Tasks             []*TaskMetadata             `protobuf:"bytes,8,rep,name=tasks,proto3" json:"tasks,omitempty"`
 	MaterializedViews []*MaterializedViewMetadata `protobuf:"bytes,9,rep,name=materialized_views,json=materializedViews,proto3" json:"materialized_views,omitempty"`
-	// The list of sequences in a schema.
-	Sequences []*SequenceMetadata `protobuf:"bytes,10,rep,name=sequences,proto3" json:"sequences,omitempty"`
-	// The list of packages in a schema.
-	Packages  []*PackageMetadata  `protobuf:"bytes,11,rep,name=packages,proto3" json:"packages,omitempty"`
-	Owner     string              `protobuf:"bytes,12,opt,name=owner,proto3" json:"owner,omitempty"`
-	Comment   string              `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
-	Events    []*EventMetadata    `protobuf:"bytes,14,rep,name=events,proto3" json:"events,omitempty"`
+	Sequences         []*SequenceMetadata         `protobuf:"bytes,10,rep,name=sequences,proto3" json:"sequences,omitempty"`
+	// Oracle and MariaDB.
+	Packages []*PackageMetadata `protobuf:"bytes,11,rep,name=packages,proto3" json:"packages,omitempty"`
+	// PostgreSQL.
+	Owner   string `protobuf:"bytes,12,opt,name=owner,proto3" json:"owner,omitempty"`
+	Comment string `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
+	// MySQL, MariaDB and OceanBase.
+	Events []*EventMetadata `protobuf:"bytes,14,rep,name=events,proto3" json:"events,omitempty"`
+	// PostgreSQL and CockroachDB.
 	EnumTypes []*EnumTypeMetadata `protobuf:"bytes,15,rep,name=enum_types,json=enumTypes,proto3" json:"enum_types,omitempty"`
-	SkipDump  bool                `protobuf:"varint,16,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The list of user-defined composite types in a schema (PostgreSQL family,
-	// CREATE TYPE ... AS). Excludes table/view row types and derived types.
+	// Whether a dump leaves the schema out, because an extension, the server or
+	// another object makes it. It means the same on every message.
+	SkipDump bool `protobuf:"varint,16,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	// PostgreSQL and CockroachDB.
 	CompositeTypes []*CompositeTypeMetadata `protobuf:"bytes,17,rep,name=composite_types,json=compositeTypes,proto3" json:"composite_types,omitempty"`
-	// The list of synonyms in a schema: Oracle's private synonyms, whose
-	// public ones are in DatabaseSchemaMetadata.public_synonyms, and SQL
-	// Server's synonyms.
+	// SQL Server, Oracle, Spanner and Elasticsearch (its aliases). Oracle's public
+	// ones are in DatabaseSchemaMetadata.public_synonyms.
 	Synonyms []*SynonymMetadata `protobuf:"bytes,18,rep,name=synonyms,proto3" json:"synonyms,omitempty"`
-	// The list of user-defined collations in a schema (PostgreSQL CREATE
-	// COLLATION). The collations the server ships in pg_catalog and
-	// information_schema are not in the list: a column that uses one names it
-	// and the server already has it.
+	// What CREATE COLLATION made (PostgreSQL).
 	Collations []*CollationMetadata `protobuf:"bytes,19,rep,name=collations,proto3" json:"collations,omitempty"`
-	// The list of user-defined range types in a schema (PostgreSQL CREATE TYPE
-	// ... AS RANGE). A server creates the type's constructor functions and, from
-	// PostgreSQL 14, its multirange type itself, so neither is in the lists here.
+	// PostgreSQL.
 	RangeTypes []*RangeTypeMetadata `protobuf:"bytes,20,rep,name=range_types,json=rangeTypes,proto3" json:"range_types,omitempty"`
-	// The list of indexes the schema owns that are on none of its tables or
-	// materialized views (Oracle): an index on another schema's table, and a
-	// cluster index, whose type is CLUSTER.
+	// The indexes the schema owns on another schema's table or on a cluster
+	// (Oracle).
 	OtherIndexes []*SchemaIndexMetadata `protobuf:"bytes,21,rep,name=other_indexes,json=otherIndexes,proto3" json:"other_indexes,omitempty"`
-	// The list of domains in a schema (PostgreSQL CREATE DOMAIN). A column
-	// typed by a domain names the domain, not its base type.
+	// PostgreSQL.
 	Domains []*DomainMetadata `protobuf:"bytes,22,rep,name=domains,proto3" json:"domains,omitempty"`
-	// The list of user-defined types in a schema (SQL Server CREATE TYPE): alias
-	// types and table types. A column or parameter of one names the type.
+	// SQL Server.
 	UserDefinedTypes []*UserDefinedTypeMetadata `protobuf:"bytes,23,rep,name=user_defined_types,json=userDefinedTypes,proto3" json:"user_defined_types,omitempty"`
+	// The objects that no other list holds, such as a FILE FORMAT or MASKING POLICY
+	// (Snowflake).
+	OtherObjects []*ObjectMetadata `protobuf:"bytes,29,rep,name=other_objects,json=otherObjects,proto3" json:"other_objects,omitempty"`
 	// The row policies on the tables of the schema (ClickHouse CREATE ROW
 	// POLICY). A policy can name a table the database does not have, or every
 	// table, so the list is the schema's and not a table's.
@@ -1270,10 +1242,7 @@ type SchemaMetadata struct {
 	// The property graphs in a schema (Spanner).
 	PropertyGraphs []*PropertyGraphMetadata `protobuf:"bytes,27,rep,name=property_graphs,json=propertyGraphs,proto3" json:"property_graphs,omitempty"`
 	// What only Snowflake states of the schema.
-	Snowflake *SnowflakeMetadata `protobuf:"bytes,28,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
-	// The objects of the schema that no other list holds (Snowflake), such as a
-	// file format, a tag or a masking policy.
-	OtherObjects  []*ObjectMetadata `protobuf:"bytes,29,rep,name=other_objects,json=otherObjects,proto3" json:"other_objects,omitempty"`
+	Snowflake     *SnowflakeMetadata `protobuf:"bytes,28,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1469,6 +1438,13 @@ func (x *SchemaMetadata) GetUserDefinedTypes() []*UserDefinedTypeMetadata {
 	return nil
 }
 
+func (x *SchemaMetadata) GetOtherObjects() []*ObjectMetadata {
+	if x != nil {
+		return x.OtherObjects
+	}
+	return nil
+}
+
 func (x *SchemaMetadata) GetRowPolicies() []*RowPolicyMetadata {
 	if x != nil {
 		return x.RowPolicies
@@ -1500,13 +1476,6 @@ func (x *SchemaMetadata) GetPropertyGraphs() []*PropertyGraphMetadata {
 func (x *SchemaMetadata) GetSnowflake() *SnowflakeMetadata {
 	if x != nil {
 		return x.Snowflake
-	}
-	return nil
-}
-
-func (x *SchemaMetadata) GetOtherObjects() []*ObjectMetadata {
-	if x != nil {
-		return x.OtherObjects
 	}
 	return nil
 }
@@ -1622,19 +1591,17 @@ func (x *SnowflakeMetadata) GetTypedColumns() []string {
 	return nil
 }
 
-// ObjectMetadata is an object of a kind that has no message of its own
-// (Snowflake), such as a stage, a file format or a masking policy.
+// ObjectMetadata is an object that has no message of its own. An object gets a
+// message when something other than the dump reads its parts.
 type ObjectMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The kind of the object as its CREATE states it, such as FILE FORMAT.
+	// The kind of the object as its CREATE writes it, such as FILE FORMAT.
 	Type string `protobuf:"bytes,1,opt,name=type,proto3" json:"type,omitempty"`
 	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// The statement the engine states for the object, when its catalog does not
-	// state the object's parts.
+	// The whole CREATE, for an object whose engine states nothing else. The clauses
+	// are then empty.
 	Definition string `protobuf:"bytes,3,opt,name=definition,proto3" json:"definition,omitempty"`
-	SkipDump   bool   `protobuf:"varint,4,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The clauses that follow the name in the object's CREATE, in their order.
-	// Empty when definition is set.
+	// What follows the name, such as TYPE='CSV' of a file format.
 	Clauses []string `protobuf:"bytes,5,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// The tags and the policies set on the object, as in SnowflakeMetadata.
 	Attachments   []string `protobuf:"bytes,6,rep,name=attachments,proto3" json:"attachments,omitempty"`
@@ -1691,13 +1658,6 @@ func (x *ObjectMetadata) GetDefinition() string {
 		return x.Definition
 	}
 	return ""
-}
-
-func (x *ObjectMetadata) GetSkipDump() bool {
-	if x != nil {
-		return x.SkipDump
-	}
-	return false
 }
 
 func (x *ObjectMetadata) GetClauses() []string {
@@ -2378,26 +2338,19 @@ func (x *RowPolicyMetadata) GetExceptRoles() []string {
 	return nil
 }
 
-// UserDefinedTypeMetadata is a SQL Server user-defined type: an alias type
-// over a system type (CREATE TYPE ... FROM), or a table type (CREATE TYPE ...
-// AS TABLE), which has columns.
+// UserDefinedTypeMetadata is a SQL Server alias type (CREATE TYPE ... FROM) or
+// table type (CREATE TYPE ... AS TABLE).
 type UserDefinedTypeMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the type.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The system type an alias type is over, with its length, precision or
-	// scale, as a column of that type states it: "varchar(20)", "decimal(10, 2)".
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The type an alias type is over, such as varchar(20).
 	BaseType string `protobuf:"bytes,2,opt,name=base_type,json=baseType,proto3" json:"base_type,omitempty"`
-	// Whether an alias type allows NULL. A column of the type that states
-	// neither NULL nor NOT NULL takes it.
+	// Whether an alias type allows NULL.
 	Nullable bool `protobuf:"varint,3,opt,name=nullable,proto3" json:"nullable,omitempty"`
-	// A table type's columns, in order. Their defaults have no names: SQL
-	// Server names them itself.
-	Columns []*ColumnMetadata `protobuf:"bytes,4,rep,name=columns,proto3" json:"columns,omitempty"`
-	// A table type's indexes, its PRIMARY KEY and UNIQUE constraints among
-	// them, which have no names.
-	Indexes []*IndexMetadata `protobuf:"bytes,5,rep,name=indexes,proto3" json:"indexes,omitempty"`
-	// A table type's check constraints, which have no names.
+	// A table type's columns, indexes, keys and checks. The keys, the checks and
+	// the columns' defaults have no names.
+	Columns          []*ColumnMetadata          `protobuf:"bytes,4,rep,name=columns,proto3" json:"columns,omitempty"`
+	Indexes          []*IndexMetadata           `protobuf:"bytes,5,rep,name=indexes,proto3" json:"indexes,omitempty"`
 	CheckConstraints []*CheckConstraintMetadata `protobuf:"bytes,6,rep,name=check_constraints,json=checkConstraints,proto3" json:"check_constraints,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
@@ -2475,35 +2428,22 @@ func (x *UserDefinedTypeMetadata) GetCheckConstraints() []*CheckConstraintMetada
 	return nil
 }
 
-// DomainMetadata is a domain: a base type with an optional default, NOT NULL
-// and check constraints that every value of the domain must satisfy.
+// DomainMetadata is a PostgreSQL domain.
 type DomainMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the domain.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The type the domain is over, with its modifiers, as an emit-ready type
-	// name: schema-qualified when it is not a pg_catalog type, such as
-	// "numeric(10,2)" or "app.positive".
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The type it is over, ready to write, such as numeric(10,2) or app.positive.
 	BaseType string `protobuf:"bytes,2,opt,name=base_type,json=baseType,proto3" json:"base_type,omitempty"`
-	// The collation the domain declares, as an emit-ready identifier reference
-	// (quoted as needed, schema-qualified outside pg_catalog), when it is not
-	// its base type's.
+	// Its collation as SQL, when it is not the base type's.
 	Collation string `protobuf:"bytes,3,opt,name=collation,proto3" json:"collation,omitempty"`
-	// The domain's default expression, if any.
-	Default string `protobuf:"bytes,4,opt,name=default,proto3" json:"default,omitempty"`
-	// Whether the domain is NOT NULL.
-	NotNull bool `protobuf:"varint,5,opt,name=not_null,json=notNull,proto3" json:"not_null,omitempty"`
-	// The domain's check constraints, in name order. An expression holds the
-	// condition as the server states it, with NOT VALID after a constraint that
-	// was added without validating existing values.
+	Default   string `protobuf:"bytes,4,opt,name=default,proto3" json:"default,omitempty"`
+	NotNull   bool   `protobuf:"varint,5,opt,name=not_null,json=notNull,proto3" json:"not_null,omitempty"`
+	// An expression ends with NOT VALID when existing values were not checked.
 	CheckConstraints []*CheckConstraintMetadata `protobuf:"bytes,6,rep,name=check_constraints,json=checkConstraints,proto3" json:"check_constraints,omitempty"`
-	// The comment COMMENT ON DOMAIN states, if any.
-	Comment string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The domain belongs to an extension, so creating the extension creates it
-	// and the dump leaves it out.
-	SkipDump      bool `protobuf:"varint,8,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Comment          string                     `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
+	SkipDump         bool                       `protobuf:"varint,8,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *DomainMetadata) Reset() {
@@ -2592,13 +2532,12 @@ func (x *DomainMetadata) GetSkipDump() bool {
 	return false
 }
 
-// SchemaIndexMetadata is an index a schema owns on an object the schema's
-// tables and materialized views do not hold.
+// SchemaIndexMetadata is an index on another schema's table, or on a cluster
+// (Oracle).
 type SchemaIndexMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The schema of the table or cluster the index is on.
-	Schema string `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
-	// The table or cluster the index is on.
+	// The table or cluster it is on.
+	Schema        string         `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
 	Table         string         `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
 	Index         *IndexMetadata `protobuf:"bytes,3,opt,name=index,proto3" json:"index,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -2656,43 +2595,26 @@ func (x *SchemaIndexMetadata) GetIndex() *IndexMetadata {
 	return nil
 }
 
-// RangeTypeMetadata is a range type over a subtype (PostgreSQL CREATE TYPE
-// ... AS RANGE): every value it holds is a range of the subtype.
+// RangeTypeMetadata is a PostgreSQL range type.
 type RangeTypeMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the range type.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The subtype the range covers, as the server states it: an emit-ready type
-	// name, schema-qualified when it is not a pg_catalog type. For example
-	// "double precision" or "app.measure".
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The type it ranges over, ready to write, such as double precision.
 	Subtype string `protobuf:"bytes,2,opt,name=subtype,proto3" json:"subtype,omitempty"`
-	// The operator class the range's subtype uses, schema-qualified, when it is
-	// not the subtype's default.
+	// The operator class and the collation of the subtype as SQL, when they are not
+	// its default ones.
 	SubtypeOpclass string `protobuf:"bytes,3,opt,name=subtype_opclass,json=subtypeOpclass,proto3" json:"subtype_opclass,omitempty"`
-	// The collation the subtype is compared with, as an emit-ready identifier
-	// reference (quoted as needed, schema-qualified), when it is not the
-	// subtype's own.
-	Collation string `protobuf:"bytes,4,opt,name=collation,proto3" json:"collation,omitempty"`
-	// The function that turns a range into its canonical form, when the range
-	// declares one. PostgreSQL creates such a range from a shell type, the
-	// function, then the full type, and the function's definition is a C symbol,
-	// so a dump that writes the type alone cannot restore it; the field is here
-	// so the loss shows in a restored snapshot instead of hiding.
-	Canonical string `protobuf:"bytes,5,opt,name=canonical,proto3" json:"canonical,omitempty"`
-	// The function that subtracts two subtype values to size a range's gap, when
-	// the range declares one. It carries canonical's constraint.
+	Collation      string `protobuf:"bytes,4,opt,name=collation,proto3" json:"collation,omitempty"`
+	// The functions it names, or empty. A dump cannot restore a type with a
+	// canonical function, which has to be made between two statements of the type.
+	Canonical   string `protobuf:"bytes,5,opt,name=canonical,proto3" json:"canonical,omitempty"`
 	SubtypeDiff string `protobuf:"bytes,6,opt,name=subtype_diff,json=subtypeDiff,proto3" json:"subtype_diff,omitempty"`
-	// The multirange type the server made beside the range type, as an
-	// emit-ready type name. Empty before PostgreSQL 14, which has no multirange
-	// types.
+	// The multirange type the server made with it. Empty before PostgreSQL 14.
 	MultirangeName string `protobuf:"bytes,7,opt,name=multirange_name,json=multirangeName,proto3" json:"multirange_name,omitempty"`
-	// The comment COMMENT ON TYPE states, if any.
-	Comment string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The range type belongs to an extension, so creating the extension creates
-	// it and the dump leaves it out.
-	SkipDump      bool `protobuf:"varint,9,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Comment        string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
+	SkipDump       bool   `protobuf:"varint,9,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *RangeTypeMetadata) Reset() {
@@ -2788,37 +2710,22 @@ func (x *RangeTypeMetadata) GetSkipDump() bool {
 	return false
 }
 
-// CollationMetadata is a collation an object of the schema refers to by name
-// (PostgreSQL CREATE COLLATION). Without it the reference names nothing the
-// dump creates, so an object that sorts or compares with it cannot restore.
+// CollationMetadata is a PostgreSQL collation.
 type CollationMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the collation.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The provider that resolves the locale, as PostgreSQL's collprovider
-	// states it: "c" libc, "i" ICU, "b" builtin, or "d" the database default.
-	// Empty when the engine states no provider.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// c (libc), i (ICU), b (builtin) or d (the database's default).
 	Provider string `protobuf:"bytes,2,opt,name=provider,proto3" json:"provider,omitempty"`
-	// The locale an ICU or builtin provider resolves, as the server states it
-	// (for example "und-u-ks-level2").
+	// The locale of ICU or the builtin provider, such as und-u-ks-level2.
 	Locale string `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`
-	// The LC_COLLATE a libc provider sorts with.
+	// The locales of libc.
 	LcCollate string `protobuf:"bytes,4,opt,name=lc_collate,json=lcCollate,proto3" json:"lc_collate,omitempty"`
-	// The LC_CTYPE a libc provider classifies with.
-	LcCtype string `protobuf:"bytes,5,opt,name=lc_ctype,json=lcCtype,proto3" json:"lc_ctype,omitempty"`
-	// Whether the collation tells two different strings apart. Unset means the
-	// engine does not state it; PostgreSQL states it only as
-	// deterministic = false, which lets a collation compare 'a' and 'A' equal.
-	Deterministic *bool `protobuf:"varint,6,opt,name=deterministic,proto3,oneof" json:"deterministic,omitempty"`
-	// The comment COMMENT ON COLLATION states, if any.
-	Comment string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The collation belongs to an extension, so creating the extension creates
-	// it and the dump leaves it out.
-	SkipDump bool `protobuf:"varint,8,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The ICU rules the collation tailors its locale with (CREATE COLLATION ...
-	// rules = '...'). PostgreSQL keeps them in collicurules from 16; a release
-	// before that cannot state rules, and a collation that declares none leaves
-	// the field empty.
+	LcCtype   string `protobuf:"bytes,5,opt,name=lc_ctype,json=lcCtype,proto3" json:"lc_ctype,omitempty"`
+	// False for a collation that can take two different strings for equal.
+	Deterministic *bool  `protobuf:"varint,6,opt,name=deterministic,proto3,oneof" json:"deterministic,omitempty"`
+	Comment       string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
+	SkipDump      bool   `protobuf:"varint,8,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	// The ICU rules it adds to the locale. PostgreSQL 16 and later.
 	Rules         string `protobuf:"bytes,9,opt,name=rules,proto3" json:"rules,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -2917,28 +2824,23 @@ func (x *CollationMetadata) GetRules() string {
 	return ""
 }
 
-// SynonymMetadata is a synonym: another name for an object, which the engine
-// resolves only when the synonym is used. A synced list may lack a synonym
-// whose object is gone or not accessible to the syncing user (Oracle's
-// ALL_SYNONYMS omits it), so a name absent from the list can still be taken
-// by a synonym.
+// SynonymMetadata is another name for an object. Oracle leaves out a synonym
+// whose object is gone or not accessible, so a name that is not listed can still
+// be taken.
 type SynonymMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the synonym.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The schema of the object the synonym stands for.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The object it stands for.
 	TargetSchema string `protobuf:"bytes,2,opt,name=target_schema,json=targetSchema,proto3" json:"target_schema,omitempty"`
-	// The name of the object the synonym stands for.
-	TargetName string `protobuf:"bytes,3,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
-	// The database link through which the object is reached (Oracle), if any.
+	TargetName   string `protobuf:"bytes,3,opt,name=target_name,json=targetName,proto3" json:"target_name,omitempty"`
+	// The database link the object is reached through (Oracle).
 	TargetDbLink string `protobuf:"bytes,4,opt,name=target_db_link,json=targetDbLink,proto3" json:"target_db_link,omitempty"`
-	// The database the object is in (SQL Server), if the synonym names one.
+	// The database and the linked server of the object, if it names them (SQL
+	// Server).
 	TargetDatabase string `protobuf:"bytes,5,opt,name=target_database,json=targetDatabase,proto3" json:"target_database,omitempty"`
-	// The linked server the object is on (SQL Server), if the synonym names
-	// one.
-	TargetServer  string `protobuf:"bytes,6,opt,name=target_server,json=targetServer,proto3" json:"target_server,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	TargetServer   string `protobuf:"bytes,6,opt,name=target_server,json=targetServer,proto3" json:"target_server,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *SynonymMetadata) Reset() {
@@ -3013,14 +2915,13 @@ func (x *SynonymMetadata) GetTargetServer() string {
 	return ""
 }
 
+// EnumTypeMetadata is a PostgreSQL or CockroachDB enum type.
 type EnumTypeMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the enum type.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The enum values of the type.
-	Values        []string `protobuf:"bytes,2,rep,name=values,proto3" json:"values,omitempty"`
-	Comment       string   `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	SkipDump      bool     `protobuf:"varint,4,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Values        []string               `protobuf:"bytes,2,rep,name=values,proto3" json:"values,omitempty"`
+	Comment       string                 `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
+	SkipDump      bool                   `protobuf:"varint,4,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3083,11 +2984,11 @@ func (x *EnumTypeMetadata) GetSkipDump() bool {
 	return false
 }
 
+// CompositeTypeMetadata is a PostgreSQL or CockroachDB type made by CREATE TYPE
+// ... AS.
 type CompositeTypeMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the composite type.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The ordered attributes of the composite type.
+	state         protoimpl.MessageState    `protogen:"open.v1"`
+	Name          string                    `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Attributes    []*CompositeTypeAttribute `protobuf:"bytes,2,rep,name=attributes,proto3" json:"attributes,omitempty"`
 	Comment       string                    `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	SkipDump      bool                      `protobuf:"varint,4,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
@@ -3155,13 +3056,10 @@ func (x *CompositeTypeMetadata) GetSkipDump() bool {
 
 type CompositeTypeAttribute struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the attribute.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The attribute type. User-defined types are always schema-qualified.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// A user-defined type is qualified with its schema.
 	Type string `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
-	// The non-default collation of the attribute as an emit-ready SQL
-	// identifier reference (quoted as needed, schema-qualified when outside
-	// pg_catalog), empty otherwise. e.g. `"C"` or `locale.en_us`.
+	// The collation as SQL, such as "C", when it is not the type's.
 	Collation     string `protobuf:"bytes,3,opt,name=collation,proto3" json:"collation,omitempty"`
 	Comment       string `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -3226,43 +3124,39 @@ func (x *CompositeTypeAttribute) GetComment() string {
 	return ""
 }
 
-// EventMetadata is a scheduled event of MySQL, MariaDB or OceanBase. Its
-// schedule is either execute_at, for an event that runs once, or
-// interval_value and interval_field, with starts and ends where they bound it.
+// EventMetadata is a scheduled event of MySQL, MariaDB or OceanBase. It runs once
+// (execute_at) or repeatedly (interval_value and interval_field).
 type EventMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the event.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The whole CREATE EVENT statement, which a sync stored before the fields
-	// below. No sync writes it. Every reader takes the parts from it.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The whole CREATE EVENT, which an older sync stored. No sync writes it, and a
+	// reader takes the fields below from it.
 	//
 	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The time zone of the event, which its times are in.
-	TimeZone            string `protobuf:"bytes,3,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	// The time zone its times are in.
+	TimeZone string `protobuf:"bytes,3,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`
+	// The session it was created in.
 	SqlMode             string `protobuf:"bytes,4,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,5,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,6,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	Comment             string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The account the event runs as, as user@host. A dump leaves it out: an
-	// ordinary account may not create an event for another one.
+	// The account it runs as, as user@host. A dump leaves it out: an ordinary
+	// account may not create an event for another one.
 	Definer string `protobuf:"bytes,8,opt,name=definer,proto3" json:"definer,omitempty"`
-	// When a one-time event runs, as YYYY-MM-DD hh:mm:ss. This, starts and ends
-	// are an expression in the metadata of a script, where no server evaluated
-	// it.
+	// When a one-time event runs, as YYYY-MM-DD hh:mm:ss. In the metadata of a
+	// script, this, starts and ends are expressions.
 	ExecuteAt string `protobuf:"bytes,9,opt,name=execute_at,json=executeAt,proto3" json:"execute_at,omitempty"`
-	// How often a recurring event runs: the value, such as 1 or 1:30, without
-	// quotes, and its unit, such as DAY or MINUTE_SECOND.
+	// How often it runs, such as 1 and DAY, or 1:30 and MINUTE_SECOND.
 	IntervalValue string `protobuf:"bytes,10,opt,name=interval_value,json=intervalValue,proto3" json:"interval_value,omitempty"`
 	IntervalField string `protobuf:"bytes,11,opt,name=interval_field,json=intervalField,proto3" json:"interval_field,omitempty"`
-	// When a recurring event first and last may run, or empty.
-	Starts string `protobuf:"bytes,12,opt,name=starts,proto3" json:"starts,omitempty"`
-	Ends   string `protobuf:"bytes,13,opt,name=ends,proto3" json:"ends,omitempty"`
-	// Whether the event runs.
+	// When a repeated event first and last may run, or empty.
+	Starts string               `protobuf:"bytes,12,opt,name=starts,proto3" json:"starts,omitempty"`
+	Ends   string               `protobuf:"bytes,13,opt,name=ends,proto3" json:"ends,omitempty"`
 	Status EventMetadata_Status `protobuf:"varint,14,opt,name=status,proto3,enum=omni.metadata.EventMetadata_Status" json:"status,omitempty"`
-	// Whether the event is kept after its last run (ON COMPLETION PRESERVE).
+	// Whether it is kept after its last run (ON COMPLETION PRESERVE).
 	OnCompletionPreserve bool `protobuf:"varint,15,opt,name=on_completion_preserve,json=onCompletionPreserve,proto3" json:"on_completion_preserve,omitempty"`
-	// The statement the event runs. Empty where the account may not read it.
+	// The statement it runs. Empty where the account may not read it.
 	Body          string `protobuf:"bytes,16,opt,name=body,proto3" json:"body,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3411,55 +3305,36 @@ func (x *EventMetadata) GetBody() string {
 	return ""
 }
 
+// SequenceMetadata is a sequence.
 type SequenceMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of a sequence.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The data type of a sequence.
-	DataType string `protobuf:"bytes,2,opt,name=data_type,json=dataType,proto3" json:"data_type,omitempty"`
-	// The start value of a sequence.
-	Start string `protobuf:"bytes,3,opt,name=start,proto3" json:"start,omitempty"`
-	// The minimum value of a sequence.
-	MinValue string `protobuf:"bytes,4,opt,name=min_value,json=minValue,proto3" json:"min_value,omitempty"`
-	// The maximum value of a sequence.
-	MaxValue string `protobuf:"bytes,5,opt,name=max_value,json=maxValue,proto3" json:"max_value,omitempty"`
-	// The increment value of a sequence.
-	Increment string `protobuf:"bytes,6,opt,name=increment,proto3" json:"increment,omitempty"`
-	// Whether the sequence cycles.
-	Cycle bool `protobuf:"varint,7,opt,name=cycle,proto3" json:"cycle,omitempty"`
-	// Cache size of a sequence.
-	CacheSize string `protobuf:"bytes,8,opt,name=cache_size,json=cacheSize,proto3" json:"cache_size,omitempty"`
-	// The last value of a sequence.
-	LastValue string `protobuf:"bytes,9,opt,name=last_value,json=lastValue,proto3" json:"last_value,omitempty"`
-	// The table that owns the sequence.
-	OwnerTable string `protobuf:"bytes,10,opt,name=owner_table,json=ownerTable,proto3" json:"owner_table,omitempty"`
-	// The column that owns the sequence.
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Name      string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	DataType  string                 `protobuf:"bytes,2,opt,name=data_type,json=dataType,proto3" json:"data_type,omitempty"`
+	Start     string                 `protobuf:"bytes,3,opt,name=start,proto3" json:"start,omitempty"`
+	MinValue  string                 `protobuf:"bytes,4,opt,name=min_value,json=minValue,proto3" json:"min_value,omitempty"`
+	MaxValue  string                 `protobuf:"bytes,5,opt,name=max_value,json=maxValue,proto3" json:"max_value,omitempty"`
+	Increment string                 `protobuf:"bytes,6,opt,name=increment,proto3" json:"increment,omitempty"`
+	Cycle     bool                   `protobuf:"varint,7,opt,name=cycle,proto3" json:"cycle,omitempty"`
+	CacheSize string                 `protobuf:"bytes,8,opt,name=cache_size,json=cacheSize,proto3" json:"cache_size,omitempty"`
+	LastValue string                 `protobuf:"bytes,9,opt,name=last_value,json=lastValue,proto3" json:"last_value,omitempty"`
+	// The column that owns it (PostgreSQL, CockroachDB and SQL Server).
+	OwnerTable  string `protobuf:"bytes,10,opt,name=owner_table,json=ownerTable,proto3" json:"owner_table,omitempty"`
 	OwnerColumn string `protobuf:"bytes,11,opt,name=owner_column,json=ownerColumn,proto3" json:"owner_column,omitempty"`
 	Comment     string `protobuf:"bytes,12,opt,name=comment,proto3" json:"comment,omitempty"`
 	SkipDump    bool   `protobuf:"varint,13,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// Whether the sequence orders its values instead of letting them be
-	// allocated out of order (ORDER in Oracle and Snowflake).
+	// Whether it hands out its values in order (ORDER of Oracle and Snowflake).
 	Order bool `protobuf:"varint,14,opt,name=order,proto3" json:"order,omitempty"`
-	// Whether the sequence keeps its values across a restart (Oracle KEEP).
-	Keep bool `protobuf:"varint,15,opt,name=keep,proto3" json:"keep,omitempty"`
-	// Whether the sequence scales its values by the session and shard it is
-	// allocated in (Oracle SCALE).
-	Scale bool `protobuf:"varint,16,opt,name=scale,proto3" json:"scale,omitempty"`
-	// Whether a scaled sequence extends its values past MAXVALUE rather than
-	// cycling (Oracle SCALE EXTEND).
-	Extend bool `protobuf:"varint,17,opt,name=extend,proto3" json:"extend,omitempty"`
-	// Whether the sequence belongs to a session rather than to the schema
-	// (Oracle SESSION).
+	// Oracle's KEEP, SCALE, EXTEND, SESSION and SHARD.
+	Keep    bool `protobuf:"varint,15,opt,name=keep,proto3" json:"keep,omitempty"`
+	Scale   bool `protobuf:"varint,16,opt,name=scale,proto3" json:"scale,omitempty"`
+	Extend  bool `protobuf:"varint,17,opt,name=extend,proto3" json:"extend,omitempty"`
 	Session bool `protobuf:"varint,18,opt,name=session,proto3" json:"session,omitempty"`
-	// Whether the sequence is sharded (Oracle SHARD).
 	Sharded bool `protobuf:"varint,19,opt,name=sharded,proto3" json:"sharded,omitempty"`
-	// PostgreSQL CREATE UNLOGGED SEQUENCE (PostgreSQL 15 and later).
+	// Whether it is UNLOGGED (PostgreSQL 15 and later).
 	Unlogged bool `protobuf:"varint,20,opt,name=unlogged,proto3" json:"unlogged,omitempty"`
-	// CockroachDB's PER NODE CACHE: how many values each node, rather than each
-	// session, caches. Empty when the sequence states none.
+	// How many values each node caches (PER NODE CACHE of CockroachDB), or empty.
 	NodeCacheSize string `protobuf:"bytes,21,opt,name=node_cache_size,json=nodeCacheSize,proto3" json:"node_cache_size,omitempty"`
-	// Whether the sequence is VIRTUAL (CockroachDB): it draws its values from
-	// unique_rowid() rather than counting.
+	// Whether it is VIRTUAL (CockroachDB).
 	Virtual bool `protobuf:"varint,22,opt,name=virtual,proto3" json:"virtual,omitempty"`
 	// Spanner's sequence options, each "name=value" with the value a SQL literal.
 	Options       []string `protobuf:"bytes,23,rep,name=options,proto3" json:"options,omitempty"`
@@ -3658,40 +3533,39 @@ func (x *SequenceMetadata) GetOptions() []string {
 	return nil
 }
 
+// TriggerMetadata is a trigger.
 type TriggerMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the trigger.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The events that fire the trigger, such as INSERT, or INSERT OR UPDATE OF a, b.
-	// An older sync of SQL Server separated them with a comma.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// What fires it, such as INSERT, or INSERT OR UPDATE OF a, b. An older sync of
+	// SQL Server separated the events with a comma.
 	Event string `protobuf:"bytes,3,opt,name=event,proto3" json:"event,omitempty"`
-	// The timing of when the trigger fires, such as BEFORE or AFTER.
+	// Such as BEFORE or AFTER.
 	Timing string `protobuf:"bytes,4,opt,name=timing,proto3" json:"timing,omitempty"`
-	// What the trigger runs: its code, or EXECUTE FUNCTION f(). An older sync of
-	// PostgreSQL, CockroachDB, Oracle and SQL Server stored the whole CREATE
-	// TRIGGER here, and none of the fields from level on.
-	Body                string `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
+	// What it runs: its code, or EXECUTE FUNCTION f(). An older sync of PostgreSQL,
+	// CockroachDB, Oracle and SQL Server stored the whole CREATE TRIGGER here, and
+	// none of the fields from level on.
+	Body string `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
+	// The session it was created in (MySQL family).
 	SqlMode             string `protobuf:"bytes,6,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,7,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,8,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	Comment             string `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
 	SkipDump            bool   `protobuf:"varint,10,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// Whether the trigger is disabled and does not fire.
+	// Whether it does not fire (PostgreSQL, Oracle and SQL Server).
 	Disabled bool `protobuf:"varint,11,opt,name=disabled,proto3" json:"disabled,omitempty"`
-	// ROW or STATEMENT: whether it fires for each row or once. Empty where the
-	// engine has no such clause.
+	// ROW or STATEMENT, for an engine that has both.
 	Level string `protobuf:"bytes,12,opt,name=level,proto3" json:"level,omitempty"`
-	// The condition of its WHEN clause, without the parentheses around it.
+	// The condition of WHEN, without the parentheses.
 	Condition string `protobuf:"bytes,13,opt,name=condition,proto3" json:"condition,omitempty"`
-	// The names it gives the old and new rows, such as OLD TABLE AS o.
+	// The names of the old and new rows, such as OLD TABLE AS o.
 	Referencing string `protobuf:"bytes,14,opt,name=referencing,proto3" json:"referencing,omitempty"`
-	// Its rarer clauses, as the statement writes them, each one entry: DEFERRABLE
-	// INITIALLY DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle,
-	// WITH EXECUTE AS and NOT FOR REPLICATION of SQL Server.
+	// Such as DEFERRABLE INITIALLY DEFERRED (PostgreSQL), FOLLOWS t (Oracle), or NOT
+	// FOR REPLICATION (SQL Server).
 	Clauses []string `protobuf:"bytes,16,rep,name=clauses,proto3" json:"clauses,omitempty"`
-	// PostgreSQL's mode of a trigger that a session applying replicated changes
-	// fires too (ALWAYS), or that only such a session does (REPLICA), as ALTER
-	// TABLE states it. Empty for any other trigger.
+	// ALWAYS or REPLICA: whether it also, or only, fires for replicated changes
+	// (PostgreSQL). Empty for any other trigger. It means the same on a rule and on
+	// an event trigger.
 	EnableMode    string `protobuf:"bytes,17,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3832,28 +3706,25 @@ func (x *TriggerMetadata) GetEnableMode() string {
 	return ""
 }
 
-// RuleMetadata is the metadata for PostgreSQL rules.
+// RuleMetadata is a PostgreSQL rule.
 type RuleMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the rule.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The event type of the rule: SELECT, INSERT, UPDATE, or DELETE.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// SELECT, INSERT, UPDATE or DELETE.
 	Event string `protobuf:"bytes,2,opt,name=event,proto3" json:"event,omitempty"`
-	// The WHERE condition of the rule (optional).
+	// The condition of WHERE.
 	Condition string `protobuf:"bytes,3,opt,name=condition,proto3" json:"condition,omitempty"`
-	// The command to execute when the rule fires, NOTHING, or several commands in
-	// parentheses. A sync that stored definition stored that statement here too.
+	// What it runs: a statement, several in parentheses, or NOTHING. A snapshot
+	// that holds definition holds the whole statement here too.
 	Action string `protobuf:"bytes,4,opt,name=action,proto3" json:"action,omitempty"`
-	// The is_instead indicates whether this is an INSTEAD rule.
+	// DO INSTEAD, not DO ALSO.
 	IsInstead bool `protobuf:"varint,5,opt,name=is_instead,json=isInstead,proto3" json:"is_instead,omitempty"`
-	// The is_enabled indicates whether the rule is enabled.
 	IsEnabled bool `protobuf:"varint,6,opt,name=is_enabled,json=isEnabled,proto3" json:"is_enabled,omitempty"`
-	// The whole CREATE RULE statement, which a sync stored before the parts could
-	// be relied on. No sync writes it. Every reader takes the parts from it.
+	// The whole CREATE RULE, which an older sync stored. No sync writes it, and a
+	// reader takes the other fields from it.
 	//
 	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
-	Definition string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
-	// ALWAYS or REPLICA, as in TriggerMetadata.
+	Definition    string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
 	EnableMode    string `protobuf:"bytes,8,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -3946,37 +3817,29 @@ func (x *RuleMetadata) GetEnableMode() string {
 	return ""
 }
 
+// TaskMetadata is a Snowflake task.
 type TaskMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the task.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The Snowflake-generated ID of the task.
-	// Example: 01ad32a0-1bb6-5e93-0000-000000000001.
-	Id string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
-	// The owner of the task.
-	Owner string `protobuf:"bytes,3,opt,name=owner,proto3" json:"owner,omitempty"`
-	// The comment of the task.
-	Comment string `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The warehouse of the task.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The ID Snowflake gave it, such as 01ad32a0-1bb6-5e93-0000-000000000001.
+	Id        string `protobuf:"bytes,2,opt,name=id,proto3" json:"id,omitempty"`
+	Owner     string `protobuf:"bytes,3,opt,name=owner,proto3" json:"owner,omitempty"`
+	Comment   string `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
 	Warehouse string `protobuf:"bytes,5,opt,name=warehouse,proto3" json:"warehouse,omitempty"`
-	// The schedule interval of the task.
+	// Such as 5 MINUTE.
 	Schedule string `protobuf:"bytes,6,opt,name=schedule,proto3" json:"schedule,omitempty"`
-	// The predecessor tasks of the task.
-	Predecessors []string `protobuf:"bytes,7,rep,name=predecessors,proto3" json:"predecessors,omitempty"`
-	// The state of the task.
-	State TaskMetadata_State `protobuf:"varint,8,opt,name=state,proto3,enum=omni.metadata.TaskMetadata_State" json:"state,omitempty"`
-	// The condition of the task.
+	// The tasks it runs after.
+	Predecessors []string           `protobuf:"bytes,7,rep,name=predecessors,proto3" json:"predecessors,omitempty"`
+	State        TaskMetadata_State `protobuf:"varint,8,opt,name=state,proto3,enum=omni.metadata.TaskMetadata_State" json:"state,omitempty"`
+	// The condition of WHEN.
 	Condition string `protobuf:"bytes,9,opt,name=condition,proto3" json:"condition,omitempty"`
-	// The whole CREATE TASK statement, which a sync stored before the fields below.
-	// No sync writes it.
+	// The whole CREATE TASK, which an older sync stored. No sync writes it.
 	//
 	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,10,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The SQL the task runs. Empty where the role may not read it, or the sync
-	// could not.
+	// The SQL it runs. Empty where the role may not read it.
 	Body string `protobuf:"bytes,11,opt,name=body,proto3" json:"body,omitempty"`
-	// The clauses of the task's CREATE that no other field holds, such as
-	// USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
+	// Such as USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
 	Clauses       []string `protobuf:"bytes,13,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4097,26 +3960,23 @@ func (x *TaskMetadata) GetClauses() []string {
 	return nil
 }
 
+// StreamMetadata is a Snowflake stream.
 type StreamMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the stream.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The table_name is the name of the table/view that the stream is created on.
-	TableName string `protobuf:"bytes,2,opt,name=table_name,json=tableName,proto3" json:"table_name,omitempty"`
-	// The owner of the stream.
-	Owner string `protobuf:"bytes,3,opt,name=owner,proto3" json:"owner,omitempty"`
-	// The comment of the stream.
-	Comment string `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The type of the stream.
-	Type StreamMetadata_Type `protobuf:"varint,5,opt,name=type,proto3,enum=omni.metadata.StreamMetadata_Type" json:"type,omitempty"`
-	// Indicates whether the stream was last read before the `stale_after` time.
-	Stale bool `protobuf:"varint,6,opt,name=stale,proto3" json:"stale,omitempty"`
-	// The mode of the stream.
-	Mode StreamMetadata_Mode `protobuf:"varint,7,opt,name=mode,proto3,enum=omni.metadata.StreamMetadata_Mode" json:"mode,omitempty"`
-	// The definition of the stream.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// What it is on.
+	TableName string              `protobuf:"bytes,2,opt,name=table_name,json=tableName,proto3" json:"table_name,omitempty"`
+	Owner     string              `protobuf:"bytes,3,opt,name=owner,proto3" json:"owner,omitempty"`
+	Comment   string              `protobuf:"bytes,4,opt,name=comment,proto3" json:"comment,omitempty"`
+	Type      StreamMetadata_Type `protobuf:"varint,5,opt,name=type,proto3,enum=omni.metadata.StreamMetadata_Type" json:"type,omitempty"`
+	// Whether its changes can no longer be read.
+	Stale bool                `protobuf:"varint,6,opt,name=stale,proto3" json:"stale,omitempty"`
+	Mode  StreamMetadata_Mode `protobuf:"varint,7,opt,name=mode,proto3,enum=omni.metadata.StreamMetadata_Mode" json:"mode,omitempty"`
+	// The whole CREATE STREAM, which an older sync stored. No sync writes it.
+	//
+	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,8,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The kind of what the stream is on, as Snowflake states it, such as Table or
-	// External Table.
+	// The kind of what it is on, such as Table or External Table.
 	SourceType string `protobuf:"bytes,9,opt,name=source_type,json=sourceType,proto3" json:"source_type,omitempty"`
 	// What only Snowflake states of the stream.
 	Snowflake     *SnowflakeMetadata `protobuf:"bytes,10,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
@@ -4203,6 +4063,7 @@ func (x *StreamMetadata) GetMode() StreamMetadata_Mode {
 	return StreamMetadata_MODE_UNSPECIFIED
 }
 
+// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 func (x *StreamMetadata) GetDefinition() string {
 	if x != nil {
 		return x.Definition
@@ -4224,117 +4085,96 @@ func (x *StreamMetadata) GetSnowflake() *SnowflakeMetadata {
 	return nil
 }
 
-// TableMetadata is the metadata for tables.
+// TableMetadata is a table, and what ClickHouse lists as one: a dictionary, a
+// materialized view and a window view, which engine tells apart.
 type TableMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the table.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The columns is the ordered list of columns in a table.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// In the order of the table.
 	Columns []*ColumnMetadata `protobuf:"bytes,2,rep,name=columns,proto3" json:"columns,omitempty"`
-	// The indexes is the list of indexes in a table.
+	// The primary key, unique constraints that an index backs, and indexes.
 	Indexes []*IndexMetadata `protobuf:"bytes,3,rep,name=indexes,proto3" json:"indexes,omitempty"`
-	// The engine is the engine of a table.
-	Engine string `protobuf:"bytes,4,opt,name=engine,proto3" json:"engine,omitempty"`
-	// The collation is the collation of a table.
+	// The engine's name, such as InnoDB, MergeTree or Dictionary.
+	Engine    string `protobuf:"bytes,4,opt,name=engine,proto3" json:"engine,omitempty"`
 	Collation string `protobuf:"bytes,5,opt,name=collation,proto3" json:"collation,omitempty"`
-	// The character set of the table.
+	// The character set (MySQL family).
 	Charset string `protobuf:"bytes,17,opt,name=charset,proto3" json:"charset,omitempty"`
-	// The row_count is the estimated number of rows of a table.
-	RowCount int64 `protobuf:"varint,6,opt,name=row_count,json=rowCount,proto3" json:"row_count,omitempty"`
-	// The data_size is the estimated data size of a table.
-	DataSize int64 `protobuf:"varint,7,opt,name=data_size,json=dataSize,proto3" json:"data_size,omitempty"`
-	// The index_size is the estimated index size of a table.
+	// The engine's estimates: rows, then bytes.
+	RowCount  int64 `protobuf:"varint,6,opt,name=row_count,json=rowCount,proto3" json:"row_count,omitempty"`
+	DataSize  int64 `protobuf:"varint,7,opt,name=data_size,json=dataSize,proto3" json:"data_size,omitempty"`
 	IndexSize int64 `protobuf:"varint,8,opt,name=index_size,json=indexSize,proto3" json:"index_size,omitempty"`
-	// The data_free is the estimated free data size of a table.
-	DataFree int64 `protobuf:"varint,9,opt,name=data_free,json=dataFree,proto3" json:"data_free,omitempty"`
-	// The options of the table that no other field states, as the engine writes
-	// them after the columns, such as ROW_FORMAT=DYNAMIC of MySQL. It never holds
-	// the whole CREATE TABLE: a clause that has no field gets one.
-	CreateOptions string `protobuf:"bytes,10,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
-	// The comment is the comment of a table.
-	Comment string `protobuf:"bytes,11,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The foreign_keys is the list of foreign keys in a table.
-	ForeignKeys []*ForeignKeyMetadata `protobuf:"bytes,12,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
-	// The partitions is the list of partitions in a table.
-	Partitions []*TablePartitionMetadata `protobuf:"bytes,15,rep,name=partitions,proto3" json:"partitions,omitempty"`
-	// The check_constraints is the list of check constraints in a table.
+	DataFree  int64 `protobuf:"varint,9,opt,name=data_free,json=dataFree,proto3" json:"data_free,omitempty"`
+	// What the MySQL family, CockroachDB and MongoDB state after the columns, as
+	// one string, such as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the
+	// whole CREATE TABLE here.
+	CreateOptions    string                     `protobuf:"bytes,10,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
+	Comment          string                     `protobuf:"bytes,11,opt,name=comment,proto3" json:"comment,omitempty"`
+	ForeignKeys      []*ForeignKeyMetadata      `protobuf:"bytes,12,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
+	Partitions       []*TablePartitionMetadata  `protobuf:"bytes,15,rep,name=partitions,proto3" json:"partitions,omitempty"`
 	CheckConstraints []*CheckConstraintMetadata `protobuf:"bytes,16,rep,name=check_constraints,json=checkConstraints,proto3" json:"check_constraints,omitempty"`
-	Owner            string                     `protobuf:"bytes,18,opt,name=owner,proto3" json:"owner,omitempty"`
-	// What the engine orders or clusters the table's rows by: each key as SQL, with
-	// its direction where the engine states one, such as `a` or b DESC. ORDER BY of
-	// ClickHouse and StarRocks, CLUSTER BY of Doris and Databricks, and SORTED BY of
-	// Hive.
-	// Reference: https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/mergetree#order_by
+	// PostgreSQL.
+	Owner string `protobuf:"bytes,18,opt,name=owner,proto3" json:"owner,omitempty"`
+	// What the rows are sorted or clustered by, each key as SQL with its direction,
+	// such as `a` or b DESC: ORDER BY of ClickHouse and StarRocks, CLUSTER BY of
+	// Doris and Databricks, SORTED BY of Hive.
 	SortingKeys []string           `protobuf:"bytes,19,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	Triggers    []*TriggerMetadata `protobuf:"bytes,20,rep,name=triggers,proto3" json:"triggers,omitempty"`
 	SkipDump    bool               `protobuf:"varint,21,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The rules is the list of rules in a table (PostgreSQL specific).
+	// PostgreSQL.
 	Rules []*RuleMetadata `protobuf:"bytes,24,rep,name=rules,proto3" json:"rules,omitempty"`
-	// https://docs.pingcap.com/tidb/stable/information-schema-tables/
+	// How the rows are sharded, as TiDB's information_schema states it.
 	ShardingInfo string `protobuf:"bytes,22,opt,name=sharding_info,json=shardingInfo,proto3" json:"sharding_info,omitempty"`
-	// https://docs.pingcap.com/tidb/stable/clustered-indexes/#clustered-indexes
-	// CLUSTERED or NONCLUSTERED.
+	// CLUSTERED or NONCLUSTERED (TiDB).
 	PrimaryKeyType string `protobuf:"bytes,23,opt,name=primary_key_type,json=primaryKeyType,proto3" json:"primary_key_type,omitempty"`
-	// The exclude_constraints is the list of EXCLUDE constraints in a table (PostgreSQL specific).
+	// PostgreSQL.
 	ExcludeConstraints []*ExcludeConstraintMetadata `protobuf:"bytes,25,rep,name=exclude_constraints,json=excludeConstraints,proto3" json:"exclude_constraints,omitempty"`
-	// OceanBase WITH COLUMN GROUP (...) specification (e.g. "all columns, each column").
+	// WITH COLUMN GROUP, such as all columns, each column (OceanBase).
 	ColumnGroups string `protobuf:"bytes,26,opt,name=column_groups,json=columnGroups,proto3" json:"column_groups,omitempty"`
-	// TiDB CREATE GLOBAL TEMPORARY TABLE flag and ON COMMIT clause.
+	// CREATE GLOBAL TEMPORARY TABLE and its ON COMMIT (TiDB).
 	IsGlobalTemporary bool   `protobuf:"varint,27,opt,name=is_global_temporary,json=isGlobalTemporary,proto3" json:"is_global_temporary,omitempty"`
 	OnCommit          string `protobuf:"bytes,28,opt,name=on_commit,json=onCommit,proto3" json:"on_commit,omitempty"`
-	// TiDB placement policy name (PLACEMENT POLICY = ...).
+	// The name of the PLACEMENT POLICY (TiDB).
 	PlacementPolicy string `protobuf:"bytes,29,opt,name=placement_policy,json=placementPolicy,proto3" json:"placement_policy,omitempty"`
-	// TiDB TTL settings (TTL, TTL_ENABLE, TTL_JOB_INTERVAL).
+	// TTL, TTL_ENABLE and TTL_JOB_INTERVAL (TiDB).
 	TtlColumn      string `protobuf:"bytes,30,opt,name=ttl_column,json=ttlColumn,proto3" json:"ttl_column,omitempty"`
 	TtlInterval    string `protobuf:"bytes,31,opt,name=ttl_interval,json=ttlInterval,proto3" json:"ttl_interval,omitempty"`
 	TtlEnable      bool   `protobuf:"varint,32,opt,name=ttl_enable,json=ttlEnable,proto3" json:"ttl_enable,omitempty"`
 	TtlJobInterval string `protobuf:"bytes,33,opt,name=ttl_job_interval,json=ttlJobInterval,proto3" json:"ttl_job_interval,omitempty"`
-	// TiDB allocation and TiFlash settings.
+	// AUTO_ID_CACHE, PRE_SPLIT_REGIONS, TIFLASH REPLICA and its LOCATION LABELS
+	// (TiDB).
 	AutoIdCache           int64    `protobuf:"varint,34,opt,name=auto_id_cache,json=autoIdCache,proto3" json:"auto_id_cache,omitempty"`
 	PreSplitRegions       int32    `protobuf:"varint,35,opt,name=pre_split_regions,json=preSplitRegions,proto3" json:"pre_split_regions,omitempty"`
 	TiflashReplica        int32    `protobuf:"varint,36,opt,name=tiflash_replica,json=tiflashReplica,proto3" json:"tiflash_replica,omitempty"`
 	TiflashLocationLabels []string `protobuf:"bytes,37,rep,name=tiflash_location_labels,json=tiflashLocationLabels,proto3" json:"tiflash_location_labels,omitempty"`
-	// MySQL / OceanBase table tablespace name.
+	// MySQL, MariaDB, OceanBase and Oracle.
 	Tablespace string `protobuf:"bytes,38,opt,name=tablespace,proto3" json:"tablespace,omitempty"`
-	// OceanBase materialized view log state on this base table (CREATE MATERIALIZED VIEW LOG).
+	// Whether the table has a MATERIALIZED VIEW LOG (OceanBase).
 	HasMaterializedViewLog *bool `protobuf:"varint,39,opt,name=has_materialized_view_log,json=hasMaterializedViewLog,proto3,oneof" json:"has_materialized_view_log,omitempty"`
-	// The application-time period of a MariaDB table, PERIOD FOR name (start,
-	// end). Unset when the table has none. A system-versioned table's
-	// SYSTEM_TIME period is not recorded here: it follows from the columns
-	// generated AS ROW START and AS ROW END.
+	// PERIOD FOR name (start, end) (MariaDB), or unset.
 	ApplicationPeriod *PeriodMetadata `protobuf:"bytes,40,opt,name=application_period,json=applicationPeriod,proto3" json:"application_period,omitempty"`
-	// PostgreSQL CREATE UNLOGGED TABLE.
+	// PostgreSQL.
 	Unlogged bool `protobuf:"varint,41,opt,name=unlogged,proto3" json:"unlogged,omitempty"`
-	// PostgreSQL's and CockroachDB's ENABLE ROW LEVEL SECURITY and FORCE ROW
-	// LEVEL SECURITY.
-	RowLevelSecurity      bool `protobuf:"varint,42,opt,name=row_level_security,json=rowLevelSecurity,proto3" json:"row_level_security,omitempty"`
-	ForceRowLevelSecurity bool `protobuf:"varint,43,opt,name=force_row_level_security,json=forceRowLevelSecurity,proto3" json:"force_row_level_security,omitempty"`
-	// The row-level security policies on the table (PostgreSQL and CockroachDB).
-	Policies []*PolicyMetadata `protobuf:"bytes,44,rep,name=policies,proto3" json:"policies,omitempty"`
-	// SQL Server's PERIOD FOR SYSTEM_TIME and system versioning. Unset for a
-	// table without the period.
+	// ENABLE and FORCE ROW LEVEL SECURITY, and the policies (PostgreSQL and
+	// CockroachDB).
+	RowLevelSecurity      bool              `protobuf:"varint,42,opt,name=row_level_security,json=rowLevelSecurity,proto3" json:"row_level_security,omitempty"`
+	ForceRowLevelSecurity bool              `protobuf:"varint,43,opt,name=force_row_level_security,json=forceRowLevelSecurity,proto3" json:"force_row_level_security,omitempty"`
+	Policies              []*PolicyMetadata `protobuf:"bytes,44,rep,name=policies,proto3" json:"policies,omitempty"`
+	// PERIOD FOR SYSTEM_TIME and SYSTEM_VERSIONING (SQL Server), or unset.
 	SystemTime *SystemTimeMetadata `protobuf:"bytes,45,opt,name=system_time,json=systemTime,proto3" json:"system_time,omitempty"`
-	// SQL Server's DATA_COMPRESSION of a heap (ROW or PAGE). Empty for NONE and
-	// for a table with a clustered index, which states its own.
+	// ROW or PAGE, for a table without a clustered index (SQL Server).
 	DataCompression string `protobuf:"bytes,46,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
-	// PostgreSQL storage parameters as pg_class.reloptions states them, each
-	// "name=value"; those of the table's TOAST table follow, named "toast.name".
+	// WITH, each name=value. One of the TOAST table is toast.name=value
+	// (PostgreSQL).
 	StorageParameters []string `protobuf:"bytes,47,rep,name=storage_parameters,json=storageParameters,proto3" json:"storage_parameters,omitempty"`
-	// CockroachDB's column families, in the order the table states them. Empty
-	// for a table with one family named primary, which CockroachDB leaves out
-	// of SHOW CREATE TABLE.
+	// CockroachDB. Empty for a table with the one family it makes by itself.
 	ColumnFamilies []*ColumnFamilyMetadata `protobuf:"bytes,48,rep,name=column_families,json=columnFamilies,proto3" json:"column_families,omitempty"`
-	// The tables this table inherits from (PostgreSQL INHERITS), in the order
-	// the table names them. A partition's parent is not listed here: the parent
-	// lists the partition among its partitions.
+	// The tables it inherits from, in order (PostgreSQL). A partition does not list
+	// its parent.
 	Inherits []*DependencyTable `protobuf:"bytes,49,rep,name=inherits,proto3" json:"inherits,omitempty"`
-	// CockroachDB's LOCALITY of a table of a multi-region database, without the
-	// word: GLOBAL, REGIONAL BY TABLE IN "us-west1", REGIONAL BY ROW, or
-	// REGIONAL BY ROW AS and its column. Empty for the default, REGIONAL BY
-	// TABLE IN PRIMARY REGION, and in a database without regions.
+	// LOCALITY without the word, such as REGIONAL BY ROW (CockroachDB). Empty for
+	// the default.
 	Locality string `protobuf:"bytes,50,opt,name=locality,proto3" json:"locality,omitempty"`
-	// CockroachDB's UNIQUE WITHOUT INDEX constraints, which no index of the
-	// table backs.
+	// The constraints of UNIQUE WITHOUT INDEX (CockroachDB).
 	UniqueConstraints []*UniqueConstraintMetadata `protobuf:"bytes,51,rep,name=unique_constraints,json=uniqueConstraints,proto3" json:"unique_constraints,omitempty"`
 	// CockroachDB's PARTITION ALL BY clause, which partitions the table and
 	// every index of it, as SHOW CREATE TABLE states it. Empty for a table whose
@@ -5892,16 +5732,14 @@ func (x *InterleaveMetadata) GetOnDelete() string {
 	return ""
 }
 
-// UniqueConstraintMetadata is a unique constraint no index backs: CockroachDB's
-// UNIQUE WITHOUT INDEX.
+// UniqueConstraintMetadata is a UNIQUE WITHOUT INDEX of CockroachDB.
 type UniqueConstraintMetadata struct {
 	state   protoimpl.MessageState `protogen:"open.v1"`
 	Name    string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Columns []string               `protobuf:"bytes,2,rep,name=columns,proto3" json:"columns,omitempty"`
-	// The condition of the rows the constraint covers, or empty for all.
+	// The condition of the rows it covers, or empty for all.
 	Predicate string `protobuf:"bytes,3,opt,name=predicate,proto3" json:"predicate,omitempty"`
-	// Whether the rows that existed when the constraint was added have not been
-	// validated (NOT VALID).
+	// Whether the rows from before it have not been checked (NOT VALID).
 	NotValidated  bool   `protobuf:"varint,4,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	Comment       string `protobuf:"bytes,5,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -5973,9 +5811,8 @@ func (x *UniqueConstraintMetadata) GetComment() string {
 	return ""
 }
 
-// ColumnFamilyMetadata is a CockroachDB column family: the columns stored
-// together in one key-value pair. The first family takes the columns no
-// family names.
+// ColumnFamilyMetadata is a CockroachDB column family. The first one takes the
+// columns no family names.
 type ColumnFamilyMetadata struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
@@ -6028,21 +5865,18 @@ func (x *ColumnFamilyMetadata) GetColumns() []string {
 	return nil
 }
 
-// SystemTimeMetadata is a SQL Server table's PERIOD FOR SYSTEM_TIME and its
+// SystemTimeMetadata is SQL Server's PERIOD FOR SYSTEM_TIME and
 // SYSTEM_VERSIONING. The history table is synced as a table of its own.
 type SystemTimeMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The period's columns, which the server generates AS ROW START and AS ROW
-	// END.
+	// The columns of the period.
 	StartColumn string `protobuf:"bytes,1,opt,name=start_column,json=startColumn,proto3" json:"start_column,omitempty"`
 	EndColumn   string `protobuf:"bytes,2,opt,name=end_column,json=endColumn,proto3" json:"end_column,omitempty"`
-	// Whether SYSTEM_VERSIONING is ON. The history fields are empty when it is
-	// OFF.
+	// Whether SYSTEM_VERSIONING is ON. The fields below are empty when it is not.
 	SystemVersioning bool   `protobuf:"varint,3,opt,name=system_versioning,json=systemVersioning,proto3" json:"system_versioning,omitempty"`
 	HistorySchema    string `protobuf:"bytes,4,opt,name=history_schema,json=historySchema,proto3" json:"history_schema,omitempty"`
 	HistoryTable     string `protobuf:"bytes,5,opt,name=history_table,json=historyTable,proto3" json:"history_table,omitempty"`
-	// HISTORY_RETENTION_PERIOD as "<number> <unit>" with the unit DAY, WEEK,
-	// MONTH or YEAR. Empty for INFINITE.
+	// Such as 6 MONTH. Empty for INFINITE.
 	HistoryRetentionPeriod string `protobuf:"bytes,6,opt,name=history_retention_period,json=historyRetentionPeriod,proto3" json:"history_retention_period,omitempty"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -6120,15 +5954,12 @@ func (x *SystemTimeMetadata) GetHistoryRetentionPeriod() string {
 	return ""
 }
 
-// PeriodMetadata is a period a table declares over two of its columns.
+// PeriodMetadata is a MariaDB period over two columns.
 type PeriodMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the period.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The column holding the period's start.
-	StartColumn string `protobuf:"bytes,2,opt,name=start_column,json=startColumn,proto3" json:"start_column,omitempty"`
-	// The column holding the period's end.
-	EndColumn     string `protobuf:"bytes,3,opt,name=end_column,json=endColumn,proto3" json:"end_column,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	StartColumn   string                 `protobuf:"bytes,2,opt,name=start_column,json=startColumn,proto3" json:"start_column,omitempty"`
+	EndColumn     string                 `protobuf:"bytes,3,opt,name=end_column,json=endColumn,proto3" json:"end_column,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6184,17 +6015,17 @@ func (x *PeriodMetadata) GetEndColumn() string {
 	return ""
 }
 
-// PolicyMetadata is a PostgreSQL row-level security policy (CREATE POLICY).
+// PolicyMetadata is a row-level security policy (PostgreSQL and CockroachDB).
 type PolicyMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// Whether the policy is AS RESTRICTIVE rather than PERMISSIVE.
+	// AS RESTRICTIVE, not PERMISSIVE.
 	Restrictive bool `protobuf:"varint,2,opt,name=restrictive,proto3" json:"restrictive,omitempty"`
-	// The command the policy applies to: ALL, SELECT, INSERT, UPDATE or DELETE.
+	// ALL, SELECT, INSERT, UPDATE or DELETE.
 	Command string `protobuf:"bytes,3,opt,name=command,proto3" json:"command,omitempty"`
-	// The roles the policy applies to, in the server's order; "public" is PUBLIC.
+	// The roles it applies to. public is PUBLIC.
 	Roles []string `protobuf:"bytes,4,rep,name=roles,proto3" json:"roles,omitempty"`
-	// The USING and WITH CHECK expressions as pg_get_expr states them, or empty.
+	// The conditions of USING and WITH CHECK, or empty.
 	UsingExpression string `protobuf:"bytes,5,opt,name=using_expression,json=usingExpression,proto3" json:"using_expression,omitempty"`
 	CheckExpression string `protobuf:"bytes,6,opt,name=check_expression,json=checkExpression,proto3" json:"check_expression,omitempty"`
 	Comment         string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -6281,34 +6112,24 @@ func (x *PolicyMetadata) GetComment() string {
 	return ""
 }
 
+// CheckConstraintMetadata is a check constraint.
 type CheckConstraintMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the check constraint.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The expression is the expression of a check constraint.
-	Expression string `protobuf:"bytes,2,opt,name=expression,proto3" json:"expression,omitempty"`
-	// The comment is the comment of a check constraint as the engine states it, not
-	// as a first-class attribute of the constraint: SQL Server's MS_Description
-	// extended property, PostgreSQL's COMMENT ON CONSTRAINT. An engine that holds
-	// no constraint comment (MySQL and its forks, Oracle) leaves it empty.
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Name       string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Expression string                 `protobuf:"bytes,2,opt,name=expression,proto3" json:"expression,omitempty"`
+	// PostgreSQL, CockroachDB and SQL Server (its MS_Description).
 	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	// Whether the check constraint is NOT ENFORCED (MySQL 8.0.16+, OceanBase,
-	// TiDB), or disabled by SQL Server's ALTER TABLE ... NOCHECK CONSTRAINT or as
-	// Hive's DISABLE.
+	// Whether it is not enforced: NOT ENFORCED, NOCHECK of SQL Server, DISABLE of
+	// Hive.
 	NotEnforced bool `protobuf:"varint,4,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
-	// Whether the engine enforces the constraint but has not validated the rows
-	// that existed when it was added or enabled: SQL Server's WITH NOCHECK
-	// (is_not_trusted). False when the constraint is not enforced or NOT FOR
-	// REPLICATION, which SQL Server never trusts.
+	// Whether it is enforced, but the rows from before it have not been checked: NOT
+	// VALID, WITH NOCHECK of SQL Server.
 	NotValidated bool `protobuf:"varint,5,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
-	// Whether the constraint is NOT FOR REPLICATION (SQL Server): a replication
-	// agent's writes skip it.
+	// SQL Server.
 	NotForReplication bool `protobuf:"varint,6,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
-	// Whether the table holds the constraint only because a table it inherits
-	// from does (PostgreSQL conislocal false), so its own definition leaves the
-	// constraint out.
+	// Whether the table has it only from a table it inherits from (PostgreSQL).
 	Inherited bool `protobuf:"varint,7,opt,name=inherited,proto3" json:"inherited,omitempty"`
-	// Whether the optimizer relies on the constraint (Hive's RELY).
+	// Whether the optimizer relies on it (Hive).
 	Rely          bool `protobuf:"varint,8,opt,name=rely,proto3" json:"rely,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -6400,14 +6221,12 @@ func (x *CheckConstraintMetadata) GetRely() bool {
 	return false
 }
 
+// ExcludeConstraintMetadata is a PostgreSQL EXCLUDE constraint.
 type ExcludeConstraintMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the EXCLUDE constraint.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The expression is the full EXCLUDE constraint definition including "EXCLUDE" keyword.
-	// Example: "EXCLUDE USING gist (room_id WITH =, during WITH &&)"
-	Expression string `protobuf:"bytes,2,opt,name=expression,proto3" json:"expression,omitempty"`
-	// The comment on the constraint, PostgreSQL's COMMENT ON CONSTRAINT.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The whole constraint, such as EXCLUDE USING gist (room WITH =, during WITH &&).
+	Expression    string `protobuf:"bytes,2,opt,name=expression,proto3" json:"expression,omitempty"`
 	Comment       string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -6464,54 +6283,43 @@ func (x *ExcludeConstraintMetadata) GetComment() string {
 	return ""
 }
 
+// ExternalTableMetadata is a table whose data is elsewhere: a foreign table of
+// PostgreSQL and CockroachDB, and an external table of Databricks, Hive,
+// OceanBase and Snowflake. A field that TableMetadata has too means the same.
 type ExternalTableMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the external table.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The external_server_name is the name of the external server.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The server the data is on (PostgreSQL and CockroachDB).
 	ExternalServerName string `protobuf:"bytes,2,opt,name=external_server_name,json=externalServerName,proto3" json:"external_server_name,omitempty"`
-	// The external_database_name is the name of the external database.
-	ExternalDatabaseName string `protobuf:"bytes,3,opt,name=external_database_name,json=externalDatabaseName,proto3" json:"external_database_name,omitempty"`
-	// The columns is the ordered list of columns in a foreign table.
-	Columns []*ColumnMetadata `protobuf:"bytes,4,rep,name=columns,proto3" json:"columns,omitempty"`
-	// The table's options as PostgreSQL's pg_foreign_table.ftoptions states
-	// them: each entry is "key=value", with the value unquoted. Empty when the
-	// table declares none.
+	// The database the data is in (CockroachDB).
+	ExternalDatabaseName string            `protobuf:"bytes,3,opt,name=external_database_name,json=externalDatabaseName,proto3" json:"external_database_name,omitempty"`
+	Columns              []*ColumnMetadata `protobuf:"bytes,4,rep,name=columns,proto3" json:"columns,omitempty"`
+	// Each name=value, with the value unquoted (PostgreSQL).
 	Options []string `protobuf:"bytes,5,rep,name=options,proto3" json:"options,omitempty"`
-	// The LOCATION the engine states for an external table (OceanBase, Hive and
-	// Databricks). Empty when the engine states no location.
+	// LOCATION (Databricks, Hive and OceanBase).
 	Location string `protobuf:"bytes,6,opt,name=location,proto3" json:"location,omitempty"`
-	// The FORMAT clause the engine states for an external table (OceanBase),
-	// without the FORMAT keyword and its enclosing parentheses: for example
-	// "TYPE = 'CSV', ENCODING = 'utf8mb4'". Empty when the engine states no
-	// format.
-	Format string `protobuf:"bytes,7,opt,name=format,proto3" json:"format,omitempty"`
-	// The table belongs to an extension, which creates it; a dump leaves it
-	// alone. A foreign table a user creates inside an extension-owned schema is
-	// not skipped: the extension owns the schema, not every object made in it.
-	SkipDump bool `protobuf:"varint,8,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The check constraints the engine states on a foreign table. PostgreSQL does
-	// not enforce them locally but uses them for query optimization, so a dump
-	// writes them. Empty for an engine that states none.
+	// FORMAT without its parentheses, such as TYPE = 'CSV', ENCODING = 'utf8mb4'
+	// (OceanBase).
+	Format   string `protobuf:"bytes,7,opt,name=format,proto3" json:"format,omitempty"`
+	SkipDump bool   `protobuf:"varint,8,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	// PostgreSQL and Hive.
 	CheckConstraints []*CheckConstraintMetadata `protobuf:"bytes,9,rep,name=check_constraints,json=checkConstraints,proto3" json:"check_constraints,omitempty"`
-	// The file filter the engine states for an external table (OceanBase's
-	// PATTERN), such as ".*[.]csv". Empty when the engine states none; omitting
-	// it makes the table read every file under its location.
+	// PATTERN, which chooses the files, such as .*[.]csv (OceanBase).
 	Pattern string `protobuf:"bytes,10,opt,name=pattern,proto3" json:"pattern,omitempty"`
-	// The triggers the engine states on a foreign table. Empty for an engine that
-	// states none.
+	// PostgreSQL.
 	Triggers []*TriggerMetadata `protobuf:"bytes,11,rep,name=triggers,proto3" json:"triggers,omitempty"`
-	// The automatic refresh policy an external table states (OceanBase's
-	// AUTO_REFRESH), such as "OFF", "IMMEDIATE" or an interval. Empty when the
-	// engine states none.
+	// AUTO_REFRESH, such as OFF or IMMEDIATE (OceanBase).
 	AutoRefresh string `protobuf:"bytes,12,opt,name=auto_refresh,json=autoRefresh,proto3" json:"auto_refresh,omitempty"`
-	// The comment on the table, PostgreSQL's COMMENT ON FOREIGN TABLE.
-	Comment string `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The options of the table that no other field states, as
-	// TableMetadata.create_options holds them.
-	CreateOptions string `protobuf:"bytes,14,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
-	// The partitions of the table (Hive).
+	Comment     string `protobuf:"bytes,13,opt,name=comment,proto3" json:"comment,omitempty"`
+	// Hive.
 	Partitions []*TablePartitionMetadata `protobuf:"bytes,15,rep,name=partitions,proto3" json:"partitions,omitempty"`
+	// The primary and unique keys, which no engine enforces here (Databricks, Hive
+	// and Snowflake).
+	Indexes []*IndexMetadata `protobuf:"bytes,19,rep,name=indexes,proto3" json:"indexes,omitempty"`
+	// As the keys (Databricks, Hive and Snowflake).
+	ForeignKeys []*ForeignKeyMetadata `protobuf:"bytes,20,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
+	// Databricks and Hive.
+	SortingKeys []string `protobuf:"bytes,22,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	// What only Snowflake states of the table.
 	Snowflake *SnowflakeMetadata `protobuf:"bytes,16,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
 	// What only Hive states of the table. Unset when the sync could not read the
@@ -6519,17 +6327,8 @@ type ExternalTableMetadata struct {
 	Hive *HiveTableMetadata `protobuf:"bytes,17,opt,name=hive,proto3" json:"hive,omitempty"`
 	// What only Databricks states of the table, as TableMetadata.databricks.
 	Databricks *DatabricksTableMetadata `protobuf:"bytes,18,opt,name=databricks,proto3" json:"databricks,omitempty"`
-	// The primary and unique keys the engine states on the table (Snowflake,
-	// Hive and Databricks, which do not enforce them).
-	Indexes []*IndexMetadata `protobuf:"bytes,19,rep,name=indexes,proto3" json:"indexes,omitempty"`
-	// The foreign keys the engine states on the table (Snowflake, Hive and
-	// Databricks, which do not enforce them).
-	ForeignKeys []*ForeignKeyMetadata `protobuf:"bytes,20,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
 	// How the engine lays the table out, as TableMetadata.layout.
-	Layout *TableLayoutMetadata `protobuf:"bytes,21,opt,name=layout,proto3" json:"layout,omitempty"`
-	// What the engine orders or clusters the table's rows by, as
-	// TableMetadata.sorting_keys.
-	SortingKeys   []string `protobuf:"bytes,22,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
+	Layout        *TableLayoutMetadata `protobuf:"bytes,21,opt,name=layout,proto3" json:"layout,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6655,16 +6454,30 @@ func (x *ExternalTableMetadata) GetComment() string {
 	return ""
 }
 
-func (x *ExternalTableMetadata) GetCreateOptions() string {
-	if x != nil {
-		return x.CreateOptions
-	}
-	return ""
-}
-
 func (x *ExternalTableMetadata) GetPartitions() []*TablePartitionMetadata {
 	if x != nil {
 		return x.Partitions
+	}
+	return nil
+}
+
+func (x *ExternalTableMetadata) GetIndexes() []*IndexMetadata {
+	if x != nil {
+		return x.Indexes
+	}
+	return nil
+}
+
+func (x *ExternalTableMetadata) GetForeignKeys() []*ForeignKeyMetadata {
+	if x != nil {
+		return x.ForeignKeys
+	}
+	return nil
+}
+
+func (x *ExternalTableMetadata) GetSortingKeys() []string {
+	if x != nil {
+		return x.SortingKeys
 	}
 	return nil
 }
@@ -6690,20 +6503,6 @@ func (x *ExternalTableMetadata) GetDatabricks() *DatabricksTableMetadata {
 	return nil
 }
 
-func (x *ExternalTableMetadata) GetIndexes() []*IndexMetadata {
-	if x != nil {
-		return x.Indexes
-	}
-	return nil
-}
-
-func (x *ExternalTableMetadata) GetForeignKeys() []*ForeignKeyMetadata {
-	if x != nil {
-		return x.ForeignKeys
-	}
-	return nil
-}
-
 func (x *ExternalTableMetadata) GetLayout() *TableLayoutMetadata {
 	if x != nil {
 		return x.Layout
@@ -6711,97 +6510,52 @@ func (x *ExternalTableMetadata) GetLayout() *TableLayoutMetadata {
 	return nil
 }
 
-func (x *ExternalTableMetadata) GetSortingKeys() []string {
-	if x != nil {
-		return x.SortingKeys
-	}
-	return nil
-}
-
-// TablePartitionMetadata is the metadata for table partitions.
+// TablePartitionMetadata is a partition or a subpartition.
 type TablePartitionMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the table partition.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The type of a table partition.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// How the table is partitioned. Every partition repeats it.
 	Type TablePartitionMetadata_Type `protobuf:"varint,2,opt,name=type,proto3,enum=omni.metadata.TablePartitionMetadata_Type" json:"type,omitempty"`
-	// The expression is the expression of a table partition.
-	// For PostgreSQL, the expression is the text of {FOR VALUES
-	// partition_bound_spec}, see
-	// https://www.postgresql.org/docs/current/sql-createtable.html. For MySQL,
-	// the expression is the `expr` or `column_list` of the following syntax.
-	// PARTITION BY
-	//    { [LINEAR] HASH(expr)
-	//    | [LINEAR] KEY [ALGORITHM={1 | 2}] (column_list)
-	//    | RANGE{(expr) | COLUMNS(column_list)}
-	//    | LIST{(expr) | COLUMNS(column_list)} }.
-	// For MariaDB's SYSTEM_TIME, it is what follows SYSTEM_TIME: the INTERVAL or
-	// LIMIT, STARTS and AUTO, as SHOW CREATE TABLE writes them, and empty when
-	// none is written.
+	// What the table is partitioned by, which every partition repeats: the
+	// expression or column list, such as year(d) or a, b. For PostgreSQL it is the
+	// partition's own FOR VALUES clause. For SYSTEM_TIME it is what follows the
+	// word, such as INTERVAL 1 MONTH.
 	Expression string `protobuf:"bytes,3,opt,name=expression,proto3" json:"expression,omitempty"`
-	// The value is the value of a table partition.
-	// For MySQL, the value is for RANGE and LIST partition types,
-	// - For a RANGE partition, it contains the value set in the partition's
-	// VALUES LESS THAN clause, which can be either an integer or MAXVALUE.
-	// - For a LIST partition, this column contains the values defined in the
-	// partition's VALUES IN clause, which is a list of comma-separated integer
-	// values.
-	// - For a MariaDB SYSTEM_TIME partition, it is HISTORY or CURRENT.
-	// - For others, it's an empty string.
+	// The partition's bound: what VALUES LESS THAN or VALUES IN states, such as
+	// 100, MAXVALUE or 1,2, and in StarRocks and Doris what follows VALUES. HISTORY
+	// or CURRENT for SYSTEM_TIME. Empty for a hash or a key.
 	Value string `protobuf:"bytes,4,opt,name=value,proto3" json:"value,omitempty"`
-	// The use_default is whether the users use the default partition, it stores
-	// the different value for different database engines. For MySQL, it's [INT]
-	// type, 0 means not use default partition, otherwise, it's equals to number
-	// in syntax [SUB]PARTITION {number}.
-	UseDefault string `protobuf:"bytes,5,opt,name=use_default,json=useDefault,proto3" json:"use_default,omitempty"`
-	// The subpartitions is the list of subpartitions in a table partition.
-	Subpartitions      []*TablePartitionMetadata    `protobuf:"bytes,6,rep,name=subpartitions,proto3" json:"subpartitions,omitempty"`
+	// The number of partitions the statement states in place of a list (PARTITIONS
+	// n), or empty (MySQL family).
+	UseDefault    string                    `protobuf:"bytes,5,opt,name=use_default,json=useDefault,proto3" json:"use_default,omitempty"`
+	Subpartitions []*TablePartitionMetadata `protobuf:"bytes,6,rep,name=subpartitions,proto3" json:"subpartitions,omitempty"`
+	// PostgreSQL, whose partitions are tables.
 	Indexes            []*IndexMetadata             `protobuf:"bytes,7,rep,name=indexes,proto3" json:"indexes,omitempty"`
 	CheckConstraints   []*CheckConstraintMetadata   `protobuf:"bytes,8,rep,name=check_constraints,json=checkConstraints,proto3" json:"check_constraints,omitempty"`
 	ExcludeConstraints []*ExcludeConstraintMetadata `protobuf:"bytes,9,rep,name=exclude_constraints,json=excludeConstraints,proto3" json:"exclude_constraints,omitempty"`
-	// The schema is the schema the partition lives in. A partition can live in
-	// a schema other than its parent's; an engine that keeps every partition in
-	// its table's schema leaves it empty.
+	// The partition's schema, which can be another than its table's (PostgreSQL).
 	Schema string `protobuf:"bytes,10,opt,name=schema,proto3" json:"schema,omitempty"`
-	// The comment is the comment the engine states on the partition itself:
-	// PostgreSQL's COMMENT ON TABLE for a partition, MySQL's PARTITION ...
-	// COMMENT. An engine that states no partition comment leaves it empty.
+	// MySQL family and PostgreSQL.
 	Comment string `protobuf:"bytes,11,opt,name=comment,proto3" json:"comment,omitempty"`
-	// OceanBase RANGE split size from SIZE ('...'), e.g. "2048MB" or "1G".
+	// SIZE of a RANGE partition, such as 2048MB, and PARTITION SIZE ... PARTITIONS
+	// AUTO (OceanBase).
 	SplitSize string `protobuf:"bytes,12,opt,name=split_size,json=splitSize,proto3" json:"split_size,omitempty"`
-	// OceanBase automatic partition size from PARTITION SIZE <val> PARTITIONS AUTO.
-	AutoSize string `protobuf:"bytes,13,opt,name=auto_size,json=autoSize,proto3" json:"auto_size,omitempty"`
-	// KEY / LINEAR KEY partitioning algorithm (1 or 2; 0 when omitted/default).
+	AutoSize  string `protobuf:"bytes,13,opt,name=auto_size,json=autoSize,proto3" json:"auto_size,omitempty"`
+	// ALGORITHM of KEY: 1 or 2, or 0 when it states none (MySQL family).
 	Algorithm int32 `protobuf:"varint,14,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
-	// Unexpanded TiDB RANGE INTERVAL (...) FIRST ... LAST ... clause.
+	// INTERVAL as the statement states it (Oracle and TiDB).
 	IntervalClause string `protobuf:"bytes,15,opt,name=interval_clause,json=intervalClause,proto3" json:"interval_clause,omitempty"`
-	// OceanBase SUBPARTITION TEMPLATE definitions. Present on the first partition entry
-	// when the table retains an explicit subpartition template.
+	// SUBPARTITION TEMPLATE, on the first partition (OceanBase).
 	SubpartitionTemplate []*TablePartitionMetadata `protobuf:"bytes,16,rep,name=subpartition_template,json=subpartitionTemplate,proto3" json:"subpartition_template,omitempty"`
-	// Partition- or subpartition-level TABLESPACE name (when explicitly assigned).
+	// MySQL.
 	Tablespace *string `protobuf:"bytes,17,opt,name=tablespace,proto3,oneof" json:"tablespace,omitempty"`
-	// PostgreSQL storage parameters of the partition, as TableMetadata states
-	// a table's.
+	// As TableMetadata.storage_parameters (PostgreSQL).
 	StorageParameters []string `protobuf:"bytes,18,rep,name=storage_parameters,json=storageParameters,proto3" json:"storage_parameters,omitempty"`
-	// TiDB partition-level placement policy name (PLACEMENT POLICY = ...).
-	// Empty when the partition names none and follows its table's.
+	// The partition's own PLACEMENT POLICY, or empty (TiDB).
 	PlacementPolicy string `protobuf:"bytes,19,opt,name=placement_policy,json=placementPolicy,proto3" json:"placement_policy,omitempty"`
-	// The NOT NULL constraints of a PostgreSQL partition, PostgreSQL 18 and
-	// later. A partition's can differ from its parent's in name (a partition
-	// attached with its own, or one PARTITION OF names), validity (one
-	// validated on the partition alone), NO INHERIT and comment, and a
-	// partition can hold one on a column its parent leaves nullable. A sync
-	// lists each one the partition holds. On a column the list leaves out, a
-	// partition holds its parent's NOT NULL constraint, if the parent holds
-	// one, under the parent's name: the list is empty for a snapshot synced
-	// from an earlier release, and a write-back leaves out a copy whose name
-	// it does not know.
+	// The partition's own NOT NULL constraints (PostgreSQL 18 and later). For a
+	// column that is not listed, the partition has its parent's.
 	NotNullConstraints []*NotNullConstraintMetadata `protobuf:"bytes,20,rep,name=not_null_constraints,json=notNullConstraints,proto3" json:"not_null_constraints,omitempty"`
-	// Hive's statements for the partition, as releases before HivePartitionMetadata
-	// synced them. No sync writes it now.
-	//
-	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
-	Definition string `protobuf:"bytes,21,opt,name=definition,proto3" json:"definition,omitempty"`
 	// Where a Hive partition lives, and how its files differ from the table's.
 	Hive          *HivePartitionMetadata `protobuf:"bytes,22,opt,name=hive,proto3" json:"hive,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -6978,14 +6732,6 @@ func (x *TablePartitionMetadata) GetNotNullConstraints() []*NotNullConstraintMet
 	return nil
 }
 
-// Deprecated: Marked as deprecated in omni/metadata/database.proto.
-func (x *TablePartitionMetadata) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
 func (x *TablePartitionMetadata) GetHive() *HivePartitionMetadata {
 	if x != nil {
 		return x.Hive
@@ -6993,134 +6739,80 @@ func (x *TablePartitionMetadata) GetHive() *HivePartitionMetadata {
 	return nil
 }
 
-// ColumnMetadata is the metadata for columns.
+// ColumnMetadata is a column.
 type ColumnMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the column.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The position is the position in columns.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Its place in the table, from 1.
 	Position int32 `protobuf:"varint,2,opt,name=position,proto3" json:"position,omitempty"`
-	// The default value of the column.
+	// As SQL.
 	Default string `protobuf:"bytes,3,opt,name=default,proto3" json:"default,omitempty"`
-	// Oracle specific metadata.
-	// The default_on_null is the default on null of a column.
+	// DEFAULT ON NULL (Oracle).
 	DefaultOnNull bool `protobuf:"varint,16,opt,name=default_on_null,json=defaultOnNull,proto3" json:"default_on_null,omitempty"`
-	// The on_update is the on update action of a column.
-	// For MySQL like databases, it's only supported for TIMESTAMP columns with
-	// CURRENT_TIMESTAMP as on update value.
+	// ON UPDATE as SQL, such as CURRENT_TIMESTAMP (MySQL family, CockroachDB, Doris
+	// and Spanner).
 	OnUpdate string `protobuf:"bytes,13,opt,name=on_update,json=onUpdate,proto3" json:"on_update,omitempty"`
-	// The nullable is the nullable of a column.
-	Nullable bool `protobuf:"varint,6,opt,name=nullable,proto3" json:"nullable,omitempty"`
-	// The type is the type of a column.
-	Type string `protobuf:"bytes,7,opt,name=type,proto3" json:"type,omitempty"`
-	// The character_set is the character_set of a column.
+	Nullable bool   `protobuf:"varint,6,opt,name=nullable,proto3" json:"nullable,omitempty"`
+	// As the engine's catalog states it.
+	Type         string `protobuf:"bytes,7,opt,name=type,proto3" json:"type,omitempty"`
 	CharacterSet string `protobuf:"bytes,8,opt,name=character_set,json=characterSet,proto3" json:"character_set,omitempty"`
-	// The collation is the collation of a column.
-	Collation string `protobuf:"bytes,9,opt,name=collation,proto3" json:"collation,omitempty"`
-	// The comment is the comment of a column.
-	Comment string `protobuf:"bytes,10,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The generation is for generated columns.
+	Collation    string `protobuf:"bytes,9,opt,name=collation,proto3" json:"collation,omitempty"`
+	Comment      string `protobuf:"bytes,10,opt,name=comment,proto3" json:"comment,omitempty"`
+	// Unset for a column that is not generated.
 	Generation *GenerationMetadata `protobuf:"bytes,14,opt,name=generation,proto3" json:"generation,omitempty"`
 	IsIdentity bool                `protobuf:"varint,17,opt,name=is_identity,json=isIdentity,proto3" json:"is_identity,omitempty"`
-	// The identity_generation is for identity columns, PG only.
+	// PostgreSQL, CockroachDB, Oracle, Databricks and Spanner.
 	IdentityGeneration ColumnMetadata_IdentityGeneration `protobuf:"varint,15,opt,name=identity_generation,json=identityGeneration,proto3,enum=omni.metadata.ColumnMetadata_IdentityGeneration" json:"identity_generation,omitempty"`
-	// The identity_seed is for identity columns (MSSQL), and the first value of an
-	// AUTO_INCREMENT column (Doris).
-	IdentitySeed int64 `protobuf:"varint,18,opt,name=identity_seed,json=identitySeed,proto3" json:"identity_seed,omitempty"`
-	// The identity_increment is for identity columns, MSSQL only.
+	// The first value and the step (SQL Server, Oracle, Databricks and Snowflake).
+	// The first value of Doris's AUTO_INCREMENT too.
+	IdentitySeed      int64 `protobuf:"varint,18,opt,name=identity_seed,json=identitySeed,proto3" json:"identity_seed,omitempty"`
 	IdentityIncrement int64 `protobuf:"varint,19,opt,name=identity_increment,json=identityIncrement,proto3" json:"identity_increment,omitempty"`
-	// The options the engine states on a foreign table's column, as PostgreSQL's
-	// pg_attribute.attfdwoptions does: each entry is "key=value", with the value
-	// unquoted. Empty for a column that declares none, and for an engine that
-	// states no column options. The values of a Spanner column and of a
-	// ClickHouse one, whose options are its SETTINGS, are SQL.
+	// Each name=value: the options of a foreign table's column, with the value
+	// unquoted (PostgreSQL), and OPTIONS of Spanner and SETTINGS of ClickHouse, with
+	// the value as SQL.
 	Options []string `protobuf:"bytes,24,rep,name=options,proto3" json:"options,omitempty"`
-	// The default_constraint_name is the name of the default constraint, MSSQL only.
-	// In MSSQL, default values are implemented as named constraints. When modifying or
-	// dropping a column's default value, you must reference the constraint by name.
-	// This field stores the actual constraint name from the database.
-	//
-	// Example: A column definition like:
-	//   CREATE TABLE employees (
-	//     status NVARCHAR(20) DEFAULT 'active'
-	//   )
-	//
-	// Will create a constraint with an auto-generated name like 'DF__employees__statu__3B75D760'
-	// or a user-defined name if specified:
-	//   ALTER TABLE employees ADD CONSTRAINT DF_employees_status DEFAULT 'active' FOR status
-	//
-	// To modify the default, you must first drop the existing constraint by name:
-	//   ALTER TABLE employees DROP CONSTRAINT DF__employees__statu__3B75D760
-	//   ALTER TABLE employees ADD CONSTRAINT DF_employees_status DEFAULT 'inactive' FOR status
-	//
-	// This field is populated when syncing from the database. When empty (e.g., when parsing
-	// from SQL files), the system cannot automatically drop the constraint.
+	// The name of the DEFAULT constraint, which ALTER TABLE ... DROP CONSTRAINT
+	// needs to change the default (SQL Server). Empty in the metadata of a script.
 	DefaultConstraintName string `protobuf:"bytes,20,opt,name=default_constraint_name,json=defaultConstraintName,proto3" json:"default_constraint_name,omitempty"`
-	// The spatial reference system identifier of a spatial column, MySQL 8.0 only.
-	// Unset means the column declares no SRID; presence carries the explicit SRID,
-	// including the valid SRID 0. SRS_IDs are unsigned 32-bit (custom SRSs may exceed
-	// int32). Captured from information_schema.COLUMNS.SRS_ID and rendered as the
-	// `/*!80003 SRID n */` column attribute.
+	// The SRID a spatial column states. Unset for none; 0 is a valid SRID (MySQL,
+	// MariaDB and OceanBase).
 	Srid *uint32 `protobuf:"varint,21,opt,name=srid,proto3,oneof" json:"srid,omitempty"`
-	// Whether the column is invisible (hidden from SELECT *): MySQL 8.0.23+'s
-	// INVISIBLE, rendered as the `/*!80023 INVISIBLE */` column attribute, and
-	// SQL Server's HIDDEN on a SYSTEM_TIME period column, and Spanner's HIDDEN.
+	// Whether SELECT * leaves it out: INVISIBLE, NOT VISIBLE of CockroachDB, HIDDEN
+	// of SQL Server and Spanner.
 	IsInvisible bool `protobuf:"varint,22,opt,name=is_invisible,json=isInvisible,proto3" json:"is_invisible,omitempty"`
-	// The schema of the user-defined collation the column names, without quoting
-	// (PostgreSQL). Empty for a collation the server ships in pg_catalog, which
-	// an unqualified name reaches, and for an engine without schemas. A dump
-	// restores with an empty search_path, so a collation outside pg_catalog needs
-	// this written beside the name.
+	// The schema of the collation, unquoted. Empty for one in pg_catalog
+	// (PostgreSQL).
 	CollationSchema string `protobuf:"bytes,23,opt,name=collation_schema,json=collationSchema,proto3" json:"collation_schema,omitempty"`
-	// Whether an explicit ALTER COLUMN DROP DEFAULT removed the default on a
-	// nullable column (MySQL, OceanBase, TiDB).
+	// Whether ALTER COLUMN DROP DEFAULT took the default of a nullable column (MySQL
+	// family).
 	DefaultDropped bool `protobuf:"varint,25,opt,name=default_dropped,json=defaultDropped,proto3" json:"default_dropped,omitempty"`
-	// MySQL-generated invisible primary key column (my_row_id).
+	// Whether MySQL made it as an invisible primary key (my_row_id).
 	IsGeneratedInvisiblePrimaryKey bool `protobuf:"varint,26,opt,name=is_generated_invisible_primary_key,json=isGeneratedInvisiblePrimaryKey,proto3" json:"is_generated_invisible_primary_key,omitempty"`
-	// MySQL NOT SECONDARY column attribute.
+	// NOT SECONDARY (MySQL).
 	NotSecondary bool `protobuf:"varint,27,opt,name=not_secondary,json=notSecondary,proto3" json:"not_secondary,omitempty"`
-	// True when a string column's character_set or collation was inherited from
-	// its table rather than explicitly declared (MySQL / OceanBase). Unset on
-	// legacy syncs; explicit false distinguishes an explicit declaration matching
-	// the table default from an unflagged legacy snapshot.
+	// Whether it has the table's character set or collation without stating it (MySQL
+	// and OceanBase). Unset in a snapshot older than the field.
 	CharsetInherited   *bool `protobuf:"varint,28,opt,name=charset_inherited,json=charsetInherited,proto3,oneof" json:"charset_inherited,omitempty"`
 	CollationInherited *bool `protobuf:"varint,29,opt,name=collation_inherited,json=collationInherited,proto3,oneof" json:"collation_inherited,omitempty"`
-	// Whether a column of a MariaDB system-versioned table is declared WITHOUT
-	// SYSTEM VERSIONING, so that changing only it records no history row.
+	// WITHOUT SYSTEM VERSIONING (MariaDB).
 	WithoutSystemVersioning bool `protobuf:"varint,30,opt,name=without_system_versioning,json=withoutSystemVersioning,proto3" json:"without_system_versioning,omitempty"`
-	// Whether the column is SPARSE (SQL Server).
-	IsSparse bool `protobuf:"varint,31,opt,name=is_sparse,json=isSparse,proto3" json:"is_sparse,omitempty"`
-	// Whether the column is its table's ROWGUIDCOL (SQL Server), the one
-	// uniqueidentifier column $ROWGUID names.
+	// SQL Server.
+	IsSparse     bool `protobuf:"varint,31,opt,name=is_sparse,json=isSparse,proto3" json:"is_sparse,omitempty"`
 	IsRowguidcol bool `protobuf:"varint,32,opt,name=is_rowguidcol,json=isRowguidcol,proto3" json:"is_rowguidcol,omitempty"`
-	// Whether the table has the column only because a table it inherits from
-	// does (PostgreSQL attislocal false), so its own definition leaves the
-	// column out.
+	// Whether the table has it only from a table it inherits from (PostgreSQL).
 	Inherited bool `protobuf:"varint,33,opt,name=inherited,proto3" json:"inherited,omitempty"`
-	// The name of the column's NOT NULL constraint, PostgreSQL 18 and later,
-	// which catalogs each column's NOT NULL as a constraint (pg_constraint
-	// contype 'n'): the name a statement gave it, <table>_<column>_not_null by
-	// default, or the parent's when the table inherits it. Empty when the column
-	// is nullable, and for a snapshot synced from an earlier release or from
-	// another engine. A column has at most one; nullable stays false for one
-	// that is NOT VALID, as pg_attribute.attnotnull does.
-	NotNullConstraintName string `protobuf:"bytes,34,opt,name=not_null_constraint_name,json=notNullConstraintName,proto3" json:"not_null_constraint_name,omitempty"`
-	// Whether the column's NOT NULL constraint is NO INHERIT (PostgreSQL 18
-	// connoinherit): the tables that inherit from this one do not take it.
-	NotNullNoInherit bool `protobuf:"varint,35,opt,name=not_null_no_inherit,json=notNullNoInherit,proto3" json:"not_null_no_inherit,omitempty"`
-	// Whether the column's NOT NULL constraint is NOT VALID (PostgreSQL 18
-	// convalidated false): it holds for new rows, and the rows that were there
-	// when it was added have not been checked.
-	NotNullNotValidated bool `protobuf:"varint,36,opt,name=not_null_not_validated,json=notNullNotValidated,proto3" json:"not_null_not_validated,omitempty"`
-	// Whether the table holds the column's NOT NULL constraint only because a
-	// table it inherits from does (PostgreSQL 18 conislocal false), so its own
-	// definition leaves the constraint out. Like inherited, set only for an
-	// ordinary table, not a partition.
-	NotNullInherited bool `protobuf:"varint,37,opt,name=not_null_inherited,json=notNullInherited,proto3" json:"not_null_inherited,omitempty"`
-	// The comment on the column's NOT NULL constraint (PostgreSQL 18 and later,
-	// COMMENT ON CONSTRAINT name ON table). Set only with
-	// not_null_constraint_name, which the comment is stated on.
+	// The NOT NULL constraint of the column (PostgreSQL 18 and later): its name,
+	// whether it is NO INHERIT or NOT VALID, whether the table has it only from a
+	// table it inherits from, and its comment. nullable stays false for one that is
+	// NOT VALID. A partition's are in TablePartitionMetadata.not_null_constraints.
+	NotNullConstraintName    string `protobuf:"bytes,34,opt,name=not_null_constraint_name,json=notNullConstraintName,proto3" json:"not_null_constraint_name,omitempty"`
+	NotNullNoInherit         bool   `protobuf:"varint,35,opt,name=not_null_no_inherit,json=notNullNoInherit,proto3" json:"not_null_no_inherit,omitempty"`
+	NotNullNotValidated      bool   `protobuf:"varint,36,opt,name=not_null_not_validated,json=notNullNotValidated,proto3" json:"not_null_not_validated,omitempty"`
+	NotNullInherited         bool   `protobuf:"varint,37,opt,name=not_null_inherited,json=notNullInherited,proto3" json:"not_null_inherited,omitempty"`
 	NotNullConstraintComment string `protobuf:"bytes,38,opt,name=not_null_constraint_comment,json=notNullConstraintComment,proto3" json:"not_null_constraint_comment,omitempty"`
+	// Such as CODEC(ZSTD(1)) of ClickHouse, or CONSTRAINT `c` NOT NULL ENABLE RELY of
+	// Hive.
+	Clauses []string `protobuf:"bytes,46,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// The sequence of a Spanner identity column, as the parentheses after AS
 	// IDENTITY hold it. Empty when the column takes the database's default.
 	IdentitySequence string `protobuf:"bytes,39,opt,name=identity_sequence,json=identitySequence,proto3" json:"identity_sequence,omitempty"`
@@ -7132,13 +6824,7 @@ type ColumnMetadata struct {
 	// or REPLACE_IF_NOT_NULL. Empty for a key column and in any other table.
 	Aggregation string `protobuf:"bytes,42,opt,name=aggregation,proto3" json:"aggregation,omitempty"`
 	// What only Databricks states of the column.
-	Databricks *DatabricksColumnMetadata `protobuf:"bytes,45,opt,name=databricks,proto3" json:"databricks,omitempty"`
-	// The column's other clauses, as SQL, each one entry and in the order the
-	// engine states them: ClickHouse's EPHEMERAL, CODEC, STATISTICS and TTL, and
-	// what a dictionary's attribute states, such as HIERARCHICAL; and Hive's NOT
-	// NULL and DEFAULT constraints, such as CONSTRAINT `c` DEFAULT 1 ENABLE
-	// NOVALIDATE RELY.
-	Clauses       []string `protobuf:"bytes,46,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	Databricks    *DatabricksColumnMetadata `protobuf:"bytes,45,opt,name=databricks,proto3" json:"databricks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -7411,6 +7097,13 @@ func (x *ColumnMetadata) GetNotNullConstraintComment() string {
 	return ""
 }
 
+func (x *ColumnMetadata) GetClauses() []string {
+	if x != nil {
+		return x.Clauses
+	}
+	return nil
+}
+
 func (x *ColumnMetadata) GetIdentitySequence() string {
 	if x != nil {
 		return x.IdentitySequence
@@ -7446,30 +7139,14 @@ func (x *ColumnMetadata) GetDatabricks() *DatabricksColumnMetadata {
 	return nil
 }
 
-func (x *ColumnMetadata) GetClauses() []string {
-	if x != nil {
-		return x.Clauses
-	}
-	return nil
-}
-
-// NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL 18
-// partition (pg_constraint contype 'n'), which a partition holds on a column
-// of its own: TablePartitionMetadata records no columns.
+// NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL partition.
 type NotNullConstraintMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The column the constraint holds.
-	Column string `protobuf:"bytes,1,opt,name=column,proto3" json:"column,omitempty"`
-	// The constraint's name: its parent's when the partition took it from its
-	// parent with PARTITION OF, the name a statement gave it, or
-	// <partition>_<column>_not_null by default.
-	Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
-	// Whether the constraint is NO INHERIT (connoinherit). A partition holds
-	// one only on a column its parent leaves nullable.
-	NoInherit bool `protobuf:"varint,3,opt,name=no_inherit,json=noInherit,proto3" json:"no_inherit,omitempty"`
-	// Whether the constraint is NOT VALID (convalidated false).
-	NotValidated bool `protobuf:"varint,4,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
-	// The comment on the constraint (COMMENT ON CONSTRAINT).
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Column    string                 `protobuf:"bytes,1,opt,name=column,proto3" json:"column,omitempty"`
+	Name      string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	NoInherit bool                   `protobuf:"varint,3,opt,name=no_inherit,json=noInherit,proto3" json:"no_inherit,omitempty"`
+	// Whether the rows from before it have not been checked (NOT VALID).
+	NotValidated  bool   `protobuf:"varint,4,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	Comment       string `protobuf:"bytes,5,opt,name=comment,proto3" json:"comment,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -7540,6 +7217,7 @@ func (x *NotNullConstraintMetadata) GetComment() string {
 	return ""
 }
 
+// GenerationMetadata is how a generated column is computed.
 type GenerationMetadata struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
 	Type          GenerationMetadata_Type `protobuf:"varint,1,opt,name=type,proto3,enum=omni.metadata.GenerationMetadata_Type" json:"type,omitempty"`
@@ -7592,57 +7270,46 @@ func (x *GenerationMetadata) GetExpression() string {
 	return ""
 }
 
-// ViewMetadata is the metadata for views.
+// ViewMetadata is a view.
 type ViewMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the view.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The view's query. An older sync of SQL Server stored the whole CREATE VIEW
-	// here, of MariaDB the check option too, and of MongoDB the view's options.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The query. An older sync of SQL Server stored the whole CREATE VIEW here, of
+	// MariaDB the check option too, and of MongoDB the view's options.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The comment is the comment of a view.
-	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The list of dependency columns of a view. For SQL Server, the tables that a
-	// view whose definition the server withholds reads, through any view in
-	// between; empty when it reads anything but tables of its database. Snowflake
-	// leaves it empty: its catalog does not say in time what a view reads.
+	Comment    string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
+	// The columns it reads. Databricks, Hive and SQL Server state only their
+	// tables. Snowflake states none.
 	DependencyColumns []*DependencyColumn `protobuf:"bytes,4,rep,name=dependency_columns,json=dependencyColumns,proto3" json:"dependency_columns,omitempty"`
-	// The ordered list of columns in the view.
-	Columns []*ColumnMetadata `protobuf:"bytes,5,rep,name=columns,proto3" json:"columns,omitempty"`
-	// The list of triggers in the view.
+	Columns           []*ColumnMetadata   `protobuf:"bytes,5,rep,name=columns,proto3" json:"columns,omitempty"`
+	// SQL Server, Oracle and PostgreSQL.
 	Triggers []*TriggerMetadata `protobuf:"bytes,6,rep,name=triggers,proto3" json:"triggers,omitempty"`
 	SkipDump bool               `protobuf:"varint,7,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The rules is the list of rules in a view (PostgreSQL specific).
+	// PostgreSQL.
 	Rules []*RuleMetadata `protobuf:"bytes,8,rep,name=rules,proto3" json:"rules,omitempty"`
-	// How MySQL and its forks run the view: MERGE or TEMPTABLE. Empty for their
-	// default, UNDEFINED.
+	// MERGE or TEMPTABLE, or empty for UNDEFINED (MySQL family).
 	Algorithm string `protobuf:"bytes,9,opt,name=algorithm,proto3" json:"algorithm,omitempty"`
-	// Whose rights the view reads with, such as INVOKER, which PostgreSQL calls
-	// security_invoker. Empty for the default of MySQL, its forks and PostgreSQL,
-	// DEFINER.
+	// Whose rights it reads with, such as INVOKER. Empty for the default of the
+	// MySQL family and PostgreSQL, DEFINER.
 	SqlSecurity string `protobuf:"bytes,10,opt,name=sql_security,json=sqlSecurity,proto3" json:"sql_security,omitempty"`
-	// View check option clause ("LOCAL", "CASCADED", or empty).
+	// LOCAL or CASCADED, or empty (MySQL family, PostgreSQL and SQL Server).
 	CheckOption string `protobuf:"bytes,11,opt,name=check_option,json=checkOption,proto3" json:"check_option,omitempty"`
-	// The indexes on the view (SQL Server indexed views). A clustered unique
-	// index materializes the view; nonclustered indexes may follow it.
+	// The indexes of an indexed view (SQL Server).
 	Indexes []*IndexMetadata `protobuf:"bytes,12,rep,name=indexes,proto3" json:"indexes,omitempty"`
+	// Whether the CREATE lists the names of its columns (SQL Server).
+	ListsColumns bool `protobuf:"varint,18,opt,name=lists_columns,json=listsColumns,proto3" json:"lists_columns,omitempty"`
+	// What a MongoDB view runs. Its definition is empty.
+	Mongodb *MongoDBViewMetadata `protobuf:"bytes,19,opt,name=mongodb,proto3" json:"mongodb,omitempty"`
+	// Whether its own conditions run before a query's (PostgreSQL).
+	SecurityBarrier bool `protobuf:"varint,20,opt,name=security_barrier,json=securityBarrier,proto3" json:"security_barrier,omitempty"`
+	// Such as WITH SCHEMABINDING (SQL Server).
+	Clauses []string `protobuf:"bytes,21,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// What only Snowflake states of the view.
 	Snowflake *SnowflakeMetadata `protobuf:"bytes,13,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
 	// The user a ClickHouse view runs its query as.
 	Definer string `protobuf:"bytes,14,opt,name=definer,proto3" json:"definer,omitempty"`
 	// What only Databricks states of the view, as TableMetadata.databricks.
 	Databricks *DatabricksTableMetadata `protobuf:"bytes,16,opt,name=databricks,proto3" json:"databricks,omitempty"`
-	// Its rarer clauses, as the statement writes them, each one entry: WITH
-	// SCHEMABINDING, VIEW_METADATA of SQL Server.
-	Clauses []string `protobuf:"bytes,21,rep,name=clauses,proto3" json:"clauses,omitempty"`
-	// Whether the statement lists the names of the columns after the view's name
-	// (SQL Server). They are those of columns.
-	ListsColumns bool `protobuf:"varint,18,opt,name=lists_columns,json=listsColumns,proto3" json:"lists_columns,omitempty"`
-	// What a MongoDB view runs, which has no query: its definition is empty.
-	Mongodb *MongoDBViewMetadata `protobuf:"bytes,19,opt,name=mongodb,proto3" json:"mongodb,omitempty"`
-	// Whether the view's own conditions run before a query's (PostgreSQL's
-	// security_barrier).
-	SecurityBarrier bool `protobuf:"varint,20,opt,name=security_barrier,json=securityBarrier,proto3" json:"security_barrier,omitempty"`
 	// What the view is partitioned on (Hive), and its properties (Hive and
 	// Databricks). Unset for a Hive view whose statement the sync could not read.
 	Layout        *TableLayoutMetadata `protobuf:"bytes,22,opt,name=layout,proto3" json:"layout,omitempty"`
@@ -7764,34 +7431,6 @@ func (x *ViewMetadata) GetIndexes() []*IndexMetadata {
 	return nil
 }
 
-func (x *ViewMetadata) GetSnowflake() *SnowflakeMetadata {
-	if x != nil {
-		return x.Snowflake
-	}
-	return nil
-}
-
-func (x *ViewMetadata) GetDefiner() string {
-	if x != nil {
-		return x.Definer
-	}
-	return ""
-}
-
-func (x *ViewMetadata) GetDatabricks() *DatabricksTableMetadata {
-	if x != nil {
-		return x.Databricks
-	}
-	return nil
-}
-
-func (x *ViewMetadata) GetClauses() []string {
-	if x != nil {
-		return x.Clauses
-	}
-	return nil
-}
-
 func (x *ViewMetadata) GetListsColumns() bool {
 	if x != nil {
 		return x.ListsColumns
@@ -7813,6 +7452,34 @@ func (x *ViewMetadata) GetSecurityBarrier() bool {
 	return false
 }
 
+func (x *ViewMetadata) GetClauses() []string {
+	if x != nil {
+		return x.Clauses
+	}
+	return nil
+}
+
+func (x *ViewMetadata) GetSnowflake() *SnowflakeMetadata {
+	if x != nil {
+		return x.Snowflake
+	}
+	return nil
+}
+
+func (x *ViewMetadata) GetDefiner() string {
+	if x != nil {
+		return x.Definer
+	}
+	return ""
+}
+
+func (x *ViewMetadata) GetDatabricks() *DatabricksTableMetadata {
+	if x != nil {
+		return x.Databricks
+	}
+	return nil
+}
+
 func (x *ViewMetadata) GetLayout() *TableLayoutMetadata {
 	if x != nil {
 		return x.Layout
@@ -7820,12 +7487,12 @@ func (x *ViewMetadata) GetLayout() *TableLayoutMetadata {
 	return nil
 }
 
-// MongoDBViewMetadata is what a MongoDB view was created with.
+// MongoDBViewMetadata is what a MongoDB view runs, which masking reads.
 type MongoDBViewMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The collection or view it reads.
 	ViewOn string `protobuf:"bytes,1,opt,name=view_on,json=viewOn,proto3" json:"view_on,omitempty"`
-	// The aggregation pipeline it runs over that, as an Extended JSON array.
+	// The aggregation pipeline, as an Extended JSON array.
 	Pipeline string `protobuf:"bytes,2,opt,name=pipeline,proto3" json:"pipeline,omitempty"`
 	// Its other options, such as its collation, as an Extended JSON document.
 	Options       string `protobuf:"bytes,3,opt,name=options,proto3" json:"options,omitempty"`
@@ -7884,16 +7551,12 @@ func (x *MongoDBViewMetadata) GetOptions() string {
 	return ""
 }
 
-// DependencyColumn is the metadata for dependency columns.
+// DependencyColumn is a column that a view reads.
 type DependencyColumn struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The schema is the schema of a reference column.
-	Schema string `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
-	// The table is the table of a reference column.
-	Table string `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
-	// The column is the name of a reference column. Empty for Hive, Databricks
-	// and SQL Server, which state the tables and views a view reaches and not
-	// their columns.
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Schema string                 `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
+	Table  string                 `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
+	// Empty for an engine that states only the table.
 	Column        string `protobuf:"bytes,3,opt,name=column,proto3" json:"column,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -7950,54 +7613,42 @@ func (x *DependencyColumn) GetColumn() string {
 	return ""
 }
 
-// MaterializedViewMetadata is the metadata for materialized views.
+// MaterializedViewMetadata is a materialized view. A field that TableMetadata has
+// too means the same.
 type MaterializedViewMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the materialized view.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The view's query. An older sync of Oracle stored the refresh clause before
-	// it.
-	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The comment is the comment of a view.
-	Comment string `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The list of dependency columns of the view.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The query. An older sync of Oracle stored the refresh clause before it.
+	Definition        string              `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
+	Comment           string              `protobuf:"bytes,3,opt,name=comment,proto3" json:"comment,omitempty"`
 	DependencyColumns []*DependencyColumn `protobuf:"bytes,4,rep,name=dependency_columns,json=dependencyColumns,proto3" json:"dependency_columns,omitempty"`
-	// The list of triggers in the materialized view.
+	// Oracle and PostgreSQL.
 	Triggers []*TriggerMetadata `protobuf:"bytes,5,rep,name=triggers,proto3" json:"triggers,omitempty"`
-	// The list of indexes in the materialized view.
-	Indexes  []*IndexMetadata `protobuf:"bytes,6,rep,name=indexes,proto3" json:"indexes,omitempty"`
-	SkipDump bool             `protobuf:"varint,7,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// The ordered list of columns in the materialized view (Oracle, PostgreSQL,
-	// StarRocks and Doris), with their types as the engine derived them.
-	Columns []*ColumnMetadata `protobuf:"bytes,8,rep,name=columns,proto3" json:"columns,omitempty"`
-	// The tablespace of the materialized view's container (Oracle), which
-	// Oracle gives no partitioned or index-organized container.
-	Tablespace string `protobuf:"bytes,9,opt,name=tablespace,proto3" json:"tablespace,omitempty"`
-	// The list of partitions of the materialized view's container (Oracle).
+	Indexes  []*IndexMetadata   `protobuf:"bytes,6,rep,name=indexes,proto3" json:"indexes,omitempty"`
+	SkipDump bool               `protobuf:"varint,7,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	Columns  []*ColumnMetadata  `protobuf:"bytes,8,rep,name=columns,proto3" json:"columns,omitempty"`
+	// The tablespace and partitions of the table behind the view (Oracle).
+	Tablespace string                    `protobuf:"bytes,9,opt,name=tablespace,proto3" json:"tablespace,omitempty"`
 	Partitions []*TablePartitionMetadata `protobuf:"bytes,10,rep,name=partitions,proto3" json:"partitions,omitempty"`
-	// PostgreSQL storage parameters as TableMetadata states a table's.
+	// PostgreSQL.
 	StorageParameters []string `protobuf:"bytes,11,rep,name=storage_parameters,json=storageParameters,proto3" json:"storage_parameters,omitempty"`
+	// When it is built and refreshed, such as REFRESH ASYNC of StarRocks, BUILD
+	// DEFERRED REFRESH COMPLETE ON MANUAL of Doris, REFRESH FAST of Oracle, or
+	// SCHEDULE EVERY 1 WEEKS of Databricks.
+	Refresh string `protobuf:"bytes,14,opt,name=refresh,proto3" json:"refresh,omitempty"`
+	// Databricks.
+	ForeignKeys []*ForeignKeyMetadata `protobuf:"bytes,17,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
+	// Databricks, Hive and StarRocks.
+	SortingKeys []string `protobuf:"bytes,18,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	// What only Snowflake states of the view.
 	Snowflake *SnowflakeMetadata `protobuf:"bytes,12,opt,name=snowflake,proto3" json:"snowflake,omitempty"`
 	// How the engine lays the view's rows out, as TableMetadata.layout.
 	Layout *TableLayoutMetadata `protobuf:"bytes,13,opt,name=layout,proto3" json:"layout,omitempty"`
-	// When the view is built and refreshed, as the statement writes it, such as
-	// REFRESH ASYNC START("2030-01-01 00:00:00") EVERY(INTERVAL 1 DAY) of
-	// StarRocks, BUILD DEFERRED REFRESH COMPLETE ON MANUAL of Doris, or SCHEDULE
-	// EVERY 1 WEEKS of Databricks. Oracle's sync states REFRESH FAST and ON
-	// PREBUILT TABLE too, which its dump cannot write.
-	Refresh string `protobuf:"bytes,14,opt,name=refresh,proto3" json:"refresh,omitempty"`
 	// What only Hive states of the view.
 	Hive *HiveTableMetadata `protobuf:"bytes,15,opt,name=hive,proto3" json:"hive,omitempty"`
 	// What only Databricks states of the materialized view or streaming table, as
 	// TableMetadata.databricks.
 	Databricks *DatabricksTableMetadata `protobuf:"bytes,16,opt,name=databricks,proto3" json:"databricks,omitempty"`
-	// The foreign keys the engine states on the view (Databricks, which does not
-	// enforce them). Its primary key is among indexes.
-	ForeignKeys []*ForeignKeyMetadata `protobuf:"bytes,17,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
-	// What the engine orders or clusters the view's rows by, as
-	// TableMetadata.sorting_keys.
-	SortingKeys []string `protobuf:"bytes,18,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	// Where the view's files are (Hive).
 	Location      string `protobuf:"bytes,19,opt,name=location,proto3" json:"location,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -8111,39 +7762,11 @@ func (x *MaterializedViewMetadata) GetStorageParameters() []string {
 	return nil
 }
 
-func (x *MaterializedViewMetadata) GetSnowflake() *SnowflakeMetadata {
-	if x != nil {
-		return x.Snowflake
-	}
-	return nil
-}
-
-func (x *MaterializedViewMetadata) GetLayout() *TableLayoutMetadata {
-	if x != nil {
-		return x.Layout
-	}
-	return nil
-}
-
 func (x *MaterializedViewMetadata) GetRefresh() string {
 	if x != nil {
 		return x.Refresh
 	}
 	return ""
-}
-
-func (x *MaterializedViewMetadata) GetHive() *HiveTableMetadata {
-	if x != nil {
-		return x.Hive
-	}
-	return nil
-}
-
-func (x *MaterializedViewMetadata) GetDatabricks() *DatabricksTableMetadata {
-	if x != nil {
-		return x.Databricks
-	}
-	return nil
 }
 
 func (x *MaterializedViewMetadata) GetForeignKeys() []*ForeignKeyMetadata {
@@ -8160,6 +7783,34 @@ func (x *MaterializedViewMetadata) GetSortingKeys() []string {
 	return nil
 }
 
+func (x *MaterializedViewMetadata) GetSnowflake() *SnowflakeMetadata {
+	if x != nil {
+		return x.Snowflake
+	}
+	return nil
+}
+
+func (x *MaterializedViewMetadata) GetLayout() *TableLayoutMetadata {
+	if x != nil {
+		return x.Layout
+	}
+	return nil
+}
+
+func (x *MaterializedViewMetadata) GetHive() *HiveTableMetadata {
+	if x != nil {
+		return x.Hive
+	}
+	return nil
+}
+
+func (x *MaterializedViewMetadata) GetDatabricks() *DatabricksTableMetadata {
+	if x != nil {
+		return x.Databricks
+	}
+	return nil
+}
+
 func (x *MaterializedViewMetadata) GetLocation() string {
 	if x != nil {
 		return x.Location
@@ -8167,12 +7818,11 @@ func (x *MaterializedViewMetadata) GetLocation() string {
 	return ""
 }
 
+// DependencyTable names a table that another object depends on.
 type DependencyTable struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The schema is the schema of a reference table.
-	Schema string `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
-	// The table is the name of a reference table.
-	Table         string `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Schema        string                 `protobuf:"bytes,1,opt,name=schema,proto3" json:"schema,omitempty"`
+	Table         string                 `protobuf:"bytes,2,opt,name=table,proto3" json:"table,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -8221,24 +7871,22 @@ func (x *DependencyTable) GetTable() string {
 	return ""
 }
 
-// FunctionMetadata is the metadata for functions.
+// FunctionMetadata is a function.
 type FunctionMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the function.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The definition is the definition of a function.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The whole CREATE FUNCTION.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The signature is the name with the number and type of input arguments the
-	// function takes.
+	// The name with the types of the arguments, such as f(integer), for an engine
+	// that lets functions share a name.
 	Signature string `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
-	// MySQL specific metadata.
+	// The session it was created in (MySQL family).
 	CharacterSetClient  string `protobuf:"bytes,4,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,5,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	DatabaseCollation   string `protobuf:"bytes,6,opt,name=database_collation,json=databaseCollation,proto3" json:"database_collation,omitempty"`
 	SqlMode             string `protobuf:"bytes,7,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	Comment             string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
-	// The dependency_tables is the list of dependency tables of a function.
-	// For PostgreSQL, it's the list of tables that the function depends on the return type definition.
+	// The tables whose row types it returns (PostgreSQL).
 	DependencyTables []*DependencyTable `protobuf:"bytes,9,rep,name=dependency_tables,json=dependencyTables,proto3" json:"dependency_tables,omitempty"`
 	SkipDump         bool               `protobuf:"varint,10,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
 	// What only Snowflake states of the function.
@@ -8354,17 +8002,13 @@ func (x *FunctionMetadata) GetSnowflake() *SnowflakeMetadata {
 	return nil
 }
 
-// ProcedureMetadata is the metadata for procedures.
+// ProcedureMetadata is a procedure. Its fields mean the same as a function's.
 type ProcedureMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the procedure.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The definition is the definition of a procedure.
-	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The signature is the name with the number and type of input arguments the
-	// function takes.
-	Signature string `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
-	// MySQL specific metadata.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The whole CREATE PROCEDURE.
+	Definition          string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
+	Signature           string `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,4,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,5,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	DatabaseCollation   string `protobuf:"bytes,6,opt,name=database_collation,json=databaseCollation,proto3" json:"database_collation,omitempty"`
@@ -8477,17 +8121,15 @@ func (x *ProcedureMetadata) GetSnowflake() *SnowflakeMetadata {
 	return nil
 }
 
-// PackageMetadata is the metadata for packages.
+// PackageMetadata is a package (Oracle and MariaDB).
 type PackageMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the package.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The definition is the definition of a package.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The whole CREATE PACKAGE. Oracle's holds the body too.
 	Definition string `protobuf:"bytes,2,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The body of a MariaDB package, unset when it has none. MariaDB's
-	// definition is the specification alone.
+	// Unset for Oracle, and for a package without a body.
 	Body *PackageBodyMetadata `protobuf:"bytes,3,opt,name=body,proto3" json:"body,omitempty"`
-	// MySQL specific metadata, of the specification.
+	// The session it was created in (MariaDB).
 	CharacterSetClient  string `protobuf:"bytes,4,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,5,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	DatabaseCollation   string `protobuf:"bytes,6,opt,name=database_collation,json=databaseCollation,proto3" json:"database_collation,omitempty"`
@@ -8575,11 +8217,11 @@ func (x *PackageMetadata) GetSqlMode() string {
 	return ""
 }
 
-// PackageBodyMetadata is a MariaDB package's CREATE PACKAGE BODY, with the
-// session it was created under, which may differ from the specification's.
+// PackageBodyMetadata is the body of a MariaDB package, whose session can be
+// another than the package's.
 type PackageBodyMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The CREATE PACKAGE BODY statement.
+	// The whole CREATE PACKAGE BODY.
 	Definition          string `protobuf:"bytes,1,opt,name=definition,proto3" json:"definition,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,2,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,3,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
@@ -8646,146 +8288,102 @@ func (x *PackageBodyMetadata) GetSqlMode() string {
 	return ""
 }
 
-// IndexMetadata is the metadata for indexes.
+// IndexMetadata is an index, a primary key or a unique constraint.
 type IndexMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the index.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The expressions are the ordered columns or expressions of an index.
-	//
-	// For PostgreSQL, the canonical shape for each entry matches
-	// pg_get_indexdef(oid, col, true) — the tightest `index_elem` grammar form:
-	//   - column key:        bare identifier            e.g. "id", `"Name"`
-	//   - function-call key: bare func_expr_windowless  e.g. "lower(name)"
-	//   - expression key:    parenthesized a_expr       e.g. "(payload ->> 'k'::text)"
-	// The DDL emitter writes entries verbatim into the CREATE INDEX key list.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// The keys in order, each a column or an expression. PostgreSQL's are ready to
+	// write: id, "Name", lower(name), or (payload ->> 'k'::text).
 	Expressions []string `protobuf:"bytes,2,rep,name=expressions,proto3" json:"expressions,omitempty"`
-	// The ordered list of key lengths for the index.
-	// If the key length is not specified, it is -1.
+	// The prefix length of each key, or -1 (MySQL family).
 	KeyLength []int64 `protobuf:"varint,9,rep,packed,name=key_length,json=keyLength,proto3" json:"key_length,omitempty"`
-	// The ordered list of descending flags for the index columns.
+	// Whether each key is descending.
 	Descending []bool `protobuf:"varint,10,rep,packed,name=descending,proto3" json:"descending,omitempty"`
-	// The type is the type of an index.
-	Type string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
-	// The unique is whether the index is unique.
-	Unique bool `protobuf:"varint,4,opt,name=unique,proto3" json:"unique,omitempty"`
-	// The primary is whether the index is a primary key index.
-	Primary bool `protobuf:"varint,5,opt,name=primary,proto3" json:"primary,omitempty"`
-	// The visible is whether the index is visible.
-	Visible bool `protobuf:"varint,6,opt,name=visible,proto3" json:"visible,omitempty"`
-	// The comment is the comment of an index.
+	// Such as BTREE, gin or SEARCH INDEX.
+	Type    string `protobuf:"bytes,3,opt,name=type,proto3" json:"type,omitempty"`
+	Unique  bool   `protobuf:"varint,4,opt,name=unique,proto3" json:"unique,omitempty"`
+	Primary bool   `protobuf:"varint,5,opt,name=primary,proto3" json:"primary,omitempty"`
+	// Whether the optimizer may use it.
+	Visible bool   `protobuf:"varint,6,opt,name=visible,proto3" json:"visible,omitempty"`
 	Comment string `protobuf:"bytes,7,opt,name=comment,proto3" json:"comment,omitempty"`
-	// What a sync stored of an index before the fields below: the CREATE INDEX
-	// (PostgreSQL, CockroachDB and Redshift), some of its clauses (SQL Server),
-	// its options as JSON (MongoDB and Cassandra), or a query (Doris). No sync
-	// writes it. Every reader takes the parts from it.
+	// What an older sync stored of an index: its CREATE INDEX (PostgreSQL,
+	// CockroachDB and Redshift), some of its clauses (SQL Server), its options as
+	// JSON (MongoDB and Cassandra), or a query (Doris). No sync writes it, and a
+	// reader takes the other fields from it.
 	//
 	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
 	Definition string `protobuf:"bytes,8,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The schema name of the parent index.
+	// The index of the partitioned table that this one is part of (PostgreSQL).
 	ParentIndexSchema string `protobuf:"bytes,11,opt,name=parent_index_schema,json=parentIndexSchema,proto3" json:"parent_index_schema,omitempty"`
-	// The index name of the parent index.
-	ParentIndexName string `protobuf:"bytes,12,opt,name=parent_index_name,json=parentIndexName,proto3" json:"parent_index_name,omitempty"`
-	// The number of granules in the block. It's a ClickHouse specific field.
+	ParentIndexName   string `protobuf:"bytes,12,opt,name=parent_index_name,json=parentIndexName,proto3" json:"parent_index_name,omitempty"`
+	// GRANULARITY (ClickHouse).
 	Granularity int64 `protobuf:"varint,13,opt,name=granularity,proto3" json:"granularity,omitempty"`
-	// Whether the index backs a constraint, so DDL must not create it on its
-	// own: PostgreSQL and Oracle keep the constraint and its index as two
-	// objects, and a unique index that backs no constraint is not a unique
-	// constraint. On ClickHouse, whether the statement states the PRIMARY KEY: a
-	// table that states none has its sorting key as one.
+	// Whether a constraint made it, so that no CREATE INDEX does. In ClickHouse,
+	// whether the table states a PRIMARY KEY or has its sorting key as one.
 	IsConstraint bool `protobuf:"varint,14,opt,name=is_constraint,json=isConstraint,proto3" json:"is_constraint,omitempty"`
-	// The constraints the index enforces, if any. PostgreSQL and Oracle each
-	// reuse an existing index for a constraint, so a constraint and its index are
-	// two differently named objects, and Oracle shares one index between several
-	// constraints, so a primary key and a unique constraint may draw on one. The
-	// index's expressions are the index's own keys; a constraint's are its own,
-	// which Oracle may take a subset of the index's.
-	//
-	// is_constraint and primary summarise this list for consumers that only need
-	// whether the index is a constraint's and whether one of them is the primary
-	// key.
+	// The constraints the index enforces, where they can have other names and
+	// columns than the index, or share it (Oracle and PostgreSQL).
 	Constraints []*IndexConstraintMetadata `protobuf:"bytes,18,rep,name=constraints,proto3" json:"constraints,omitempty"`
-	// Spatial index specific configuration
+	// SQL Server.
 	SpatialConfig *SpatialIndexConfig `protobuf:"bytes,15,opt,name=spatial_config,json=spatialConfig,proto3" json:"spatial_config,omitempty"`
-	// https://www.postgresql.org/docs/current/catalog-pg-opclass.html
-	// The operator class of each key, as SQL, with its parameters if it states
-	// any: tsvector_ops (siglen='100') (PostgreSQL and CockroachDB). One outside
-	// the search path is qualified with its schema.
-	OpclassNames []string `protobuf:"bytes,16,rep,name=opclass_names,json=opclassNames,proto3" json:"opclass_names,omitempty"`
-	// True if the operator class is the default. (PostgreSQL specific).
-	OpclassDefaults []bool `protobuf:"varint,17,rep,packed,name=opclass_defaults,json=opclassDefaults,proto3" json:"opclass_defaults,omitempty"`
-	// TiDB vector index flag (VECTOR INDEX).
+	// The operator class of each key as SQL, such as tsvector_ops (siglen='100'),
+	// and whether it is the default one (PostgreSQL and CockroachDB).
+	OpclassNames    []string `protobuf:"bytes,16,rep,name=opclass_names,json=opclassNames,proto3" json:"opclass_names,omitempty"`
+	OpclassDefaults []bool   `protobuf:"varint,17,rep,packed,name=opclass_defaults,json=opclassDefaults,proto3" json:"opclass_defaults,omitempty"`
+	// VECTOR INDEX (TiDB and OceanBase).
 	IsVector bool `protobuf:"varint,19,opt,name=is_vector,json=isVector,proto3" json:"is_vector,omitempty"`
-	// TiDB global partitioned index flag (/*T![global_index] GLOBAL */).
+	// A GLOBAL index of a partitioned table (TiDB and OceanBase).
 	IsGlobal bool `protobuf:"varint,20,opt,name=is_global,json=isGlobal,proto3" json:"is_global,omitempty"`
-	// OceanBase index scope ("GLOBAL", "LOCAL", or empty).
+	// GLOBAL, LOCAL or empty, as the index states it (OceanBase).
 	Scope string `protobuf:"bytes,21,opt,name=scope,proto3" json:"scope,omitempty"`
-	// The columns an index carries beside its keys: OceanBase, Spanner and
-	// CockroachDB STORING (...), PostgreSQL, SQL Server and Snowflake INCLUDE
-	// (...).
+	// The columns it carries beside its keys: INCLUDE or STORING.
 	StoringColumns []string `protobuf:"bytes,22,rep,name=storing_columns,json=storingColumns,proto3" json:"storing_columns,omitempty"`
-	// OceanBase VECTOR INDEX ... WITH (...) parameter entries ("KEY=VAL").
+	// WITH of a vector index, each name=value (OceanBase).
 	VectorParams []string `protobuf:"bytes,23,rep,name=vector_params,json=vectorParams,proto3" json:"vector_params,omitempty"`
-	// OceanBase full-text WITH PARSER name and PARSER_PROPERTIES.
+	// WITH PARSER (MySQL and OceanBase) and PARSER_PROPERTIES (OceanBase).
 	Parser           string            `protobuf:"bytes,24,opt,name=parser,proto3" json:"parser,omitempty"`
 	ParserProperties map[string]string `protobuf:"bytes,25,rep,name=parser_properties,json=parserProperties,proto3" json:"parser_properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	// Per-index KEY_BLOCK_SIZE option (0 when unset).
+	// KEY_BLOCK_SIZE, or 0 (MySQL family).
 	KeyBlockSize int64 `protobuf:"varint,26,opt,name=key_block_size,json=keyBlockSize,proto3" json:"key_block_size,omitempty"`
-	// Whether a MariaDB key ends in the table's application-time period, declared
-	// WITHOUT OVERLAPS. The last two expressions are then the period's end and
-	// start columns, as information_schema reports the key.
-	//
-	// On PostgreSQL 18 and later, whether the primary key or unique constraint
-	// the index backs is temporal, its last column declared WITHOUT OVERLAPS
-	// (pg_constraint.conperiod). The last expression is then that column, a range
-	// or multirange.
+	// WITHOUT OVERLAPS (MariaDB, and PostgreSQL 18 and later). The last expression is
+	// then the range column of PostgreSQL. The last two are the end and start columns
+	// of MariaDB's period.
 	WithoutOverlaps bool `protobuf:"varint,27,opt,name=without_overlaps,json=withoutOverlaps,proto3" json:"without_overlaps,omitempty"`
-	// SQL Server's DATA_COMPRESSION of the index: ROW or PAGE for a rowstore
-	// index, COLUMNSTORE_ARCHIVE for a columnstore one. Empty for the default
-	// (NONE, COLUMNSTORE). A spatial index states it in spatial_config.
+	// ROW, PAGE or COLUMNSTORE_ARCHIVE. Empty for the default (SQL Server).
 	DataCompression string `protobuf:"bytes,28,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
-	// Whether the primary key or unique constraint the index backs is
-	// DEFERRABLE (PostgreSQL). An exclusion constraint states it in its
-	// expression.
-	Deferrable bool `protobuf:"varint,29,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
-	// Whether the primary key or unique constraint the index backs is
-	// INITIALLY DEFERRED (PostgreSQL).
+	// Whether the constraint it backs is DEFERRABLE and INITIALLY DEFERRED
+	// (PostgreSQL).
+	Deferrable        bool `protobuf:"varint,29,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
 	InitiallyDeferred bool `protobuf:"varint,30,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
-	// The comment on the primary key or unique constraint the index backs, where
-	// the engine keeps it apart from the comment on the index (CockroachDB).
+	// The comment on the constraint it backs, where that is not comment
+	// (CockroachDB).
 	ConstraintComment string `protobuf:"bytes,31,opt,name=constraint_comment,json=constraintComment,proto3" json:"constraint_comment,omitempty"`
-	// The condition of the rows the index holds (the WHERE of PostgreSQL,
-	// CockroachDB, SQL Server and Spanner), or empty for all.
+	// The condition of the rows it holds, or empty for all (CockroachDB, PostgreSQL,
+	// Spanner and SQL Server).
 	Predicate string `protobuf:"bytes,32,opt,name=predicate,proto3" json:"predicate,omitempty"`
+	// Its settings, each name=value. The value is SQL for CockroachDB and Spanner,
+	// Extended JSON for MongoDB, and unquoted text for Cassandra, Doris, PostgreSQL
+	// and StarRocks.
+	Options []string `protobuf:"bytes,35,rep,name=options,proto3" json:"options,omitempty"`
+	// Whether the optimizer relies on the key it backs (Databricks, Hive and
+	// Snowflake).
+	Rely bool `protobuf:"varint,38,opt,name=rely,proto3" json:"rely,omitempty"`
+	// The collation of each key as SQL, and empty for a column's own. The list is
+	// empty when every key has its column's (PostgreSQL).
+	Collations []string `protobuf:"bytes,40,rep,name=collations,proto3" json:"collations,omitempty"`
+	// Whether each key sorts nulls first. The list is empty when every key has the
+	// default: last ascending, first descending (PostgreSQL).
+	NullsFirst []bool `protobuf:"varint,41,rep,packed,name=nulls_first,json=nullsFirst,proto3" json:"nulls_first,omitempty"`
+	// Such as NULLS NOT DISTINCT of PostgreSQL, USING HASH of CockroachDB, FOR VALUE
+	// of a SQL Server XML index, PARTITION BY of a Spanner search index, or AS and the
+	// query of a synchronous materialized view of Doris.
+	Clauses []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// Whether the index leaves out a row with a NULL key (Spanner
 	// NULL_FILTERED).
 	NullFiltered bool `protobuf:"varint,33,opt,name=null_filtered,json=nullFiltered,proto3" json:"null_filtered,omitempty"`
 	// The table the index is interleaved in (Spanner), which is in the same
 	// schema.
-	InterleaveIn string `protobuf:"bytes,34,opt,name=interleave_in,json=interleaveIn,proto3" json:"interleave_in,omitempty"`
-	// The index's settings, each "name=value", in the order the engine states them:
-	// PostgreSQL's and CockroachDB's WITH, Spanner's OPTIONS, what an index type
-	// takes in StarRocks, Doris and Cassandra, and MongoDB's options other than
-	// unique. PostgreSQL's value is unquoted, as in storage_parameters, and so is
-	// StarRocks', Doris' and Cassandra's. Spanner's and CockroachDB's is SQL, and
-	// MongoDB's Extended JSON.
-	Options []string `protobuf:"bytes,35,rep,name=options,proto3" json:"options,omitempty"`
-	// Whether the optimizer relies on the key the index backs (RELY of Snowflake,
-	// Hive and Databricks).
-	Rely bool `protobuf:"varint,38,opt,name=rely,proto3" json:"rely,omitempty"`
-	// The collation of each key, as SQL, and empty for a key that has its
-	// column's (PostgreSQL). The list is empty when every key has.
-	Collations []string `protobuf:"bytes,40,rep,name=collations,proto3" json:"collations,omitempty"`
-	// Whether each key sorts nulls first (PostgreSQL). The list is empty when
-	// every key has its direction's default: last ascending, first descending.
-	NullsFirst []bool `protobuf:"varint,41,rep,packed,name=nulls_first,json=nullsFirst,proto3" json:"nulls_first,omitempty"`
-	// The index's other clauses, as SQL, each one entry and in the order the engine
-	// states them: PostgreSQL's NULLS NOT DISTINCT, CockroachDB's USING HASH,
-	// PARTITION BY and visibility, SQL Server's USING XML INDEX ... FOR ... of an
-	// XML index and WITH XMLNAMESPACES and FOR of a selective one, PARTITION BY and
-	// ORDER BY of a Spanner search index, and AS and the query of a Doris
-	// synchronous materialized view.
-	Clauses       []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	InterleaveIn  string `protobuf:"bytes,34,opt,name=interleave_in,json=interleaveIn,proto3" json:"interleave_in,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9045,20 +8643,6 @@ func (x *IndexMetadata) GetPredicate() string {
 	return ""
 }
 
-func (x *IndexMetadata) GetNullFiltered() bool {
-	if x != nil {
-		return x.NullFiltered
-	}
-	return false
-}
-
-func (x *IndexMetadata) GetInterleaveIn() string {
-	if x != nil {
-		return x.InterleaveIn
-	}
-	return ""
-}
-
 func (x *IndexMetadata) GetOptions() []string {
 	if x != nil {
 		return x.Options
@@ -9094,17 +8678,27 @@ func (x *IndexMetadata) GetClauses() []string {
 	return nil
 }
 
+func (x *IndexMetadata) GetNullFiltered() bool {
+	if x != nil {
+		return x.NullFiltered
+	}
+	return false
+}
+
+func (x *IndexMetadata) GetInterleaveIn() string {
+	if x != nil {
+		return x.InterleaveIn
+	}
+	return ""
+}
+
 // IndexConstraintMetadata is a constraint an index enforces.
 type IndexConstraintMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the constraint.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The key columns or expressions of the constraint, in the order the
-	// constraint declares them. They are the index's expressions only when the
-	// constraint is on every key of the index.
-	Columns []string `protobuf:"bytes,2,rep,name=columns,proto3" json:"columns,omitempty"`
-	// Whether the constraint is the primary key.
-	Primary       bool `protobuf:"varint,3,opt,name=primary,proto3" json:"primary,omitempty"`
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Its keys in order, which can be fewer than the index's.
+	Columns       []string `protobuf:"bytes,2,rep,name=columns,proto3" json:"columns,omitempty"`
+	Primary       bool     `protobuf:"varint,3,opt,name=primary,proto3" json:"primary,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9160,22 +8754,16 @@ func (x *IndexConstraintMetadata) GetPrimary() bool {
 	return false
 }
 
-// SpatialIndexConfig is the configuration for spatial indexes across different database engines.
+// SpatialIndexConfig is what a SQL Server spatial index states.
 type SpatialIndexConfig struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Index method/type (database-specific)
-	// Examples: "SPATIAL" (MySQL/SQL Server), "GIST"/"SPGIST" (PostgreSQL), "MDSYS.SPATIAL_INDEX_V2" (Oracle)
-	Method string `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
-	// Tessellation configuration (primarily SQL Server)
-	Tessellation *TessellationConfig `protobuf:"bytes,2,opt,name=tessellation,proto3" json:"tessellation,omitempty"`
-	// Storage and performance parameters
-	Storage *StorageConfig `protobuf:"bytes,3,opt,name=storage,proto3" json:"storage,omitempty"`
-	// Dimensional and constraint parameters
-	Dimensional *DimensionalConfig `protobuf:"bytes,4,opt,name=dimensional,proto3" json:"dimensional,omitempty"`
-	// Database-specific parameters (stored as key-value pairs for extensibility)
-	EngineSpecific map[string]string `protobuf:"bytes,5,rep,name=engine_specific,json=engineSpecific,proto3" json:"engine_specific,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// SPATIAL.
+	Method        string              `protobuf:"bytes,1,opt,name=method,proto3" json:"method,omitempty"`
+	Tessellation  *TessellationConfig `protobuf:"bytes,2,opt,name=tessellation,proto3" json:"tessellation,omitempty"`
+	Storage       *StorageConfig      `protobuf:"bytes,3,opt,name=storage,proto3" json:"storage,omitempty"`
+	Dimensional   *DimensionalConfig  `protobuf:"bytes,4,opt,name=dimensional,proto3" json:"dimensional,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *SpatialIndexConfig) Reset() {
@@ -9236,24 +8824,16 @@ func (x *SpatialIndexConfig) GetDimensional() *DimensionalConfig {
 	return nil
 }
 
-func (x *SpatialIndexConfig) GetEngineSpecific() map[string]string {
-	if x != nil {
-		return x.EngineSpecific
-	}
-	return nil
-}
-
-// TessellationConfig defines tessellation parameters for spatial indexes.
+// TessellationConfig is how a spatial index divides space (SQL Server).
 type TessellationConfig struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Tessellation scheme
-	// Examples: GEOMETRY_GRID, GEOGRAPHY_GRID, GEOMETRY_AUTO_GRID, GEOGRAPHY_AUTO_GRID
+	// Such as GEOMETRY_GRID or GEOGRAPHY_AUTO_GRID.
 	Scheme string `protobuf:"bytes,1,opt,name=scheme,proto3" json:"scheme,omitempty"`
-	// Bounding box for GEOMETRY indexes (SQL Server)
+	// Set for an index on GEOMETRY.
 	BoundingBox *BoundingBox `protobuf:"bytes,2,opt,name=bounding_box,json=boundingBox,proto3" json:"bounding_box,omitempty"`
-	// Grid level configuration (SQL Server)
+	// GRIDS.
 	GridLevels []*GridLevel `protobuf:"bytes,3,rep,name=grid_levels,json=gridLevels,proto3" json:"grid_levels,omitempty"`
-	// Cells per object (SQL Server)
+	// CELLS_PER_OBJECT.
 	CellsPerObject int32 `protobuf:"varint,4,opt,name=cells_per_object,json=cellsPerObject,proto3" json:"cells_per_object,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
@@ -9317,7 +8897,7 @@ func (x *TessellationConfig) GetCellsPerObject() int32 {
 	return 0
 }
 
-// BoundingBox defines the bounding box for spatial indexes.
+// BoundingBox is BOUNDING_BOX.
 type BoundingBox struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Xmin          float64                `protobuf:"fixed64,1,opt,name=xmin,proto3" json:"xmin,omitempty"`
@@ -9386,11 +8966,13 @@ func (x *BoundingBox) GetYmax() float64 {
 	return 0
 }
 
-// GridLevel defines a grid level for spatial tessellation.
+// GridLevel is one level of GRIDS.
 type GridLevel struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Level         int32                  `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`    // 1-4 for SQL Server
-	Density       string                 `protobuf:"bytes,2,opt,name=density,proto3" json:"density,omitempty"` // LOW, MEDIUM, HIGH
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 1 to 4.
+	Level int32 `protobuf:"varint,1,opt,name=level,proto3" json:"level,omitempty"`
+	// LOW, MEDIUM or HIGH.
+	Density       string `protobuf:"bytes,2,opt,name=density,proto3" json:"density,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9439,26 +9021,19 @@ func (x *GridLevel) GetDensity() string {
 	return ""
 }
 
-// StorageConfig defines storage and performance parameters for spatial indexes.
+// StorageConfig is the settings of a spatial index (SQL Server).
 type StorageConfig struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// PostgreSQL parameters
-	Fillfactor int32  `protobuf:"varint,1,opt,name=fillfactor,proto3" json:"fillfactor,omitempty"` // 10-100
-	Buffering  string `protobuf:"bytes,2,opt,name=buffering,proto3" json:"buffering,omitempty"`    // auto, on, off
-	// Oracle parameters
-	Tablespace     string `protobuf:"bytes,3,opt,name=tablespace,proto3" json:"tablespace,omitempty"`
-	WorkTablespace string `protobuf:"bytes,4,opt,name=work_tablespace,json=workTablespace,proto3" json:"work_tablespace,omitempty"`
-	SdoLevel       int32  `protobuf:"varint,5,opt,name=sdo_level,json=sdoLevel,proto3" json:"sdo_level,omitempty"`
-	CommitInterval int32  `protobuf:"varint,6,opt,name=commit_interval,json=commitInterval,proto3" json:"commit_interval,omitempty"`
-	// SQL Server parameters
-	PadIndex        bool   `protobuf:"varint,7,opt,name=pad_index,json=padIndex,proto3" json:"pad_index,omitempty"`
-	SortInTempdb    string `protobuf:"bytes,8,opt,name=sort_in_tempdb,json=sortInTempdb,proto3" json:"sort_in_tempdb,omitempty"` // ON, OFF
-	DropExisting    bool   `protobuf:"varint,9,opt,name=drop_existing,json=dropExisting,proto3" json:"drop_existing,omitempty"`
-	Online          bool   `protobuf:"varint,10,opt,name=online,proto3" json:"online,omitempty"`
-	AllowRowLocks   bool   `protobuf:"varint,11,opt,name=allow_row_locks,json=allowRowLocks,proto3" json:"allow_row_locks,omitempty"`
-	AllowPageLocks  bool   `protobuf:"varint,12,opt,name=allow_page_locks,json=allowPageLocks,proto3" json:"allow_page_locks,omitempty"`
-	Maxdop          int32  `protobuf:"varint,13,opt,name=maxdop,proto3" json:"maxdop,omitempty"`
-	DataCompression string `protobuf:"bytes,14,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"` // NONE, ROW, PAGE
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Fillfactor int32                  `protobuf:"varint,1,opt,name=fillfactor,proto3" json:"fillfactor,omitempty"`
+	PadIndex   bool                   `protobuf:"varint,7,opt,name=pad_index,json=padIndex,proto3" json:"pad_index,omitempty"`
+	// ON or OFF.
+	SortInTempdb   string `protobuf:"bytes,8,opt,name=sort_in_tempdb,json=sortInTempdb,proto3" json:"sort_in_tempdb,omitempty"`
+	Online         bool   `protobuf:"varint,10,opt,name=online,proto3" json:"online,omitempty"`
+	AllowRowLocks  bool   `protobuf:"varint,11,opt,name=allow_row_locks,json=allowRowLocks,proto3" json:"allow_row_locks,omitempty"`
+	AllowPageLocks bool   `protobuf:"varint,12,opt,name=allow_page_locks,json=allowPageLocks,proto3" json:"allow_page_locks,omitempty"`
+	Maxdop         int32  `protobuf:"varint,13,opt,name=maxdop,proto3" json:"maxdop,omitempty"`
+	// NONE, ROW or PAGE.
+	DataCompression string `protobuf:"bytes,14,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -9500,41 +9075,6 @@ func (x *StorageConfig) GetFillfactor() int32 {
 	return 0
 }
 
-func (x *StorageConfig) GetBuffering() string {
-	if x != nil {
-		return x.Buffering
-	}
-	return ""
-}
-
-func (x *StorageConfig) GetTablespace() string {
-	if x != nil {
-		return x.Tablespace
-	}
-	return ""
-}
-
-func (x *StorageConfig) GetWorkTablespace() string {
-	if x != nil {
-		return x.WorkTablespace
-	}
-	return ""
-}
-
-func (x *StorageConfig) GetSdoLevel() int32 {
-	if x != nil {
-		return x.SdoLevel
-	}
-	return 0
-}
-
-func (x *StorageConfig) GetCommitInterval() int32 {
-	if x != nil {
-		return x.CommitInterval
-	}
-	return 0
-}
-
 func (x *StorageConfig) GetPadIndex() bool {
 	if x != nil {
 		return x.PadIndex
@@ -9547,13 +9087,6 @@ func (x *StorageConfig) GetSortInTempdb() string {
 		return x.SortInTempdb
 	}
 	return ""
-}
-
-func (x *StorageConfig) GetDropExisting() bool {
-	if x != nil {
-		return x.DropExisting
-	}
-	return false
 }
 
 func (x *StorageConfig) GetOnline() bool {
@@ -9591,22 +9124,12 @@ func (x *StorageConfig) GetDataCompression() string {
 	return ""
 }
 
-// DimensionalConfig defines dimensional and constraint parameters for spatial indexes.
+// DimensionalConfig is the column a spatial index is on (SQL Server).
 type DimensionalConfig struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Number of dimensions (2-4, default 2)
-	Dimensions int32 `protobuf:"varint,1,opt,name=dimensions,proto3" json:"dimensions,omitempty"`
-	// Spatial data type
-	// Examples: GEOMETRY, GEOGRAPHY, POINT, POLYGON, etc.
-	DataType string `protobuf:"bytes,2,opt,name=data_type,json=dataType,proto3" json:"data_type,omitempty"`
-	// PostgreSQL operator class
-	// Examples: gist_geometry_ops_2d, gist_geometry_ops_nd, etc.
-	OperatorClass string `protobuf:"bytes,3,opt,name=operator_class,json=operatorClass,proto3" json:"operator_class,omitempty"`
-	// Oracle geometry type constraint
-	// Examples: POINT, LINE, POLYGON, COLLECTION
-	LayerGtype string `protobuf:"bytes,4,opt,name=layer_gtype,json=layerGtype,proto3" json:"layer_gtype,omitempty"`
-	// Parallel index creation
-	ParallelBuild bool `protobuf:"varint,5,opt,name=parallel_build,json=parallelBuild,proto3" json:"parallel_build,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	Dimensions int32                  `protobuf:"varint,1,opt,name=dimensions,proto3" json:"dimensions,omitempty"`
+	// GEOMETRY or GEOGRAPHY.
+	DataType      string `protobuf:"bytes,2,opt,name=data_type,json=dataType,proto3" json:"data_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9655,38 +9178,13 @@ func (x *DimensionalConfig) GetDataType() string {
 	return ""
 }
 
-func (x *DimensionalConfig) GetOperatorClass() string {
-	if x != nil {
-		return x.OperatorClass
-	}
-	return ""
-}
-
-func (x *DimensionalConfig) GetLayerGtype() string {
-	if x != nil {
-		return x.LayerGtype
-	}
-	return ""
-}
-
-func (x *DimensionalConfig) GetParallelBuild() bool {
-	if x != nil {
-		return x.ParallelBuild
-	}
-	return false
-}
-
-// ExtensionMetadata is the metadata for extensions.
+// ExtensionMetadata is an extension (PostgreSQL and CockroachDB).
 type ExtensionMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the extension.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The schema where the extension is installed. However, the extension usage
-	// is not limited to the schema.
-	Schema string `protobuf:"bytes,2,opt,name=schema,proto3" json:"schema,omitempty"`
-	// The version is the version of an extension.
-	Version string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
-	// The description is the description of an extension.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Where it is installed.
+	Schema        string `protobuf:"bytes,2,opt,name=schema,proto3" json:"schema,omitempty"`
+	Version       string `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
 	Description   string `protobuf:"bytes,4,opt,name=description,proto3" json:"description,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -9750,35 +9248,23 @@ func (x *ExtensionMetadata) GetDescription() string {
 	return ""
 }
 
-// EventTriggerMetadata is the metadata for PostgreSQL event triggers.
-// Event triggers are database-level objects that fire on DDL events.
+// EventTriggerMetadata is a PostgreSQL event trigger, which fires on DDL.
 type EventTriggerMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the event trigger.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The event type: DDL_COMMAND_START, DDL_COMMAND_END, SQL_DROP, TABLE_REWRITE.
+	Name  string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	// Such as DDL_COMMAND_END or SQL_DROP.
 	Event string `protobuf:"bytes,2,opt,name=event,proto3" json:"event,omitempty"`
-	// The tags filter (e.g., ['CREATE TABLE', 'DROP TABLE']).
+	// The commands it fires on, such as CREATE TABLE, or empty for all.
 	Tags []string `protobuf:"bytes,3,rep,name=tags,proto3" json:"tags,omitempty"`
-	// The schema of the function to execute.
+	// The function it runs.
 	FunctionSchema string `protobuf:"bytes,4,opt,name=function_schema,json=functionSchema,proto3" json:"function_schema,omitempty"`
-	// The name of the function to execute.
-	FunctionName string `protobuf:"bytes,5,opt,name=function_name,json=functionName,proto3" json:"function_name,omitempty"`
-	// Whether the trigger is enabled.
-	Enabled bool `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
-	// The whole CREATE EVENT TRIGGER statement, which a sync built from the parts
-	// and stored beside them. No sync writes it.
-	//
-	// Deprecated: Marked as deprecated in omni/metadata/database.proto.
-	Definition string `protobuf:"bytes,7,opt,name=definition,proto3" json:"definition,omitempty"`
-	// The comment on the event trigger.
-	Comment string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
-	// Skip dump flag (for extension-owned triggers).
-	SkipDump bool `protobuf:"varint,9,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// ALWAYS or REPLICA, as in TriggerMetadata.
-	EnableMode    string `protobuf:"bytes,10,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	FunctionName   string `protobuf:"bytes,5,opt,name=function_name,json=functionName,proto3" json:"function_name,omitempty"`
+	Enabled        bool   `protobuf:"varint,6,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Comment        string `protobuf:"bytes,8,opt,name=comment,proto3" json:"comment,omitempty"`
+	SkipDump       bool   `protobuf:"varint,9,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
+	EnableMode     string `protobuf:"bytes,10,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *EventTriggerMetadata) Reset() {
@@ -9853,14 +9339,6 @@ func (x *EventTriggerMetadata) GetEnabled() bool {
 	return false
 }
 
-// Deprecated: Marked as deprecated in omni/metadata/database.proto.
-func (x *EventTriggerMetadata) GetDefinition() string {
-	if x != nil {
-		return x.Definition
-	}
-	return ""
-}
-
 func (x *EventTriggerMetadata) GetComment() string {
 	if x != nil {
 		return x.Comment
@@ -9882,60 +9360,36 @@ func (x *EventTriggerMetadata) GetEnableMode() string {
 	return ""
 }
 
-// ForeignKeyMetadata is the metadata for foreign keys.
+// ForeignKeyMetadata is a foreign key.
 type ForeignKeyMetadata struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// The name of the foreign key.
-	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The columns are the ordered referencing columns of a foreign key.
-	Columns []string `protobuf:"bytes,2,rep,name=columns,proto3" json:"columns,omitempty"`
-	// The referenced_schema is the referenced schema name of a foreign key.
-	// It is an empty string for databases without such concept such as MySQL.
-	ReferencedSchema string `protobuf:"bytes,3,opt,name=referenced_schema,json=referencedSchema,proto3" json:"referenced_schema,omitempty"`
-	// The referenced_table is the referenced table name of a foreign key.
-	ReferencedTable string `protobuf:"bytes,4,opt,name=referenced_table,json=referencedTable,proto3" json:"referenced_table,omitempty"`
-	// The referenced_columns are the ordered referenced columns of a foreign key.
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Name    string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Columns []string               `protobuf:"bytes,2,rep,name=columns,proto3" json:"columns,omitempty"`
+	// Empty for an engine without schemas, such as MySQL.
+	ReferencedSchema  string   `protobuf:"bytes,3,opt,name=referenced_schema,json=referencedSchema,proto3" json:"referenced_schema,omitempty"`
+	ReferencedTable   string   `protobuf:"bytes,4,opt,name=referenced_table,json=referencedTable,proto3" json:"referenced_table,omitempty"`
 	ReferencedColumns []string `protobuf:"bytes,5,rep,name=referenced_columns,json=referencedColumns,proto3" json:"referenced_columns,omitempty"`
-	// The on_delete is the on delete action of a foreign key.
+	// Such as CASCADE or NO ACTION.
 	OnDelete string `protobuf:"bytes,6,opt,name=on_delete,json=onDelete,proto3" json:"on_delete,omitempty"`
-	// The on_update is the on update action of a foreign key.
 	OnUpdate string `protobuf:"bytes,7,opt,name=on_update,json=onUpdate,proto3" json:"on_update,omitempty"`
-	// The match_type is the match type of a foreign key.
-	// The match_type is the PostgreSQL specific field.
-	// It's empty string for other databases.
+	// Such as SIMPLE or FULL.
 	MatchType string `protobuf:"bytes,8,opt,name=match_type,json=matchType,proto3" json:"match_type,omitempty"`
-	// The comment is the comment of a foreign key as the engine states it, not as a
-	// first-class attribute of the constraint: SQL Server's MS_Description extended
-	// property, PostgreSQL's COMMENT ON CONSTRAINT. An engine that holds no
-	// constraint comment (MySQL and its forks, Oracle) leaves it empty.
+	// PostgreSQL, CockroachDB, Snowflake and SQL Server (its MS_Description).
 	Comment string `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
-	// Whether the foreign key is disabled by SQL Server's ALTER TABLE ...
-	// NOCHECK CONSTRAINT, or NOT ENFORCED (Spanner).
-	NotEnforced bool `protobuf:"varint,10,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
-	// Whether the engine enforces the foreign key but has not validated the rows
-	// that existed when it was added or enabled: SQL Server's WITH NOCHECK
-	// (is_not_trusted). False when the foreign key is not enforced or NOT FOR
-	// REPLICATION, which SQL Server never trusts.
-	NotValidated bool `protobuf:"varint,11,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
-	// Whether the foreign key is NOT FOR REPLICATION (SQL Server): a replication
-	// agent's writes skip it.
+	// These four mean the same as a check constraint's.
+	NotEnforced       bool `protobuf:"varint,10,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
+	NotValidated      bool `protobuf:"varint,11,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	NotForReplication bool `protobuf:"varint,12,opt,name=not_for_replication,json=notForReplication,proto3" json:"not_for_replication,omitempty"`
-	// Whether the foreign key is DEFERRABLE (PostgreSQL).
-	Deferrable bool `protobuf:"varint,13,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
-	// Whether the foreign key is INITIALLY DEFERRED (PostgreSQL).
+	Rely              bool `protobuf:"varint,16,opt,name=rely,proto3" json:"rely,omitempty"`
+	// DEFERRABLE and INITIALLY DEFERRED (PostgreSQL).
+	Deferrable        bool `protobuf:"varint,13,opt,name=deferrable,proto3" json:"deferrable,omitempty"`
 	InitiallyDeferred bool `protobuf:"varint,14,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
-	// Whether the foreign key is temporal, declared with PERIOD on its last
-	// referencing and referenced columns (PostgreSQL 18 and later,
-	// pg_constraint.conperiod): that pair is a range or multirange, and the
-	// referenced rows must cover the referencing one's period rather than equal
-	// it. False on a key synced from an earlier release, or before the field
-	// existed, where a reader infers it from the key the foreign key references.
+	// Whether its last pair of columns is declared with PERIOD (PostgreSQL 18 and
+	// later). A snapshot older than the field has it false, and a reader then looks
+	// at the key it references.
 	Period bool `protobuf:"varint,15,opt,name=period,proto3" json:"period,omitempty"`
-	// Whether the optimizer relies on the foreign key (RELY of Snowflake, Hive and
-	// Databricks).
-	Rely bool `protobuf:"varint,16,opt,name=rely,proto3" json:"rely,omitempty"`
-	// The database of the referenced table (Snowflake, Hive and Databricks), when it
-	// is another one.
+	// The referenced table's database, when it is another one (Databricks, Hive and
+	// Snowflake).
 	ReferencedDatabase string `protobuf:"bytes,17,opt,name=referenced_database,json=referencedDatabase,proto3" json:"referenced_database,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -10055,6 +9509,13 @@ func (x *ForeignKeyMetadata) GetNotForReplication() bool {
 	return false
 }
 
+func (x *ForeignKeyMetadata) GetRely() bool {
+	if x != nil {
+		return x.Rely
+	}
+	return false
+}
+
 func (x *ForeignKeyMetadata) GetDeferrable() bool {
 	if x != nil {
 		return x.Deferrable
@@ -10072,13 +9533,6 @@ func (x *ForeignKeyMetadata) GetInitiallyDeferred() bool {
 func (x *ForeignKeyMetadata) GetPeriod() bool {
 	if x != nil {
 		return x.Period
-	}
-	return false
-}
-
-func (x *ForeignKeyMetadata) GetRely() bool {
-	if x != nil {
-		return x.Rely
 	}
 	return false
 }
@@ -10192,13 +9646,13 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"rangeTypes\x12G\n" +
 	"\rother_indexes\x18\x15 \x03(\v2\".omni.metadata.SchemaIndexMetadataR\fotherIndexes\x127\n" +
 	"\adomains\x18\x16 \x03(\v2\x1d.omni.metadata.DomainMetadataR\adomains\x12T\n" +
-	"\x12user_defined_types\x18\x17 \x03(\v2&.omni.metadata.UserDefinedTypeMetadataR\x10userDefinedTypes\x12C\n" +
+	"\x12user_defined_types\x18\x17 \x03(\v2&.omni.metadata.UserDefinedTypeMetadataR\x10userDefinedTypes\x12B\n" +
+	"\rother_objects\x18\x1d \x03(\v2\x1d.omni.metadata.ObjectMetadataR\fotherObjects\x12C\n" +
 	"\frow_policies\x18\x18 \x03(\v2 .omni.metadata.RowPolicyMetadataR\vrowPolicies\x12J\n" +
 	"\x0echange_streams\x18\x19 \x03(\v2#.omni.metadata.ChangeStreamMetadataR\rchangeStreams\x124\n" +
 	"\x06models\x18\x1a \x03(\v2\x1c.omni.metadata.ModelMetadataR\x06models\x12M\n" +
 	"\x0fproperty_graphs\x18\x1b \x03(\v2$.omni.metadata.PropertyGraphMetadataR\x0epropertyGraphs\x12>\n" +
-	"\tsnowflake\x18\x1c \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x12B\n" +
-	"\rother_objects\x18\x1d \x03(\v2\x1d.omni.metadata.ObjectMetadataR\fotherObjects\"\xed\x02\n" +
+	"\tsnowflake\x18\x1c \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\"\xed\x02\n" +
 	"\x11SnowflakeMetadata\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x18\n" +
 	"\aclauses\x18\b \x03(\tR\aclauses\x12 \n" +
@@ -10210,16 +9664,15 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\aMissing\x12\x17\n" +
 	"\x13MISSING_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MISSING_NOT_VISIBLE\x10\x01\x12\x14\n" +
-	"\x10MISSING_NOT_READ\x10\x02J\x04\b\x02\x10\x03R\aoptions\"\xb1\x01\n" +
+	"\x10MISSING_NOT_READ\x10\x02J\x04\b\x02\x10\x03R\aoptions\"\xa5\x01\n" +
 	"\x0eObjectMetadata\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
 	"definition\x18\x03 \x01(\tR\n" +
-	"definition\x12\x1b\n" +
-	"\tskip_dump\x18\x04 \x01(\bR\bskipDump\x12\x18\n" +
+	"definition\x12\x18\n" +
 	"\aclauses\x18\x05 \x03(\tR\aclauses\x12 \n" +
-	"\vattachments\x18\x06 \x03(\tR\vattachments\"\x98\x01\n" +
+	"\vattachments\x18\x06 \x03(\tR\vattachmentsJ\x04\b\x04\x10\x05R\tskip_dump\"\x98\x01\n" +
 	"\x14ChangeStreamMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
 	"\x03all\x18\x02 \x01(\bR\x03all\x12@\n" +
@@ -10446,7 +9899,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_STARTED\x10\x01\x12\x13\n" +
-	"\x0fSTATE_SUSPENDED\x10\x02J\x04\b\f\x10\rR\aoptions\"\x84\x04\n" +
+	"\x0fSTATE_SUSPENDED\x10\x02J\x04\b\f\x10\rR\aoptions\"\x88\x04\n" +
 	"\x0eStreamMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
@@ -10455,9 +9908,9 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\acomment\x18\x04 \x01(\tR\acomment\x126\n" +
 	"\x04type\x18\x05 \x01(\x0e2\".omni.metadata.StreamMetadata.TypeR\x04type\x12\x14\n" +
 	"\x05stale\x18\x06 \x01(\bR\x05stale\x126\n" +
-	"\x04mode\x18\a \x01(\x0e2\".omni.metadata.StreamMetadata.ModeR\x04mode\x12\x1e\n" +
+	"\x04mode\x18\a \x01(\x0e2\".omni.metadata.StreamMetadata.ModeR\x04mode\x12\"\n" +
 	"\n" +
-	"definition\x18\b \x01(\tR\n" +
+	"definition\x18\b \x01(\tB\x02\x18\x01R\n" +
 	"definition\x12\x1f\n" +
 	"\vsource_type\x18\t \x01(\tR\n" +
 	"sourceType\x12>\n" +
@@ -10471,7 +9924,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x10MODE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fMODE_DEFAULT\x10\x01\x12\x14\n" +
 	"\x10MODE_APPEND_ONLY\x10\x02\x12\x14\n" +
-	"\x10MODE_INSERT_ONLY\x10\x03\"\x86\x16\n" +
+	"\x10MODE_INSERT_ONLY\x10\x03\"\x8c\x16\n" +
 	"\rTableMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x127\n" +
 	"\acolumns\x18\x02 \x03(\v2\x1d.omni.metadata.ColumnMetadataR\acolumns\x126\n" +
@@ -10547,7 +10000,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"databricks\x18< \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
 	"databricks\x12\x1a\n" +
 	"\blocation\x18= \x01(\tR\blocationB\x1c\n" +
-	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0f\"\x8d\x03\n" +
+	"\x1a_has_materialized_view_logJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0f\"\x8d\x03\n" +
 	"\x13TableLayoutMetadata\x12\x1b\n" +
 	"\tkey_model\x18\x01 \x01(\tR\bkeyModel\x12\x1f\n" +
 	"\vkey_columns\x18\x02 \x03(\tR\n" +
@@ -10699,7 +10152,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"expression\x18\x02 \x01(\tR\n" +
 	"expression\x12\x18\n" +
-	"\acomment\x18\x03 \x01(\tR\acomment\"\xa8\b\n" +
+	"\acomment\x18\x03 \x01(\tR\acomment\"\x97\b\n" +
 	"\x15ExternalTableMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x120\n" +
 	"\x14external_server_name\x18\x02 \x01(\tR\x12externalServerName\x124\n" +
@@ -10714,20 +10167,19 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	" \x01(\tR\apattern\x12:\n" +
 	"\btriggers\x18\v \x03(\v2\x1e.omni.metadata.TriggerMetadataR\btriggers\x12!\n" +
 	"\fauto_refresh\x18\f \x01(\tR\vautoRefresh\x12\x18\n" +
-	"\acomment\x18\r \x01(\tR\acomment\x12%\n" +
-	"\x0ecreate_options\x18\x0e \x01(\tR\rcreateOptions\x12E\n" +
+	"\acomment\x18\r \x01(\tR\acomment\x12E\n" +
 	"\n" +
 	"partitions\x18\x0f \x03(\v2%.omni.metadata.TablePartitionMetadataR\n" +
-	"partitions\x12>\n" +
+	"partitions\x126\n" +
+	"\aindexes\x18\x13 \x03(\v2\x1c.omni.metadata.IndexMetadataR\aindexes\x12D\n" +
+	"\fforeign_keys\x18\x14 \x03(\v2!.omni.metadata.ForeignKeyMetadataR\vforeignKeys\x12!\n" +
+	"\fsorting_keys\x18\x16 \x03(\tR\vsortingKeys\x12>\n" +
 	"\tsnowflake\x18\x10 \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x124\n" +
 	"\x04hive\x18\x11 \x01(\v2 .omni.metadata.HiveTableMetadataR\x04hive\x12F\n" +
 	"\n" +
 	"databricks\x18\x12 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
-	"databricks\x126\n" +
-	"\aindexes\x18\x13 \x03(\v2\x1c.omni.metadata.IndexMetadataR\aindexes\x12D\n" +
-	"\fforeign_keys\x18\x14 \x03(\v2!.omni.metadata.ForeignKeyMetadataR\vforeignKeys\x12:\n" +
-	"\x06layout\x18\x15 \x01(\v2\".omni.metadata.TableLayoutMetadataR\x06layout\x12!\n" +
-	"\fsorting_keys\x18\x16 \x03(\tR\vsortingKeys\"\xef\t\n" +
+	"databricks\x12:\n" +
+	"\x06layout\x18\x15 \x01(\v2\".omni.metadata.TableLayoutMetadataR\x06layoutJ\x04\b\x0e\x10\x0fR\x0ecreate_options\"\xdd\t\n" +
 	"\x16TablePartitionMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12>\n" +
 	"\x04type\x18\x02 \x01(\x0e2*.omni.metadata.TablePartitionMetadata.TypeR\x04type\x12\x1e\n" +
@@ -10755,10 +10207,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"tablespace\x88\x01\x01\x12-\n" +
 	"\x12storage_parameters\x18\x12 \x03(\tR\x11storageParameters\x12)\n" +
 	"\x10placement_policy\x18\x13 \x01(\tR\x0fplacementPolicy\x12Z\n" +
-	"\x14not_null_constraints\x18\x14 \x03(\v2(.omni.metadata.NotNullConstraintMetadataR\x12notNullConstraints\x12\"\n" +
-	"\n" +
-	"definition\x18\x15 \x01(\tB\x02\x18\x01R\n" +
-	"definition\x128\n" +
+	"\x14not_null_constraints\x18\x14 \x03(\v2(.omni.metadata.NotNullConstraintMetadataR\x12notNullConstraints\x128\n" +
 	"\x04hive\x18\x16 \x01(\v2$.omni.metadata.HivePartitionMetadataR\x04hive\"\x9b\x01\n" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\t\n" +
@@ -10772,7 +10221,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"LINEAR_KEY\x10\b\x12\x0f\n" +
 	"\vSYSTEM_TIME\x10\tB\r\n" +
-	"\v_tablespace\"\xed\x0e\n" +
+	"\v_tablespaceJ\x04\b\x15\x10\x16R\n" +
+	"definition\"\xf9\x0e\n" +
 	"\x0eColumnMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
 	"\bposition\x18\x02 \x01(\x05R\bposition\x12\x18\n" +
@@ -10811,15 +10261,15 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x13not_null_no_inherit\x18# \x01(\bR\x10notNullNoInherit\x123\n" +
 	"\x16not_null_not_validated\x18$ \x01(\bR\x13notNullNotValidated\x12,\n" +
 	"\x12not_null_inherited\x18% \x01(\bR\x10notNullInherited\x12=\n" +
-	"\x1bnot_null_constraint_comment\x18& \x01(\tR\x18notNullConstraintComment\x12+\n" +
+	"\x1bnot_null_constraint_comment\x18& \x01(\tR\x18notNullConstraintComment\x12\x18\n" +
+	"\aclauses\x18. \x03(\tR\aclauses\x12+\n" +
 	"\x11identity_sequence\x18' \x01(\tR\x10identitySequence\x12>\n" +
 	"\tsnowflake\x18( \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x12%\n" +
 	"\x0eidentity_order\x18) \x01(\bR\ridentityOrder\x12 \n" +
 	"\vaggregation\x18* \x01(\tR\vaggregation\x12G\n" +
 	"\n" +
 	"databricks\x18- \x01(\v2'.omni.metadata.DatabricksColumnMetadataR\n" +
-	"databricks\x12\x18\n" +
-	"\aclauses\x18. \x03(\tR\aclauses\"U\n" +
+	"databricks\"U\n" +
 	"\x12IdentityGeneration\x12#\n" +
 	"\x1fIDENTITY_GENERATION_UNSPECIFIED\x10\x00\x12\n" +
 	"\n" +
@@ -10828,7 +10278,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"BY_DEFAULT\x10\x02B\a\n" +
 	"\x05_sridB\x14\n" +
 	"\x12_charset_inheritedB\x16\n" +
-	"\x14_collation_inheritedJ\x04\b\x04\x10\x06J\x04\b\v\x10\rJ\x04\b+\x10,R\n" +
+	"\x14_collation_inheritedJ\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\v\x10\fJ\x04\b\f\x10\rJ\x04\b+\x10,R\n" +
 	"clickhouse\"\xa5\x01\n" +
 	"\x19NotNullConstraintMetadata\x12\x16\n" +
 	"\x06column\x18\x01 \x01(\tR\x06column\x12\x12\n" +
@@ -10861,16 +10311,16 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\fsql_security\x18\n" +
 	" \x01(\tR\vsqlSecurity\x12!\n" +
 	"\fcheck_option\x18\v \x01(\tR\vcheckOption\x126\n" +
-	"\aindexes\x18\f \x03(\v2\x1c.omni.metadata.IndexMetadataR\aindexes\x12>\n" +
+	"\aindexes\x18\f \x03(\v2\x1c.omni.metadata.IndexMetadataR\aindexes\x12#\n" +
+	"\rlists_columns\x18\x12 \x01(\bR\flistsColumns\x12<\n" +
+	"\amongodb\x18\x13 \x01(\v2\".omni.metadata.MongoDBViewMetadataR\amongodb\x12)\n" +
+	"\x10security_barrier\x18\x14 \x01(\bR\x0fsecurityBarrier\x12\x18\n" +
+	"\aclauses\x18\x15 \x03(\tR\aclauses\x12>\n" +
 	"\tsnowflake\x18\r \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x12\x18\n" +
 	"\adefiner\x18\x0e \x01(\tR\adefiner\x12F\n" +
 	"\n" +
 	"databricks\x18\x10 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
-	"databricks\x12\x18\n" +
-	"\aclauses\x18\x15 \x03(\tR\aclauses\x12#\n" +
-	"\rlists_columns\x18\x12 \x01(\bR\flistsColumns\x12<\n" +
-	"\amongodb\x18\x13 \x01(\v2\".omni.metadata.MongoDBViewMetadataR\amongodb\x12)\n" +
-	"\x10security_barrier\x18\x14 \x01(\bR\x0fsecurityBarrier\x12:\n" +
+	"databricks\x12:\n" +
 	"\x06layout\x18\x16 \x01(\v2\".omni.metadata.TableLayoutMetadataR\x06layoutJ\x04\b\x0f\x10\x10J\x04\b\x11\x10\x12R\x04hiveR\aoptions\"d\n" +
 	"\x13MongoDBViewMetadata\x12\x17\n" +
 	"\aview_on\x18\x01 \x01(\tR\x06viewOn\x12\x1a\n" +
@@ -10898,16 +10348,16 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"partitions\x18\n" +
 	" \x03(\v2%.omni.metadata.TablePartitionMetadataR\n" +
 	"partitions\x12-\n" +
-	"\x12storage_parameters\x18\v \x03(\tR\x11storageParameters\x12>\n" +
+	"\x12storage_parameters\x18\v \x03(\tR\x11storageParameters\x12\x18\n" +
+	"\arefresh\x18\x0e \x01(\tR\arefresh\x12D\n" +
+	"\fforeign_keys\x18\x11 \x03(\v2!.omni.metadata.ForeignKeyMetadataR\vforeignKeys\x12!\n" +
+	"\fsorting_keys\x18\x12 \x03(\tR\vsortingKeys\x12>\n" +
 	"\tsnowflake\x18\f \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x12:\n" +
-	"\x06layout\x18\r \x01(\v2\".omni.metadata.TableLayoutMetadataR\x06layout\x12\x18\n" +
-	"\arefresh\x18\x0e \x01(\tR\arefresh\x124\n" +
+	"\x06layout\x18\r \x01(\v2\".omni.metadata.TableLayoutMetadataR\x06layout\x124\n" +
 	"\x04hive\x18\x0f \x01(\v2 .omni.metadata.HiveTableMetadataR\x04hive\x12F\n" +
 	"\n" +
 	"databricks\x18\x10 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
-	"databricks\x12D\n" +
-	"\fforeign_keys\x18\x11 \x03(\v2!.omni.metadata.ForeignKeyMetadataR\vforeignKeys\x12!\n" +
-	"\fsorting_keys\x18\x12 \x03(\tR\vsortingKeys\x12\x1a\n" +
+	"databricks\x12\x1a\n" +
 	"\blocation\x18\x13 \x01(\tR\blocation\"?\n" +
 	"\x0fDependencyTable\x12\x16\n" +
 	"\x06schema\x18\x01 \x01(\tR\x06schema\x12\x14\n" +
@@ -10957,7 +10407,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x120\n" +
 	"\x14character_set_client\x18\x02 \x01(\tR\x12characterSetClient\x121\n" +
 	"\x14collation_connection\x18\x03 \x01(\tR\x13collationConnection\x12\x19\n" +
-	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xae\f\n" +
+	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xb4\f\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +
@@ -10998,9 +10448,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"deferrable\x12-\n" +
 	"\x12initially_deferred\x18\x1e \x01(\bR\x11initiallyDeferred\x12-\n" +
 	"\x12constraint_comment\x18\x1f \x01(\tR\x11constraintComment\x12\x1c\n" +
-	"\tpredicate\x18  \x01(\tR\tpredicate\x12#\n" +
-	"\rnull_filtered\x18! \x01(\bR\fnullFiltered\x12#\n" +
-	"\rinterleave_in\x18\" \x01(\tR\finterleaveIn\x12\x18\n" +
+	"\tpredicate\x18  \x01(\tR\tpredicate\x12\x18\n" +
 	"\aoptions\x18# \x03(\tR\aoptions\x12\x12\n" +
 	"\x04rely\x18& \x01(\bR\x04rely\x12\x1e\n" +
 	"\n" +
@@ -11008,24 +10456,22 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"collations\x12\x1f\n" +
 	"\vnulls_first\x18) \x03(\bR\n" +
 	"nullsFirst\x12\x18\n" +
-	"\aclauses\x18* \x03(\tR\aclauses\x1aC\n" +
+	"\aclauses\x18* \x03(\tR\aclauses\x12#\n" +
+	"\rnull_filtered\x18! \x01(\bR\fnullFiltered\x12#\n" +
+	"\rinterleave_in\x18\" \x01(\tR\finterleaveIn\x1aC\n" +
 	"\x15ParserPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b$\x10&J\x04\b'\x10(R\x13search_partition_byR\x0fsearch_order_byR\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b$\x10%J\x04\b%\x10&J\x04\b'\x10(R\x13search_partition_byR\x0fsearch_order_byR\n" +
 	"properties\"a\n" +
 	"\x17IndexConstraintMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12\x18\n" +
-	"\aprimary\x18\x03 \x01(\bR\aprimary\"\x92\x03\n" +
+	"\aprimary\x18\x03 \x01(\bR\aprimary\"\x86\x02\n" +
 	"\x12SpatialIndexConfig\x12\x16\n" +
 	"\x06method\x18\x01 \x01(\tR\x06method\x12E\n" +
 	"\ftessellation\x18\x02 \x01(\v2!.omni.metadata.TessellationConfigR\ftessellation\x126\n" +
 	"\astorage\x18\x03 \x01(\v2\x1c.omni.metadata.StorageConfigR\astorage\x12B\n" +
-	"\vdimensional\x18\x04 \x01(\v2 .omni.metadata.DimensionalConfigR\vdimensional\x12^\n" +
-	"\x0fengine_specific\x18\x05 \x03(\v25.omni.metadata.SpatialIndexConfig.EngineSpecificEntryR\x0eengineSpecific\x1aA\n" +
-	"\x13EngineSpecificEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xd0\x01\n" +
+	"\vdimensional\x18\x04 \x01(\v2 .omni.metadata.DimensionalConfigR\vdimensionalJ\x04\b\x05\x10\x06R\x0fengine_specific\"\xd0\x01\n" +
 	"\x12TessellationConfig\x12\x16\n" +
 	"\x06scheme\x18\x01 \x01(\tR\x06scheme\x12=\n" +
 	"\fbounding_box\x18\x02 \x01(\v2\x1a.omni.metadata.BoundingBoxR\vboundingBox\x129\n" +
@@ -11039,56 +10485,44 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04ymax\x18\x04 \x01(\x01R\x04ymax\";\n" +
 	"\tGridLevel\x12\x14\n" +
 	"\x05level\x18\x01 \x01(\x05R\x05level\x12\x18\n" +
-	"\adensity\x18\x02 \x01(\tR\adensity\"\xf1\x03\n" +
+	"\adensity\x18\x02 \x01(\tR\adensity\"\x96\x03\n" +
 	"\rStorageConfig\x12\x1e\n" +
 	"\n" +
 	"fillfactor\x18\x01 \x01(\x05R\n" +
-	"fillfactor\x12\x1c\n" +
-	"\tbuffering\x18\x02 \x01(\tR\tbuffering\x12\x1e\n" +
-	"\n" +
-	"tablespace\x18\x03 \x01(\tR\n" +
-	"tablespace\x12'\n" +
-	"\x0fwork_tablespace\x18\x04 \x01(\tR\x0eworkTablespace\x12\x1b\n" +
-	"\tsdo_level\x18\x05 \x01(\x05R\bsdoLevel\x12'\n" +
-	"\x0fcommit_interval\x18\x06 \x01(\x05R\x0ecommitInterval\x12\x1b\n" +
+	"fillfactor\x12\x1b\n" +
 	"\tpad_index\x18\a \x01(\bR\bpadIndex\x12$\n" +
-	"\x0esort_in_tempdb\x18\b \x01(\tR\fsortInTempdb\x12#\n" +
-	"\rdrop_existing\x18\t \x01(\bR\fdropExisting\x12\x16\n" +
+	"\x0esort_in_tempdb\x18\b \x01(\tR\fsortInTempdb\x12\x16\n" +
 	"\x06online\x18\n" +
 	" \x01(\bR\x06online\x12&\n" +
 	"\x0fallow_row_locks\x18\v \x01(\bR\rallowRowLocks\x12(\n" +
 	"\x10allow_page_locks\x18\f \x01(\bR\x0eallowPageLocks\x12\x16\n" +
 	"\x06maxdop\x18\r \x01(\x05R\x06maxdop\x12)\n" +
-	"\x10data_compression\x18\x0e \x01(\tR\x0fdataCompression\"\xbf\x01\n" +
+	"\x10data_compression\x18\x0e \x01(\tR\x0fdataCompressionJ\x04\b\x02\x10\x03J\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06J\x04\b\x06\x10\aJ\x04\b\t\x10\n" +
+	"R\tbufferingR\n" +
+	"tablespaceR\x0fwork_tablespaceR\tsdo_levelR\x0fcommit_intervalR\rdrop_existing\"\x8f\x01\n" +
 	"\x11DimensionalConfig\x12\x1e\n" +
 	"\n" +
 	"dimensions\x18\x01 \x01(\x05R\n" +
 	"dimensions\x12\x1b\n" +
-	"\tdata_type\x18\x02 \x01(\tR\bdataType\x12%\n" +
-	"\x0eoperator_class\x18\x03 \x01(\tR\roperatorClass\x12\x1f\n" +
-	"\vlayer_gtype\x18\x04 \x01(\tR\n" +
-	"layerGtype\x12%\n" +
-	"\x0eparallel_build\x18\x05 \x01(\bR\rparallelBuild\"{\n" +
+	"\tdata_type\x18\x02 \x01(\tR\bdataTypeJ\x04\b\x03\x10\x04J\x04\b\x04\x10\x05J\x04\b\x05\x10\x06R\x0eoperator_classR\vlayer_gtypeR\x0eparallel_build\"{\n" +
 	"\x11ExtensionMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06schema\x18\x02 \x01(\tR\x06schema\x12\x18\n" +
 	"\aversion\x18\x03 \x01(\tR\aversion\x12 \n" +
-	"\vdescription\x18\x04 \x01(\tR\vdescription\"\xb8\x02\n" +
+	"\vdescription\x18\x04 \x01(\tR\vdescription\"\xa6\x02\n" +
 	"\x14EventTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x12\n" +
 	"\x04tags\x18\x03 \x03(\tR\x04tags\x12'\n" +
 	"\x0ffunction_schema\x18\x04 \x01(\tR\x0efunctionSchema\x12#\n" +
 	"\rfunction_name\x18\x05 \x01(\tR\ffunctionName\x12\x18\n" +
-	"\aenabled\x18\x06 \x01(\bR\aenabled\x12\"\n" +
-	"\n" +
-	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
-	"definition\x12\x18\n" +
+	"\aenabled\x18\x06 \x01(\bR\aenabled\x12\x18\n" +
 	"\acomment\x18\b \x01(\tR\acomment\x12\x1b\n" +
 	"\tskip_dump\x18\t \x01(\bR\bskipDump\x12\x1f\n" +
 	"\venable_mode\x18\n" +
 	" \x01(\tR\n" +
-	"enableMode\"\xe0\x04\n" +
+	"enableModeJ\x04\b\a\x10\bR\n" +
+	"definition\"\xe0\x04\n" +
 	"\x12ForeignKeyMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12+\n" +
@@ -11103,13 +10537,13 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\fnot_enforced\x18\n" +
 	" \x01(\bR\vnotEnforced\x12#\n" +
 	"\rnot_validated\x18\v \x01(\bR\fnotValidated\x12.\n" +
-	"\x13not_for_replication\x18\f \x01(\bR\x11notForReplication\x12\x1e\n" +
+	"\x13not_for_replication\x18\f \x01(\bR\x11notForReplication\x12\x12\n" +
+	"\x04rely\x18\x10 \x01(\bR\x04rely\x12\x1e\n" +
 	"\n" +
 	"deferrable\x18\r \x01(\bR\n" +
 	"deferrable\x12-\n" +
 	"\x12initially_deferred\x18\x0e \x01(\bR\x11initiallyDeferred\x12\x16\n" +
-	"\x06period\x18\x0f \x01(\bR\x06period\x12\x12\n" +
-	"\x04rely\x18\x10 \x01(\bR\x04rely\x12/\n" +
+	"\x06period\x18\x0f \x01(\bR\x06period\x12/\n" +
 	"\x13referenced_database\x18\x11 \x01(\tR\x12referencedDatabaseB#Z!github.com/bytebase/omni/metadatab\x06proto3"
 
 var (
@@ -11125,7 +10559,7 @@ func file_omni_metadata_database_proto_rawDescGZIP() []byte {
 }
 
 var file_omni_metadata_database_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 87)
+var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 86)
 var file_omni_metadata_database_proto_goTypes = []any{
 	(SnowflakeMetadata_Missing)(0),             // 0: omni.metadata.SnowflakeMetadata.Missing
 	(EventMetadata_Status)(0),                  // 1: omni.metadata.EventMetadata.Status
@@ -11221,7 +10655,6 @@ var file_omni_metadata_database_proto_goTypes = []any{
 	nil,                                        // 91: omni.metadata.HiveTableMetadata.SerdePropertiesEntry
 	nil,                                        // 92: omni.metadata.HivePartitionMetadata.SerdePropertiesEntry
 	nil,                                        // 93: omni.metadata.IndexMetadata.ParserPropertiesEntry
-	nil,                                        // 94: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
 }
 var file_omni_metadata_database_proto_depIdxs = []int32{
 	16,  // 0: omni.metadata.DatabaseSchemaMetadata.schemas:type_name -> omni.metadata.SchemaMetadata
@@ -11255,12 +10688,12 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	30,  // 28: omni.metadata.SchemaMetadata.other_indexes:type_name -> omni.metadata.SchemaIndexMetadata
 	29,  // 29: omni.metadata.SchemaMetadata.domains:type_name -> omni.metadata.DomainMetadata
 	28,  // 30: omni.metadata.SchemaMetadata.user_defined_types:type_name -> omni.metadata.UserDefinedTypeMetadata
-	27,  // 31: omni.metadata.SchemaMetadata.row_policies:type_name -> omni.metadata.RowPolicyMetadata
-	19,  // 32: omni.metadata.SchemaMetadata.change_streams:type_name -> omni.metadata.ChangeStreamMetadata
-	21,  // 33: omni.metadata.SchemaMetadata.models:type_name -> omni.metadata.ModelMetadata
-	22,  // 34: omni.metadata.SchemaMetadata.property_graphs:type_name -> omni.metadata.PropertyGraphMetadata
-	17,  // 35: omni.metadata.SchemaMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	18,  // 36: omni.metadata.SchemaMetadata.other_objects:type_name -> omni.metadata.ObjectMetadata
+	18,  // 31: omni.metadata.SchemaMetadata.other_objects:type_name -> omni.metadata.ObjectMetadata
+	27,  // 32: omni.metadata.SchemaMetadata.row_policies:type_name -> omni.metadata.RowPolicyMetadata
+	19,  // 33: omni.metadata.SchemaMetadata.change_streams:type_name -> omni.metadata.ChangeStreamMetadata
+	21,  // 34: omni.metadata.SchemaMetadata.models:type_name -> omni.metadata.ModelMetadata
+	22,  // 35: omni.metadata.SchemaMetadata.property_graphs:type_name -> omni.metadata.PropertyGraphMetadata
+	17,  // 36: omni.metadata.SchemaMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
 	0,   // 37: omni.metadata.SnowflakeMetadata.missing:type_name -> omni.metadata.SnowflakeMetadata.Missing
 	20,  // 38: omni.metadata.ChangeStreamMetadata.tables:type_name -> omni.metadata.ChangeStreamTableMetadata
 	66,  // 39: omni.metadata.ModelMetadata.inputs:type_name -> omni.metadata.ColumnMetadata
@@ -11318,11 +10751,11 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	62,  // 91: omni.metadata.ExternalTableMetadata.check_constraints:type_name -> omni.metadata.CheckConstraintMetadata
 	39,  // 92: omni.metadata.ExternalTableMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
 	65,  // 93: omni.metadata.ExternalTableMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	17,  // 94: omni.metadata.ExternalTableMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	52,  // 95: omni.metadata.ExternalTableMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
-	49,  // 96: omni.metadata.ExternalTableMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	78,  // 97: omni.metadata.ExternalTableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	88,  // 98: omni.metadata.ExternalTableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	78,  // 94: omni.metadata.ExternalTableMetadata.indexes:type_name -> omni.metadata.IndexMetadata
+	88,  // 95: omni.metadata.ExternalTableMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	17,  // 96: omni.metadata.ExternalTableMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	52,  // 97: omni.metadata.ExternalTableMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
+	49,  // 98: omni.metadata.ExternalTableMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
 	44,  // 99: omni.metadata.ExternalTableMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
 	5,   // 100: omni.metadata.TablePartitionMetadata.type:type_name -> omni.metadata.TablePartitionMetadata.Type
 	65,  // 101: omni.metadata.TablePartitionMetadata.subpartitions:type_name -> omni.metadata.TablePartitionMetadata
@@ -11342,20 +10775,20 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	39,  // 115: omni.metadata.ViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
 	40,  // 116: omni.metadata.ViewMetadata.rules:type_name -> omni.metadata.RuleMetadata
 	78,  // 117: omni.metadata.ViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
-	17,  // 118: omni.metadata.ViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	49,  // 119: omni.metadata.ViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	70,  // 120: omni.metadata.ViewMetadata.mongodb:type_name -> omni.metadata.MongoDBViewMetadata
+	70,  // 118: omni.metadata.ViewMetadata.mongodb:type_name -> omni.metadata.MongoDBViewMetadata
+	17,  // 119: omni.metadata.ViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	49,  // 120: omni.metadata.ViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
 	44,  // 121: omni.metadata.ViewMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
 	71,  // 122: omni.metadata.MaterializedViewMetadata.dependency_columns:type_name -> omni.metadata.DependencyColumn
 	39,  // 123: omni.metadata.MaterializedViewMetadata.triggers:type_name -> omni.metadata.TriggerMetadata
 	78,  // 124: omni.metadata.MaterializedViewMetadata.indexes:type_name -> omni.metadata.IndexMetadata
 	66,  // 125: omni.metadata.MaterializedViewMetadata.columns:type_name -> omni.metadata.ColumnMetadata
 	65,  // 126: omni.metadata.MaterializedViewMetadata.partitions:type_name -> omni.metadata.TablePartitionMetadata
-	17,  // 127: omni.metadata.MaterializedViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
-	44,  // 128: omni.metadata.MaterializedViewMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
-	52,  // 129: omni.metadata.MaterializedViewMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
-	49,  // 130: omni.metadata.MaterializedViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
-	88,  // 131: omni.metadata.MaterializedViewMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	88,  // 127: omni.metadata.MaterializedViewMetadata.foreign_keys:type_name -> omni.metadata.ForeignKeyMetadata
+	17,  // 128: omni.metadata.MaterializedViewMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
+	44,  // 129: omni.metadata.MaterializedViewMetadata.layout:type_name -> omni.metadata.TableLayoutMetadata
+	52,  // 130: omni.metadata.MaterializedViewMetadata.hive:type_name -> omni.metadata.HiveTableMetadata
+	49,  // 131: omni.metadata.MaterializedViewMetadata.databricks:type_name -> omni.metadata.DatabricksTableMetadata
 	73,  // 132: omni.metadata.FunctionMetadata.dependency_tables:type_name -> omni.metadata.DependencyTable
 	17,  // 133: omni.metadata.FunctionMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
 	17,  // 134: omni.metadata.ProcedureMetadata.snowflake:type_name -> omni.metadata.SnowflakeMetadata
@@ -11366,14 +10799,13 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	81,  // 139: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
 	84,  // 140: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
 	85,  // 141: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
-	94,  // 142: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
-	82,  // 143: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
-	83,  // 144: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
-	145, // [145:145] is the sub-list for method output_type
-	145, // [145:145] is the sub-list for method input_type
-	145, // [145:145] is the sub-list for extension type_name
-	145, // [145:145] is the sub-list for extension extendee
-	0,   // [0:145] is the sub-list for field type_name
+	82,  // 142: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
+	83,  // 143: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
+	144, // [144:144] is the sub-list for method output_type
+	144, // [144:144] is the sub-list for method input_type
+	144, // [144:144] is the sub-list for extension type_name
+	144, // [144:144] is the sub-list for extension extendee
+	0,   // [0:144] is the sub-list for field type_name
 }
 
 func init() { file_omni_metadata_database_proto_init() }
@@ -11392,7 +10824,7 @@ func file_omni_metadata_database_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_omni_metadata_database_proto_rawDesc), len(file_omni_metadata_database_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   87,
+			NumMessages:   86,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

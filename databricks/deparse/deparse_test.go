@@ -161,7 +161,7 @@ func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
 		{"managed table `cat`.`s`.`o`: column `id`: ", &metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{
 			{Name: "o", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "INT"}}, Databricks: stated},
 		}}},
-		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o", CreateOptions: "CREATE TABLE cat.s.o (id INT)"}}}},
+		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o"}}}},
 		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o", Databricks: stated}}}},
 		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "CREATE VIEW cat.s.o AS SELECT 1"}}}},
 		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Databricks: stated}}}},

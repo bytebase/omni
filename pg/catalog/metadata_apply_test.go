@@ -2261,7 +2261,6 @@ func TestApplyDiffToMetadataRound14Fixes(t *testing.T) {
 				FunctionSchema: "public",
 				FunctionName:   "et_fn",
 				Enabled:        true,
-				Definition:     "CREATE EVENT TRIGGER et_keep_def ON ddl_command_end EXECUTE FUNCTION public.et_fn()",
 			}},
 		}
 		catBefore := New()
@@ -2312,10 +2311,8 @@ func TestApplyDiffToMetadataRound14Fixes(t *testing.T) {
 		}
 		require.NotNil(t, keepEt)
 		require.False(t, keepEt.Enabled)
-		require.Empty(t, keepEt.Definition)
 		require.Equal(t, "et_fn", keepEt.FunctionName)
 		require.NotNil(t, addedEt)
-		require.Empty(t, addedEt.Definition)
 		require.Equal(t, "sql_drop", addedEt.Event)
 
 		require.Len(t, got.ForeignServers, 1)

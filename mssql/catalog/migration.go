@@ -4206,9 +4206,6 @@ func buildMigrationStorageParams(storage *metadata.StorageConfig) []string {
 	if storage.SortInTempdb != "" {
 		params = append(params, fmt.Sprintf("SORT_IN_TEMPDB = %s", storage.SortInTempdb))
 	}
-	if storage.DropExisting {
-		params = append(params, "DROP_EXISTING = ON")
-	}
 	if storage.Online {
 		params = append(params, "ONLINE = ON")
 	}

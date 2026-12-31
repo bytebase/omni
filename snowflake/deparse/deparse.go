@@ -109,7 +109,11 @@ func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 	d.attach("schema", QuoteIdentifier(name), schema.GetSnowflake().GetAttachments())
 
 	for _, o := range schema.GetTables() {
-		if !o.GetSkipDump() {
+		switch {
+		case o.GetSkipDump():
+		case o.GetCreateOptions() != "":
+			d.fail("TABLE", name, o.GetName(), errWhole)
+		default:
 			d.addTable(name, o)
 		}
 	}
@@ -152,9 +156,6 @@ func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 		d.add("TASK", name, o.GetName(), task(name, o))
 	}
 	for _, o := range schema.GetOtherObjects() {
-		if o.GetSkipDump() {
-			continue
-		}
 		stmt := o.GetDefinition()
 		if len(o.GetClauses()) > 0 {
 			stmt = "create " + strings.ToLower(o.GetType()) + " " + qualified(name, o.GetName()) + "\n\t" + strings.Join(o.GetClauses(), "\n\t")
@@ -224,7 +225,6 @@ type table interface {
 	GetIndexes() []*metadatapb.IndexMetadata
 	GetCheckConstraints() []*metadatapb.CheckConstraintMetadata
 	GetForeignKeys() []*metadatapb.ForeignKeyMetadata
-	GetCreateOptions() string
 	GetSnowflake() *metadatapb.SnowflakeMetadata
 }
 
@@ -253,9 +253,6 @@ func (d *definition) addTable(schema string, table table) {
 	}
 	kind := table.GetSnowflake().GetKind()
 	switch {
-	case table.GetCreateOptions() != "":
-		d.fail(object, schema, table.GetName(), errWhole)
-		return
 	case table.GetSnowflake() == nil:
 		d.fail(object, schema, table.GetName(), errNotSynced)
 		return
