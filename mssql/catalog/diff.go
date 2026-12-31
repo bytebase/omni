@@ -799,9 +799,10 @@ func compareIndexes(oldTable, newTable *metadata.TableMetadata) []*IndexDiffEntr
 				&IndexDiffEntry{Action: DiffDrop, OldIndex: oldIndex},
 				&IndexDiffEntry{Action: DiffCreate, NewIndex: newIndex},
 			)
-		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) || oldIndex.Comment != newIndex.Comment {
-			// A rebuild changes the compression in place, and a comment changes
-			// by itself.
+		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) || oldIndex.Comment != newIndex.Comment || newIndex.Disabled && !oldIndex.Disabled {
+			// A rebuild changes the compression in place, and a comment and
+			// disabling the index change by themselves. One the target does not
+			// disable may come from an older sync, which does not say.
 			changes = append(changes, &IndexDiffEntry{Action: DiffAlter, OldIndex: oldIndex, NewIndex: newIndex})
 		}
 	}
@@ -819,7 +820,7 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 	}
 	for _, index := range b {
 		old, ok := byName[strings.ToLower(index.Name)]
-		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) || old.Comment != index.Comment {
+		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) || old.Comment != index.Comment || index.Disabled && !old.Disabled {
 			return false
 		}
 	}
@@ -1085,9 +1086,6 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			changes = append(changes, &TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger})
 		}
 	}
-	// SQL and an older sync state no firing order, so it is compared only where
-	// the target states one. One event has one first trigger, so all are.
-	statesOrder := slices.ContainsFunc(newTriggers, func(trigger *metadata.TriggerMetadata) bool { return len(trigger.FiringOrder) > 0 })
 	for name, newTrigger := range newMap {
 		oldTrigger, ok := oldMap[name]
 		if !ok {
@@ -1095,13 +1093,13 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			continue
 		}
 		switch {
-		case !triggersEqual(oldTrigger, newTrigger), statesOrder && !slices.Equal(oldTrigger.FiringOrder, newTrigger.FiringOrder):
+		case !triggersEqual(oldTrigger, newTrigger):
 			changes = append(changes,
 				&TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger},
 				&TriggerDiffEntry{Action: DiffCreate, NewTrigger: newTrigger},
 			)
-		case !triggerStatesEqual(oldTrigger, newTrigger):
-			// Enabling, disabling or commenting a trigger keeps it.
+		case !triggerStatesEqual(oldTrigger, newTrigger) || firingOrderChanged(oldTrigger, newTrigger, newTriggers):
+			// Enabling, disabling, ordering or commenting a trigger keeps it.
 			changes = append(changes, &TriggerDiffEntry{Action: DiffAlter, OldTrigger: oldTrigger, NewTrigger: newTrigger})
 		}
 	}
@@ -1117,6 +1115,14 @@ func triggersEqual(a, b *metadata.TriggerMetadata) bool {
 
 func triggerStatesEqual(a, b *metadata.TriggerMetadata) bool {
 	return a.GetDisabled() == b.GetDisabled() && a.GetComment() == b.GetComment()
+}
+
+// firingOrderChanged reports whether the target, whose triggers of the table are
+// triggers, orders a trigger differently. SQL and an older sync state no order,
+// so it is compared only where one of the triggers has one.
+func firingOrderChanged(from, to *metadata.TriggerMetadata, triggers []*metadata.TriggerMetadata) bool {
+	return !slices.Equal(from.FiringOrder, to.FiringOrder) &&
+		slices.ContainsFunc(triggers, func(trigger *metadata.TriggerMetadata) bool { return len(trigger.FiringOrder) > 0 })
 }
 
 func compareViews(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata) {

@@ -158,5 +158,5 @@ func TestMaskUnderASchemaBoundView(t *testing.T) {
 	}
 	got, err := Engine.MetadataMigration(t.Context(), omnianalysis.MetadataMigrationRequest{From: database(), To: database("MASKED WITH (FUNCTION = 'default()')")})
 	require.NoError(t, err)
-	require.Equal(t, "-- UNSUPPORTED: column change under schema-bound view [dbo].[v]; drop and recreate the view manually.\n", got)
+	require.Equal(t, "-- UNSUPPORTED: column change under schema-bound view or function [v]; drop and recreate it manually.\n", got)
 }

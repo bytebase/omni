@@ -249,14 +249,19 @@ func indexWithClause(index *metadata.IndexMetadata) string {
 	return " WITH (" + strings.Join(options, ", ") + ")"
 }
 
-// quoteIndexColumn quotes a column of an index or a key, except the
-// pseudo-column of a graph table, which SQL Server takes only bare.
-func quoteIndexColumn(name string) string {
-	switch name {
-	case "$node_id", "$edge_id", "$from_id", "$to_id":
-		return name
+var pseudoColumns = strings.NewReplacer("[$node_id]", "$node_id", "[$edge_id]", "$edge_id", "[$from_id]", "$from_id", "[$to_id]", "$to_id")
+
+// barePseudoColumns unquotes the pseudo-columns in the statements of a graph
+// table, which SQL Server takes only bare.
+func barePseudoColumns(table *metadata.TableMetadata, statements string) string {
+	if !isGraphTable(table) {
+		return statements
 	}
-	return quote(name)
+	return pseudoColumns.Replace(statements)
+}
+
+func isGraphTable(table *metadata.TableMetadata) bool {
+	return slices.Contains(table.GetClauses(), "AS NODE") || slices.Contains(table.GetClauses(), "AS EDGE")
 }
 
 // graphColumn matches the name of a column SQL Server adds to a graph table.
@@ -265,7 +270,7 @@ var graphColumn = regexp.MustCompile(`^(graph_id|\$node_id|\$edge_id|\$?from_id|
 // statedColumns returns the columns CREATE TABLE states: all but those SQL
 // Server adds to a table made AS NODE or AS EDGE.
 func statedColumns(table *metadata.TableMetadata) []*metadata.ColumnMetadata {
-	if !slices.Contains(table.GetClauses(), "AS NODE") && !slices.Contains(table.GetClauses(), "AS EDGE") {
+	if !isGraphTable(table) {
 		return table.GetColumns()
 	}
 	var columns []*metadata.ColumnMetadata
@@ -1193,7 +1198,9 @@ func writeTableBody(out *strings.Builder, schemaName string, table *metadata.Tab
 	writeTableBodyFiltered(out, schemaName, table, includeForeignKeys, nil, nil)
 }
 
-func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *metadata.TableMetadata, includeForeignKeys bool, omitDefaultCols, omitCheckNames map[string]bool) {
+func writeTableBodyFiltered(to *strings.Builder, schemaName string, table *metadata.TableMetadata, includeForeignKeys bool, omitDefaultCols, omitCheckNames map[string]bool) {
+	out := &strings.Builder{}
+	defer func() { to.WriteString(barePseudoColumns(table, out.String())) }()
 	fmt.Fprintf(out, "CREATE TABLE %s.%s", quote(schemaName), quote(table.Name))
 	// An edge table can have nothing of its own, and then takes no parentheses.
 	separator := " (\n"
@@ -1320,7 +1327,7 @@ func writeNonClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableNa
 		if i != 0 {
 			out.WriteString(",\n")
 		}
-		fmt.Fprintf(out, "    %s", quoteIndexColumn(column))
+		fmt.Fprintf(out, "    %s", quote(column))
 	}
 	out.WriteString("\n)")
 	if where := indexPredicate(index); where != "" {
@@ -1347,7 +1354,7 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 		if i != 0 {
 			out.WriteString(",\n")
 		}
-		fmt.Fprintf(out, "    %s", quoteIndexColumn(column))
+		fmt.Fprintf(out, "    %s", quote(column))
 		if i < len(index.Descending) && index.Descending[i] {
 			out.WriteString(" DESC")
 		} else {
@@ -1361,7 +1368,7 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 			if i != 0 {
 				out.WriteString(", ")
 			}
-			out.WriteString(quoteIndexColumn(column))
+			out.WriteString(quote(column))
 		}
 		out.WriteString(")")
 	}
@@ -1578,7 +1585,7 @@ func writeKeyColumns(out *strings.Builder, key *metadata.IndexMetadata) {
 		if i != 0 {
 			out.WriteString(", ")
 		}
-		out.WriteString(quoteIndexColumn(column))
+		out.WriteString(quote(column))
 		if i < len(key.Descending) && key.Descending[i] {
 			out.WriteString(" DESC")
 		} else {
