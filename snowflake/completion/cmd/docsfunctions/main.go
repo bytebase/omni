@@ -1,6 +1,6 @@
 // Command docsfunctions records the built-in functions Snowflake's function
 // index (https://docs.snowflake.com/en/sql-reference/functions-all) lists in
-// snowflake/completion/functions.tsv, which completion offers by name. Run it
+// snowflake/internal/builtins/functions.tsv, which completion offers by name. Run it
 // from the repo root to bump the list:
 //
 //	go run ./snowflake/completion/cmd/docsfunctions
@@ -29,7 +29,7 @@ const indexURL = "https://docs.snowflake.com/en/sql-reference/functions-all"
 
 func main() {
 	page := flag.String("page", "", "a saved copy of the function index; the network when empty")
-	out := flag.String("out", "snowflake/completion/functions.tsv", "the file to write")
+	out := flag.String("out", "snowflake/internal/builtins/functions.tsv", "the file to write")
 	date := flag.String("date", "", "the date to pin when the rows change; today when empty")
 	flag.Parse()
 

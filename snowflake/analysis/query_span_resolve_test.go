@@ -14,6 +14,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/enginetest/cputime"
+	"github.com/bytebase/omni/metadata"
 )
 
 // testCatalog resolves "DATABASE.SCHEMA.TABLE" keys to column lists.
@@ -40,10 +41,14 @@ var catalog = testCatalog{
 func resolveSpan(t *testing.T, sql string) (*analysis.ResolvedSpan, error) {
 	t.Helper()
 	return checkedSpan(t, sql, resolveOptions{
-		DefaultDatabase: "DB",
-		ResolveTable:    catalog.resolve,
+		DefaultDatabase:  "DB",
+		ResolveTable:     catalog.resolve,
+		ResolveFunctions: noFunctions,
 	})
 }
+
+// noFunctions is a catalog without a user-defined function.
+func noFunctions(string, string, string) ([]*metadata.FunctionMetadata, error) { return nil, nil }
 
 // render prints each result as NAME<-sources, with "plain" for a plain field.
 func render(span *analysis.ResolvedSpan) []string {
@@ -142,8 +147,6 @@ func TestQuerySpanResults(t *testing.T) {
 		{"SELECT IDENTIFIER('A'):x.y AS X FROM T1", []string{"X<-DB.PUBLIC.T1.A"}},
 		{"SELECT * REPLACE (IDENTIFIER('E') AS F) FROM T3", []string{"E<-DB.PUBLIC.T3.E plain", "F<-DB.PUBLIC.T3.E"}},
 		{"SELECT X FROM (SELECT IDENTIFIER('A') AS X FROM T1)", []string{"X<-DB.PUBLIC.T1.A plain"}},
-		// A quoted name is an ordinary function's.
-		{`SELECT "IDENTIFIER"(A) AS X FROM T1`, []string{"X<-DB.PUBLIC.T1.A"}},
 		// A table function's columns are known for a few built-in ones.
 		{"SELECT 1 AS ONE FROM TABLE(FLATTEN(input => PARSE_JSON('[1]')))", []string{"ONE<-"}},
 	}
@@ -376,7 +379,7 @@ func TestQuerySpanErrors(t *testing.T) {
 		"SELECT * FROM TABLE(F(TABLE(T1)))",
 		"SELECT * FROM TABLE(F(X => TABLE(SELECT A FROM T1)))",
 	} {
-		_, _, err := resolveQuerySpan(sql, resolveOptions{DefaultDatabase: "DB", ResolveTable: catalog.resolve})
+		_, _, err := resolveQuerySpan(sql, resolveOptions{DefaultDatabase: "DB", ResolveTable: catalog.resolve, ResolveFunctions: noFunctions})
 		require.ErrorContainsf(t, err, "not supported for query span extraction yet", "%s", sql)
 	}
 

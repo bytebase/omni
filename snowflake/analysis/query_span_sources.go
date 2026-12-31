@@ -4,12 +4,14 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/parser"
 )
@@ -17,12 +19,7 @@ import (
 // inspectReads calls visit for the nodes of expr as ast.Inspect does, but for
 // the references that read no column: a function's date part and a lambda's
 // parameters.
-func inspectReads(expr ast.Node, visit func(ast.Node) bool) {
-	inspectUnbound(expr, nil, visit)
-}
-
-// inspectUnbound is inspectReads inside the lambdas whose parameters bound holds.
-func inspectUnbound(expr ast.Node, bound map[string]bool, visit func(ast.Node) bool) {
+func (q *querySpanExtractor) inspectReads(expr ast.Node, visit func(ast.Node) bool) {
 	parts := map[ast.Node]bool{}
 	ast.Inspect(expr, func(node ast.Node) bool {
 		switch n := node.(type) {
@@ -31,18 +28,18 @@ func inspectUnbound(expr ast.Node, bound map[string]bool, visit func(ast.Node) b
 				parts[part] = true
 			}
 		case *ast.ColumnRef:
-			if parts[n] || len(n.Parts) == 1 && bound[normalizeIdentifier(n.Parts[0])] {
+			if parts[n] || len(n.Parts) == 1 && q.lambda[normalizeIdentifier(n.Parts[0])] {
 				return false
 			}
 		case *ast.LambdaExpr:
-			inner := make(map[string]bool, len(bound)+len(n.Params))
-			for name := range bound {
-				inner[name] = true
-			}
+			outer := q.lambda
+			q.lambda = make(map[string]bool, len(outer)+len(n.Params))
+			maps.Copy(q.lambda, outer)
 			for _, param := range n.Params {
-				inner[normalizeIdentifier(param)] = true
+				q.lambda[normalizeIdentifier(param)] = true
 			}
-			inspectUnbound(n.Body, inner, visit)
+			q.inspectReads(n.Body, visit)
+			q.lambda = outer
 			return false
 		default:
 		}
@@ -92,11 +89,12 @@ func (q *querySpanExtractor) readTables(node ast.Node, names []*ast.ObjectName) 
 	return tables
 }
 
-// tracedViews holds the views and streams a statement reads, each traced once,
-// and those being traced.
+// tracedViews holds the views, the streams and the functions a statement reads,
+// each traced once, and those being traced.
 type tracedViews struct {
-	sources map[analysis.ColumnResource]tableSource
-	tracing map[analysis.ColumnResource]bool
+	sources   map[analysis.ColumnResource]tableSource
+	tracing   map[analysis.ColumnResource]bool
+	functions map[*metadata.FunctionMetadata]*userFunction
 }
 
 // relation returns table, which the catalog has as r. A column of a view is
@@ -136,8 +134,7 @@ func (q *querySpanExtractor) traceView(r analysis.ColumnResource, view *Table) (
 		// Only a role that owns a secure view sees its definition.
 		return nil, fmt.Errorf("the columns that the view %s reads are not known: %w", r, err)
 	}
-	v := newQuerySpanExtractor(r.Database, r.Schema, q.resolveTable, q.ignoreCaseSensitive)
-	v.statementText, v.views, v.inView = view.Definition, q.views, true
+	v := q.definitionExtractor(r.Database, r.Schema, view.Definition)
 
 	source := &derivedTable{Database: r.Database, Schema: r.Schema, Name: r.Table}
 	if sources := sourcesOf(query); v.readsSystemAlone(sources) {
@@ -167,6 +164,14 @@ func (q *querySpanExtractor) traceView(r analysis.ColumnResource, view *Table) (
 		column.SourceColumns, _ = mergeColumnSet(column.SourceColumns, analysis.ColumnSet{own: true})
 	}
 	return source, nil
+}
+
+// definitionExtractor returns an extractor for text, the query of a view or a
+// function in schema, which shares what q traced.
+func (q *querySpanExtractor) definitionExtractor(database, schema, text string) *querySpanExtractor {
+	v := newQuerySpanExtractor(database, schema, q.resolveTable, q.ignoreCaseSensitive)
+	v.resolveFunctions, v.statementText, v.views, v.inView = q.resolveFunctions, text, q.views, true
+	return v
 }
 
 // viewQuery returns the query of a view, which is what a sync stores as its
@@ -291,10 +296,11 @@ var tableFunctionColumns = map[string][]string{
 	"STRTOK_SPLIT_TO_TABLE": {"SEQ", "INDEX", "VALUE"},
 }
 
-// tableFunction returns the relation of a table function in FROM, whose columns
-// are known for the built-in functions above alone and read its arguments. The
-// function returns rows for each of its argument values, so they are predicate
-// columns too. An argument may name any relation before it in FROM.
+// tableFunction returns the relation of a table function in FROM: a user-defined
+// one, or a built-in one, whose columns are known for the functions above alone
+// and read its arguments. The function returns rows for each of its argument
+// values, so they are predicate columns too. An argument may name any relation
+// before it in FROM.
 func (q *querySpanExtractor) tableFunction(call *ast.FuncCallExpr) (*derivedTable, error) {
 	var prior []analysis.QuerySpanResult
 	for _, member := range q.fromScopes[len(q.fromScopes)-1].members {
@@ -303,6 +309,10 @@ func (q *querySpanExtractor) tableFunction(call *ast.FuncCallExpr) (*derivedTabl
 	restore := q.withFromSource(&derivedTable{Columns: prior})
 	defer restore()
 
+	if table, err := q.userTable(call); table != nil || err != nil {
+		q.untraced = cmp.Or(q.untraced, err)
+		return table, err
+	}
 	name := normalizeIdentifier(call.Name.Name)
 	table := &derivedTable{Name: name}
 	if !unqualified(&call.Name) || tableFunctionColumns[name] == nil {
@@ -372,7 +382,7 @@ func (q *querySpanExtractor) pivotColumns(input tableSource, pivot *ast.PivotCla
 		if node == nil {
 			continue
 		}
-		inspectReads(node, func(node ast.Node) bool {
+		q.inspectReads(node, func(node ast.Node) bool {
 			field, ok, err := q.resolveColumn(node)
 			if ok {
 				readErr = cmp.Or(readErr, err)

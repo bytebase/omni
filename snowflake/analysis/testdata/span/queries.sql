@@ -266,6 +266,30 @@ SELECT * FROM hr."Vip_Names"
 SELECT "VipName" FROM hr."Vip_Names"
 SELECT DOUBLED * 2 FROM (SELECT * FROM big_orders)
 
+-- User-defined functions.
+SELECT email_of(customer_id) FROM orders
+SELECT o.id, sales.email_of(p => o.customer_id) AS mail FROM orders o
+SELECT IDENTIFIER('email_of')(customer_id) AS mail FROM orders
+SELECT domain_of(customer_id) FROM orders
+SELECT twice(amount) + 1, twice(twice(id)) FROM orders
+SELECT id, last_region() AS r FROM orders
+SELECT shadow('x') AS s
+SELECT label_of(id) FROM orders
+SELECT shout(status), grade(amount) FROM orders
+SELECT pick(id) FROM orders
+SELECT upper(status), "UPPER"(status) FROM orders
+SELECT sales.upper(status) FROM orders
+SELECT id FROM orders WHERE email_of(customer_id) = 'a'
+SELECT * FROM TABLE(orders_of(700))
+SELECT c.name, f.o, f.paid, f.asked FROM customers c, TABLE(orders_of(c.id)) f
+SELECT regions.r FROM TABLE(regions())
+SELECT o.id, w.w FROM orders o, TABLE(words(o.status)) w
+SELECT * FROM with_function
+SELECT TRANSFORM(tags, x -> shout(x::VARCHAR)) FROM items
+SELECT nowhere(id) FROM orders
+SELECT email_of(id, id) FROM orders
+SELECT orders_of(id) FROM orders
+
 -- A name in the current schema, or else in PUBLIC.
 SELECT * FROM shared
 SELECT label FROM shared s JOIN orders o ON s.id = o.id
@@ -291,6 +315,8 @@ SELECT name FROM sales.customers
 SELECT c.name, h.vip FROM sales.customers c JOIN customers h ON c.id = h.id
 SELECT * FROM sales_customers
 SELECT * FROM sales.big_orders
+SELECT sales.domain_of(id), label_of(id) FROM employees
+SELECT email_of(id) FROM employees
 SELECT * FROM employees
 SELECT * FROM shared
 

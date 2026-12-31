@@ -152,6 +152,8 @@ type relationLookup struct {
 	databases map[string]databaseLookup
 	// reads caches what lookup found.
 	reads map[analysis.ColumnResource]relationReads
+	// routines caches the functions of each schema by their names.
+	routines map[analysis.ColumnResource]map[string][]*metadata.FunctionMetadata
 }
 
 // databaseLookup is a database of the catalog, or why there is none: a nil
@@ -168,7 +170,10 @@ type relationReads struct {
 }
 
 func newRelationLookup(catalog analysis.Catalog) *relationLookup {
-	return &relationLookup{catalog: catalog, databases: map[string]databaseLookup{}, reads: map[analysis.ColumnResource]relationReads{}}
+	return &relationLookup{
+		catalog: catalog, databases: map[string]databaseLookup{}, reads: map[analysis.ColumnResource]relationReads{},
+		routines: map[analysis.ColumnResource]map[string][]*metadata.FunctionMetadata{},
+	}
 }
 
 // lookup returns what reading the relation r names reads, and whether the
@@ -304,6 +309,31 @@ func (l *relationLookup) table(ctx context.Context, databaseName, schemaName, ta
 		}
 	}
 	return nil, notFound
+}
+
+// functions finds the overloads of a function by its folded names, as table does.
+// A procedure's rows are not known.
+func (l *relationLookup) functions(ctx context.Context, databaseName, schemaName, name string) ([]*metadata.FunctionMetadata, error) {
+	database, err := l.database(ctx, databaseName)
+	if err != nil {
+		return nil, err
+	}
+	schema := database.Schema(schemaName)
+	if schema == nil {
+		return nil, nil
+	}
+	r := analysis.ColumnResource{Database: databaseName, Schema: schemaName}
+	if l.routines[r] == nil {
+		l.routines[r] = map[string][]*metadata.FunctionMetadata{}
+		for _, f := range schema.Proto().GetFunctions() {
+			l.routines[r][f.GetName()] = append(l.routines[r][f.GetName()], f)
+		}
+	}
+	functions := l.routines[r][name]
+	if len(functions) == 0 && schema.Procedure(name) != nil {
+		return nil, &analysis.FunctionNotSupportedError{Function: name, Err: errors.New("it is a procedure")}
+	}
+	return functions, nil
 }
 
 func columnNames(columns []*metadata.ColumnMetadata) []string {
