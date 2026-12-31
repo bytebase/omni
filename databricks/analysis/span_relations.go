@@ -75,9 +75,13 @@ func (u *unit) join(j *ast.Join, before *relation, at place) *relation {
 
 	using := j.Using
 	if j.Natural {
+		merged := map[string]int{}
 		for _, c := range left.shown() {
-			if at, _ := right.match([]string{c.name}); len(at) > 0 && !c.open && !right.columns[at[0]].hidden {
+			// A name that both sides have twice is merged twice.
+			name := strings.ToLower(c.name)
+			if at, _ := right.match([]string{name}); len(at) > merged[name] && !c.open && !right.columns[at[0]].hidden {
 				using = append(using, c.name)
+				merged[name]++
 			}
 		}
 	}
@@ -569,16 +573,16 @@ func (s *scope) function(parts []string, args []ast.Expr) *relation {
 	case "range":
 		return computed(sources, "", "id")
 	case "sql_keywords":
-		return computed(sources, "", "keyword", "isReserved")
+		return computed(sources, "", "keyword", "reserved")
 	case "collations":
-		return &relation{columns: []column{{open: true, name: "*"}}}
+		return computed(sources, "", "CATALOG", "SCHEMA", "NAME", "LANGUAGE", "COUNTRY", "ACCENT_SENSITIVITY", "CASE_SENSITIVITY", "PAD_ATTRIBUTE", "ICU_VERSION")
 	case "table_changes", "vector_search":
 		return s.indexed(name, args, sources)
 	default:
 	}
 	switch {
 	case generators[name]:
-		return s.generated(name, args, sources)
+		return s.generatedBy(name, args, sources)
 	case rowlessFunctions[name] || otherFunctions[name] || fileFunctions[name] != "":
 		return &relation{columns: []column{{open: true, name: "*", value: value{sources: sources}}}}
 	default:
@@ -615,8 +619,8 @@ func (s *scope) indexed(name string, args []ast.Expr, sources analysis.ColumnSet
 	return &relation{columns: append((&relation{columns}).shown(), computed(sources, "", added...).columns...)}
 }
 
-// generated returns the columns of a generator.
-func (s *scope) generated(name string, args []ast.Expr, sources analysis.ColumnSet) *relation {
+// generatedBy returns the columns of a generator.
+func (s *scope) generatedBy(name string, args []ast.Expr, sources analysis.ColumnSet) *relation {
 	var input *dataType
 	if len(args) > 0 {
 		input = s.typeOf(args[0])
@@ -787,9 +791,13 @@ func (f *tracedFunction) traceBody(r *relations, body string, in namespace, name
 
 // called returns the rows of a call of a schema's table function.
 func (s *scope) called(parts []string, args []ast.Expr) *relation {
+	if len(parts) == 0 {
+		s.u.fail(&analysis.FunctionNotSupportedError{Err: errComputedName, Function: "IDENTIFIER"})
+		return &relation{}
+	}
 	f := s.u.functionOf(parts, s.u.in)
 	if f == nil {
-		f = &tracedFunction{err: &analysis.FunctionNotSupportedError{Err: errors.New("its definition is not known"), Function: strings.Join(parts, ".")}}
+		f = &tracedFunction{err: &analysis.FunctionNotSupportedError{Err: errUnknownDefinition, Function: strings.Join(parts, ".")}}
 	}
 	if f.err != nil {
 		s.u.fail(f.err)

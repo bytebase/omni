@@ -189,7 +189,10 @@ type scope struct {
 	// aliases are the names given in the select list so far, which the items
 	// after them can use.
 	aliases []column
-	windows []*ast.NamedWindow
+	// generators are the generators of the select list, whose columns every item
+	// of it can use.
+	generators []*generatorItem
+	windows    []*ast.NamedWindow
 	// lenient ignores a name that is not found, in a clause that decides
 	// neither the rows nor their values.
 	lenient bool
@@ -199,7 +202,7 @@ type scope struct {
 // select list it is in.
 func (s *scope) inside() place {
 	outer := *s
-	outer.aliases = nil
+	outer.aliases, outer.generators = nil, nil
 	return place{ctes: s.ctes, outer: &outer}
 }
 
@@ -214,11 +217,12 @@ type found struct {
 	outer     bool // a column of a query around this one
 }
 
-// keywordFunctions are called without parentheses, by a name that is no column.
-// Each has the name of its result.
+// keywordFunctions are called without parentheses, by a name that is no column,
+// and grouping__id is the grouping set of a row. Each has the name of its result.
 var keywordFunctions = map[string]string{
 	"current_date": "current_date()", "current_time": "current_time(6)", "current_timestamp": "current_timestamp()",
-	"current_user": "current_user()", "localtime": "current_time(6)", "session_user": "current_user()", "user": "current_user()",
+	"current_path": "current_path()", "current_user": "current_user()", "grouping__id": "grouping__id",
+	"localtime": "current_time(6)", "session_user": "current_user()", "user": "current_user()",
 }
 
 // lookup finds the column, the field of one, or the parameter that parts name.
@@ -255,6 +259,17 @@ func (s *scope) lookup(parts []string) (found, bool) {
 			if hit, ok := (&relation{at.aliases}).find(parts); ok {
 				hit.alias, hit.qualifier = true, nil
 				hits = append(hits, hit)
+			}
+		}
+		if len(hits) == 0 {
+			for _, g := range at.generators {
+				if !g.mayHave(parts[0]) {
+					continue
+				}
+				if hit, ok := (&relation{at.resolve(g)}).find(parts); ok {
+					hits = append(hits, hit)
+					break
+				}
 			}
 		}
 		if len(hits) > 0 {
@@ -407,8 +422,7 @@ func (r *relation) named(alias *ast.TableAlias) *relation {
 				for _, name := range alias.Columns[named:] {
 					out.columns = append(out.columns, column{value: c.value, name: name, qualifier: c.qualifier})
 				}
-				named = len(alias.Columns)
-				continue
+				return out
 			}
 		}
 		out.columns = append(out.columns, c)

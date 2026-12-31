@@ -414,6 +414,12 @@ func (w *nameWriter) call(n *ast.Call) {
 	case unit:
 		w.unknown = true
 		return
+	case timeWindows[strings.TrimSuffix(name, "(")]:
+		w.b.WriteString(strings.TrimSuffix(name, "("))
+		args, name, end = nil, "", ""
+	case name == "div(" && len(args) == 2:
+		w.all("(", args, " div ", ")")
+		args, name, end = nil, "", ""
 	case name == "overlay(" && len(args) == 3:
 		end = ", -1)"
 	case name == "position(":

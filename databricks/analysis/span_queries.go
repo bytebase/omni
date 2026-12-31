@@ -32,7 +32,7 @@ func (u *unit) cteRows(c *cte) *relation {
 	alias := &ast.TableAlias{Name: c.Name, Columns: c.Columns}
 	at := place{ctes: c.next, outer: c.outer}
 	branches := []ast.Body{c.Query.Body}
-	if c.recursive && c.Query.CTEs == nil {
+	if c.recursive {
 		branches = unionBranches(c.Query.Body)
 	}
 	if len(branches) == 1 {
@@ -45,6 +45,7 @@ func (u *unit) cteRows(c *cte) *relation {
 	// The first branch names the columns, and the others can read them. A column
 	// of the CTE stands in for what its branches read, until all are known.
 	at.ctes = c
+	at = at.with(c.Query)
 	c.self = &relation{}
 	first, _ := u.body(branches[0], at)
 	out := &relation{columns: first.shown()}
@@ -60,6 +61,7 @@ func (u *unit) cteRows(c *cte) *relation {
 		rows, _ := u.body(branch, at)
 		out = u.merged(out, rows)
 	}
+	u.tail(c.Query.Tail, &scope{u: u, place: at, output: out})
 	computed := slices.ContainsFunc(out.columns, func(c column) bool { return !c.plain })
 	for i := range out.columns {
 		if i < len(standIns) {
@@ -104,10 +106,16 @@ func unionBranches(body ast.Body) []ast.Body {
 	}
 }
 
-func (u *unit) query(q *ast.Query, at place) *relation {
+// with returns the place after the WITH clause of a query.
+func (at place) with(q *ast.Query) place {
 	for _, c := range q.CTEs {
 		at.ctes = &cte{CTE: c, recursive: q.Recursive, next: at.ctes, outer: at.outer}
 	}
+	return at
+}
+
+func (u *unit) query(q *ast.Query, at place) *relation {
+	at = at.with(q)
 	out, from := u.body(q.Body, at)
 	u.tail(q.Tail, &scope{u: u, place: at, output: out, from: from})
 	return out
@@ -248,6 +256,10 @@ func (u *unit) selected(sel *ast.Select, before *relation, at place) (out, from 
 		s.windows = append(slices.Clip(s.windows), sel.Tail.Windows...)
 	}
 	s.collect(sel.Where, u.conditions)
+	if made := s.windowsOf(sel.GroupBy); made != nil {
+		from = &relation{columns: append(made, from.columns...)}
+		s.from = from
+	}
 	switch {
 	case sel.Script != nil:
 		sources := analysis.ColumnSet{}
@@ -264,7 +276,7 @@ func (u *unit) selected(sel *ast.Select, before *relation, at place) (out, from 
 	}
 
 	after := *s
-	after.output, after.aliases = out, nil
+	after.output, after.aliases, after.generators = out, nil, nil
 	after.collect(sel.Having, u.conditions)
 	after.collect(sel.Qualify, u.conditions)
 	after.lenient = true
@@ -286,17 +298,112 @@ func computed(sources analysis.ColumnSet, qualifier string, names ...string) *re
 	return out
 }
 
+// timeWindows are the functions that divide the rows by time. Such a call is a
+// struct named by the function.
+var timeWindows = wordSet("window session_window")
+
+// windowsOf returns the columns that the calls of timeWindows in a GROUP BY add
+// to the rows, ahead of the others.
+func (s *scope) windowsOf(groupBy []ast.Expr) []column {
+	var made []column
+	for _, key := range groupBy {
+		ast.Inspect(key, func(n ast.Node) bool {
+			if call, ok := n.(*ast.Call); ok {
+				if name, builtin := isBuiltin(call.Name); builtin && timeWindows[name] {
+					// Grouping sets can repeat one.
+					at := slices.IndexFunc(made, func(c column) bool { return c.name == name })
+					if at < 0 {
+						at = len(made)
+						made = append(made, column{name: name, value: value{sources: analysis.ColumnSet{}, typ: s.typeOf(call)}})
+					}
+					s.collect(call, made[at].sources)
+				}
+			}
+			_, isQuery := n.(*ast.Subquery)
+			return !isQuery
+		})
+	}
+	return made
+}
+
+// generatorItem is an item of a select list that calls a generator, which makes
+// rows of its own. The columns are resolved where one is first named, which can
+// be in the item before it.
+type generatorItem struct {
+	item *ast.NamedExpr
+	call *ast.Call
+	// names are the aliases of the columns, none where they keep their own.
+	names    []string
+	columns  []column
+	resolved bool
+}
+
+func generatorOf(item *ast.NamedExpr) *generatorItem {
+	call, ok := item.Expr.(*ast.Call)
+	if !ok || !isGenerator(call.Name) {
+		return nil
+	}
+	names := item.Aliases
+	if item.Alias != "" {
+		names = []string{item.Alias}
+	}
+	return &generatorItem{item: item, call: call, names: names}
+}
+
+// mayHave reports whether a column of the generator can have a name.
+func (g *generatorItem) mayHave(name string) bool {
+	return len(g.names) == 0 || slices.ContainsFunc(g.names, func(own string) bool { return strings.EqualFold(own, name) })
+}
+
+func (s *scope) resolve(g *generatorItem) []column {
+	if g.resolved {
+		return g.columns
+	}
+	g.resolved = true // an argument that names its own column finds none
+	sources := analysis.ColumnSet{}
+	for _, arg := range g.call.Args {
+		s.collect(arg, sources)
+	}
+	g.columns = s.generatedBy(g.call.Name[len(g.call.Name)-1], g.call.Args, sources).named(&ast.TableAlias{Columns: g.names}).columns
+	return g.columns
+}
+
 // items returns the columns of a select list.
 func (s *scope) items(items []*ast.NamedExpr) []column {
+	s.generators = nil
+	for _, item := range items {
+		if g := generatorOf(item); g != nil {
+			s.generators = append(s.generators, g)
+		}
+	}
 	columns := make([]column, 0, len(items))
 	for _, item := range items {
 		made := s.item(item)
-		if item.Alias != "" && len(made) == 1 {
+		if len(made) == 1 && (item.Alias != "" || s.isField(item.Expr)) {
 			s.aliases = append(s.aliases, made[0])
 		}
 		columns = append(columns, made...)
 	}
 	return columns
+}
+
+// isField reports whether an item is a field of a column, which the items after
+// it can use by the field's name.
+func (s *scope) isField(e ast.Expr) bool {
+	switch n := e.(type) {
+	case *ast.ColumnRef:
+		hit, _ := s.lookup(n.Parts)
+		return hit.fields > 0
+	case *ast.Field:
+		return n.Index == nil
+	case *ast.Path:
+		return n.Name != ""
+	case *ast.Cast:
+		path, ok := n.Expr.(*ast.Path)
+		return ok && path.Name != ""
+	default:
+		return false
+	}
 }
 
 // item returns the columns that one item of a select list makes.
@@ -319,16 +426,8 @@ func (s *scope) item(item *ast.NamedExpr) []column {
 		}
 		return []column{c}
 	case *ast.Call:
-		if isGenerator(e.Name) {
-			sources := analysis.ColumnSet{}
-			for _, arg := range e.Args {
-				s.collect(arg, sources)
-			}
-			names := item.Aliases
-			if item.Alias != "" {
-				names = []string{item.Alias}
-			}
-			return s.generated(e.Name[len(e.Name)-1], e.Args, sources).named(&ast.TableAlias{Columns: names}).columns
+		if at := slices.IndexFunc(s.generators, func(g *generatorItem) bool { return g.item == item }); at >= 0 {
+			return s.resolve(s.generators[at])
 		}
 	default:
 	}
@@ -345,25 +444,28 @@ func (s *scope) item(item *ast.NamedExpr) []column {
 }
 
 // star returns the columns that * or t.* stands for, or the fields of a struct.
+// The nearest scope that has a relation or a struct of the name says which.
 func (s *scope) star(star *ast.Star) []column {
 	var from relation
-	if s.from != nil {
-		for _, c := range s.from.columns {
-			if c.of(star.Qualifier) && (!c.hidden || c.qualified && len(star.Qualifier) > 0) {
-				c.hidden, c.qualified = false, false
-				from.columns = append(from.columns, c)
+	for at := s; at != nil; at = at.outer {
+		if at.from != nil {
+			for _, c := range at.from.columns {
+				if c.of(star.Qualifier) && (!c.hidden || c.qualified && len(star.Qualifier) > 0) {
+					c.hidden, c.qualified = false, false
+					from.columns = append(from.columns, c)
+				}
 			}
 		}
-	}
-	if len(from.columns) == 0 && len(star.Qualifier) > 0 {
-		hit, ok := s.lookup(star.Qualifier)
-		if !ok {
-			s.u.fail(s.u.columnNotFound(append(slices.Clone(star.Qualifier), "*")))
-			return nil
+		if len(from.columns) > 0 || len(star.Qualifier) == 0 {
+			return s.except(&from, star.Except).columns
 		}
-		from.columns = fieldsOf(hit.value)
+		if hit, ok := at.lookup(star.Qualifier); ok && !hit.outer {
+			from.columns = fieldsOf(hit.value)
+			return s.except(&from, star.Except).columns
+		}
 	}
-	return s.except(&from, star.Except).columns
+	s.u.fail(s.u.columnNotFound(append(slices.Clone(star.Qualifier), "*")))
+	return nil
 }
 
 // except returns from, which it may change, without the columns names name.
@@ -488,7 +590,6 @@ func (s *scope) set(set *ast.Set) *relation {
 // aggregate returns the rows of an AGGREGATE stage: its keys, then its items. A
 // number is a key that names a column by its place.
 func (s *scope) aggregate(st *ast.Aggregate) *relation {
-	var keys []*ast.NamedExpr
 	out := &relation{}
 	for _, key := range st.GroupBy {
 		named, ok := key.(*ast.NamedExpr)
@@ -502,9 +603,8 @@ func (s *scope) aggregate(st *ast.Aggregate) *relation {
 				continue
 			}
 		}
-		keys = append(keys, named)
+		out.columns = append(out.columns, s.items([]*ast.NamedExpr{named})...)
 	}
-	out.columns = append(out.columns, s.items(keys)...)
 	out.columns = append(out.columns, s.items(st.Items)...)
 	return out
 }

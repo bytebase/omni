@@ -3,6 +3,7 @@ package analysis
 import (
 	"context"
 	"errors"
+	"fmt"
 	"maps"
 	"slices"
 	"strings"
@@ -39,6 +40,7 @@ func spanDatabase() *metadata.DatabaseSchemaMetadata {
 			{Name: "metric", Definition: "version: 0.1\nsource: workspace.s.t\n", Columns: columns("m INT")},
 			{Name: "broken", Definition: "SELECT id FROM gone", Columns: columns("id INT")},
 			{Name: "itself", Definition: "SELECT id FROM itself", Columns: columns("id INT")},
+			{Name: "named", Definition: "SELECT * FROM IDENTIFIER('ran' || 'ge')(3)", Columns: columns("id INT")},
 			{Name: "files", Definition: "SELECT * FROM read_files('/Volumes/a/b/c')", Columns: columns("a INT")},
 		},
 		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT phone FROM t"}},
@@ -119,6 +121,27 @@ func TestQuerySpans(t *testing.T) {
 		{"FROM t |> GAP FILL (PARTITION BY name ORDER BY id BIN WIDTH 1 BIN_START AS s FILL (phone CONSTANT (SELECT max(phone) FROM u)))", "id=t.id name=t.name phone~t.id t.phone u.phone s~t.id", ""},
 		{"SELECT * FROM t UNPIVOT (v FOR n IN (name, phone))", "id=t.id n~ v=t.name t.phone", ""},
 		{"FROM t |> WHERE phone = 'x' |> AGGREGATE count(*) AS n GROUP BY name", "name=t.name n~", "t.phone"},
+		{"FROM t |> AGGREGATE count(*) AS n GROUP BY name, 1", "name=t.name id=t.id n~", ""},
+		// A call of window in GROUP BY is a column of the rows.
+		{"SELECT window.start, count(*) AS n FROM t GROUP BY window(phone, '1 day') HAVING window.end > now()", "start~t.phone n~", "t.phone"},
+		{"SELECT * FROM t GROUP BY id, name, phone, session_window(phone, '1 day')", "session_window~t.phone id=t.id name=t.name phone=t.phone", ""},
+		{"SELECT id, grouping__id AS g, current_path AS p FROM t GROUP BY CUBE(id)", "id=t.id g~ p~", ""},
+		// Every item of a select list can name the columns of a generator in it.
+		{"SELECT upper(val) AS u, posexplode(array(phone)) AS (pos, val), pos AS p FROM t", "u~t.phone pos~t.phone val~t.phone p~t.phone", ""},
+		{"SELECT array(name) AS arr, explode(arr) AS id, id AS i FROM t", "arr~t.name id~t.name i=t.id", ""},
+		{"SELECT s.f, f AS g FROM (SELECT struct(phone AS f) AS s FROM t)", "f~t.phone g~t.phone", ""},
+		{"SELECT phone:a.b::STRING, b AS c FROM t", "b~t.phone c~t.phone", ""},
+		{"SELECT l.* FROM t, LATERAL (SELECT t.*, u.phone FROM u) l", "id=t.id name=t.name phone=t.phone phone=u.phone", ""},
+		// A struct of the subquery hides the table around it.
+		{"SELECT l.* FROM t, LATERAL (SELECT t.* FROM (SELECT struct(phone) AS t FROM u) i) l", "phone~u.phone", ""},
+		// Two sides that have a name twice merge it twice.
+		{"SELECT * FROM (SELECT id, phone AS id, name FROM t) NATURAL JOIN (SELECT id, phone AS id FROM u)", "id=t.id id=t.id id=t.phone name=t.name id=u.phone", "t.id t.phone u.id u.phone"},
+		{"WITH RECURSIVE a AS (WITH RECURSIVE b AS (SELECT id FROM t UNION ALL SELECT id + 1 FROM b WHERE id < 3) SELECT id, 1 AS n FROM b UNION ALL SELECT id, n + 1 FROM a) SELECT * FROM a", "id~t.id n~", "t.id"},
+		// What a function returns has the fields its arguments give it.
+		{"SELECT inline(from_json(phone, 'ARRAY<STRUCT<m STRING, p INT>>')) FROM t", "m~t.phone p~t.phone", ""},
+		{"SELECT j.* FROM (SELECT from_json(phone, 'a INT, b STRING') AS j FROM t)", "a~t.phone b~t.phone", ""},
+		{"SELECT inline(arrays_zip(array(id), b)) FROM (SELECT id, array(name) AS b FROM t)", "0~t.id t.name b~t.id t.name", ""},
+		{"SELECT inline(transform(array(id), x -> struct(x AS y, 1 AS z))) FROM t", "y~t.id z~t.id", ""},
 		// A CTE that nothing reads decides nothing, even one that fails.
 		{"WITH c AS (SELECT nosuch FROM t WHERE phone = 'x') SELECT 1", "1~", ""},
 		{"EXPLAIN SELECT id FROM t", "", ""},
@@ -182,6 +205,7 @@ func TestQuerySpansFail(t *testing.T) {
 		{"SELECT id, explode(not_synced(id)) FROM t", function, "not_synced"},
 		{"SELECT again(id) FROM t", function, "again"},
 		{"SELECT IDENTIFIER(:f)(id) FROM t", function, "IDENTIFIER(:f)"},
+		{"SELECT * FROM named", function, "IDENTIFIER"},
 	} {
 		resolved, err := spanOf(t, database, "s", tc.sql)
 		if resolved == nil || err == nil {
@@ -222,6 +246,16 @@ func TestQuerySpansWithoutCatalog(t *testing.T) {
 	require.True(t, ok, "%v", err)
 }
 
+// chained returns n generators, each of which reads the one after it.
+func chained(n int) string {
+	var b strings.Builder
+	for i := range n {
+		fmt.Fprintf(&b, ", explode(g%d) AS g%d", i+1, i)
+	}
+	fmt.Fprintf(&b, ", explode(array(1)) AS g%d", n)
+	return b.String()
+}
+
 // TestQuerySpansOfLargeQueries resolves queries whose trees are deep or wide,
 // which must neither overflow the stack nor take more than linear time.
 func TestQuerySpansOfLargeQueries(t *testing.T) {
@@ -248,6 +282,7 @@ func TestQuerySpansOfLargeQueries(t *testing.T) {
 		"scalars":    strings.Repeat("SELECT (", n/4) + "SELECT 1" + strings.Repeat(")", n/4),
 		"pipes":      "FROM t" + strings.Repeat(" |> WHERE id = 1", n),
 		"aliases":    "SELECT id AS a" + strings.Repeat(", a + 1 AS b", n/3) + " FROM t",
+		"generators": "SELECT id" + chained(n/3) + " FROM t",
 		"twice":      "WITH " + chain.String() + " SELECT id FROM c" + strings.Repeat("x", 399),
 	} {
 		t.Run(name, func(t *testing.T) {

@@ -237,6 +237,8 @@ func TestAccessesConditions(t *testing.T) {
 		"SELECT * FROM s.f(1)":                                       true,
 		"SELECT * FROM range(1)":                                     false,
 		"SELECT a FROM t WHERE true":                                 false,
+		"SELECT a FROM t WHERE 2 * 3 IN (6)":                         false,
+		"SELECT a FROM t WHERE 1 IN (*)":                             true,
 		"SELECT a FROM t ORDER BY a":                                 false,
 		"SELECT a FROM t UNION SELECT a FROM u":                      false,
 		"SELECT a FROM t CROSS JOIN u":                               false,

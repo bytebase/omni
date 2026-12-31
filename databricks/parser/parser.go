@@ -400,8 +400,11 @@ func (p *Parser) parsePath() error {
 // condition notes that the tokens from start on are of a clause that keeps some
 // rows and drops others, unless they are constants alone.
 func (p *Parser) condition(start int) {
-	for _, tok := range p.toks[start:p.pos] {
+	for i, tok := range p.toks[start:p.pos] {
 		switch tok.Kind {
+		case tokAsterisk:
+			// (*) and (a, *) are the columns, where 2 * 3 is a product.
+			p.hasConditions = p.hasConditions || i > 0 && (p.toks[start+i-1].Kind == tokLParen || p.toks[start+i-1].Kind == tokComma)
 		case kwNULL, kwTRUE, kwFALSE, kwAND, kwOR, kwNOT, kwIS, kwIN, kwBETWEEN, kwLIKE:
 		default:
 			p.hasConditions = p.hasConditions || tok.Kind.isIdentifier() || tok.Kind == tokIdent
