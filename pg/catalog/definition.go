@@ -1388,24 +1388,6 @@ func addFunctionEdges(graph *definitionGraph, functions map[string]*metadatapb.F
 		if err != nil {
 			continue
 		}
-		typeNames := []*nodes.TypeName{stmt.ReturnType}
-		if stmt.Parameters != nil {
-			for _, item := range stmt.Parameters.Items {
-				if p, ok := item.(*nodes.FunctionParameter); ok {
-					typeNames = append(typeNames, p.ArgType)
-				}
-			}
-		}
-		for _, tn := range typeNames {
-			if tn == nil {
-				continue
-			}
-			if schema, name := typeNameParts(tn); schema != "" {
-				if graph.deferred[getObjectID(schema, name)] {
-					graph.AddEdge(getObjectID(schema, name), id)
-				}
-			}
-		}
 		addSQLEdges(graph, functionIDsByName, id, stmt)
 	}
 }
@@ -2959,7 +2941,8 @@ func addViewEdges(graph *definitionGraph, functionIDsByName map[string][]string,
 func addSQLEdges(graph *definitionGraph, functionIDsByName map[string][]string, id string, node nodes.Node) {
 	funcRefs, _, typeRefs := collectExprDeps(node)
 	for _, ref := range typeRefs {
-		addTypeRefEdge(graph, id, ref, graph.deferred, nil)
+		schema, name, _ := strings.Cut(ref, ".")
+		addTypeRefEdge(graph, id, fmt.Sprintf(`"%s"."%s"`, escapeIdentifier(schema), escapeIdentifier(name)), graph.deferred, nil)
 	}
 	for _, ref := range funcRefs {
 		addConstructorEdge(graph, id, ref)
@@ -2972,7 +2955,7 @@ func addSQLEdges(graph *definitionGraph, functionIDsByName map[string][]string, 
 // addConstructorEdge orders id after the deferred range whose constructor, which
 // has the range's name, it calls.
 func addConstructorEdge(graph *definitionGraph, id, function string) {
-	if schema, name, ok := parseQualifiedTypeIdent(function); ok && graph.deferred[getObjectID(schema, name)] {
+	if schema, name, _ := strings.Cut(function, "."); graph.deferred[getObjectID(schema, name)] {
 		graph.AddCallEdge(getObjectID(schema, name), id)
 	}
 }
