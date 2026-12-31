@@ -9,12 +9,12 @@ import (
 )
 
 func sequenceStatement(schema string, sequence *metadatapb.SequenceMetadata) string {
-	return "CREATE SEQUENCE " + path(schema, sequence.GetName()) + optionList(sequence.GetOptions())
+	return strings.Join(append([]string{"CREATE SEQUENCE " + Path(schema, sequence.GetName())}, sequence.GetClauses()...), " ")
 }
 
 func tableStatement(schema string, table *metadatapb.TableMetadata) string {
 	var b strings.Builder
-	b.WriteString("CREATE TABLE " + path(schema, table.GetName()) + " (\n")
+	b.WriteString("CREATE TABLE " + Path(schema, table.GetName()) + " (\n")
 	for _, column := range table.GetColumns() {
 		b.WriteString("  " + columnDefinition(column) + ",\n")
 	}
@@ -28,21 +28,8 @@ func tableStatement(schema string, table *metadatapb.TableMetadata) string {
 		}
 	}
 	b.WriteString(")")
-	if interleave := table.GetInterleave(); interleave != nil {
-		b.WriteString(",\n  INTERLEAVE IN ")
-		if interleave.GetInParent() {
-			b.WriteString("PARENT ")
-		}
-		b.WriteString(path(schema, interleave.GetTable()))
-		if interleave.GetInParent() && interleave.GetOnDelete() != "" {
-			b.WriteString(" ON DELETE " + interleave.GetOnDelete())
-		}
-	}
-	if policy := table.GetRowDeletionPolicy(); policy != "" {
-		b.WriteString(",\n  ROW DELETION POLICY (" + policy + ")")
-	}
-	if options := table.GetOptions(); len(options) > 0 {
-		b.WriteString(",\n " + optionList(options))
+	for _, clause := range table.GetClauses() {
+		b.WriteString(",\n  " + clause)
 	}
 	return b.String()
 }
@@ -73,7 +60,7 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 			b.WriteString("BY DEFAULT")
 		}
 		b.WriteString(" AS IDENTITY")
-		if sequence := column.GetIdentitySequence(); sequence != "" {
+		if sequence := column.GetIdentityOptions(); sequence != "" {
 			b.WriteString(" (" + sequence + ")")
 		}
 	}
@@ -85,8 +72,8 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 }
 
 func foreignKey(key *metadatapb.ForeignKeyMetadata) string {
-	s := "CONSTRAINT " + QuoteIdentifier(key.GetName()) + " FOREIGN KEY (" + nameList(key.GetColumns()) + ") REFERENCES " +
-		path(key.GetReferencedSchema(), key.GetReferencedTable()) + " (" + nameList(key.GetReferencedColumns()) + ")"
+	s := "CONSTRAINT " + QuoteIdentifier(key.GetName()) + " FOREIGN KEY (" + NameList(key.GetColumns()) + ") REFERENCES " +
+		Path(key.GetReferencedSchema(), key.GetReferencedTable()) + " (" + NameList(key.GetReferencedColumns()) + ")"
 	if action := key.GetOnDelete(); action != "" && action != "NO ACTION" {
 		s += " ON DELETE " + action
 	}
@@ -103,25 +90,30 @@ func indexStatement(schema, table string, index *metadatapb.IndexMetadata) strin
 	if index.GetUnique() && index.GetType() != SearchIndex {
 		b.WriteString("UNIQUE ")
 	}
-	if index.GetNullFiltered() {
-		b.WriteString("NULL_FILTERED ")
+	if slices.Contains(index.GetClauses(), NullFiltered) {
+		b.WriteString(NullFiltered + " ")
 	}
 	if kind := index.GetType(); kind == SearchIndex || kind == VectorIndex {
 		b.WriteString(kind + " ")
 	}
-	b.WriteString("INDEX " + path(schema, index.GetName()) + " ON " + path(schema, table) + " (" + keyList(index) + ")")
+	b.WriteString("INDEX " + Path(schema, index.GetName()) + " ON " + Path(schema, table) + " (" + keyList(index) + ")")
 	if columns := index.GetStoringColumns(); len(columns) > 0 {
-		b.WriteString(" STORING (" + nameList(columns) + ")")
+		b.WriteString(" STORING (" + NameList(columns) + ")")
 	}
+	var interleave string
 	for _, clause := range index.GetClauses() {
-		b.WriteString(" " + clause)
+		switch {
+		case clause == NullFiltered:
+		case strings.HasPrefix(clause, interleaveIn):
+			interleave = ", " + clause
+		default:
+			b.WriteString(" " + clause)
+		}
 	}
 	if index.GetPredicate() != "" {
 		b.WriteString(" WHERE " + index.GetPredicate())
 	}
-	if parent := index.GetInterleaveIn(); parent != "" {
-		b.WriteString(", INTERLEAVE IN " + path(schema, parent))
-	}
+	b.WriteString(interleave)
 	b.WriteString(optionList(index.GetOptions()))
 	return b.String()
 }
@@ -132,97 +124,24 @@ func viewStatement(schema string, view *metadatapb.ViewMetadata) string {
 		// The emulator states none. It has no other.
 		security = "INVOKER"
 	}
-	return "CREATE VIEW " + path(schema, view.GetName()) + " SQL SECURITY " + security + " AS " + view.GetDefinition()
+	return "CREATE VIEW " + Path(schema, view.GetName()) + " SQL SECURITY " + security + " AS " + view.GetDefinition()
 }
 
-func modelStatement(schema string, model *metadatapb.ModelMetadata) string {
-	s := "CREATE MODEL " + path(schema, model.GetName())
-	if len(model.GetInputs()) > 0 || len(model.GetOutputs()) > 0 {
-		s += " INPUT (" + modelColumns(model.GetInputs()) + ") OUTPUT (" + modelColumns(model.GetOutputs()) + ")"
-	}
-	return s + " REMOTE" + optionList(model.GetOptions())
-}
-
-func modelColumns(columns []*metadatapb.ColumnMetadata) string {
-	return join(columns, func(column *metadatapb.ColumnMetadata) string {
-		return QuoteIdentifier(column.GetName()) + " " + column.GetType() + optionList(column.GetOptions())
-	})
-}
-
-func graphStatement(schema string, graph *metadatapb.PropertyGraphMetadata) string {
-	s := "CREATE PROPERTY GRAPH " + path(schema, graph.GetName()) + "\n  NODE TABLES (" + join(graph.GetNodes(), graphElement) + ")"
-	if len(graph.GetEdges()) > 0 {
-		s += "\n  EDGE TABLES (" + join(graph.GetEdges(), graphElement) + ")"
-	}
-	return s
-}
-
-func graphElement(element *metadatapb.GraphElementMetadata) string {
-	var b strings.Builder
-	b.WriteString("\n    " + path(element.GetSchema(), element.GetTable()))
-	if element.GetName() != element.GetTable() {
-		b.WriteString(" AS " + QuoteIdentifier(element.GetName()))
-	}
-	b.WriteString(" KEY (" + nameList(element.GetKeyColumns()) + ")")
-	if source := element.GetSource(); source != nil {
-		b.WriteString(" SOURCE" + nodeReference(source))
-	}
-	if destination := element.GetDestination(); destination != nil {
-		b.WriteString(" DESTINATION" + nodeReference(destination))
-	}
-	for _, label := range element.GetLabels() {
-		b.WriteString(" LABEL " + QuoteIdentifier(label.GetName()))
-		if len(label.GetProperties()) == 0 {
-			b.WriteString(" NO PROPERTIES")
-			continue
+// objectStatements renders an object that has no message of its own.
+func objectStatements(schema string, object *metadatapb.ObjectMetadata) []string {
+	on := object.GetType() + " " + Path(schema, object.GetName())
+	var statements []string
+	if object.GetType() != LocalityGroup || object.GetName() != DefaultLocalityGroup {
+		separator := " "
+		if object.GetType() == PropertyGraph {
+			separator = "\n  "
 		}
-		b.WriteString(" PROPERTIES (" + join(label.GetProperties(), func(property *metadatapb.GraphPropertyMetadata) string {
-			name := QuoteIdentifier(property.GetName())
-			if property.GetExpression() == name {
-				return name
-			}
-			return property.GetExpression() + " AS " + name
-		}) + ")")
+		statements = append(statements, strings.Join(append([]string{"CREATE " + on}, object.GetClauses()...), separator))
 	}
-	if element.GetDynamicLabel() != "" {
-		b.WriteString(" DYNAMIC LABEL (" + element.GetDynamicLabel() + ")")
+	for _, alter := range object.GetAlters() {
+		statements = append(statements, "ALTER "+on+" "+alter)
 	}
-	if element.GetDynamicProperties() != "" {
-		b.WriteString(" DYNAMIC PROPERTIES (" + element.GetDynamicProperties() + ")")
-	}
-	return b.String()
-}
-
-func nodeReference(reference *metadatapb.GraphNodeReferenceMetadata) string {
-	return " KEY (" + nameList(reference.GetColumns()) + ") REFERENCES " + QuoteIdentifier(reference.GetNode()) + " (" + nameList(reference.GetNodeColumns()) + ")"
-}
-
-func changeStreamStatement(schema string, stream *metadatapb.ChangeStreamMetadata) string {
-	s := "CREATE CHANGE STREAM " + path(schema, stream.GetName())
-	switch {
-	case stream.GetAll():
-		s += " FOR ALL"
-	case len(stream.GetTables()) > 0:
-		s += " FOR " + join(stream.GetTables(), func(table *metadatapb.ChangeStreamTableMetadata) string {
-			name := path(table.GetSchema(), table.GetTable())
-			if table.GetAllColumns() {
-				return name
-			}
-			return name + "(" + nameList(table.GetColumns()) + ")"
-		})
-	}
-	return s + optionList(stream.GetOptions())
-}
-
-func grantStatement(grant *metadatapb.GrantMetadata) string {
-	if grant.GetObjectType() == "ROLE" {
-		return "GRANT ROLE " + QuoteIdentifier(grant.GetName()) + " TO ROLE " + QuoteIdentifier(grant.GetRole())
-	}
-	s := "GRANT " + grant.GetPrivilege()
-	if columns := grant.GetColumns(); len(columns) > 0 {
-		s += "(" + nameList(columns) + ")"
-	}
-	return s + " ON " + grant.GetObjectType() + " " + path(grant.GetSchema(), grant.GetName()) + " TO ROLE " + QuoteIdentifier(grant.GetRole())
+	return statements
 }
 
 // Function is a function as INFORMATION_SCHEMA states it.
@@ -244,7 +163,7 @@ type Parameter struct {
 // Statement renders the statement that creates the function, which is what
 // FunctionMetadata.definition holds.
 func (function Function) Statement() string {
-	s := "CREATE FUNCTION " + path(function.Schema, function.Name) + "(" + join(function.Parameters, func(parameter Parameter) string {
+	s := "CREATE FUNCTION " + Path(function.Schema, function.Name) + "(" + join(function.Parameters, func(parameter Parameter) string {
 		p := QuoteIdentifier(parameter.Name) + " " + parameter.Type
 		if parameter.Default != "" {
 			p += " DEFAULT " + parameter.Default
@@ -261,11 +180,19 @@ func (function Function) Statement() string {
 	return s + " SQL SECURITY INVOKER AS (" + function.Body + ")"
 }
 
+// Options renders an OPTIONS clause, or nothing for no options.
+func Options(options []string) string {
+	if len(options) == 0 {
+		return ""
+	}
+	return "OPTIONS (" + strings.Join(options, ", ") + ")"
+}
+
 func optionList(options []string) string {
 	if len(options) == 0 {
 		return ""
 	}
-	return " OPTIONS (" + strings.Join(options, ", ") + ")"
+	return " " + Options(options)
 }
 
 func keyList(index *metadatapb.IndexMetadata) string {
@@ -280,7 +207,8 @@ func keyList(index *metadatapb.IndexMetadata) string {
 	return strings.Join(columns, ", ")
 }
 
-func nameList(names []string) string { return join(names, QuoteIdentifier) }
+// NameList renders the names of columns.
+func NameList(names []string) string { return join(names, QuoteIdentifier) }
 
 func join[T any](items []T, text func(T) string) string {
 	texts := make([]string, 0, len(items))
@@ -290,7 +218,8 @@ func join[T any](items []T, text func(T) string) string {
 	return strings.Join(texts, ", ")
 }
 
-func path(schema, name string) string {
+// Path renders the name of an object in a schema.
+func Path(schema, name string) string {
 	if schema == "" {
 		return QuoteIdentifier(name)
 	}

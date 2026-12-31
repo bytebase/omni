@@ -81,8 +81,7 @@ func TestSyncsStoreNoStatement(t *testing.T) {
 // (docs/specs/2026-12-30-metadata-fields-mean-one-thing-design.md): options are
 // the entries of a list of settings whose names the engine defines, each
 // "name=value" in the engine's order; clauses are any other SQL, each one entry,
-// also a setting that is a clause of its own; properties are settings whose
-// names a user may choose, so a name may hold a "=".
+// also a setting that is a clause of its own.
 func TestSettingFieldsHaveOneStructure(t *testing.T) {
 	t.Parallel()
 
@@ -90,17 +89,13 @@ func TestSettingFieldsHaveOneStructure(t *testing.T) {
 		return fd.IsList() && fd.Kind() == protoreflect.StringKind
 	}
 	structures := map[protoreflect.Name]func(protoreflect.FieldDescriptor) bool{
-		"options":    list,
-		"clauses":    list,
-		"properties": protoreflect.FieldDescriptor.IsMap,
+		"options": list,
+		"clauses": list,
 	}
 	messages := metadata.File_omni_metadata_database_proto.Messages()
 	for i := range messages.Len() {
 		message := messages.Get(i)
 		switch message.Name() {
-		case "GraphLabelMetadata":
-			// A graph's properties are its columns.
-			continue
 		case "MongoDBViewMetadata":
 			// Its options are one JSON document: buf refuses a new structure under
 			// the same name.

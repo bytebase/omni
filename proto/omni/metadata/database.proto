@@ -25,8 +25,8 @@ option go_package = "github.com/bytebase/omni/metadata";
 
 // DatabaseSchemaMetadata is a database.
 message DatabaseSchemaMetadata {
-  reserved 25;
-  reserved "snowflake";
+  reserved 20, 21, 22, 23, 24, 25;
+  reserved "snowflake", "options", "placements", "locality_groups", "roles", "grants";
 
   string name = 1;
 
@@ -83,68 +83,17 @@ message DatabaseSchemaMetadata {
   // Whether names in the database are case-sensitive (SQL Server).
   bool case_sensitive_names = 19;
 
-  // The options ALTER DATABASE sets (Spanner), each "name=value" with the value
-  // a SQL literal.
-  repeated string options = 20;
-
-  // The placements of the database (Spanner).
-  repeated PlacementMetadata placements = 21;
-
-  // The locality groups of the database (Spanner).
-  repeated LocalityGroupMetadata locality_groups = 22;
-
-  // The roles the database declares (Spanner), which belong to it and not to
-  // its instance.
-  repeated DatabaseRoleMetadata roles = 23;
-
-  // What the database grants to its roles (Spanner).
-  repeated GrantMetadata grants = 24;
-
-  // What ALTER DATABASE sets on it, such as SET TAG S.T='v' (Snowflake).
+  // What ALTER DATABASE sets on it, such as SET TAG S.T='v' of Snowflake, or SET
+  // OPTIONS (version_retention_period='7d') of Spanner.
   repeated string alters = 26;
-}
 
-// PlacementMetadata is a Spanner placement: where the rows of a table are kept.
-message PlacementMetadata {
-  string name = 1;
+  // The objects of the database, not of a schema, that no other list holds: a
+  // PLACEMENT, LOCALITY GROUP or ROLE of Spanner.
+  repeated ObjectMetadata other_objects = 27;
 
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 2;
-}
-
-// LocalityGroupMetadata is a Spanner locality group: the storage of the tables,
-// columns and indexes that name it.
-message LocalityGroupMetadata {
-  string name = 1;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 2;
-}
-
-// DatabaseRoleMetadata is a role of a database.
-message DatabaseRoleMetadata {
-  string name = 1;
-}
-
-// GrantMetadata is one privilege a database grants to a role.
-message GrantMetadata {
-  // The role that holds the privilege.
-  string role = 1;
-
-  // The privilege, such as SELECT. Empty when object_type is ROLE: the role is
-  // a member of the one named.
-  string privilege = 2;
-
-  // The kind of the object the privilege is on: TABLE, VIEW, CHANGE STREAM,
-  // MODEL, FUNCTION, TABLE FUNCTION or ROLE.
-  string object_type = 3;
-
-  string schema = 4;
-
-  string name = 5;
-
-  // The columns the privilege is on, or empty for the whole object.
-  repeated string columns = 6;
+  // What the database grants to its roles, each a whole statement, such as GRANT
+  // SELECT ON TABLE t TO ROLE r (Spanner).
+  repeated string grant_statements = 28;
 }
 
 // ForeignDataWrapperMetadata is a PostgreSQL foreign data wrapper.
@@ -186,8 +135,8 @@ message LinkedDatabaseMetadata {
 
 // SchemaMetadata is a schema.
 message SchemaMetadata {
-  reserved 24, 28;
-  reserved "row_policies", "snowflake";
+  reserved 24, 25, 26, 27, 28;
+  reserved "row_policies", "snowflake", "change_streams", "models", "property_graphs";
 
   // Empty for an engine without schemas, such as MySQL.
   string name = 1;
@@ -254,17 +203,9 @@ message SchemaMetadata {
   repeated UserDefinedTypeMetadata user_defined_types = 23;
 
   // The objects that no other list holds, such as a FILE FORMAT or MASKING POLICY
-  // of Snowflake, or a ROW POLICY of ClickHouse.
+  // of Snowflake, a ROW POLICY of ClickHouse, or a CHANGE STREAM, MODEL or PROPERTY
+  // GRAPH of Spanner.
   repeated ObjectMetadata other_objects = 29;
-
-  // The change streams in a schema (Spanner).
-  repeated ChangeStreamMetadata change_streams = 25;
-
-  // The models in a schema (Spanner).
-  repeated ModelMetadata models = 26;
-
-  // The property graphs in a schema (Spanner).
-  repeated PropertyGraphMetadata property_graphs = 27;
 
   // TRANSIENT SCHEMA (Snowflake), or empty.
   string kind = 30;
@@ -292,110 +233,14 @@ message ObjectMetadata {
   // are then empty.
   string definition = 3;
 
-  // What follows the name, such as TYPE='CSV' of a file format, or ON `d`.`t` and
-  // TO ALL of a row policy.
+  // What follows the name, such as TYPE='CSV' of a file format, ON `d`.`t` and TO
+  // ALL of a row policy, or FOR t(a) and OPTIONS (retention_period='7d') of a
+  // change stream.
   repeated string clauses = 5;
 
-  // As TableMetadata.alters (Snowflake).
+  // As TableMetadata.alters (Snowflake), and what is set on Spanner's default
+  // locality group, which nothing creates.
   repeated string alters = 7;
-}
-
-// ChangeStreamMetadata is a Spanner change stream: the tables and columns whose
-// changes it records.
-message ChangeStreamMetadata {
-  string name = 1;
-
-  // Whether the stream watches the whole database (FOR ALL).
-  bool all = 2;
-
-  // The tables the stream watches. Empty for one that watches nothing.
-  repeated ChangeStreamTableMetadata tables = 3;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 4;
-}
-
-// ChangeStreamTableMetadata is a table a change stream watches.
-message ChangeStreamTableMetadata {
-  string schema = 1;
-
-  string table = 2;
-
-  // Whether the stream watches every column. When it does not and columns is
-  // empty, it watches the primary key alone.
-  bool all_columns = 3;
-
-  repeated string columns = 4;
-}
-
-// ModelMetadata is a Spanner model: a machine learning model of a remote
-// endpoint.
-message ModelMetadata {
-  string name = 1;
-
-  // The columns the model states. Empty for one whose columns the server found
-  // at the endpoint.
-  repeated ColumnMetadata inputs = 2;
-  repeated ColumnMetadata outputs = 3;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 4;
-}
-
-// PropertyGraphMetadata is a Spanner property graph over tables.
-message PropertyGraphMetadata {
-  string name = 1;
-
-  repeated GraphElementMetadata nodes = 2;
-
-  repeated GraphElementMetadata edges = 3;
-}
-
-// GraphElementMetadata is a table that holds the nodes or edges of a property
-// graph.
-message GraphElementMetadata {
-  // The name the graph gives the table.
-  string name = 1;
-
-  string schema = 2;
-
-  string table = 3;
-
-  repeated string key_columns = 4;
-
-  repeated GraphLabelMetadata labels = 5;
-
-  // The columns that hold a row's label and its properties, for a table that
-  // states them dynamically.
-  string dynamic_label = 6;
-  string dynamic_properties = 7;
-
-  // The nodes an edge starts and ends at.
-  GraphNodeReferenceMetadata source = 8;
-  GraphNodeReferenceMetadata destination = 9;
-}
-
-// GraphLabelMetadata is a label of a graph element with its properties.
-message GraphLabelMetadata {
-  string name = 1;
-
-  repeated GraphPropertyMetadata properties = 2;
-}
-
-message GraphPropertyMetadata {
-  string name = 1;
-
-  string expression = 2;
-}
-
-// GraphNodeReferenceMetadata is the columns of an edge table that name a node.
-message GraphNodeReferenceMetadata {
-  // The name the graph gives the node table.
-  string node = 1;
-
-  repeated string columns = 2;
-
-  repeated string node_columns = 3;
 }
 
 // UserDefinedTypeMetadata is a SQL Server alias type (CREATE TYPE ... FROM) or
@@ -606,6 +451,9 @@ message EventMetadata {
 
 // SequenceMetadata is a sequence.
 message SequenceMetadata {
+  reserved 23;
+  reserved "options";
+
   string name = 1;
 
   string data_type = 2;
@@ -651,8 +499,8 @@ message SequenceMetadata {
   // Whether it is VIRTUAL (CockroachDB).
   bool virtual = 22;
 
-  // Spanner's sequence options, each "name=value" with the value a SQL literal.
-  repeated string options = 23;
+  // Such as OPTIONS (sequence_kind='bit_reversed_positive') (Spanner).
+  repeated string clauses = 24;
 }
 
 // TriggerMetadata is a trigger.
@@ -817,8 +665,8 @@ message StreamMetadata {
 // TableMetadata is a table, and what ClickHouse lists as one: a dictionary, a
 // materialized view and a window view, which engine tells apart.
 message TableMetadata {
-  reserved 13, 14, 52, 56, 57, 58, 59, 60, 61;
-  reserved "partition_all_by", "clickhouse", "hive", "location", "layout", "databricks", "snowflake";
+  reserved 13, 14, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61;
+  reserved "partition_all_by", "clickhouse", "hive", "location", "layout", "databricks", "snowflake", "interleave", "row_deletion_policy", "options";
 
   string name = 1;
 
@@ -944,16 +792,6 @@ message TableMetadata {
   // The constraints of UNIQUE WITHOUT INDEX (CockroachDB).
   repeated UniqueConstraintMetadata unique_constraints = 51;
 
-  // The table this one's rows are interleaved in (Spanner). Unset for a table
-  // that is not interleaved.
-  InterleaveMetadata interleave = 53;
-
-  // Spanner's ROW DELETION POLICY, such as OLDER_THAN(Stamp, INTERVAL 7 DAY).
-  string row_deletion_policy = 54;
-
-  // The table's OPTIONS, each "name=value" with the value as SQL (Spanner).
-  repeated string options = 55;
-
   // The words between CREATE and the name, when they are not TABLE: EXTERNAL TABLE
   // of StarRocks and Doris; DICTIONARY, MATERIALIZED VIEW and WINDOW VIEW of
   // ClickHouse; TRANSIENT TABLE, HYBRID TABLE or DYNAMIC ICEBERG TABLE of Snowflake.
@@ -968,6 +806,7 @@ message TableMetadata {
   //   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
   //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
   //   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
+  //   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
   //   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
   repeated string clauses = 64;
 
@@ -990,18 +829,6 @@ message TableMetadata {
   // Whether the CREATE lists no columns, as they are those of an external catalog
   // (Snowflake).
   bool columns_omitted = 68;
-}
-
-// InterleaveMetadata is a Spanner table's INTERLEAVE clause.
-message InterleaveMetadata {
-  // The table, which is in the same schema.
-  string table = 1;
-
-  // Whether a row needs its parent row (IN PARENT, not IN).
-  bool in_parent = 2;
-
-  // CASCADE or NO ACTION, for a table interleaved IN PARENT.
-  string on_delete = 3;
 }
 
 // UniqueConstraintMetadata is a UNIQUE WITHOUT INDEX of CockroachDB.
@@ -1269,8 +1096,8 @@ message TablePartitionMetadata {
 
 // ColumnMetadata is a column.
 message ColumnMetadata {
-  reserved 4, 5, 11, 12, 40, 41, 42, 43, 45;
-  reserved "clickhouse", "aggregation", "databricks", "snowflake", "identity_order";
+  reserved 4, 5, 11, 12, 39, 40, 41, 42, 43, 45;
+  reserved "clickhouse", "aggregation", "databricks", "snowflake", "identity_order", "identity_sequence";
 
   string name = 1;
 
@@ -1377,10 +1204,6 @@ message ColumnMetadata {
   // NULL ENABLE RELY of Hive.
   repeated string clauses = 46;
 
-  // The sequence of a Spanner identity column, as the parentheses after AS
-  // IDENTITY hold it. Empty when the column takes the database's default.
-  string identity_sequence = 39;
-
   // The type as the CREATE states it, with what type leaves out: the collation of
   // every string, and the comments and NOT NULL of nested fields (Databricks), or
   // that an Iceberg column is an INT (Snowflake). Empty for a column of a table the
@@ -1388,7 +1211,7 @@ message ColumnMetadata {
   string declared_type = 47;
 
   // What an identity column states beside its seed and increment: ORDER or NOORDER
-  // (Snowflake).
+  // (Snowflake), or BIT_REVERSED_POSITIVE START COUNTER WITH 50 (Spanner).
   string identity_options = 48;
 }
 
@@ -1656,8 +1479,8 @@ message PackageBodyMetadata {
 
 // IndexMetadata is an index, a primary key or a unique constraint.
 message IndexMetadata {
-  reserved 36, 37, 39;
-  reserved "search_partition_by", "search_order_by", "properties";
+  reserved 33, 34, 36, 37, 39;
+  reserved "search_partition_by", "search_order_by", "properties", "null_filtered", "interleave_in";
 
   string name = 1;
 
@@ -1773,17 +1596,9 @@ message IndexMetadata {
   repeated bool nulls_first = 41;
 
   // Such as NULLS NOT DISTINCT of PostgreSQL, USING HASH of CockroachDB, FOR VALUE
-  // of a SQL Server XML index, PARTITION BY of a Spanner search index, or AS and the
-  // query of a synchronous materialized view of Doris.
+  // of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN t of Spanner, or AS and
+  // the query of a synchronous materialized view of Doris.
   repeated string clauses = 42;
-
-  // Whether the index leaves out a row with a NULL key (Spanner
-  // NULL_FILTERED).
-  bool null_filtered = 33;
-
-  // The table the index is interleaved in (Spanner), which is in the same
-  // schema.
-  string interleave_in = 34;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.

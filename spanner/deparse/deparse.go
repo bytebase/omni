@@ -19,8 +19,26 @@ const (
 	VectorIndex = "VECTOR"
 )
 
-// defaultLocalityGroup is the locality group every database has.
-const defaultLocalityGroup = "default"
+// The types of the objects that have no message of their own, as
+// ObjectMetadata.type holds them.
+const (
+	Placement     = "PLACEMENT"
+	LocalityGroup = "LOCALITY GROUP"
+	Role          = "ROLE"
+	ChangeStream  = "CHANGE STREAM"
+	Model         = "MODEL"
+	PropertyGraph = "PROPERTY GRAPH"
+)
+
+// DefaultLocalityGroup is the locality group every database has, which is
+// altered and not created.
+const DefaultLocalityGroup = "default"
+
+// NullFiltered is the clause of an index that leaves out a row with a NULL key.
+const NullFiltered = "NULL_FILTERED"
+
+// interleaveIn starts the clause that keeps rows with their parent's.
+const interleaveIn = "INTERLEAVE IN "
 
 // DatabaseDefinition renders a synced database as the statements that create it.
 // An object comes after the ones its text names, foreign keys after all tables,
@@ -28,8 +46,8 @@ const defaultLocalityGroup = "default"
 // the metadata does not hold.
 func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	var w writer
-	if options := metadata.GetOptions(); len(options) > 0 {
-		w.write("ALTER DATABASE " + QuoteIdentifier(metadata.GetName()) + " SET" + optionList(options))
+	for _, alter := range metadata.GetAlters() {
+		w.write("ALTER DATABASE " + QuoteIdentifier(metadata.GetName()) + " " + alter)
 	}
 	var schemas []*metadatapb.SchemaMetadata
 	for _, schema := range metadata.GetSchemas() {
@@ -41,18 +59,16 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			w.write("CREATE SCHEMA " + QuoteIdentifier(schema.GetName()))
 		}
 	}
-	for _, placement := range metadata.GetPlacements() {
-		w.write("CREATE PLACEMENT " + QuoteIdentifier(placement.GetName()) + optionList(placement.GetOptions()))
-	}
-	for _, group := range metadata.GetLocalityGroups() {
-		options := optionList(group.GetOptions())
-		switch {
-		case group.GetName() != defaultLocalityGroup:
-			w.write("CREATE LOCALITY GROUP " + QuoteIdentifier(group.GetName()) + options)
-		case options != "":
-			w.write("ALTER LOCALITY GROUP `" + defaultLocalityGroup + "` SET" + options)
+	writeObjects := func(roles bool) {
+		for _, object := range metadata.GetOtherObjects() {
+			if roles == (object.GetType() == Role) {
+				for _, statement := range objectStatements("", object) {
+					w.write(statement)
+				}
+			}
 		}
 	}
+	writeObjects(false)
 
 	objects, err := schemaObjects(schemas)
 	if err != nil {
@@ -60,21 +76,14 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	}
 	w.writeInOrder(objects)
 
-	for _, role := range metadata.GetRoles() {
-		w.write("CREATE ROLE " + QuoteIdentifier(role.GetName()))
-	}
+	writeObjects(true)
 	held := make(map[string]bool)
 	for _, o := range objects {
 		held[o.key] = true
 	}
-	for _, grant := range metadata.GetGrants() {
-		on := grant.GetName()
-		if grant.GetObjectType() == "TABLE FUNCTION" {
-			// Spanner makes it with the change stream it reads.
-			on = strings.TrimPrefix(on, "READ_")
-		}
-		if grant.GetObjectType() == "ROLE" || held[objectKey(grant.GetSchema(), on)] {
-			w.write(grantStatement(grant))
+	for _, grant := range metadata.GetGrantStatements() {
+		if on := grantedOn(grant); on == "" || held[on] {
+			w.write(grant)
 		}
 	}
 	return w.b.String(), nil
@@ -215,11 +224,11 @@ func schemaObjects(schemas []*metadatapb.SchemaMetadata) ([]*object, error) {
 			if table.GetSkipDump() {
 				continue
 			}
-			o := add(kindTable, table.GetName(), tableStatement(in, table), tableReferences(in, table))
+			o := add(kindTable, table.GetName(), tableStatement(in, table), tableReferences(table))
 			for _, synonym := range schema.GetSynonyms() {
 				if objectKey(synonym.GetTargetSchema(), synonym.GetTargetName()) == o.key {
 					o.synonyms = append(o.synonyms, objectKey(in, synonym.GetName()))
-					o.statements = append(o.statements, "ALTER TABLE "+path(in, table.GetName())+" ADD SYNONYM "+path(in, synonym.GetName()))
+					o.statements = append(o.statements, "ALTER TABLE "+Path(in, table.GetName())+" ADD SYNONYM "+Path(in, synonym.GetName()))
 				}
 			}
 			for _, index := range table.GetIndexes() {
@@ -227,35 +236,33 @@ func schemaObjects(schemas []*metadatapb.SchemaMetadata) ([]*object, error) {
 					continue
 				}
 				if len(index.GetExpressions()) == 0 {
-					return nil, fmt.Errorf("index %s: its columns are not in the metadata", path(in, index.GetName()))
+					return nil, fmt.Errorf("index %s: its columns are not in the metadata", Path(in, index.GetName()))
 				}
 				add(kindIndex, index.GetName(), indexStatement(in, table.GetName(), index), []string{o.key})
 			}
 			for _, key := range table.GetForeignKeys() {
-				name := path(in, table.GetName())
+				name := Path(in, table.GetName())
 				if len(key.GetColumns()) == 0 || len(key.GetReferencedColumns()) == 0 {
 					return nil, fmt.Errorf("foreign key %s of table %s: its columns are not in the metadata", key.GetName(), name)
 				}
 				objects = append(objects, &object{kind: kindForeignKey, statements: []string{"ALTER TABLE " + name + " ADD " + foreignKey(key)}})
 			}
 		}
-		for _, model := range schema.GetModels() {
-			add(kindModel, model.GetName(), modelStatement(in, model), nil)
-		}
 		for _, view := range schema.GetViews() {
 			if !view.GetSkipDump() {
 				add(kindView, view.GetName(), viewStatement(in, view), references(view.GetDefinition()))
 			}
 		}
-		for _, graph := range schema.GetPropertyGraphs() {
-			var needs []string
-			for _, element := range slices.Concat(graph.GetNodes(), graph.GetEdges()) {
-				needs = append(needs, objectKey(element.GetSchema(), element.GetTable()))
+		for _, other := range schema.GetOtherObjects() {
+			o := &object{kind: kindChangeStream, key: objectKey(in, other.GetName()), statements: objectStatements(in, other)}
+			switch other.GetType() {
+			case Model:
+				o.kind = kindModel
+			case PropertyGraph:
+				o.kind = kindGraph
+				o.needs = references(o.statements[0])
 			}
-			add(kindGraph, graph.GetName(), graphStatement(in, graph), needs)
-		}
-		for _, stream := range schema.GetChangeStreams() {
-			add(kindChangeStream, stream.GetName(), changeStreamStatement(in, stream), nil)
+			objects = append(objects, o)
 		}
 	}
 	slices.SortStableFunc(objects, func(a, b *object) int { return cmp.Compare(a.kind, b.kind) })
@@ -264,10 +271,13 @@ func schemaObjects(schemas []*metadatapb.SchemaMetadata) ([]*object, error) {
 
 // tableReferences lists the names the expressions of a table refer to, and the
 // table it is interleaved in.
-func tableReferences(schema string, table *metadatapb.TableMetadata) []string {
+func tableReferences(table *metadatapb.TableMetadata) []string {
 	var needs []string
-	if parent := table.GetInterleave().GetTable(); parent != "" {
-		needs = append(needs, objectKey(schema, parent))
+	for _, clause := range table.GetClauses() {
+		if parent, ok := strings.CutPrefix(clause, interleaveIn); ok {
+			parent, _, _ = strings.Cut(strings.TrimPrefix(parent, "PARENT "), " ON DELETE ")
+			needs = append(needs, references("SELECT * FROM "+parent)...)
+		}
 	}
 	expressions := make([]string, 0, len(table.GetColumns())+len(table.GetCheckConstraints()))
 	for _, column := range table.GetColumns() {
@@ -282,6 +292,30 @@ func tableReferences(schema string, table *metadatapb.TableMetadata) []string {
 		}
 	}
 	return needs
+}
+
+// grantedOn returns the key of the object a grant is on, or empty for a grant of
+// a role.
+func grantedOn(statement string) string {
+	file, err := parser.Parse(statement)
+	if err != nil || len(file.Stmts) != 1 {
+		return ""
+	}
+	grant, ok := file.Stmts[0].(*ast.GrantStmt)
+	if !ok || len(grant.Path.Parts) == 0 {
+		return ""
+	}
+	var schema string
+	parts := grant.Path.Parts
+	name := parts[len(parts)-1]
+	if len(parts) > 1 {
+		schema = parts[0]
+	}
+	if len(grant.ObjectType) == 2 && strings.EqualFold(grant.ObjectType[0], "TABLE") {
+		// Spanner makes a table function with the change stream it reads.
+		name = strings.TrimPrefix(name, "READ_")
+	}
+	return objectKey(schema, name)
 }
 
 // references lists the keys of the tables, functions, sequences, models and
