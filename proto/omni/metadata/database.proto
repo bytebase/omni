@@ -1580,8 +1580,8 @@ message IndexMetadata {
 
   // These two mean the same as a check constraint's, of the constraint it backs
   // (Oracle).
-  bool not_enforced = 43;
-  bool not_validated = 44;
+  bool not_enforced = 44;
+  bool not_validated = 45;
 
   // The comment on the constraint it backs, where that is not comment
   // (CockroachDB).

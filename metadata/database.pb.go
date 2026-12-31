@@ -6136,8 +6136,8 @@ type IndexMetadata struct {
 	InitiallyDeferred bool `protobuf:"varint,30,opt,name=initially_deferred,json=initiallyDeferred,proto3" json:"initially_deferred,omitempty"`
 	// These two mean the same as a check constraint's, of the constraint it backs
 	// (Oracle).
-	NotEnforced  bool `protobuf:"varint,43,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
-	NotValidated bool `protobuf:"varint,44,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
+	NotEnforced  bool `protobuf:"varint,44,opt,name=not_enforced,json=notEnforced,proto3" json:"not_enforced,omitempty"`
+	NotValidated bool `protobuf:"varint,45,opt,name=not_validated,json=notValidated,proto3" json:"not_validated,omitempty"`
 	// The comment on the constraint it backs, where that is not comment
 	// (CockroachDB).
 	ConstraintComment string `protobuf:"bytes,31,opt,name=constraint_comment,json=constraintComment,proto3" json:"constraint_comment,omitempty"`
@@ -8022,8 +8022,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"deferrable\x18\x1d \x01(\bR\n" +
 	"deferrable\x12-\n" +
 	"\x12initially_deferred\x18\x1e \x01(\bR\x11initiallyDeferred\x12!\n" +
-	"\fnot_enforced\x18+ \x01(\bR\vnotEnforced\x12#\n" +
-	"\rnot_validated\x18, \x01(\bR\fnotValidated\x12-\n" +
+	"\fnot_enforced\x18, \x01(\bR\vnotEnforced\x12#\n" +
+	"\rnot_validated\x18- \x01(\bR\fnotValidated\x12-\n" +
 	"\x12constraint_comment\x18\x1f \x01(\tR\x11constraintComment\x12\x1c\n" +
 	"\tpredicate\x18  \x01(\tR\tpredicate\x12\x18\n" +
 	"\aoptions\x18# \x03(\tR\aoptions\x12\x12\n" +
