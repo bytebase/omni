@@ -844,17 +844,20 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 			}
 		}
 		// Create tables first (without foreign keys)
+		schemaOf := map[*metadatapb.TableMetadata]string{}
+		var created []*metadatapb.TableMetadata
 		for _, tableDiff := range tableMap {
-			if tableDiff.Action == DiffActionCreate {
-				createTableSQL, err := generateCreateTable(tableDiff.SchemaName, tableDiff.TableName, tableDiff.NewTable, false)
-				if err != nil {
-					return
-				}
-				_, _ = buf.WriteString(createTableSQL)
-				if createTableSQL != "" {
-					_, _ = buf.WriteString("\n")
-				}
+			if tableDiff.Action == DiffActionCreate && tableDiff.NewTable != nil {
+				schemaOf[tableDiff.NewTable] = tableDiff.SchemaName
+				created = append(created, tableDiff.NewTable)
 			}
+		}
+		if err := writeTablesParentFirst(created, func(table *metadatapb.TableMetadata) error {
+			createTableSQL, err := generateCreateTable(schemaOf[table], table.Name, table, false)
+			buf.WriteString(createTableSQL + "\n")
+			return err
+		}); err != nil {
+			return
 		}
 
 		// Handle column additions for ALTER operations (only columns in topological order)
@@ -992,7 +995,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		// Add foreign keys (only for CREATE operations)
 		for _, tableDiff := range tableMap {
 			if tableDiff.Action == DiffActionCreate && tableDiff.NewTable != nil {
-				for _, fk := range tableDiff.NewTable.ForeignKeys {
+				for _, fk := range foreignKeysAddedLater(tableDiff.NewTable) {
 					if !waitsForRebuild(diff, tableDiff.SchemaName, fk) && !waitsForKeyAddition(diff, tableDiff.SchemaName, fk) {
 						writeMigrationForeignKey(buf, tableDiff.SchemaName, tableDiff.TableName, fk)
 					}
@@ -1053,7 +1056,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		// Add foreign keys after all tables are created (only for CREATE operations)
 		for _, tableDiff := range tableMap {
 			if tableDiff.Action == DiffActionCreate && tableDiff.NewTable != nil {
-				for _, fk := range tableDiff.NewTable.ForeignKeys {
+				for _, fk := range foreignKeysAddedLater(tableDiff.NewTable) {
 					if !waitsForRebuild(diff, tableDiff.SchemaName, fk) && !waitsForKeyAddition(diff, tableDiff.SchemaName, fk) {
 						writeMigrationForeignKey(buf, tableDiff.SchemaName, tableDiff.TableName, fk)
 					}
@@ -1152,7 +1155,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		if tableDiff.Action != DiffActionCreate || tableDiff.NewTable == nil {
 			continue
 		}
-		for _, fk := range tableDiff.NewTable.ForeignKeys {
+		for _, fk := range foreignKeysAddedLater(tableDiff.NewTable) {
 			if waitsForRebuild(diff, tableDiff.SchemaName, fk) || waitsForKeyAddition(diff, tableDiff.SchemaName, fk) {
 				writeMigrationForeignKey(buf, tableDiff.SchemaName, tableDiff.TableName, fk)
 			}
@@ -1210,7 +1213,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMetadata, includeForeignKeys bool) (string, error) {
 	var buf strings.Builder
 
-	writeMigrationCreateTable(&buf, schemaName, tableName, table.Columns, table.CheckConstraints)
+	writeMigrationCreateTable(&buf, schemaName, tableName, table)
 	if err := writeTablePartitions(&buf, table.PartitionBy, table.Partitions); err != nil {
 		return "", err
 	}
@@ -1251,7 +1254,7 @@ func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMe
 
 	// Optionally add foreign keys
 	if includeForeignKeys && table != nil {
-		for _, fk := range table.ForeignKeys {
+		for _, fk := range foreignKeysAddedLater(table) {
 			writeMigrationForeignKey(&buf, schemaName, tableName, fk)
 		}
 	}
@@ -3120,7 +3123,7 @@ func writeMigrationForeignKey(out *strings.Builder, schema, table string, fk *me
 }
 
 // writeCreateTable writes a CREATE TABLE statement
-func writeMigrationCreateTable(out *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata, checks []*metadatapb.CheckConstraintMetadata) {
+func writeMigrationCreateTable(out *strings.Builder, schema, name string, table *metadatapb.TableMetadata) {
 	_, _ = out.WriteString(`CREATE TABLE `)
 	if schema != "" {
 		_, _ = out.WriteString(`"`)
@@ -3128,12 +3131,12 @@ func writeMigrationCreateTable(out *strings.Builder, schema, table string, colum
 		_, _ = out.WriteString(`".`)
 	}
 	_, _ = out.WriteString(`"`)
-	_, _ = out.WriteString(table)
+	_, _ = out.WriteString(name)
 	_, _ = out.WriteString(`" (`)
 	_, _ = out.WriteString("\n")
 
 	// Write columns
-	for i, col := range columns {
+	for i, col := range table.Columns {
 		if i > 0 {
 			_, _ = out.WriteString(",\n")
 		}
@@ -3145,13 +3148,18 @@ func writeMigrationCreateTable(out *strings.Builder, schema, table string, colum
 	}
 
 	// Write check constraints
-	for _, check := range checks {
+	for _, check := range table.CheckConstraints {
 		_, _ = out.WriteString(",\n")
 		_, _ = out.WriteString("    CONSTRAINT \"")
 		_, _ = out.WriteString(check.Name)
 		_, _ = out.WriteString("\" CHECK (")
 		_, _ = out.WriteString(check.Expression)
 		_, _ = out.WriteString(")")
+	}
+
+	if fk := partitioningForeignKey(table); fk != nil {
+		out.WriteString(",\n    ")
+		_ = writeForeignKey(out, fk)
 	}
 
 	_, _ = out.WriteString("\n)")

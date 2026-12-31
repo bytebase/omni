@@ -276,26 +276,13 @@ func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				}
 			}
 		}
-		// A table partitioned by a foreign key states it, so it comes after the
-		// others and with its foreign keys.
-		partitionedByReference := func(table *metadatapb.TableMetadata) bool {
-			return strings.HasPrefix(table.PartitionBy, "PARTITION BY REFERENCE")
-		}
-		for _, byReference := range []bool{false, true} {
-			for _, table := range tables {
-				if partitionedByReference(table) != byReference {
-					continue
-				}
-				if err := writeTableWithOptions(&buf, table, byReference, false); err != nil {
-					return "", err
-				}
-			}
+		if err := writeTablesParentFirst(tables, func(table *metadatapb.TableMetadata) error {
+			return writeTableWithOptions(&buf, table, false, false)
+		}); err != nil {
+			return "", err
 		}
 		for _, table := range tables {
-			if partitionedByReference(table) {
-				continue
-			}
-			for _, fk := range table.ForeignKeys {
+			for _, fk := range foreignKeysAddedLater(table) {
 				if err := writeAddForeignKey(&buf, table.Name, fk); err != nil {
 					return "", err
 				}
@@ -684,6 +671,14 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 	}
 
 	var deferredForeignKeys []*metadatapb.ForeignKeyMetadata
+	if fk := partitioningForeignKey(table); fk != nil && !includeForeignKeys {
+		if err := writeSeparator(); err != nil {
+			return err
+		}
+		if err := writeForeignKey(buf, fk); err != nil {
+			return err
+		}
+	}
 	if includeForeignKeys {
 		for _, fk := range table.ForeignKeys {
 			// A self reference to a key a reused index backs waits for the
@@ -866,6 +861,59 @@ func writeIndex(buf *strings.Builder, table string, index *metadatapb.IndexMetad
 	}
 	if _, err := buf.WriteString("\n\n"); err != nil {
 		return err
+	}
+	return nil
+}
+
+// partitioningForeignKey returns the foreign key that PARTITION BY REFERENCE
+// names, which CREATE TABLE has to state.
+func partitioningForeignKey(table *metadatapb.TableMetadata) *metadatapb.ForeignKeyMetadata {
+	for _, fk := range table.GetForeignKeys() {
+		if table.GetPartitionBy() == `PARTITION BY REFERENCE ("`+fk.GetName()+`")` {
+			return fk
+		}
+	}
+	return nil
+}
+
+// foreignKeysAddedLater returns the foreign keys a CREATE TABLE that leaves them
+// out does not state.
+func foreignKeysAddedLater(table *metadatapb.TableMetadata) []*metadatapb.ForeignKeyMetadata {
+	partitioning := partitioningForeignKey(table)
+	var added []*metadatapb.ForeignKeyMetadata
+	for _, fk := range table.GetForeignKeys() {
+		if fk != partitioning {
+			added = append(added, fk)
+		}
+	}
+	return added
+}
+
+// writeTablesParentFirst writes each table after the one whose partitions it
+// has, in the order given otherwise.
+func writeTablesParentFirst(tables []*metadatapb.TableMetadata, write func(*metadatapb.TableMetadata) error) error {
+	written := map[*metadatapb.TableMetadata]bool{}
+	var writeTable func(table *metadatapb.TableMetadata) error
+	writeTable = func(table *metadatapb.TableMetadata) error {
+		if written[table] {
+			return nil
+		}
+		written[table] = true
+		if fk := partitioningForeignKey(table); fk != nil {
+			for _, parent := range tables {
+				if parent.GetName() == fk.GetReferencedTable() {
+					if err := writeTable(parent); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		return write(table)
+	}
+	for _, table := range tables {
+		if err := writeTable(table); err != nil {
+			return err
+		}
 	}
 	return nil
 }

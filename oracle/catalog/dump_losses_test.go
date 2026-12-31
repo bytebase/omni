@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -39,9 +40,10 @@ func TestDefinitionOrdersViewsBesideMaterializedView(t *testing.T) {
 	}
 }
 
-// TestCycleKeepsReferencePartitioning pins that where tables reference each
-// other, one partitioned by a foreign key still states that key.
-func TestCycleKeepsReferencePartitioning(t *testing.T) {
+// TestReferencePartitionedTables pins that a table partitioned by a foreign key
+// states that key in its CREATE TABLE and comes after its parent, also where
+// other tables reference each other, in a dump and in a migration.
+func TestReferencePartitionedTables(t *testing.T) {
 	table := func(name, key, parent string) *metadatapb.TableMetadata {
 		return &metadatapb.TableMetadata{
 			Name:        name,
@@ -49,24 +51,41 @@ func TestCycleKeepsReferencePartitioning(t *testing.T) {
 			ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: key, Columns: []string{"A"}, ReferencedTable: parent, ReferencedColumns: []string{"A"}}},
 		}
 	}
-	child := table("A_CHILD", "FK_PART", "Y")
-	child.PartitionBy = `PARTITION BY REFERENCE ("FK_PART")`
-	child.Partitions = []*metadatapb.TablePartitionMetadata{{Name: "P1"}}
-	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "APP", Schemas: []*metadatapb.SchemaMetadata{{
-		Tables: []*metadatapb.TableMetadata{child, table("X", "FK_X", "Y"), table("Y", "FK_Y", "X")},
-	}}})
-	if err != nil {
-		t.Fatal(err)
+	child := func(name, key, parent string) *metadatapb.TableMetadata {
+		child := table(name, key, parent)
+		child.PartitionBy = `PARTITION BY REFERENCE ("` + key + `")`
+		child.Partitions = []*metadatapb.TablePartitionMetadata{{Name: "P1"}}
+		return child
 	}
-	want := `CREATE TABLE "A_CHILD" (
-  "A" NUMBER NOT NULL,
-  CONSTRAINT "FK_PART" FOREIGN KEY ("A") REFERENCES "Y" ("A")
-) PARTITION BY REFERENCE ("FK_PART") (
-  PARTITION "P1"
-);
-`
-	if !strings.Contains(got, want) || strings.Index(got, `TABLE "A_CHILD"`) < strings.Index(got, `TABLE "Y"`) || strings.Contains(got, `ADD CONSTRAINT "FK_PART"`) {
-		t.Errorf("the child is not written after its parent with its key:\n%s", got)
+	root := table("ROOT", "", "")
+	root.ForeignKeys = nil
+	chain := []*metadatapb.TableMetadata{child("A_LEAF", "FK_LEAF", "B_MIDDLE"), child("B_MIDDLE", "FK_MIDDLE", "ROOT"), root}
+	cycle := append(slices.Clone(chain), table("X", "FK_X", "Y"), table("Y", "FK_Y", "X"))
+	for name, tables := range map[string][]*metadatapb.TableMetadata{"chain": chain, "cycle": cycle} {
+		schema := &metadatapb.DatabaseSchemaMetadata{Name: "APP", Schemas: []*metadatapb.SchemaMetadata{{Tables: tables}}}
+		dump, err := DatabaseDefinition(schema)
+		if err != nil {
+			t.Fatal(err)
+		}
+		migration := oracleMigration(t, &metadatapb.DatabaseSchemaMetadata{Name: "APP", Schemas: []*metadatapb.SchemaMetadata{{}}}, schema)
+		for kind, got := range map[string]string{"dump": dump, "migration": migration} {
+			at := func(text string) int {
+				if strings.Count(got, text) != 1 {
+					t.Errorf("%s %s: %d of %q in:\n%s", name, kind, strings.Count(got, text), text, got)
+				}
+				return strings.Index(got, text)
+			}
+			leaf, middle, parent := at(`CREATE TABLE "A_LEAF"`), at(`CREATE TABLE "B_MIDDLE"`), at(`CREATE TABLE "ROOT"`)
+			if parent > middle || middle > leaf {
+				t.Errorf("%s %s: a child comes before its parent:\n%s", name, kind, got)
+			}
+			for key, create := range map[string]int{"LEAF": leaf, "MIDDLE": middle} {
+				stated, by := at(`CONSTRAINT "FK_`+key+`" FOREIGN KEY`), at(`PARTITION BY REFERENCE ("FK_`+key+`")`)
+				if stated < create || stated > by || strings.Contains(got[create:by], ";") {
+					t.Errorf("%s %s: FK_%s is not in its CREATE TABLE:\n%s", name, kind, key, got)
+				}
+			}
+		}
 	}
 }
 
