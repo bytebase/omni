@@ -237,6 +237,10 @@ func TestDefinitionsMatchTheServer(t *testing.T) {
 			}
 			// The server leaves a view's catalog out.
 			want = strings.Replace(want, "CREATE VIEW "+schema+".", "CREATE VIEW "+d.catalog+"."+schema+".", 1)
+			if start, end := strings.Index(want, " (\n"), strings.Index(want, "\nWITH SCHEMA EVOLUTION"); start > 0 && end > start {
+				// The service refuses the columns it states here (viewStatement).
+				want = want[:start] + want[end:]
+			}
 			require.Equal(t, spelling(want), spelling(got))
 		})
 	}
