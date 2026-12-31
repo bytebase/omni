@@ -624,14 +624,12 @@ func (e *oracleMetadataExtractor) extractCreateTable(n *ast.CreateTableStmt) {
 		}
 	}
 	if n.Partition != nil {
-		if partitions := e.extractTablePartitions(n.Partition); len(partitions) > 0 {
-			table.Partitions = partitions
-			table.PartitionBy = partitionByText(n.Partition)
-			for _, fk := range table.ForeignKeys {
-				if n.Partition.ForeignKey == fk.Name {
-					for _, partition := range partitions {
-						partition.Expression = strings.Join(fk.Columns, ", ")
-					}
+		table.PartitionBy = partitionByText(n.Partition)
+		table.Partitions = e.extractTablePartitions(n.Partition)
+		for _, fk := range table.ForeignKeys {
+			if n.Partition.ForeignKey == fk.Name {
+				for _, partition := range table.Partitions {
+					partition.Expression = strings.Join(fk.Columns, ", ")
 				}
 			}
 		}

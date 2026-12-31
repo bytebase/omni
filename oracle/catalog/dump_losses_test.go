@@ -178,7 +178,11 @@ func TestMigrationStatesWhatItReads(t *testing.T) {
 		}
 		return metadata
 	}
-	const plain = "CREATE TABLE T (A NUMBER, B NUMBER, CONSTRAINT C CHECK (A > 1));"
+	const (
+		plain  = "CREATE TABLE T (A NUMBER, B NUMBER, CONSTRAINT C CHECK (A > 1));"
+		hash   = plain + `CREATE INDEX I ON T (A) GLOBAL PARTITION BY HASH ("A") `
+		parent = "CREATE TABLE P (A NUMBER, CONSTRAINT PP PRIMARY KEY (A)) PARTITION BY RANGE (A) (PARTITION P1 VALUES LESS THAN (10));"
+	)
 	for _, tc := range []struct{ from, to, want string }{
 		{"", "CREATE GLOBAL TEMPORARY TABLE T (A NUMBER);", "CREATE GLOBAL TEMPORARY TABLE \"T\" (\n    \"A\" NUMBER\n) ON COMMIT DELETE ROWS;"},
 		{"", "CREATE TABLE T (A NUMBER, CONSTRAINT P PRIMARY KEY (A)) ORGANIZATION INDEX OVERFLOW;", "    \"A\" NUMBER NOT NULL,\n    CONSTRAINT \"P\" PRIMARY KEY (\"A\")\n) ORGANIZATION INDEX OVERFLOW;"},
@@ -187,9 +191,12 @@ func TestMigrationStatesWhatItReads(t *testing.T) {
 		{"", "CREATE TABLE T (A NUMBER); ALTER TABLE T READ ONLY;", "ALTER TABLE \"T\" READ ONLY;\n"},
 		{plain, "CREATE TABLE T (A NUMBER, B NUMBER, CONSTRAINT C CHECK (A > 1) DISABLE);", `ADD CONSTRAINT "C" CHECK (A > 1) DISABLE;`},
 		{plain, plain + "CREATE INDEX I ON T (A) COMPRESS 1 UNUSABLE;", `CREATE INDEX "I" ON "T" ("A" ASC) COMPRESS 1 UNUSABLE;`},
+		{plain + "CREATE INDEX I ON T (A) LOCAL UNUSABLE;", plain + "CREATE INDEX I ON T (A) LOCAL;", "DROP INDEX \"I\";\n\nCREATE INDEX \"I\" ON \"T\" (\"A\" ASC) LOCAL;"},
+		{hash + `(PARTITION "SYS_P1", PARTITION "SYS_P2");`, hash + `(PARTITION "SYS_P7", PARTITION "SYS_P8");`, ""},
+		{"", parent + "CREATE TABLE T (A NUMBER, CONSTRAINT F FOREIGN KEY (A) REFERENCES P (A)) PARTITION BY REFERENCE (F);", "\n) PARTITION BY REFERENCE (\"F\");"},
 		{plain, plain + `CREATE INDEX I ON T (A) INDEXTYPE IS "CTXSYS"."CONTEXT";`, `CREATE INDEX "I" ON "T" ("A") INDEXTYPE IS "CTXSYS"."CONTEXT";`},
 	} {
-		if got := oracleMigration(t, extract(tc.from), extract(tc.to)); !strings.Contains(got, tc.want) {
+		if got := oracleMigration(t, extract(tc.from), extract(tc.to)); !strings.Contains(got, tc.want) || tc.want == "" && got != "" {
 			t.Errorf("%s\nmigrates as\n%s\nwant\n%s", tc.to, got, tc.want)
 		}
 	}

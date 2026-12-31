@@ -2073,6 +2073,10 @@ func writeTableProperties(buf *strings.Builder, table *metadatapb.TableMetadata)
 
 func writeTablePartitions(buf *strings.Builder, partitionBy string, partitions []*metadatapb.TablePartitionMetadata) error {
 	if len(partitions) == 0 {
+		// A table partitioned by reference or by system may name none.
+		if partitionBy != "" {
+			buf.WriteString(" " + partitionBy)
+		}
 		return nil
 	}
 	first := partitions[0]

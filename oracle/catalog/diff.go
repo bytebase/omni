@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"regexp"
 	"slices"
 	"strings"
 
@@ -673,7 +674,7 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 				return false
 			}
 		}
-		return constraintStateEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
+		return constraintStateEqual(a, b) && indexClausesEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
 	}
 	if a.GetType() != b.GetType() || a.GetUnique() != b.GetUnique() || a.GetPrimary() != b.GetPrimary() || a.GetVisible() != b.GetVisible() {
 		return false
@@ -686,7 +687,18 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 			return false
 		}
 	}
-	return descendingEqual(a.GetDescending(), b.GetDescending())
+	return indexClausesEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
+}
+
+// generatedPartition is the name Oracle gives a partition of an index that has none,
+// which differs in every database.
+var generatedPartition = regexp.MustCompile(`"SYS_P[0-9]+"`)
+
+func indexClausesEqual(a, b *metadatapb.IndexMetadata) bool {
+	clauses := func(index *metadatapb.IndexMetadata) string {
+		return generatedPartition.ReplaceAllString(normalizeExpression(usingIndexProperties(index)), "")
+	}
+	return clauses(a) == clauses(b)
 }
 
 func descendingEqual(a, b []bool) bool {
