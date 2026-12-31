@@ -68,6 +68,8 @@ type userFunction struct {
 	// statement is the CREATE FUNCTION that made it, nil where the catalog does
 	// not have it.
 	statement *ast.CreateRoutineStmt
+	// parameters is how many its signature has, or -1 where that is not known.
+	parameters int
 	// columns are what it returns, one without a name for a scalar function, and
 	// conditions the columns that decide which rows its queries return.
 	columns    []analysis.QuerySpanResult
@@ -87,6 +89,10 @@ func (f *userFunction) accepts(call *ast.FuncCallExpr) bool {
 	}) {
 		return true
 	}
+	if f.statement == nil {
+		// Its signature does not say which arguments have a default.
+		return f.parameters < 0 || len(call.Args) <= f.parameters
+	}
 	required := len(f.statement.Args)
 	for _, arg := range f.statement.Args {
 		if arg.Default != nil {
@@ -94,6 +100,37 @@ func (f *userFunction) accepts(call *ast.FuncCallExpr) bool {
 		}
 	}
 	return required <= len(call.Args) && len(call.Args) <= len(f.statement.Args)
+}
+
+// parameterCount returns how many parameters a signature has, as F(NUMBER,
+// VARCHAR) has two, or -1 where it states none.
+func parameterCount(name, signature string) int {
+	types, ok := strings.CutPrefix(signature, name)
+	if !ok || !strings.HasPrefix(types, "(") {
+		return -1
+	}
+	count, depth := 0, 0
+	tokens, errs := parser.Tokenize(types)
+	if len(errs) > 0 {
+		return -1
+	}
+	for _, token := range tokens {
+		switch token.Type {
+		case '(':
+			depth++
+		case ')':
+			depth--
+		case ',':
+			if depth == 1 {
+				count++
+			}
+		default:
+			if depth > 0 {
+				count = max(count, 1)
+			}
+		}
+	}
+	return count
 }
 
 // functionsOf returns the user-defined functions call may run, a table function
@@ -126,13 +163,16 @@ func (q *querySpanExtractor) functionsOf(call *ast.FuncCallExpr, table bool) ([]
 		}
 		for _, overload := range overloads {
 			f := q.views.function(r, overload)
+			if !f.accepts(call) {
+				continue
+			}
 			if f.statement == nil {
 				// Only a role that owns a secure function sees its definition.
 				return nil, &analysis.FunctionNotSupportedError{Function: r.String(), Err: errors.New("the catalog has no definition of it")}
 			}
 			// One whose body calls its own name means another overload, as no
 			// function runs that calls itself.
-			if f == q.function || (f.statement.ReturnTable != nil) != table || !f.accepts(call) {
+			if f == q.function || (f.statement.ReturnTable != nil) != table {
 				continue
 			}
 			if err := q.traceFunction(f); err != nil {
@@ -157,7 +197,7 @@ func (q *querySpanExtractor) functionsOf(call *ast.FuncCallExpr, table bool) ([]
 func (v *tracedViews) function(r analysis.ColumnResource, overload *metadata.FunctionMetadata) *userFunction {
 	f := v.functions[overload]
 	if f == nil {
-		f = &userFunction{name: r}
+		f = &userFunction{name: r, parameters: parameterCount(overload.GetName(), overload.GetSignature())}
 		if file, err := parser.Parse(overload.GetDefinition()); err == nil && len(file.Stmts) == 1 {
 			f.statement, _ = file.Stmts[0].(*ast.CreateRoutineStmt)
 		}

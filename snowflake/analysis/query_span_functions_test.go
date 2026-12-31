@@ -52,6 +52,8 @@ func functionsCatalog() analysis.Catalog {
 				function("BROKEN", `() RETURNS NUMBER(38,0)`, "SQL AS 'SELECT GONE FROM USERS'"),
 				function("DROPPED", `() RETURNS NUMBER(38,0)`, "SQL AS 'SELECT 1 FROM NOWHERE'"),
 				{Name: "SECRET", Signature: "SECRET(NUMBER)", Definition: "-- Snowflake does not state the definition of it"},
+				{Name: "MIXED", Signature: "MIXED(NUMBER, TABLE(NUMBER, VARCHAR))"},
+				function("MIXED", `("P" VARCHAR, "Q" VARCHAR, "R" VARCHAR) RETURNS VARCHAR`, "SQL AS 'SELECT MAX(SSN) FROM USERS'"),
 			},
 			Procedures: []*metadata.ProcedureMetadata{{Name: "PROC", Definition: "CREATE PROCEDURE DB.S.PROC() RETURNS TABLE () LANGUAGE SQL AS 'BEGIN END'"}},
 		},
@@ -105,6 +107,8 @@ func TestQuerySpanFunctions(t *testing.T) {
 		// many counts.
 		{"SELECT PICK(V) AS X FROM T", []string{"X<-DB.S.T.V,DB.S.USERS.BOSS,DB.S.USERS.SSN"}, nil},
 		{"SELECT PICK(V, V) AS X FROM T", []string{"X<-DB.S.T.V"}, nil},
+		// An overload whose definition is hidden takes no more than two.
+		{"SELECT MIXED(V, V, V) AS X FROM T", []string{"X<-DB.S.T.V,DB.S.USERS.SSN"}, nil},
 		{`SELECT UPPER(V) AS X, "UPPER"(V) AS Y, S.UPPER(V) AS Z FROM T`, []string{"X<-DB.S.T.V", "Y<-DB.S.T.V", "Z<-DB.S.T.V,DB.S.USERS.SSN"}, nil},
 		{"SELECT FIRST(V) AS X FROM T", []string{"X<-DB.S.T.V,DB.S.USERS.SSN"}, nil},
 		{"SELECT BITCOUNT(ID) AS X, SYSTEM$STAGE_PIPE_STATUS(V) AS Y FROM T", []string{"X<-DB.S.T.ID", "Y<-DB.S.T.V"}, nil},
@@ -132,11 +136,22 @@ func TestQuerySpanFunctions(t *testing.T) {
 	}
 }
 
+func TestParameterCount(t *testing.T) {
+	for signature, want := range map[string]int{
+		"F()": 0, "F(NUMBER)": 1, "F(NUMBER, VARCHAR)": 2, "F(TABLE(NUMBER, VARCHAR), OBJECT(\"a,b\" NUMBER))": 2, "": -1, "F": -1,
+	} {
+		require.Equal(t, want, parameterCount("F", signature), signature)
+	}
+	require.Equal(t, 1, parameterCount("a(b, c", "a(b, c(NUMBER)"))
+}
+
 // TestQuerySpanUntracedFunctions holds a call of a function whose reads are not
 // known to an error, wherever it is.
 func TestQuerySpanUntracedFunctions(t *testing.T) {
 	for _, sql := range []string{
 		"SELECT SECRET(ID) FROM T",
+		"SELECT SECRET() FROM T",
+		"SELECT MIXED(V, V) FROM T",
 		"SELECT ID FROM T WHERE SECRET(ID) = 1",
 		"SELECT ID FROM T WHERE ID IN (SELECT SECRET(ID) FROM USERS)",
 		"SELECT ID FROM T WHERE ID IN (SELECT NOPE FROM USERS WHERE SECRET(ID) = 1)",
@@ -163,6 +178,7 @@ func TestQuerySpanUntracedFunctions(t *testing.T) {
 	// Bytebase syncs the database again for these.
 	for sql, want := range map[string]string{
 		"SELECT DB.S.NOT_SYNCED(ID) FROM T": "resource not found: database: DB, schema: S, function: NOT_SYNCED",
+		"SELECT S.SECRET(ID, ID) FROM T":    "resource not found: database: DB, schema: S, function: SECRET",
 		"SELECT S.SSN_OF(ID, ID) FROM T":    "resource not found: database: DB, schema: S, function: SSN_OF",
 		"SELECT DROPPED()":                  "resource not found: database: DB, schema: S, table: NOWHERE",
 	} {
