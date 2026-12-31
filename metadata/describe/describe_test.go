@@ -341,24 +341,26 @@ func TestWritesWhatOnlySnowflakeStates(t *testing.T) {
 	t.Parallel()
 
 	require.Equal(t, map[string]string{
-		"APP.LOG":  "TABLE APP.LOG (\n  ID NUMBER(38,0)\n)\n\nKIND: TRANSIENT\n\nCHANGE_TRACKING=TRUE\n\nSET TAG APP.T='v'",
-		"APP.EXT":  "EXTERNAL TABLE APP.EXT (\n  C VARCHAR\n)\n\nLOCATION=@S/\n\nINCOMPLETE: the sync could not read the definition",
-		"APP.DYN":  "TABLE APP.DYN (\n)\n\nKIND: DYNAMIC\n\nQUERY: select 1",
+		"APP.LOG":  "TRANSIENT TABLE APP.LOG (\n  ID NUMBER(38,0)\n)\n\nCHANGE_TRACKING=TRUE\n\nSET TAG APP.T='v'",
+		"APP.EXT":  "EXTERNAL TABLE APP.EXT (\n  C VARCHAR\n)\n\nLOCATION=@S/",
+		"APP.DYN":  "DYNAMIC TABLE APP.DYN (\n)\n\nQUERY: select 1",
 		"APP.CHG":  "STREAM APP.CHG ON EXTERNAL TABLE D.APP.EXT INSERT_ONLY",
 		"APP.CSV":  "FILE FORMAT APP.CSV\nTYPE='CSV'",
 		"APP.MASK": "create or replace masking policy D.APP.MASK as ()",
 	}, definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "APP",
 		Tables: []*metadata.TableMetadata{{
-			Name:      "LOG",
-			Columns:   []*metadata.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true}},
-			Snowflake: &metadata.SnowflakeMetadata{Kind: "TRANSIENT", Clauses: []string{"CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG APP.T='v'"}},
+			Name:    "LOG",
+			Kind:    "TRANSIENT TABLE",
+			Columns: []*metadata.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true}},
+			Clauses: []string{"CHANGE_TRACKING=TRUE"},
+			Alters:  []string{"SET TAG APP.T='v'"},
 		}, {
-			Name: "DYN", Snowflake: &metadata.SnowflakeMetadata{Kind: "DYNAMIC", Query: "select 1"},
+			Name: "DYN", Kind: "DYNAMIC TABLE", Query: "select 1",
 		}},
 		ExternalTables: []*metadata.ExternalTableMetadata{{
 			Name: "EXT", Columns: []*metadata.ColumnMetadata{{Name: "C", Type: "VARCHAR", Nullable: true}},
-			Snowflake: &metadata.SnowflakeMetadata{Clauses: []string{"LOCATION=@S/"}, Missing: metadata.SnowflakeMetadata_MISSING_NOT_READ},
+			Clauses: []string{"LOCATION=@S/"},
 		}},
 		Streams: []*metadata.StreamMetadata{{Name: "CHG", TableName: "D.APP.EXT", SourceType: "External Table", Mode: metadata.StreamMetadata_MODE_INSERT_ONLY}},
 		OtherObjects: []*metadata.ObjectMetadata{

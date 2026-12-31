@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -85,6 +86,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		externalTables: map[tableKey]*metadatapb.ExternalTableMetadata{},
 		stated:         map[tableKey]*statedTable{},
 		retention:      map[string]string{},
+		columnAlters:   map[*metadatapb.ColumnMetadata][]string{},
 	}
 	for _, read := range []func(context.Context) error{
 		s.readSchemas,
@@ -110,6 +112,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			return nil, err
 		}
 	}
+	s.alterColumns()
 	return s.db, nil
 }
 
@@ -130,6 +133,8 @@ type databaseSync struct {
 	unspelled map[tableKey]bool
 	// retention is the DATA_RETENTION_TIME_IN_DAYS of each schema.
 	retention map[string]string
+	// columnAlters are the tags and policies set on each column.
+	columnAlters map[*metadatapb.ColumnMetadata][]string
 	// tasks are the tasks whose statement readTaskParts reads.
 	tasks []*statedTask
 	// defined are the objects whose statement readDefinitions reads.
@@ -214,10 +219,10 @@ func (s *databaseSync) readTables(ctx context.Context) error {
 		}
 		key := tableKey{schema: schemaName, table: table.Name}
 		if tableType == "EXTERNAL TABLE" {
-			external := &metadatapb.ExternalTableMetadata{Name: table.Name, Comment: table.Comment, Columns: s.columns[key], Snowflake: &metadatapb.SnowflakeMetadata{}}
+			external := &metadatapb.ExternalTableMetadata{Name: table.Name, Comment: table.Comment, Columns: s.columns[key]}
 			schema.ExternalTables = append(schema.ExternalTables, external)
 			s.externalTables[key] = external
-			s.state(key, external.Snowflake, external.Columns, &external.ForeignKeys, nil)
+			s.state(key, &metadatapb.TableMetadata{Columns: external.Columns}, external)
 			return nil
 		}
 		table.RowCount = rowCount.Int64
@@ -240,9 +245,11 @@ func (s *databaseSync) readTables(ctx context.Context) error {
 				kind = append(kind, word.name)
 			}
 		}
-		table.Snowflake = &metadatapb.SnowflakeMetadata{Kind: strings.Join(kind, " ")}
+		if len(kind) > 0 {
+			table.Kind = strings.Join(kind, " ") + " TABLE"
+		}
 		if dynamic.String == "YES" || iceberg.String == "YES" || tableType == "INTERACTIVE TABLE" {
-			s.state(key, table.Snowflake, table.Columns, &table.ForeignKeys, &table.CheckConstraints)
+			s.state(key, table, nil)
 		}
 		schema.Tables = append(schema.Tables, table)
 		s.tables[key] = table
@@ -264,7 +271,7 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 		ORDER BY TABLE_SCHEMA, TABLE_NAME`
 	views := map[tableKey]*metadatapb.ViewMetadata{}
 	if err := s.readCatalog(ctx, query, func(rows *sql.Rows) error {
-		view := &metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{}}
+		view := &metadatapb.ViewMetadata{}
 		var schemaName, statement, secure string
 		if err := rows.Scan(&schemaName, &view.Name, &statement, &secure, &view.Comment); err != nil {
 			return err
@@ -273,10 +280,7 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 		if schema == nil {
 			return nil
 		}
-		if secure == "YES" {
-			view.Snowflake.Kind = "SECURE"
-		}
-		view.Definition = readQuery(statement, view.Snowflake)
+		view.Definition, view.Kind = s.readQuery(ctx, schemaName, view.Name, statement, secure == "YES", "VIEW")
 		key := tableKey{schema: schemaName, table: view.Name}
 		view.Columns = s.columns[key]
 		schema.Views = append(schema.Views, view)
@@ -288,29 +292,30 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 	tracked, err := s.show(ctx, "VIEWS")
 	for _, r := range tracked {
 		if view := views[r.key()]; view != nil && r["change_tracking"] == "ON" {
-			view.Snowflake.Clauses = []string{"CHANGE_TRACKING=TRUE"}
+			view.Clauses = []string{"CHANGE_TRACKING=TRUE"}
 		}
 	}
 	return err
 }
 
-// readQuery returns the query of a view, and adds to the view's kind what else
-// only its CREATE states. The catalog holds the CREATE as its author wrote it;
-// all but its query and RECURSIVE can have changed since.
-func readQuery(statement string, view *metadatapb.SnowflakeMetadata) string {
-	if statement == "" {
-		// Snowflake states it to the view's owner only.
-		view.Missing = metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE
-		return ""
-	}
+// readQuery returns the query of a view, and its kind when that is not plain. The
+// catalog holds the CREATE as its author wrote it; all but its query and RECURSIVE
+// can have changed since. It states it to the view's owner only.
+func (s *databaseSync) readQuery(ctx context.Context, schema, name, statement string, secure bool, plain string) (query, kind string) {
 	query, recursive := deparse.ViewQuery(statement)
-	if query == "" {
-		view.Missing = metadatapb.SnowflakeMetadata_MISSING_NOT_READ
+	if query == "" && statement != "" {
+		slog.WarnContext(ctx, "cannot read the statement of a view, no dump can write it", slog.String("view", s.qualified(schema, name)))
+	}
+	if secure {
+		kind = "SECURE "
 	}
 	if recursive {
-		view.Kind = strings.TrimSpace(view.Kind + " RECURSIVE")
+		kind += "RECURSIVE "
 	}
-	return query
+	if kind != "" {
+		kind += plain
+	}
+	return query, kind
 }
 
 // readColumns reads every column of the database, by table.
@@ -375,7 +380,10 @@ func (s *databaseSync) readColumns(ctx context.Context) error {
 		if identity.String == "YES" {
 			column.IsIdentity = true
 			column.IdentitySeed, column.IdentityIncrement = start.Int64, increment.Int64
-			column.IdentityOrder = ordered.String == "YES"
+			column.IdentityOptions = "NOORDER"
+			if ordered.String == "YES" {
+				column.IdentityOptions = "ORDER"
+			}
 		}
 		if kind.String == "VIRTUAL_COLUMN" || kind.String == "PARTITION_COLUMN" {
 			column.Generation = &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: expression.String}
@@ -401,7 +409,6 @@ func (s *databaseSync) readStreams(ctx context.Context) error {
 				Stale:      r["stale"] == "true",
 				Mode:       streamModeOf(r["mode"]),
 				SourceType: r["source_type"],
-				Snowflake:  &metadatapb.SnowflakeMetadata{},
 			})
 		}
 	}

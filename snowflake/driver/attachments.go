@@ -20,25 +20,37 @@ type target struct {
 	// domain is the name TAG_REFERENCES has for the object's kind.
 	domain, name string
 	columns      []*metadatapb.ColumnMetadata
-	attachments  *[]string
+	alters       *[]string
 }
 
 // attach adds what an ALTER sets on an object.
-func attach(attachments *[]string, set string) {
-	if !slices.Contains(*attachments, set) {
-		*attachments = append(*attachments, set)
-		slices.Sort(*attachments)
+func attach(alters *[]string, set string) {
+	if !slices.Contains(*alters, set) {
+		*alters = append(*alters, set)
+		slices.Sort(*alters)
 	}
 }
 
 // attachToColumn is attach for a column of the target.
-func (t target) attachToColumn(name, set string) {
+func (s *databaseSync) attachToColumn(t target, name, set string) {
 	for _, column := range t.columns {
 		if column.Name == name {
-			if column.Snowflake == nil {
-				column.Snowflake = &metadatapb.SnowflakeMetadata{}
+			alters := s.columnAlters[column]
+			attach(&alters, set)
+			s.columnAlters[column] = alters
+		}
+	}
+}
+
+// alterColumns adds what is set on the columns of each table and view to what is
+// set on it.
+func (s *databaseSync) alterColumns() {
+	relations, _ := s.relations()
+	for _, t := range relations {
+		for _, column := range t.columns {
+			for _, set := range s.columnAlters[column] {
+				*t.alters = append(*t.alters, "modify column "+deparse.QuoteIdentifier(column.Name)+" "+set)
 			}
-			attach(&column.Snowflake.Attachments, set)
 		}
 	}
 }
@@ -48,22 +60,22 @@ func (s *databaseSync) relations() ([]target, map[tableKey]target) {
 	var targets []target
 	named := map[tableKey]target{}
 	for _, schema := range s.db.Schemas {
-		add := func(name string, columns []*metadatapb.ColumnMetadata, snowflake *metadatapb.SnowflakeMetadata) {
-			t := target{domain: "table", name: s.qualified(schema.Name, name), columns: columns, attachments: &snowflake.Attachments}
+		add := func(name string, columns []*metadatapb.ColumnMetadata, alters *[]string) {
+			t := target{domain: "table", name: s.qualified(schema.Name, name), columns: columns, alters: alters}
 			targets = append(targets, t)
 			named[tableKey{schema: schema.Name, table: name}] = t
 		}
 		for _, o := range schema.Tables {
-			add(o.Name, o.Columns, o.Snowflake)
+			add(o.Name, o.Columns, &o.Alters)
 		}
 		for _, o := range schema.ExternalTables {
-			add(o.Name, o.Columns, o.Snowflake)
+			add(o.Name, o.Columns, &o.Alters)
 		}
 		for _, o := range schema.Views {
-			add(o.Name, o.Columns, o.Snowflake)
+			add(o.Name, o.Columns, &o.Alters)
 		}
 		for _, o := range schema.MaterializedViews {
-			add(o.Name, o.Columns, o.Snowflake)
+			add(o.Name, o.Columns, &o.Alters)
 		}
 	}
 	return targets, named
@@ -81,24 +93,24 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 	if !slices.ContainsFunc(tags, func(r row) bool { return r["database_name"] != "SNOWFLAKE" }) {
 		return nil
 	}
-	targets := []target{{domain: "database", name: s.qualified(), attachments: &s.db.Snowflake.Attachments}}
+	targets := []target{{domain: "database", name: s.qualified(), alters: &s.db.Alters}}
 	for _, schema := range s.db.Schemas {
-		add := func(domain, name, arguments string, attachments *[]string) {
-			targets = append(targets, target{domain: domain, name: s.qualified(schema.Name, name) + arguments, attachments: attachments})
+		add := func(domain, name, arguments string, alters *[]string) {
+			targets = append(targets, target{domain: domain, name: s.qualified(schema.Name, name) + arguments, alters: alters})
 		}
-		targets = append(targets, target{domain: "schema", name: s.qualified(schema.Name), attachments: &schema.Snowflake.Attachments})
+		targets = append(targets, target{domain: "schema", name: s.qualified(schema.Name), alters: &schema.Alters})
 		for _, o := range schema.Functions {
-			add("function", o.Name, strings.TrimPrefix(o.Signature, o.Name), &o.Snowflake.Attachments)
+			add("function", o.Name, strings.TrimPrefix(o.Signature, o.Name), &o.Alters)
 		}
 		for _, o := range schema.Procedures {
-			add("procedure", o.Name, strings.TrimPrefix(o.Signature, o.Name), &o.Snowflake.Attachments)
+			add("procedure", o.Name, strings.TrimPrefix(o.Signature, o.Name), &o.Alters)
 		}
 		for _, o := range schema.Streams {
-			add("stream", o.Name, "", &o.Snowflake.Attachments)
+			add("stream", o.Name, "", &o.Alters)
 		}
 		for _, o := range schema.OtherObjects {
 			if slices.Contains([]string{"STAGE", "PIPE", "ALERT", "TYPE"}, o.Type) {
-				add(strings.ToLower(o.Type), o.Name, "", &o.Attachments)
+				add(strings.ToLower(o.Type), o.Name, "", &o.Alters)
 			}
 		}
 	}
@@ -121,9 +133,9 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 			switch r["level"] {
 			case "COLUMN":
 				tagged[tag]++
-				t.attachToColumn(r["column_name"], set)
+				s.attachToColumn(t, r["column_name"], set)
 			case "TABLE":
-				attach(t.attachments, set)
+				attach(t.alters, set)
 			}
 		}
 		for _, columns := range tagged {
@@ -142,7 +154,7 @@ func (s *databaseSync) readTags(ctx context.Context) error {
 			// The other levels are those of what the object inherits a tag from.
 			if r["level"] == r["domain"] {
 				_, set := setTag(r)
-				attach(t.attachments, set)
+				attach(t.alters, set)
 			}
 		}
 	})
@@ -163,9 +175,9 @@ func (s *databaseSync) readTagUsage(ctx context.Context, relations map[tableKey]
 				continue
 			}
 			if _, set := setTag(r); r["column_name"] != "" {
-				t.attachToColumn(r["column_name"], set)
+				s.attachToColumn(t, r["column_name"], set)
 			} else {
-				attach(t.attachments, set)
+				attach(t.alters, set)
 			}
 		}
 		return nil
@@ -233,7 +245,7 @@ func (s *databaseSync) readPolicies(ctx context.Context) error {
 	for _, schema := range s.db.Schemas {
 		for _, o := range schema.OtherObjects {
 			if o.Type == "TAG" {
-				tags[tableKey{schema: schema.Name, table: o.Name}] = target{attachments: &o.Attachments}
+				tags[tableKey{schema: schema.Name, table: o.Name}] = target{alters: &o.Alters}
 			}
 		}
 	}
@@ -365,9 +377,9 @@ func (s *databaseSync) attachPolicy(relations, tags map[tableKey]target, set, co
 		return err
 	}
 	if r["ref_column_name"] != "" {
-		t.attachToColumn(r["ref_column_name"], set)
+		s.attachToColumn(t, r["ref_column_name"], set)
 	} else {
-		attach(t.attachments, set)
+		attach(t.alters, set)
 	}
 	return nil
 }
