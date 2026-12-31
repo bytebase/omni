@@ -287,10 +287,12 @@ func (q *querySpanExtractor) spreadColumns(spread *ast.UnaryExpr) ([]analysis.Qu
 // tableFunctionColumns are the columns of the built-in table functions that
 // return rows made from their arguments.
 //
+// https://docs.snowflake.com/en/user-guide/data-load-dirtables-query
 // https://docs.snowflake.com/en/sql-reference/functions/flatten
 // https://docs.snowflake.com/en/sql-reference/functions/split_to_table
 // https://docs.snowflake.com/en/sql-reference/functions/strtok_split_to_table
 var tableFunctionColumns = map[string][]string{
+	"DIRECTORY":             {"RELATIVE_PATH", "SIZE", "LAST_MODIFIED", "MD5", "ETAG", "FILE_URL"},
 	"FLATTEN":               {"SEQ", "KEY", "PATH", "INDEX", "VALUE", "THIS"},
 	"SPLIT_TO_TABLE":        {"SEQ", "INDEX", "VALUE"},
 	"STRTOK_SPLIT_TO_TABLE": {"SEQ", "INDEX", "VALUE"},

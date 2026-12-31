@@ -21,14 +21,15 @@ import (
 // which of the clauses a kind takes differs.
 
 // tableClause is a set of the clauses a kind of table or view takes. Every kind
-// takes properties and [ WITH ] TAG ( ... ).
+// takes properties, [ WITH ] TAG ( ... ), WITH DATA METRIC FUNCTION ( ... ) and, where
+// no page has it, IF NOT EXISTS.
 type tableClause uint16
 
 const (
 	// CLUSTER BY [ LINEAR ] ( <expr> [ , ... ] )
 	clauseCluster tableClause = 1 << iota
-	// COPY GRANTS
-	clauseCopyGrants
+	// { COPY | IGNORE } GRANTS
+	clauseGrants
 	// COPY TAGS
 	clauseCopyTags
 	// PARTITION BY ( <expr> [ , ... ] ), once
@@ -50,23 +51,27 @@ const (
 	// { IMMUTABLE | FROZEN } WHERE ( ... ), START { AT | BEFORE } ( ... ) and
 	// BACKFILL FROM <source> [ { AT | BEFORE } ( ... ) ]
 	clauseBackfill
+	// ON COMMIT { DELETE | PRESERVE } ROWS
+	clauseOnCommit
 
-	clausesTable = clauseCluster | clauseCopyGrants | clauseCopyTags | clauseRowAccess | clauseAggregation |
-		clauseJoin | clauseStorageLifecycle | clauseContact
-	clausesInteractiveTable = clauseCluster | clauseCopyGrants | clauseStorageLifecycle | clauseBackfill
-	clausesExternalTable    = clauseCopyGrants | clauseCopyTags | clauseRowAccess
-	clausesEventTable       = clauseCluster | clauseCopyGrants | clauseCopyTags | clauseRowAccess | clauseStorageLifecycle
-	clausesDynamicTable     = clauseCluster | clauseCopyGrants | clauseCopyTags | clauseRowAccess | clauseAggregation |
+	clausesTable = clauseCluster | clauseGrants | clauseCopyTags | clauseRowAccess | clauseAggregation |
+		clauseJoin | clauseStorageLifecycle | clauseContact | clauseOnCommit
+	clausesInteractiveTable = clauseCluster | clauseGrants | clauseStorageLifecycle | clauseBackfill
+	clausesExternalTable    = clauseGrants | clauseCopyTags | clauseRowAccess
+	clausesEventTable       = clauseCluster | clauseGrants | clauseCopyTags | clauseRowAccess | clauseStorageLifecycle
+	clausesDynamicTable     = clauseCluster | clauseGrants | clauseCopyTags | clauseRowAccess | clauseAggregation |
 		clauseStorageLifecycle | clauseExecuteAsUser | clauseRequireUser | clauseBackfill
 	clausesDynamicClone     = clauseCluster | clauseRowAccess | clauseAggregation | clauseExecuteAsUser
-	clausesView             = clauseCopyGrants | clauseCopyTags | clauseRowAccess | clauseAggregation | clauseJoin | clauseContact
+	clausesView             = clauseGrants | clauseCopyTags | clauseRowAccess | clauseAggregation | clauseJoin | clauseContact
 	clausesMaterializedView = clauseCluster | clauseRowAccess | clauseAggregation | clauseContact
 )
 
 // tableClauses is what parseTableClauses has read. A join policy, a storage
-// lifecycle policy, an aggregation policy's keys and the backfill of an
-// interactive table are read and not kept.
+// lifecycle policy, an aggregation policy's keys, the data metric functions, ON
+// COMMIT, IGNORE GRANTS and the backfill of an interactive table are read and not
+// kept.
 type tableClauses struct {
+	IfNotExists       bool
 	Options           []*ast.CopyOption
 	Tags              []*ast.TagAssignment
 	Contacts          []*ast.CopyOption
@@ -115,6 +120,10 @@ func (p *Parser) parseTableClauses(allowed tableClause, c *tableClauses) error {
 			var tags []*ast.TagAssignment
 			tags, err = p.parseWithTags()
 			c.Tags = append(c.Tags, tags...)
+		} else if p.atWords("WITH", "DATA", "METRIC") {
+			err = p.parseWithDataMetrics()
+		} else if p.atWords("IF", "NOT", "EXISTS") {
+			err = p.parseIfNotExists(&c.IfNotExists)
 		} else if p.startsProperty() {
 			var opt *ast.CopyOption
 			if opt, err = p.parseProperty(); err != nil {
@@ -151,8 +160,8 @@ func (p *Parser) startsTableClause(allowed tableClause) tableClause {
 	switch {
 	case p.curIs(kwCLUSTER) && p.nextIs(kwBY):
 		c = clauseCluster
-	case p.curIs(kwCOPY) && p.nextIs(kwGRANTS):
-		c = clauseCopyGrants
+	case p.startsGrants():
+		c = clauseGrants
 	case p.curIs(kwCOPY) && p.nextIs(kwTAGS):
 		c = clauseCopyTags
 	case p.curIs(kwPARTITION) && p.nextIs(kwBY):
@@ -171,6 +180,8 @@ func (p *Parser) startsTableClause(allowed tableClause) tableClause {
 		c = clauseExecuteAsUser
 	case p.curWord("REQUIRE") && p.nextIs(kwUSER):
 		c = clauseRequireUser
+	case p.curIs(kwON) && p.nextWord("COMMIT"):
+		c = clauseOnCommit
 	case p.startsImmutableWhere(), p.curIs(kwSTART) && (p.nextIs(kwAT) || p.nextIs(kwBEFORE)), p.curWord("BACKFILL") && p.nextIs(kwFROM):
 		c = clauseBackfill
 	}
@@ -193,10 +204,8 @@ func (p *Parser) parseTableClause(clause tableClause, c *tableClauses) error {
 	case clauseCluster:
 		c.Linear = false
 		err = p.parseClusterByInto(&c.ClusterBy, &c.Linear)
-	case clauseCopyGrants:
-		p.advance() // consume COPY
-		p.advance() // consume GRANTS
-		c.CopyGrants = true
+	case clauseGrants:
+		c.CopyGrants = p.acceptGrants() || c.CopyGrants
 	case clauseCopyTags:
 		p.advance() // consume COPY
 		p.advance() // consume TAGS
@@ -236,6 +245,12 @@ func (p *Parser) parseTableClause(clause tableClause, c *tableClauses) error {
 		p.advance() // consume REQUIRE
 		p.advance() // consume USER
 		c.RequireUser = true
+	case clauseOnCommit:
+		p.advance() // consume ON
+		p.advance() // consume COMMIT
+		if !p.acceptWords("DELETE", "ROWS") {
+			err = p.expectWords("PRESERVE", "ROWS")
+		}
 	case clauseBackfill:
 		switch {
 		case p.acceptWords("BACKFILL", "FROM"):
@@ -248,6 +263,48 @@ func (p *Parser) parseTableClause(clause tableClause, c *tableClauses) error {
 		}
 	}
 	return err
+}
+
+// startsGrants reports whether cur starts { COPY | IGNORE } GRANTS. IGNORE GRANTS,
+// which no page has, asks for what an account does without either.
+func (p *Parser) startsGrants() bool {
+	return p.atWords("COPY", "GRANTS") || p.atWords("IGNORE", "GRANTS")
+}
+
+// acceptGrants consumes { COPY | IGNORE } GRANTS if it starts at cur, and reports
+// whether it is COPY GRANTS.
+func (p *Parser) acceptGrants() bool {
+	return !p.acceptWords("IGNORE", "GRANTS") && p.acceptWords("COPY", "GRANTS")
+}
+
+// parseWithDataMetrics reads the metrics a new table or view has:
+//
+//	WITH DATA METRIC FUNCTION ( <metric> ON ( <args> ) [ <options> ] [ , ... ] )
+//
+// https://docs.snowflake.com/en/sql-reference/sql/create-table
+func (p *Parser) parseWithDataMetrics() error {
+	if err := p.expectWords("WITH", "DATA", "METRIC", "FUNCTION"); err != nil {
+		return err
+	}
+	if _, err := p.expect('('); err != nil {
+		return err
+	}
+	for {
+		f := &ast.DataMetricFunctionClause{}
+		if _, err := p.parseObjectName(); err != nil {
+			return err
+		}
+		if err := p.parseDataMetricArgs(f); err != nil {
+			return err
+		}
+		if err := p.parseDataMetricOptions(f); err != nil {
+			return err
+		}
+		if _, ok := p.match(','); !ok {
+			_, err := p.expect(')')
+			return err
+		}
+	}
 }
 
 // parsePolicyName parses POLICY <name> and returns the name.

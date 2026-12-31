@@ -35,6 +35,14 @@ func (p *Parser) parseUpdateStmt() (*ast.UpdateStmt, error) {
 		stmt.Alias = alias
 	}
 
+	// UPDATE t FROM s SET ... is what an account reads beside the page's order.
+	if p.curIs(kwFROM) {
+		p.advance() // consume FROM
+		if stmt.From, err = p.parseFromClause(); err != nil {
+			return nil, err
+		}
+	}
+
 	// SET col = expr [, ...]
 	if _, err := p.expect(kwSET); err != nil {
 		return nil, err
@@ -46,7 +54,7 @@ func (p *Parser) parseUpdateStmt() (*ast.UpdateStmt, error) {
 	stmt.Sets = sets
 
 	// Optional FROM clause (Snowflake extension)
-	if p.curIs(kwFROM) {
+	if p.curIs(kwFROM) && stmt.From == nil {
 		p.advance() // consume FROM
 		from, err := p.parseFromClause()
 		if err != nil {

@@ -12,7 +12,7 @@ import (
 //
 // A Snowflake Scripting block is a structured procedural body:
 //
-//	[ DECLARE <declaration>; ... ] BEGIN <statement>; ... [ EXCEPTION <handler> ... ] END [ <label> ]
+//	[ DECLARE <declaration>; ... ] BEGIN [ ATOMIC ] <statement>; ... [ EXCEPTION <handler> ... ] END [ <label> ]
 //
 // The body is parsed structurally (control flow, declarations, cursors,
 // exceptions); expressions and nested SQL reuse parseExpr and parseTopStmt. The
@@ -66,7 +66,7 @@ func (p *Parser) beginIsTransaction() bool {
 // parseScriptBlock parses a Snowflake Scripting block. cur is either DECLARE or
 // BEGIN (already known to open a block, not a TCL BEGIN):
 //
-//	[ DECLARE <declaration>; ... ] BEGIN <statement>; ... [ EXCEPTION <handler> ... ] END [ <label> ]
+//	[ DECLARE <declaration>; ... ] BEGIN [ ATOMIC ] <statement>; ... [ EXCEPTION <handler> ... ] END [ <label> ]
 func (p *Parser) parseScriptBlock() (ast.Node, error) {
 	if !p.enterScript() {
 		return nil, p.errScriptTooDeep()
@@ -89,6 +89,11 @@ func (p *Parser) parseScriptBlock() (ast.Node, error) {
 	// BEGIN <statement_list>.
 	if _, err := p.expect(kwBEGIN); err != nil {
 		return nil, err
+	}
+	// https://docs.snowflake.com/en/sql-reference/sql/create-procedure
+	if p.curWord("ATOMIC") && !p.isAssign(p.peekNext()) {
+		p.advance() // consume ATOMIC
+		stmt.Atomic = true
 	}
 	body, err := p.parseScriptStatementList(kwEND, kwSCRIPT_EXCEPTION)
 	if err != nil {

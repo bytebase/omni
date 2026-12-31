@@ -444,6 +444,7 @@ func TestAccessesAnswerUnnamedSources(t *testing.T) {
 		{statement: "SELECT id FROM t WHERE id IN (SELECT id FROM IDENTIFIER($x))", want: []string{"IDENTIFIER($X)", "T"}, unexpanded: []string{"IDENTIFIER($X)"}, conditions: true},
 		{statement: "EXPLAIN SELECT * FROM IDENTIFIER($x)", kind: analysis.Explain, want: []string{"IDENTIFIER($X)"}, unexpanded: []string{"IDENTIFIER($X)"}},
 
+		{statement: "SELECT size FROM DIRECTORY(@s)", want: []string{}, conditions: true},
 		{statement: "SELECT * FROM $1", want: []string{}},
 		{statement: "SELECT t.id FROM t, $1 AS r", want: []string{"T"}},
 		{statement: "USE DATABASE IDENTIFIER($d)", want: []string{}},

@@ -1,6 +1,10 @@
 package parser
 
-import "github.com/bytebase/omni/snowflake/ast"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/snowflake/ast"
+)
 
 // ---------------------------------------------------------------------------
 // POSTGRES INSTANCE (Snowflake Postgres), read as an ast.ObjectStmt
@@ -118,6 +122,8 @@ func parsePostgresInstanceForkPoint(p *Parser, s *ast.ObjectStmt) error {
 //	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> UNSET
 //	  { COMMENT | POSTGRES_SETTINGS | NETWORK_POLICY | MAINTENANCE_WINDOW_START | STORAGE_INTEGRATION } [ , ... ]
 //	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> { SUSPEND | RESUME }
+//	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> { ENABLE | DISABLE } PRIVATELINK
+//	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> { AUTHORIZE | REVOKE } PRIVATELINK CONNECTIONS = ( '<id>' [ , ... ] )
 //	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> RESET ACCESS FOR { 'snowflake_admin' | 'application' }
 //	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> SET TAG <tag_name> = '<tag_value>' [ , ... ]
 //	ALTER POSTGRES INSTANCE [ IF EXISTS ] <name> UNSET TAG <tag_name> [ , ... ]
@@ -134,6 +140,27 @@ func parseAlterPostgresInstance(p *Parser, s *ast.ObjectStmt) error {
 		return nil
 	case p.acceptWords("RESUME"):
 		p.addObjectKeywordsClause(s, "RESUME", start)
+		return nil
+	case p.acceptWords("ENABLE", "PRIVATELINK"):
+		p.addObjectKeywordsClause(s, "ENABLE PRIVATELINK", start)
+		return nil
+	case p.acceptWords("DISABLE", "PRIVATELINK"):
+		p.addObjectKeywordsClause(s, "DISABLE PRIVATELINK", start)
+		return nil
+	case p.atWords("AUTHORIZE", "PRIVATELINK"), p.atWords("REVOKE", "PRIVATELINK"):
+		keywords := strings.ToUpper(p.advance().Str) + " PRIVATELINK"
+		p.advance() // consume PRIVATELINK
+		if !p.curWord("CONNECTIONS") || !p.startsProperty() {
+			return p.syntaxErrorAtCur()
+		}
+		opt, err := p.parseProperty()
+		if err != nil {
+			return err
+		}
+		if propItem.matches(opt) {
+			return propertyError(opt) // no list
+		}
+		p.addObjectKeywordsClause(s, keywords, start).Options = []*ast.CopyOption{opt}
 		return nil
 	case p.acceptWords("RESET", "ACCESS", "FOR"):
 		lit, err := parsePostgresInstanceString(p)

@@ -21,7 +21,6 @@ type Lexer struct {
 	errors     []LexError
 	baseOffset int // added to token Loc.Start/End and error Loc.Start/End when returned via public API
 	stageEnd   int // where the last stage reference ends; no comment starts before it
-	urlEnd     int // where the last <scheme>:// path ends; a backslash before it is the path's
 }
 
 // NewLexer constructs a Lexer for the given input. Token positions are
@@ -146,6 +145,11 @@ func (l *Lexer) nextTokenInner() Token {
 		return tok
 	case isIdentStart(ch):
 		return l.scanIdentOrKeyword()
+	case ch == '`':
+		if end := backtickEnd(l.input, l.pos); end > 0 {
+			l.pos = end
+			return Token{Type: tokIdent, Str: l.input[l.start:end], Loc: ast.Loc{Start: l.start, End: end}}
+		}
 	}
 	return l.scanOperatorOrPunct(ch)
 }
@@ -171,6 +175,19 @@ func isIdentStart(ch byte) bool {
 	return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') || ch == '_'
 }
 
+// backtickEnd returns where the name in backticks at start ends, or 0 if there is
+// none. An account reads `a` as a name of three characters, the backticks its own.
+func backtickEnd(input string, start int) int {
+	i := start + 1
+	for i < len(input) && (isIdentCont(input[i]) || strings.IndexByte(".-*", input[i]) >= 0) {
+		i++
+	}
+	if i == start+1 || i == len(input) || input[i] != '`' {
+		return 0
+	}
+	return i + 1
+}
+
 // isIdentCont reports whether ch may continue an unquoted identifier.
 //
 // https://docs.snowflake.com/en/sql-reference/identifiers-syntax
@@ -192,16 +209,7 @@ func (l *Lexer) skipWhitespaceAndComments() {
 			l.pos++
 		case ch == '-' && l.peek(1) == '-':
 			l.skipLineComment()
-		case ch == '/' && l.peek(1) == '/' && !l.afterColon():
-			// `//` opens a line comment — EXCEPT when it directly follows a
-			// `:` (no intervening byte), where `://` is a URL scheme separator
-			// (PUT file://…, s3://, https://). Treating `file://` as
-			// comment-opening made the rest of the line — including a real
-			// `;` statement terminator — vanish, so Split fused the next
-			// statement into the same segment and the parser silently
-			// dropped it. With the guard the slashes lex as ordinary `/`
-			// tokens; PUT/GET re-scan the URL from raw source anyway
-			// (scanRawLocation).
+		case ch == '/' && l.peek(1) == '/':
 			l.skipLineComment()
 		case ch == '/' && l.peek(1) == '*':
 			l.scanBlockComment()
@@ -240,9 +248,20 @@ func stageRefEnd(input string, start int) int {
 			inPath = true
 		}
 		if inPath && (c <= ' ' || c > '~' || strings.IndexByte(`,;()'"`, c) >= 0) ||
-			!inPath && !isIdentCont(c) && strings.IndexByte(".%~$", c) < 0 {
+			!inPath && !isIdentCont(c) && strings.IndexByte(".%~$", c) < 0 && (c != '?' || i > start+1) {
 			break
 		}
+		i++
+	}
+	return i
+}
+
+// urlEnd returns where the URL that input holds without quotes ends, given an
+// offset in it. An account reads no other scheme so: in gcs://b/a the // starts a
+// comment. It ends a URL at white space, at these marks and outside ASCII, asked
+// of it character by character.
+func urlEnd(input string, i int) int {
+	for i < len(input) && input[i] > ' ' && input[i] < '~' && strings.IndexByte("'(),;<>`|", input[i]) < 0 {
 		i++
 	}
 	return i
@@ -264,13 +283,6 @@ func (l *Lexer) scanStagePart() Token {
 		l.pos++
 	}
 	return Token{Type: int(ch), Loc: ast.Loc{Start: l.start, End: l.pos}}
-}
-
-// afterColon reports whether the byte immediately before l.pos is ':'.
-// Used to keep `://` (a URL scheme separator) from opening a `//` line
-// comment in skipWhitespaceAndComments.
-func (l *Lexer) afterColon() bool {
-	return l.pos > 0 && l.input[l.pos-1] == ':'
 }
 
 // skipLineComment advances past a -- or // comment, which ends before the next
@@ -572,7 +584,20 @@ func (l *Lexer) scanIdentOrKeyword() Token {
 		l.pos++
 	}
 	text := l.input[start:l.pos]
+	if (text == "file" || strings.EqualFold(text, "s3")) && strings.HasPrefix(l.input[l.pos:], "://") {
+		for l.pos++; l.pos < len(l.input) && l.input[l.pos] == '/'; {
+			l.pos++
+		}
+		if strings.HasPrefix(l.input[l.pos:], "~") {
+			l.pos++ // the only one a URL holds: file://~/a
+		}
+		l.pos = urlEnd(l.input, l.pos)
+		return Token{Type: tokURL, Str: l.input[start:l.pos], Loc: ast.Loc{Start: start, End: l.pos}}
+	}
 	loc := ast.Loc{Start: start, End: l.pos}
+	if text == "_" {
+		return Token{Type: int('_'), Loc: loc} // no name: an account refuses SELECT 1 AS _
+	}
 	if t, ok := KeywordToken(text); ok {
 		return Token{Type: t, Str: text, Loc: loc}
 	}
@@ -599,12 +624,6 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 	start := l.start
 	switch ch {
 	case ':':
-		if l.peek(1) == '/' && l.peek(2) == '/' && l.pos >= l.urlEnd {
-			l.urlEnd = len(l.input)
-			if n := strings.IndexAny(l.input[l.pos:], " \t\r\n;"); n >= 0 {
-				l.urlEnd = l.pos + n
-			}
-		}
 		if l.peek(1) == ':' {
 			l.pos += 2
 			return Token{Type: tokDoubleColon, Loc: ast.Loc{Start: start, End: l.pos}}
@@ -678,10 +697,6 @@ func (l *Lexer) scanOperatorOrPunct(ch byte) Token {
 		// that do not expect it reject it at parse time.
 		l.pos++
 		return Token{Type: int('?'), Loc: ast.Loc{Start: start, End: l.pos}}
-	}
-	if ch == '\\' && start < l.urlEnd { // PUT file://C:\dir\file, which the parser reads whole
-		l.pos++
-		return Token{Type: int(ch), Loc: ast.Loc{Start: start, End: l.pos}}
 	}
 	// An unknown character is one error, whatever its bytes.
 	_, size := utf8.DecodeRuneInString(l.input[start:])

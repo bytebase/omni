@@ -318,7 +318,7 @@ func (p *Parser) parseSelectStmt() (*ast.SelectStmt, error) {
 	// https://docs.snowflake.com/en/sql-reference/sql/select
 	if p.curIs(kwTOP) && p.startsTopCount() {
 		p.advance() // consume TOP
-		topExpr, err := p.parseTopCount()
+		topExpr, err := p.parsePrimaryExpr()
 		if err != nil {
 			return nil, err
 		}
@@ -501,25 +501,27 @@ func (p *Parser) parseOrderByClause() ([]*ast.OrderItem, error) {
 	if _, err := p.expect(kwBY); err != nil {
 		return nil, err
 	}
-	return p.parseOrderByList()
+	return p.parseOrderByAll()
 }
 
-// startsTopCount reports whether the TOP at cur begins TOP <n> rather than a
-// SELECT item named top. The count is an integer or a scripting variable.
+// parseOrderByAll parses the terms of the ORDER BY of a query or of PIVOT, which may
+// be ALL, every column of the SELECT list.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/order-by
+func (p *Parser) parseOrderByAll() ([]*ast.OrderItem, error) {
+	if !p.curIs(kwALL) {
+		return p.parseOrderByList()
+	}
+	item := &ast.OrderItem{All: true, Loc: p.advance().Loc}
+	return []*ast.OrderItem{item}, p.parseOrderItemModifiers(item)
+}
+
+// startsTopCount reports whether the TOP at cur begins TOP <n>, whose count is an
+// integer, rather than a SELECT item named top: TOP :v reads a path of that column.
 //
 // https://docs.snowflake.com/en/sql-reference/constructs/top_n
 func (p *Parser) startsTopCount() bool {
-	return p.nextIs(tokInt) || p.nextIs(':')
-}
-
-// parseTopCount parses the count after TOP. It is no expression: the star of
-// SELECT TOP 125 * is the SELECT list.
-func (p *Parser) parseTopCount() (ast.Node, error) {
-	if p.curIs(':') && p.nextIs(tokInt) {
-		p.advance() // consume ':'
-		return nil, p.syntaxErrorAtCur()
-	}
-	return p.parsePrimaryExpr()
+	return p.nextIs(tokInt)
 }
 
 // ---------------------------------------------------------------------------
@@ -731,6 +733,8 @@ func (p *Parser) selectListTerminator() bool {
 	switch {
 	case p.curIs(tokEOF), p.curIs(')'), p.curIs(';'):
 		return true
+	case p.nextIs('.'): // a column of a table named OFFSET
+		return false
 	case p.curIs(kwFROM), p.curIs(kwWHERE), p.curIs(kwGROUP), p.curIs(kwHAVING), p.curIs(kwQUALIFY), p.curIs(kwORDER),
 		p.curIs(kwLIMIT), p.curIs(kwOFFSET), p.curIs(kwFETCH), p.curIs(kwUNION), p.curIs(kwEXCEPT), p.curIs(kwMINUS), p.curIs(kwINTERSECT),
 		p.curIs(kwINTO), p.curIs(kwSTART), p.curIs(kwCONNECT):
@@ -745,7 +749,13 @@ func (p *Parser) selectListTerminator() bool {
 func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 	startLoc := p.cur.Loc
 
-	expr, err := p.parseExprOrStar()
+	var expr ast.Node
+	var err error
+	if p.startsConnectByRoot() {
+		expr, err = p.parseConnectByRoot()
+	} else {
+		expr, err = p.parseExprOrStar()
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -808,6 +818,36 @@ func (p *Parser) parseSelectTarget() (*ast.SelectTarget, error) {
 
 	target.Loc.End = p.prev.Loc.End
 	return target, nil
+}
+
+// startsConnectByRoot reports whether cur is the operator CONNECT_BY_ROOT, which
+// starts an item of a SELECT list. Elsewhere, and before what is no operand, an
+// account reads a name.
+//
+// https://docs.snowflake.com/en/sql-reference/constructs/connect-by
+func (p *Parser) startsConnectByRoot() bool {
+	if !p.curIsUnquotedWord("CONNECT_BY_ROOT") {
+		return false
+	}
+	next := p.peekNext().Type
+	switch next {
+	case '-', '?', '{':
+		return true
+	case kwAS, kwIS, kwIN, kwLIKE, kwILIKE, kwRLIKE, kwBETWEEN, kwAND, kwOR, kwCOLLATE:
+		return false
+	}
+	return next >= tokInt && next <= tokVariable || next >= 700 && !slices.Contains(afterAlias, next)
+}
+
+// parseConnectByRoot parses CONNECT_BY_ROOT <operand> and the operators after it.
+func (p *Parser) parseConnectByRoot() (ast.Node, error) {
+	start := p.advance().Loc.Start
+	operand, err := p.parseExprPrec(bpUnary)
+	if err != nil {
+		return nil, err
+	}
+	root := &ast.UnaryExpr{Op: ast.UnaryConnectByRoot, Expr: operand, Loc: ast.Loc{Start: start, End: ast.NodeLoc(operand).End}}
+	return p.parseInfix(root, bpNone+1)
 }
 
 // parseStarExclude parses the columns of a star's EXCLUDE, whose keyword has
@@ -980,7 +1020,8 @@ func (p *Parser) parseFromItem() (ast.Node, error) {
 //   - ( → subquery or parenthesized from-item
 //   - LATERAL → a source in parentheses or a table function, with Lateral=true
 //   - TABLE → TABLE(func(...)) or TABLE('<name>')
-//   - @ or a string → staged files
+//   - @, a string or a URL → files
+//   - DIRECTORY( → the files of a stage
 //   - SEMANTIC_VIEW( → a query of a semantic view
 //   - otherwise → parseTableRef (ObjectName + alias)
 func (p *Parser) parsePrimarySource() (ast.Node, error) {
@@ -995,6 +1036,20 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 		return p.parseParenSource()
 	}
 
+	// {oj a LEFT OUTER JOIN b ON ...}, the outer join of JDBC and ODBC.
+	if p.curIs('{') {
+		p.advance() // consume '{'
+		if err := p.expectWords("OJ"); err != nil {
+			return nil, err
+		}
+		join, err := p.parseFromItem()
+		if err != nil {
+			return nil, err
+		}
+		_, err = p.expect('}')
+		return join, err
+	}
+
 	// LATERAL prefix
 	if p.curIs(kwLATERAL) {
 		p.advance() // consume LATERAL
@@ -1002,9 +1057,12 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 		// (https://docs.snowflake.com/en/sql-reference/constructs/join-lateral).
 		var source ast.Node
 		var err error
-		if p.curIs('(') {
+		switch {
+		case p.curIs('('):
 			source, err = p.parseParenSource()
-		} else {
+		case p.startsDirectory():
+			source, err = p.parsePrimarySource()
+		default:
 			source, err = p.parseLateralFunction()
 		}
 		if err != nil {
@@ -1025,8 +1083,10 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 	switch {
 	case p.curIs(kwTABLE):
 		err = p.parseTableCall(ref)
-	case p.curIs('@'), p.curIs(tokString):
+	case p.startsStageLocation():
 		err = p.parseStageSource(ref)
+	case p.startsDirectory():
+		ref.FuncCall, err = p.parseDirectory()
 	case p.curIsUnquotedWord("SEMANTIC_VIEW") && p.nextIs('('):
 		ref.SemanticView, err = p.parseSemanticViewSource()
 	default:
@@ -1045,34 +1105,19 @@ func (p *Parser) parsePrimarySource() (ast.Node, error) {
 // list, or another source or join. cur is '('.
 func (p *Parser) parseParenSource() (ast.Node, error) {
 	start := p.cur.Loc.Start
-	if p.nextIs(kwVALUES) || p.startsParenQuery() {
-		// Derived table in FROM: ( SELECT … ) | ( VALUES … ) [AS] alias
-		var query ast.Node
-		if p.nextIs(kwVALUES) {
-			p.advance() // consume '('
-			values, err := p.parseValuesClause()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			query = values
-		} else {
-			sub, err := p.parseSubquery()
-			if err != nil {
-				return nil, err
-			}
-			query = sub.Query
+	if p.startsParenQuery() {
+		sub, err := p.parseRowsSubquery()
+		if err != nil {
+			return nil, err
 		}
-		ref := &ast.TableRef{Subquery: query, Loc: ast.Loc{Start: start}}
+		ref := &ast.TableRef{Subquery: sub.Query, Loc: ast.Loc{Start: start}}
 		if err := p.parseTableSuffix(ref); err != nil {
 			return nil, err
 		}
 		return ref, nil
 	}
 
-	// Parenthesized from-item: (t1 JOIN t2 ON ...)
+	// (t1 JOIN t2 ON ...) or (VALUES (1), (2))
 	p.advance() // consume '('
 	inner, err := p.parseFromItem()
 	if err != nil {
@@ -1374,7 +1419,7 @@ func (p *Parser) parseJoinCondition(join *ast.JoinExpr) (bool, error) {
 		join.On, err = p.parseExpr()
 	case p.curIs(kwUSING):
 		p.advance() // consume USING
-		join.Using, err = p.parseColumnNames()
+		join.Using, err = p.parseUsingColumns()
 	}
 	join.Loc.End = p.prev.Loc.End
 	return true, err
@@ -1427,7 +1472,7 @@ func (p *Parser) parseJoinKeywords() (*ast.JoinExpr, bool) {
 }
 
 // parseTableRef parses one simple table reference: object_name followed by
-// the Snowflake table-attached clause chain (AT/BEFORE, CHANGES,
+// the Snowflake table-attached clause chain (CHANGES, AT/BEFORE, END,
 // MATCH_RECOGNIZE, PIVOT/UNPIVOT, alias, SAMPLE).
 func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 	name, err := p.parseObjectName()
@@ -1437,26 +1482,9 @@ func (p *Parser) parseTableRef() (*ast.TableRef, error) {
 
 	ref := &ast.TableRef{Name: name, Loc: name.Loc}
 
-	// AT | BEFORE ( … )
-	if (p.curIs(kwAT) || p.curIs(kwBEFORE)) && !p.clauseWordIsAlias(tableAliasWords) {
-		tt, err := p.parseTimeTravelClause()
-		if err != nil {
-			return nil, err
-		}
-		ref.TimeTravel = tt
-		ref.Loc.End = tt.Loc.End
+	if err := p.parseTableTimeTravel(ref); err != nil {
+		return nil, err
 	}
-
-	// CHANGES ( … ) AT|BEFORE ( … ) [END ( … )]
-	if p.curIs(kwCHANGES) && !p.clauseWordIsAlias(tableAliasWords) {
-		ch, err := p.parseChangesClause()
-		if err != nil {
-			return nil, err
-		}
-		ref.Changes = ch
-		ref.Loc.End = ch.Loc.End
-	}
-
 	if err := p.parseTableSuffix(ref); err != nil {
 		return nil, err
 	}
@@ -1590,6 +1618,31 @@ func (p *Parser) parseColumnNames() ([]ast.Ident, error) {
 		return nil, err
 	}
 	return cols, nil
+}
+
+// parseUsingColumns parses the columns of a join's USING. An account lets one
+// name its table, USING (a.x), which reads as USING (x).
+func (p *Parser) parseUsingColumns() ([]ast.Ident, error) {
+	if _, err := p.expect('('); err != nil {
+		return nil, err
+	}
+	var cols []ast.Ident
+	for {
+		col, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		if _, ok := p.match('.'); ok {
+			if col, err = p.parseIdent(); err != nil {
+				return nil, err
+			}
+		}
+		cols = append(cols, col)
+		if _, ok := p.match(','); !ok {
+			_, err := p.expect(')')
+			return cols, err
+		}
+	}
 }
 
 // parseTrailingSample parses an optional SAMPLE / TABLESAMPLE clause and
@@ -1744,9 +1797,19 @@ func (p *Parser) parseGroupingTerm(sets bool) (ast.Node, error) {
 	for {
 		var item ast.Node
 		var err error
-		if p.curIs('(') && p.nextIs(')') {
-			start := p.advance().Loc.Start
-			item = &ast.RowExpr{Loc: ast.Loc{Start: start, End: p.advance().Loc.End}}
+		if p.curIs('(') {
+			// A list, which no operator follows: ROLLUP ((a) + 1) is an error.
+			row := &ast.RowExpr{Loc: p.cur.Loc}
+			if p.nextIs(')') {
+				p.advance() // consume '('
+				p.advance() // consume ')'
+			} else if row.Items, err = p.parseParenExprList(); err != nil {
+				return nil, err
+			}
+			row.Loc.End = p.prev.Loc.End
+			if item = row; len(row.Items) == 1 {
+				item = &ast.ParenExpr{Expr: row.Items[0], Loc: row.Loc}
+			}
 		} else if item, err = p.parseGroupingTerm(false); err != nil {
 			return nil, err
 		}
@@ -1896,7 +1959,7 @@ var afterAlias = []int{
 	kwFROM, kwWHERE, kwGROUP, kwHAVING, kwQUALIFY, kwORDER, kwLIMIT, kwFETCH, kwSTART, kwCONNECT,
 	kwUNION, kwEXCEPT, kwMINUS, kwINTERSECT, kwINTO, kwON, kwUSING, kwSET,
 	kwJOIN, kwINNER, kwLEFT, kwRIGHT, kwFULL, kwCROSS, kwNATURAL, kwASOF,
-	kwSAMPLE, kwTABLESAMPLE, kwPIVOT, kwUNPIVOT,
+	kwSAMPLE, kwTABLESAMPLE, kwPIVOT, kwUNPIVOT, kwMATCH_CONDITION,
 }
 
 // clauseWordIsAlias reports whether cur is one of words and names the item

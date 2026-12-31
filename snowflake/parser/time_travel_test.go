@@ -295,12 +295,12 @@ func TestConnectBy_Negatives(t *testing.T) {
 
 func TestTimeTravel_Negatives(t *testing.T) {
 	cases := []string{
-		"SELECT * FROM t AT(FOO => 1)",                                  // unknown anchor
-		"SELECT * FROM t AT TIMESTAMP => 1",                             // missing parens
-		"SELECT * FROM t AT(TIMESTAMP 1)",                               // missing =>
-		"SELECT * FROM t CHANGES(INFORMATION => DEFAULT)",               // CHANGES without AT/BEFORE
-		"SELECT * FROM t CHANGES(FOO => DEFAULT) AT(OFFSET => 1)",       // wrong key
-		"SELECT * FROM t CHANGES(INFORMATION => BOGUS) AT(OFFSET => 1)", // bad info value
+		"SELECT * FROM t AT(FOO => 1)",                                      // unknown anchor
+		"SELECT * FROM t AT TIMESTAMP => 1",                                 // missing parens
+		"SELECT * FROM t AT(TIMESTAMP 1)",                                   // missing =>
+		"SELECT * FROM t AT(OFFSET => -60) CHANGES(INFORMATION => DEFAULT)", // CHANGES after AT
+		"SELECT * FROM t CHANGES(FOO => DEFAULT) AT(OFFSET => 1)",           // wrong key
+		"SELECT * FROM t CHANGES(INFORMATION => BOGUS) AT(OFFSET => 1)",     // bad info value
 	}
 	for _, in := range cases {
 		t.Run(in, func(t *testing.T) {

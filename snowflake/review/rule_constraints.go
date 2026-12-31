@@ -488,7 +488,7 @@ func (x settlers) after(pos int, ref *ast.ObjectName) bool {
 // sql: https://docs.snowflake.com/en/sql-reference/sql/use-database
 func movesNames(v *ast.UseStmt) bool {
 	switch v.Kind {
-	case ast.UseDefault, ast.UseDatabase, ast.UseSchema:
+	case ast.UseDefault, ast.UseDatabase, ast.UseSchema, ast.UseApplication:
 		return true
 	}
 	return false

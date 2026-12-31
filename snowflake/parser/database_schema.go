@@ -228,7 +228,7 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 		// ALTER TASK ... (T4.3), or TASK GRAPH (task_graph.go).
 		if p.startsTaskGraph() {
 			return p.parseEither(func() (ast.Node, error) {
-				return p.parseAlterObjectStmt(taskGraphForm, alterTok.Loc)
+				return p.parseAlterObjectStmt(taskGraphForm(), alterTok.Loc)
 			}, p.parseAlterTaskStmt)
 		}
 		return p.parseAlterTaskStmt()
@@ -278,6 +278,8 @@ func (p *Parser) parseAlterStmt() (ast.Node, error) {
 	case p.curIs(kwSESSION) && (p.nextIs(kwSET) || p.nextIs(kwUNSET)):
 		// SESSION POLICY went to the policies above.
 		return p.parseAlterSessionStmt()
+	case p.startsClass():
+		return p.parseAlterClassInstance(alterTok.Loc.Start)
 	default:
 		return p.unsupported("ALTER")
 	}
@@ -502,6 +504,17 @@ func (p *Parser) parseAlterSchemaStmt() (ast.Node, error) {
 		if stmt.UnsetTags != nil {
 			stmt.Action = ast.AlterSchemaUnsetTag
 		}
+	case p.curIs(kwADD), p.curIs(kwDROP), p.curWord("MODIFY"):
+		// https://docs.snowflake.com/en/sql-reference/sql/alter-schema
+		kind := ast.DataMetricAdd
+		if p.curIs(kwDROP) {
+			kind = ast.DataMetricDrop
+		} else if !p.curIs(kwADD) {
+			kind = ast.DataMetricModify
+		}
+		p.advance() // consume ADD, DROP or MODIFY
+		stmt.Action = ast.AlterSchemaDataMetric
+		stmt.DataMetric, err = p.parseDataMetricAction(kind)
 	case p.acceptWords("ENABLE", "MANAGED", "ACCESS"):
 		stmt.Action = ast.AlterSchemaEnableManagedAccess
 	case p.acceptWords("DISABLE", "MANAGED", "ACCESS"):

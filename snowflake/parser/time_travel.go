@@ -1,181 +1,105 @@
 package parser
 
-// Time-travel and change-tracking table clauses (T5.3):
-//
-//	{ AT | BEFORE } ( { TIMESTAMP | OFFSET | STATEMENT | STREAM } => <expr> )
-//	CHANGES ( INFORMATION => { DEFAULT | APPEND_ONLY } ) { AT | BEFORE } (…) [END (…)]
-//
-// These attach to a table primary in the FROM clause (see select.go). The
-// legacy SnowflakeParser.g4 restricts AT/BEFORE's value to `expr` for
-// TIMESTAMP/OFFSET and `string` for STATEMENT/STREAM, and only allows
-// STATEMENT for BEFORE; the Snowflake docs are broader (BEFORE accepts the
-// same four anchors, and any expression is accepted as the value). The docs
-// win — we accept all four anchors for both AT and BEFORE, with a general
-// expression value.
-
 import "github.com/bytebase/omni/snowflake/ast"
 
-// parseTimeTravelClause parses a { AT | BEFORE } ( <anchor> => <expr> ) clause.
-// The caller has verified that p.cur is kwAT or kwBEFORE.
-func (p *Parser) parseTimeTravelClause() (*ast.TimeTravelClause, error) {
-	kindTok := p.advance() // consume AT or BEFORE
-	clause := &ast.TimeTravelClause{
-		Loc: ast.Loc{Start: kindTok.Loc.Start},
-	}
-	switch kindTok.Type {
-	case kwAT:
-		clause.Kind = ast.TimeTravelAt
-	case kwBEFORE:
-		clause.Kind = ast.TimeTravelBefore
-	}
+// ---------------------------------------------------------------------------
+// The time travel of a table in FROM
+// ---------------------------------------------------------------------------
+//
+//	[ CHANGES ( [ INFORMATION => { DEFAULT | APPEND_ONLY } ] ) ]
+//	  [ { AT | BEFORE } ( <anchor> => <expr> ) ] [ END ( <anchor> => <expr> ) ]
+//
+// The pages have CHANGES need an AT or a BEFORE, END need a CHANGES, and no
+// VERSION anchor. An account reads them as above.
+//
+//	https://docs.snowflake.com/en/sql-reference/constructs/at-before
+//	https://docs.snowflake.com/en/sql-reference/constructs/changes
 
+// parseTableTimeTravel reads the clauses above into ref. A name after the table
+// such as CHANGES or AT may be its alias instead.
+func (p *Parser) parseTableTimeTravel(ref *ast.TableRef) error {
+	start, end := &ref.TimeTravel, &ref.TimeTravelEnd
+	var err error
+	if p.curIs(kwCHANGES) && !p.clauseWordIsAlias(tableAliasWords) {
+		if ref.Changes, err = p.parseChanges(); err != nil {
+			return err
+		}
+		start, end = &ref.Changes.Start, &ref.Changes.End
+	}
+	if (p.curIs(kwAT) || p.curIs(kwBEFORE)) && !p.clauseWordIsAlias(tableAliasWords) {
+		if *start, err = p.parseTimeTravelClause(); err != nil {
+			return err
+		}
+	}
+	if p.curIs(kwEND) && p.nextIs('(') && (*start != nil || ref.Changes != nil) {
+		if *end, err = p.parseTimeTravelClause(); err != nil {
+			return err
+		}
+	}
+	ref.Loc.End = p.prev.Loc.End
+	if ref.Changes != nil {
+		ref.Changes.Loc.End = ref.Loc.End
+	}
+	return nil
+}
+
+// parseChanges reads CHANGES ( [ INFORMATION => { DEFAULT | APPEND_ONLY } ] ).
+func (p *Parser) parseChanges() (*ast.ChangesClause, error) {
+	changes := &ast.ChangesClause{Loc: ast.Loc{Start: p.advance().Loc.Start}} // consume CHANGES
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-
-	anchor, err := p.parseTimeTravelAnchor()
-	if err != nil {
-		return nil, err
-	}
-	clause.Anchor = anchor
-
-	if _, err := p.expect(tokAssoc); err != nil {
-		return nil, err
-	}
-
-	expr, err := p.parseExpr()
-	if err != nil {
-		return nil, err
-	}
-	clause.Expr = expr
-
-	closeTok, err := p.expect(')')
-	if err != nil {
-		return nil, err
-	}
-	clause.Loc.End = closeTok.Loc.End
-	return clause, nil
-}
-
-// parseTimeTravelAnchor consumes the anchor keyword (TIMESTAMP / OFFSET /
-// STATEMENT / STREAM) and returns the corresponding enum.
-func (p *Parser) parseTimeTravelAnchor() (ast.TimeTravelAnchor, error) {
-	switch {
-	case p.curIs(kwTIMESTAMP):
-		p.advance()
-		return ast.TimeTravelTimestamp, nil
-	case p.curIs(kwOFFSET):
-		p.advance()
-		return ast.TimeTravelOffset, nil
-	case p.curIs(kwSTATEMENT):
-		p.advance()
-		return ast.TimeTravelStatement, nil
-	case p.curIs(kwSTREAM):
-		p.advance()
-		return ast.TimeTravelStream, nil
-	default:
-		return 0, &ParseError{
-			Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-			Message: "expected TIMESTAMP, OFFSET, STATEMENT, or STREAM in time-travel clause",
-		}
-	}
-}
-
-// parseChangesClause parses:
-//
-//	CHANGES ( INFORMATION => { DEFAULT | APPEND_ONLY } ) { AT | BEFORE } (…) [END (…)]
-//
-// The caller has verified that p.cur is kwCHANGES.
-func (p *Parser) parseChangesClause() (*ast.ChangesClause, error) {
-	changesTok := p.advance() // consume CHANGES
-	clause := &ast.ChangesClause{
-		Loc: ast.Loc{Start: changesTok.Loc.Start},
-	}
-
-	if _, err := p.expect('('); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(kwINFORMATION); err != nil {
-		return nil, err
-	}
-	if _, err := p.expect(tokAssoc); err != nil {
-		return nil, err
-	}
-	switch {
-	case p.curIs(kwDEFAULT):
-		p.advance()
-		clause.Info = ast.ChangesDefault
-	case p.curIs(kwAPPEND_ONLY):
-		p.advance()
-		clause.Info = ast.ChangesAppendOnly
-	default:
-		return nil, &ParseError{
-			Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-			Message: "expected DEFAULT or APPEND_ONLY in CHANGES(INFORMATION => …)",
-		}
-	}
-	if _, err := p.expect(')'); err != nil {
-		return nil, err
-	}
-
-	// Required AT | BEFORE anchor.
-	if !p.curIs(kwAT) && !p.curIs(kwBEFORE) {
-		return nil, &ParseError{
-			Position: p.cur.Loc.Start, End: p.cur.Loc.End,
-			Message: "expected AT or BEFORE after CHANGES(…)",
-		}
-	}
-	start, err := p.parseTimeTravelClause()
-	if err != nil {
-		return nil, err
-	}
-	clause.Start = start
-	clause.Loc.End = start.Loc.End
-
-	// Optional END ( … ) bound. END mirrors AT/BEFORE's anchor forms.
-	if p.curIs(kwEND) {
-		end, err := p.parseEndClause()
-		if err != nil {
+	if p.acceptWords("INFORMATION") {
+		if _, err := p.expect(tokAssoc); err != nil {
 			return nil, err
 		}
-		clause.End = end
-		clause.Loc.End = end.Loc.End
+		switch {
+		case p.acceptWords("DEFAULT"):
+		case p.acceptWords("APPEND_ONLY"):
+			changes.Info = ast.ChangesAppendOnly
+		default:
+			return nil, p.syntaxErrorAtCur()
+		}
 	}
-
-	return clause, nil
+	_, err := p.expect(')')
+	return changes, err
 }
 
-// parseEndClause parses END ( <anchor> => <expr> ), the optional upper bound
-// of a CHANGES clause. It reuses the time-travel anchor grammar and records
-// the result as a TimeTravelClause whose Kind is left as AT (END is not AT,
-// but the anchor/value shape is identical and the Kind field is unused for
-// END consumers).
-func (p *Parser) parseEndClause() (*ast.TimeTravelClause, error) {
-	endTok := p.advance() // consume END
-	clause := &ast.TimeTravelClause{
-		Kind: ast.TimeTravelAt,
-		Loc:  ast.Loc{Start: endTok.Loc.Start},
+// parseTimeTravelClause reads { AT | BEFORE | END } ( <anchor> => <expr> ). cur is
+// the first word. An END, whose place tells it, has the Kind of an AT.
+func (p *Parser) parseTimeTravelClause() (*ast.TimeTravelClause, error) {
+	kind := p.advance() // consume AT, BEFORE or END
+	clause := &ast.TimeTravelClause{Loc: ast.Loc{Start: kind.Loc.Start}}
+	if kind.Type == kwBEFORE {
+		clause.Kind = ast.TimeTravelBefore
 	}
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	anchor, err := p.parseTimeTravelAnchor()
-	if err != nil {
-		return nil, err
+	switch {
+	case p.acceptWords("TIMESTAMP"):
+		clause.Anchor = ast.TimeTravelTimestamp
+	case p.acceptWords("OFFSET"):
+		clause.Anchor = ast.TimeTravelOffset
+	case p.acceptWords("STATEMENT"):
+		clause.Anchor = ast.TimeTravelStatement
+	case p.acceptWords("STREAM"):
+		clause.Anchor = ast.TimeTravelStream
+	case p.acceptWords("VERSION"):
+		clause.Anchor = ast.TimeTravelVersion
+	default:
+		return nil, p.syntaxErrorAtCur()
 	}
-	clause.Anchor = anchor
 	if _, err := p.expect(tokAssoc); err != nil {
 		return nil, err
 	}
-	expr, err := p.parseExpr()
-	if err != nil {
+	var err error
+	if clause.Expr, err = p.parseExpr(); err != nil {
 		return nil, err
 	}
-	clause.Expr = expr
-	closeTok, err := p.expect(')')
-	if err != nil {
+	if _, err = p.expect(')'); err != nil {
 		return nil, err
 	}
-	clause.Loc.End = closeTok.Loc.End
+	clause.Loc.End = p.prev.Loc.End
 	return clause, nil
 }

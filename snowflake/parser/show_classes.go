@@ -148,6 +148,7 @@ var showClassRows = []struct {
 		FAILOVER GROUPS, GLOBAL DATABASES, REPLICATION DATABASES, REPLICATION SHARES
 	`, []showScope{accountScope}},
 	{showBare | showLike | showInName, `REPLICATION GROUPS`, []showScope{accountScope, {words: "FAILOVER GROUP"}}},
+	{showBare | showLike, `SNOWFLAKE INTELLIGENCES`, []showScope{{words: "ACCOUNT", clauses: showLike, nameless: true}}},
 	{showBare | showLike, `REPLICATION ACCOUNTS`, nil},
 	{showBare | showLike, `GLOBAL ACCOUNTS`, []showScope{{words: "ORGANIZATION", clauses: showLike}}},
 	{showBare | showLike, `ORGANIZATION USERS`, []showScope{{words: "ORGANIZATION USER GROUP", clauses: showLike}}},
@@ -171,6 +172,7 @@ var showClassRows = []struct {
 		{words: "LISTING"},
 	}},
 	{0, `RELEASE DIRECTIVES`, []showScope{{words: "APPLICATION PACKAGE", clauses: showTerse | showLike}}},
+	{0, `PRIVATELINK CONNECTIONS`, []showScope{{words: "POSTGRES INSTANCE", clauses: showLimit}}},
 	{0, `RUN METRICS, RUN PARAMETERS, RUNS`, []showScope{{words: "EXPERIMENT", clauses: showLike | showPage}}},
 	{showInName | showTerse | showLike, `GIT BRANCHES, GIT TAGS`, []showScope{
 		{words: "GIT REPOSITORY", clauses: showTerse | showLike},

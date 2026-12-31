@@ -17,16 +17,19 @@ import (
 // graph's and, when that does not read to the statement's end, as a task's. The
 // server reads CREATE TASK GRAPH as a task graph's alone.
 
-// taskGraphForm is TASK GRAPH. It is not registered (see above).
-var taskGraphForm = &objectForm{
-	words:  []string{"TASK", "GRAPH"},
-	kind:   "TASK GRAPH",
-	create: parseCreateTaskGraph,
-	alter:  parseAlterTaskGraph,
-	// https://docs.snowflake.com/en/sql-reference/sql/create-task-graph
-	mods: modsObject | modOrAlterIfNotExists,
-	// https://docs.snowflake.com/en/sql-reference/sql/drop-task-graph
-	drop: true,
+// taskGraphForm is TASK GRAPH. It is not registered (see above), and no variable,
+// whose readers would refer to it as they are initialized.
+func taskGraphForm() *objectForm {
+	return &objectForm{
+		words:  []string{"TASK", "GRAPH"},
+		kind:   "TASK GRAPH",
+		create: parseCreateTaskGraph,
+		alter:  parseAlterTaskGraph,
+		// https://docs.snowflake.com/en/sql-reference/sql/create-task-graph
+		mods: modsObject | modOrAlterIfNotExists,
+		// https://docs.snowflake.com/en/sql-reference/sql/drop-task-graph
+		drop: true,
+	}
 }
 
 // startsTaskGraph reports whether cur, TASK, is followed by the word GRAPH.
@@ -38,7 +41,7 @@ func (p *Parser) startsTaskGraph() bool {
 // ALTER takes IF NOT EXISTS for a graph only.
 func (p *Parser) parseCreateTaskOrGraph(start ast.Loc, m createMods) (ast.Node, error) {
 	if p.startsTaskGraph() {
-		return p.parseCreateObjectStmt(taskGraphForm, start, m)
+		return p.parseCreateObjectStmt(taskGraphForm(), start, m)
 	}
 	if m.has(modOrAlter) && p.atWords("TASK", "IF", "NOT", "EXISTS") {
 		return p.unsupported("CREATE")

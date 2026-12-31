@@ -49,6 +49,8 @@ type Parser struct {
 	// inSemanticView is true in a CREATE SEMANTIC VIEW, whose windows take
 	// PARTITION BY EXCLUDING.
 	inSemanticView bool
+	// inDefine is true in a DEFINE, whose tasks and alerts may say STARTED.
+	inDefine bool
 	// inTableCall is true from the TABLE( of a FROM source to the arguments of
 	// the function it calls, which alone can be tables: TABLE(f(TABLE(t))).
 	inTableCall bool
@@ -271,6 +273,10 @@ func (p *Parser) parseStmt() (ast.Node, error) {
 		return p.parseRemoveStmt(false)
 	case p.curIs(kwCALL):
 		return p.parseCallStmt()
+	case p.curIs('{'):
+		return p.parseCallEscape()
+	case p.curWord("DEFINE"):
+		return p.parseDefineStmt()
 
 	// DCL (2 cases)
 	case p.curIs(kwGRANT):

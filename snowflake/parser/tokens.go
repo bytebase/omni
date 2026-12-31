@@ -19,6 +19,7 @@ const (
 	tokIdent                    // unquoted identifier (preserves source case)
 	tokQuotedIdent              // "quoted identifier" (preserves source bytes verbatim)
 	tokVariable                 // $name Snowflake script variable (legacy ID2)
+	tokURL                      // file://... or s3://... without quotes
 
 	tokDoubleColon // ::  (legacy COLON_COLON)
 	tokConcat      // ||  (legacy PIPE_PIPE)
@@ -990,6 +991,8 @@ func TokenName(t int) string {
 		return "QUOTED_IDENT"
 	case tokVariable:
 		return "VARIABLE"
+	case tokURL:
+		return "URL"
 	case tokDoubleColon:
 		return "::"
 	case tokConcat:

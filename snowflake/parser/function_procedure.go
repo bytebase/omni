@@ -96,7 +96,7 @@ func (p *Parser) parseRoutineDefinition(stmt *ast.CreateRoutineStmt) error {
 	if stmt.Args, err = p.parseRoutineArgs(); err != nil {
 		return err
 	}
-	stmt.CopyGrants = p.acceptWords("COPY", "GRANTS")
+	stmt.CopyGrants = p.acceptGrants()
 	if p.curIs(kwRETURNS) {
 		p.advance() // consume RETURNS
 		if err := p.parseRoutineReturns(stmt); err != nil {
