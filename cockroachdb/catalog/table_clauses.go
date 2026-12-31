@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/lexbase"
 	"github.com/cockroachdb/cockroachdb-parser/pkg/sql/sem/tree"
 
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -241,29 +242,73 @@ func findPolicy(table *metadatapb.TableMetadata, name string) *metadatapb.Policy
 	return nil
 }
 
-// parseTrigger parses a trigger's CREATE statement. A table and the function
-// its trigger executes are of one database, whose name the server writes on
-// both, so neither keeps it.
-func parseTrigger(body string) (*tree.CreateTrigger, bool) {
-	stmt, err := parseOne(body)
+// TriggerParts returns the parts a CREATE TRIGGER states.
+func TriggerParts(n *tree.CreateTrigger) *metadatapb.TriggerMetadata {
+	trigger := &metadatapb.TriggerMetadata{Name: string(n.Name), Timing: tree.AsString(&n.ActionTime), Level: "STATEMENT"}
+	if n.ForEach == tree.TriggerForEachRow {
+		trigger.Level = "ROW"
+	}
+	events := make([]string, len(n.Events))
+	for i, event := range n.Events {
+		events[i] = tree.AsString(event)
+	}
+	trigger.Event = strings.Join(events, " OR ")
+	transitions := make([]string, len(n.Transitions))
+	for i, transition := range n.Transitions {
+		transitions[i] = tree.AsString(transition)
+	}
+	trigger.Referencing = strings.Join(transitions, " ")
+	if n.When != nil {
+		trigger.Condition = tree.AsString(tree.StripParens(n.When))
+	}
+	function := *n.FuncName
+	if function.NumParts == 3 {
+		function.NumParts = 2
+		function.Parts[2] = ""
+	}
+	args := make([]string, len(n.FuncArgs))
+	for i, arg := range n.FuncArgs {
+		args[i] = lexbase.EscapeSQLString(arg)
+	}
+	trigger.Body = fmt.Sprintf("EXECUTE FUNCTION %s(%s)", tree.AsString(&function), strings.Join(args, ", "))
+	return trigger
+}
+
+// parseTrigger returns the CREATE statement of a trigger, on a table t. An older
+// sync stored the statement as the body, with the name of the database on the
+// table and the function.
+func parseTrigger(trigger *metadatapb.TriggerMetadata) (*tree.CreateTrigger, bool) {
+	text := trigger.Body
+	if trigger.Level != "" {
+		text = fmt.Sprintf("CREATE TRIGGER %s %s %s ON t", quoteIdent(trigger.Name), trigger.Timing, trigger.Event)
+		if trigger.Referencing != "" {
+			text += " REFERENCING " + trigger.Referencing
+		}
+		text += " FOR EACH " + trigger.Level
+		if trigger.Condition != "" {
+			text += " WHEN (" + trigger.Condition + ")"
+		}
+		text += " " + trigger.Body
+	}
+	stmt, err := parseOne(text)
 	if err != nil {
 		return nil, false
 	}
-	trigger, ok := stmt.(*tree.CreateTrigger)
+	create, ok := stmt.(*tree.CreateTrigger)
 	if !ok {
 		return nil, false
 	}
-	if trigger.FuncName.NumParts == 3 {
-		trigger.FuncName.NumParts = 2
-		trigger.FuncName.Parts[2] = ""
+	if create.FuncName.NumParts == 3 {
+		create.FuncName.NumParts = 2
+		create.FuncName.Parts[2] = ""
 	}
-	return trigger, true
+	return create, true
 }
 
 // triggerStatement renders a trigger on schema.table. One that does not parse,
 // of a server newer than the parser, is rendered as stored.
 func triggerStatement(schema, table string, trigger *metadatapb.TriggerMetadata) string {
-	parsed, ok := parseTrigger(trigger.Body)
+	parsed, ok := parseTrigger(trigger)
 	if !ok {
 		return statement(trigger.Body)
 	}
@@ -278,7 +323,7 @@ func triggerStatement(schema, table string, trigger *metadatapb.TriggerMetadata)
 
 // triggerKey is a trigger's statement for comparison.
 func triggerKey(trigger *metadatapb.TriggerMetadata) string {
-	parsed, ok := parseTrigger(trigger.Body)
+	parsed, ok := parseTrigger(trigger)
 	if !ok {
 		return trigger.Body
 	}
@@ -297,7 +342,7 @@ func triggerKey(trigger *metadatapb.TriggerMetadata) string {
 // triggerFunction returns the schema and name of the function a trigger
 // executes.
 func triggerFunction(trigger *metadatapb.TriggerMetadata) (string, string, bool) {
-	parsed, ok := parseTrigger(trigger.Body)
+	parsed, ok := parseTrigger(trigger)
 	if !ok {
 		return "", "", false
 	}

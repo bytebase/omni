@@ -245,7 +245,7 @@
 | 1
 > query
 |
-| 		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, TRIGGER_BODY, BASE_OBJECT_TYPE, TRIGGER_TYPE, TRIGGERING_EVENT
+| 		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, WHEN_CLAUSE, ACTION_TYPE, TRIGGER_BODY, BASE_OBJECT_TYPE, STATUS
 | 		FROM sys.all_triggers
 | 		WHERE OWNER = 'OMNI_APP' AND TABLE_OWNER = 'OMNI_APP' AND TABLE_NAME is NOT NULL AND (BASE_OBJECT_TYPE = 'TABLE' OR BASE_OBJECT_TYPE = 'VIEW')
 | 		ORDER BY TRIGGER_NAME
@@ -253,10 +253,11 @@
 < column "TRIGGER_NAME" "NCHAR" "string"
 < column "TABLE_NAME" "NCHAR" "string"
 < column "DESCRIPTION" "NCHAR" "string"
+< column "WHEN_CLAUSE" "NCHAR" "string"
+< column "ACTION_TYPE" "NCHAR" "string"
 < column "TRIGGER_BODY" "LONG"
 < column "BASE_OBJECT_TYPE" "NCHAR" "string"
-< column "TRIGGER_TYPE" "NCHAR" "string"
-< column "TRIGGERING_EVENT" "NCHAR" "string"
+< column "STATUS" "NCHAR" "string"
 > query
 |
 | 		SELECT
@@ -288,7 +289,7 @@
 : string
 | IOT
 : string
-| SYS_IOT_TOP_73676
+| SYS_IOT_TOP_73398
 : string
 | A
 < row
@@ -357,7 +358,7 @@
 : string
 | IOT
 : string
-| SYS_IOT_TOP_73676
+| SYS_IOT_TOP_73398
 : string
 | P
 : null
@@ -367,7 +368,7 @@
 : string
 | OMNI_APP
 : string
-| SYS_IOT_TOP_73676
+| SYS_IOT_TOP_73398
 < row
 : string
 | RANGED
@@ -423,7 +424,7 @@
 : string
 | IOT
 : string
-| SYS_IOT_TOP_73676
+| SYS_IOT_TOP_73398
 : string
 | A
 : string
@@ -509,7 +510,7 @@
 : string
 | TABLE
 : string
-| SYS_IOT_TOP_73676
+| SYS_IOT_TOP_73398
 : string
 | UNIQUE
 : string

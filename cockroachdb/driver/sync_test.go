@@ -265,16 +265,15 @@ GRANT SELECT ON quoted TO reads_one;`)
 		got := make(map[string][]string)
 		for key, list := range triggers {
 			for _, trigger := range list {
-				got[key.Table] = append(got[key.Table], trigger.Name+" "+trigger.Timing+" "+trigger.Event+": "+trigger.Body)
+				got[key.Table] = append(got[key.Table], strings.TrimSpace(trigger.Name+" "+trigger.Timing+" "+trigger.Event+" "+trigger.Level+" "+trigger.Condition)+": "+trigger.Body)
 			}
 		}
 		return got
 	}
 	// v25.2.3's SHOW CREATE TRIGGER finds no name that needs quotes, and only an
 	// admin may read a table's descriptor.
-	database := d.databaseName + ".public."
-	seen := []string{"on_seen BEFORE INSERT: CREATE TRIGGER on_seen BEFORE INSERT ON " + database + "seen FOR EACH ROW EXECUTE FUNCTION " + database + "f()"}
-	plain := "plain AFTER DELETE: CREATE TRIGGER plain AFTER DELETE ON " + database + "quoted FOR EACH ROW EXECUTE FUNCTION " + database + "f()"
+	seen := []string{"on_seen BEFORE INSERT ROW: EXECUTE FUNCTION public.f()"}
+	plain := "plain AFTER DELETE ROW: EXECUTE FUNCTION public.f()"
 	// In the order of the tape.
 	for _, tc := range []struct {
 		user string
@@ -282,11 +281,11 @@ GRANT SELECT ON quoted TO reads_one;`)
 	}{
 		{"root", map[string][]string{
 			"seen":   seen,
-			"unseen": {"on_unseen BEFORE INSERT: CREATE TRIGGER on_unseen BEFORE INSERT ON " + database + "unseen FOR EACH ROW EXECUTE FUNCTION " + database + "f()"},
+			"unseen": {"on_unseen BEFORE INSERT ROW: EXECUTE FUNCTION public.f()"},
 			"quoted": {
-				`On Quoted BEFORE INSERT: CREATE TRIGGER "On Quoted" BEFORE INSERT ON public.quoted FOR EACH ROW EXECUTE FUNCTION public.f('it is')`,
+				`On Quoted BEFORE INSERT ROW: EXECUTE FUNCTION public.f('it is')`,
 				plain,
-				`q"r AFTER DELETE: CREATE TRIGGER "q""r" AFTER DELETE ON public.quoted FOR EACH ROW WHEN ((old).id > 1) EXECUTE FUNCTION public.f()`,
+				`q"r AFTER DELETE ROW (old).id > 1: EXECUTE FUNCTION public.f()`,
 			},
 		}},
 		{"reads_one", map[string][]string{"seen": seen, "quoted": {plain}}},

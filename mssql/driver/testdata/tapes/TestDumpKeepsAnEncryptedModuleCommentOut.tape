@@ -22,6 +22,12 @@
 > exec
 | EXEC sys.sp_addextendedproperty @name = N'MS_Description', @value = N'function note', @level0type = N'SCHEMA', @level0name = N'enc', @level1type = N'FUNCTION', @level1name = N'f';
 < ok 2 -
+> exec
+| CREATE TABLE [enc].[t] (id INT);
+< ok 0 -
+> exec
+| CREATE TRIGGER [enc].[tr] ON [enc].[t] WITH ENCRYPTION INSTEAD OF INSERT, DELETE AS SET NOCOUNT ON;
+< ok 0 -
 > begin
 < ok
 > query
@@ -150,6 +156,32 @@
 : int64 0
 : null
 : bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+< row
+: string
+| enc
+: string
+| t
+: int64 949578421
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool true
 : bool false
 : int64 0
 : null
@@ -353,6 +385,17 @@
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
 < column "" "NVARCHAR"
+< row
+: string
+| enc
+: string
+| t
+: string
+|
+: string
+| NONE
+: string
+| NONE
 > query
 |
 | 	SELECT 
@@ -376,6 +419,12 @@
 < column "object_id" "INT"
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
+< row
+: int64 949578421
+: string
+| enc
+: string
+| t
 > query
 |
 | 	SELECT
@@ -468,6 +517,12 @@
 | sys
 : string
 | trace_xe_event_map
+< row
+: int64 949578421
+: string
+| enc
+: string
+| t
 > query
 |
 | 		SELECT major_id, value
@@ -499,6 +554,9 @@
 < result
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
+< row
+: int64 949578421
+: int64 0
 > query
 |
 | 		SELECT
@@ -532,6 +590,12 @@
 < column "object_id" "INT"
 < column "" "NVARCHAR"
 < column "name" "NVARCHAR"
+< row
+: int64 949578421
+: string
+| enc
+: string
+| t
 > query
 |
 | 	SELECT
@@ -731,12 +795,8 @@
 |         WHERE te.object_id = st.object_id
 |         FOR XML PATH('')
 |     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -758,6 +818,22 @@
 < column "schemaName" "NVARCHAR"
 < column "objectType" "CHAR"
 < column "is_disabled" "BIT"
+< row
+: int64 965578478
+: string
+| tr
+: string
+| INSERT,DELETE
+: string
+| INSTEAD OF
+: null
+: string
+| t
+: string
+| enc
+: string
+| U 
+: bool false
 > query
 |
 | 		SELECT

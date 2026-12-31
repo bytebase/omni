@@ -3350,7 +3350,7 @@ func writeTriggerMigration(buf *strings.Builder, schemaName, parentType, targetN
 	if trigger == nil || trigger.Body == "" {
 		return
 	}
-	buf.WriteString(qualifyTriggerDefinition(creationDefinition(trigger.Body), schemaName, targetName, false))
+	buf.WriteString(triggerStatement(schemaName, targetName, trigger))
 	buf.WriteString("\nGO\n")
 	writeTriggerState(buf, schemaName, parentType, targetName, trigger, "")
 }

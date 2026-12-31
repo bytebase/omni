@@ -2230,6 +2230,7 @@ func getTriggers(txn *sql.Tx, isAtLeastPG13 bool, extensionDepend map[int]bool) 
 		pc.relname as table_name,
 		pt.tgname as trigger_name,
 		pg_get_triggerdef(pt.oid) as trigger_def,
+		pt.tgenabled = 'D' as disabled,
 		obj_description(pt.oid) as trigger_comment
 	FROM pg_trigger as pt
 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -2244,13 +2245,18 @@ func getTriggers(txn *sql.Tx, isAtLeastPG13 bool, extensionDepend map[int]bool) 
 
 	triggersMap := make(map[tableKey][]*metadatapb.TriggerMetadata)
 	for rows.Next() {
-		trigger := &metadatapb.TriggerMetadata{}
 		var oid int
-		var schemaName, tableName string
+		var schemaName, tableName, name, statement string
+		var disabled bool
 		var comment sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &tableName, &trigger.Name, &trigger.Body, &comment); err != nil {
+		if err := rows.Scan(&oid, &schemaName, &tableName, &name, &statement, &disabled, &comment); err != nil {
 			return nil, err
 		}
+		trigger, ok := catalog.TriggerParts(statement)
+		if !ok {
+			trigger = &metadatapb.TriggerMetadata{Body: statement}
+		}
+		trigger.Name, trigger.Disabled = name, disabled
 		if extensionDepend[oid] {
 			trigger.SkipDump = true
 		}

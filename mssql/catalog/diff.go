@@ -1109,23 +1109,11 @@ func triggersEqual(a, b *metadata.TriggerMetadata) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if a.Name != b.Name || a.Event != b.Event || a.Timing != b.Timing {
-		return false
-	}
-	if a.Body == b.Body {
-		return true
-	}
-	return normalizeTriggerBody(a.Body) == normalizeTriggerBody(b.Body)
+	return normalizeExpression(triggerStatement("", "", a)) == normalizeExpression(triggerStatement("", "", b))
 }
 
 func triggerStatesEqual(a, b *metadata.TriggerMetadata) bool {
 	return a.GetDisabled() == b.GetDisabled() && a.GetComment() == b.GetComment()
-}
-
-// normalizeTriggerBody is Bytebase's whitespace- and case-insensitive trigger
-// body comparison.
-func normalizeTriggerBody(body string) string {
-	return normalizeExpression(body)
 }
 
 func compareViews(diff *SchemaDiff, schemaName string, oldSchema, newSchema *metadata.SchemaMetadata) {

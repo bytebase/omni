@@ -801,8 +801,12 @@
           "triggers":  [
             {
               "name":  "customer_touch",
-              "body":  "CREATE TRIGGER customer_touch BEFORE UPDATE ON app.customer FOR EACH ROW WHEN ((old.name IS DISTINCT FROM new.name)) EXECUTE FUNCTION app.touch()",
-              "comment":  "keeps updated_at"
+              "event":  "UPDATE",
+              "timing":  "BEFORE",
+              "body":  "EXECUTE FUNCTION app.touch()",
+              "comment":  "keeps updated_at",
+              "level":  "ROW",
+              "condition":  "(old.name IS DISTINCT FROM new.name)"
             }
           ],
           "rowLevelSecurity":  true,
@@ -1513,7 +1517,11 @@
           "triggers":  [
             {
               "name":  "orders_touch",
-              "body":  "CREATE CONSTRAINT TRIGGER orders_touch AFTER INSERT ON app.orders DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION app.touch()"
+              "event":  "INSERT",
+              "timing":  "AFTER",
+              "body":  "EXECUTE FUNCTION app.touch()",
+              "level":  "ROW",
+              "options":  "DEFERRABLE INITIALLY DEFERRED"
             }
           ]
         },
@@ -1764,7 +1772,10 @@
           "triggers":  [
             {
               "name":  "names_insert",
-              "body":  "CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert()"
+              "event":  "INSERT",
+              "timing":  "INSTEAD OF",
+              "body":  "EXECUTE FUNCTION app.names_insert()",
+              "level":  "ROW"
             }
           ],
           "checkOption":  "CASCADED"

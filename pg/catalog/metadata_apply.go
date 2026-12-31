@@ -3602,34 +3602,13 @@ func applyTriggerDiffs(triggers *[]*metadatapb.TriggerMetadata, cat *Catalog, re
 }
 
 func triggerToProto(cat *Catalog, schemaName, tableName string, trig *Trigger) *metadatapb.TriggerMetadata {
-	timing := ""
-	switch trig.Timing {
-	case TriggerBefore:
-		timing = "BEFORE"
-	case TriggerAfter:
-		timing = "AFTER"
-	case TriggerInsteadOf:
-		timing = "INSTEAD OF"
+	statement := buildCreateTriggerOp(cat, schemaName, tableName, trig).SQL
+	trigger, ok := TriggerParts(statement)
+	if !ok {
+		return &metadatapb.TriggerMetadata{Name: trig.Name, Body: statement}
 	}
-	var events []string
-	if trig.Events&TriggerEventInsert != 0 {
-		events = append(events, "INSERT")
-	}
-	if trig.Events&TriggerEventUpdate != 0 {
-		events = append(events, "UPDATE")
-	}
-	if trig.Events&TriggerEventDelete != 0 {
-		events = append(events, "DELETE")
-	}
-	if trig.Events&TriggerEventTruncate != 0 {
-		events = append(events, "TRUNCATE")
-	}
-	return &metadatapb.TriggerMetadata{
-		Name:   trig.Name,
-		Timing: timing,
-		Event:  strings.Join(events, " OR "),
-		Body:   buildCreateTriggerOp(cat, schemaName, tableName, trig).SQL,
-	}
+	trigger.Disabled = trig.Enabled == 'D'
+	return trigger
 }
 
 func removeTriggerByName(triggers []*metadatapb.TriggerMetadata, name string) []*metadatapb.TriggerMetadata {

@@ -298,7 +298,7 @@ func TestDefinitionRendersTriggers(t *testing.T) {
 	}}}
 	def, err := DatabaseDefinition(meta, DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, def, "CREATE TRIGGER [dbo].[trg] ON [dbo].[t] AFTER INSERT AS SELECT 1")
+	require.Contains(t, def, "CREATE TRIGGER [dbo].[trg] ON [dbo].[t]\nAFTER INSERT\nAS\nSELECT 1")
 	require.Contains(t, def, "GO")
 }
 
@@ -366,9 +366,9 @@ func TestDefinitionAndMigrationEncloseCheckExpression(t *testing.T) {
 func TestMigrationEmitsTriggerChanges(t *testing.T) {
 	from, err := LoadSQL(`CREATE TABLE [dbo].[t] ([id] int NOT NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));`)
 	require.NoError(t, err)
-	to := fromWithTrigger(t, "CREATE TRIGGER [dbo].[trg] ON [dbo].[t] AFTER INSERT AS SELECT 1")
+	to := fromWithTrigger(t, "CREATE TRIGGER [dbo].[trg] ON [dbo].[t]\nAFTER INSERT\nAS\nSELECT 1")
 	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
-	require.Contains(t, sql, "CREATE TRIGGER [dbo].[trg] ON [dbo].[t] AFTER INSERT AS SELECT 1")
+	require.Contains(t, sql, "CREATE TRIGGER [dbo].[trg] ON [dbo].[t]\nAFTER INSERT\nAS\nSELECT 1")
 	back := GenerateMigration(to, from, Diff(to, from)).SQL()
 	require.Contains(t, back, "DROP TRIGGER [dbo].[trg]")
 }
@@ -2186,7 +2186,7 @@ func TestMigrationSequencesTriggersAndSynonyms(t *testing.T) {
 		{name: "create sequence keeps the options", old: sequence(""), new: sequence("1"), want: "CREATE SEQUENCE [dbo].[seq] AS bigint START WITH 1 INCREMENT BY 1;\nGO\n"},
 		{name: "alter sequence", old: sequence("1"), new: sequence("5"), want: "ALTER SEQUENCE [dbo].[seq] INCREMENT BY 5 NO CYCLE;\nGO\n"},
 		{name: "drop sequence", old: sequence("1"), new: sequence(""), want: "DROP SEQUENCE [dbo].[seq];\nGO\n"},
-		{name: "create trigger", old: withoutTrigger, new: withTrigger, want: "\nGO\nCREATE TRIGGER [dbo].[trg] ON [dbo].[t] AFTER INSERT AS BEGIN SELECT 1 END\nGO\n"},
+		{name: "create trigger", old: withoutTrigger, new: withTrigger, want: "\nGO\nCREATE TRIGGER [dbo].[trg] ON [dbo].[t]\nAFTER INSERT\nAS\nBEGIN SELECT 1 END\nGO\n"},
 		{name: "drop trigger", old: withTrigger, new: withoutTrigger, want: "DROP TRIGGER [dbo].[trg];\nGO\n\n"},
 		{name: "create synonym", old: synonym(nil), new: synonym([]*metadata.SynonymMetadata{{Name: "s1", TargetSchema: "dbo", TargetName: "t"}}), want: "CREATE SYNONYM [dbo].[s1] FOR [dbo].[t];\nGO\n"},
 		{name: "drop synonym", old: synonym([]*metadata.SynonymMetadata{{Name: "s1", TargetSchema: "dbo", TargetName: "t"}}), new: synonym(nil), want: "DROP SYNONYM [dbo].[s1];\nGO\n"},
@@ -2347,7 +2347,7 @@ func TestMigrationKeepsModuleTextVerbatim(t *testing.T) {
 	}}})
 	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
 	for _, want := range []string{
-		"CREATE TRIGGER [dbo].[tr] ON [dbo].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;\nGO\n",
+		"CREATE TRIGGER [dbo].[tr] ON [dbo].[t]\nAFTER INSERT\nAS\nBEGIN SET NOCOUNT ON; END;\nGO\n",
 		"CREATE VIEW [dbo].[v] AS SELECT [id] FROM [dbo].[t]\nGO\n",
 		"CREATE FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END\nGO\n",
 		"CREATE PROCEDURE [dbo].[p] AS SELECT 1\nGO\n",

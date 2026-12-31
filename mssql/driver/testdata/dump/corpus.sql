@@ -184,3 +184,40 @@ GO
 CREATE PROCEDURE [dump].[sp_lines] @phone [dump].[phone], @lines [dump].[lines] READONLY AS
 SELECT @phone AS [phone], COUNT(*) AS [n] FROM @lines;
 GO
+
+-- SQL Server keeps the text a module had before a rename, with its old name.
+CREATE TABLE [dump].[old_table] ([id] INT NOT NULL);
+GO
+
+CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
+GO
+
+CREATE PROC [dump].[old_proc] AS SELECT 1;
+GO
+
+/* the old_function VIEW */ CREATE FUNCTION [dump].[old_function] () RETURNS INT AS BEGIN RETURN 1; END;
+GO
+
+CREATE TRIGGER [dump].[old_trigger] ON [dump].[old_table] WITH EXECUTE AS OWNER FOR UPDATE, DELETE NOT FOR REPLICATION AS SET NOCOUNT ON;
+GO
+
+CREATE TRIGGER [dump].[old_view_trigger] ON [dump].[old_view] INSTEAD OF INSERT AS SET NOCOUNT ON;
+GO
+
+EXEC sp_rename 'dump.old_trigger', 'new_trigger';
+GO
+
+EXEC sp_rename 'dump.old_view_trigger', 'new view trigger';
+GO
+
+EXEC sp_rename 'dump.old_table', 'new_table';
+GO
+
+EXEC sp_rename 'dump.old_view', 'new_view';
+GO
+
+EXEC sp_rename 'dump.old_proc', 'new_proc';
+GO
+
+EXEC sp_rename 'dump.old_function', 'new_function';
+GO

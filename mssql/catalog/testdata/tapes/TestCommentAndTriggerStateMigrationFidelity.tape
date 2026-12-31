@@ -1111,12 +1111,8 @@
 |         WHERE te.object_id = st.object_id
 |         FOR XML PATH('')
 |     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -2537,12 +2533,8 @@
 |         WHERE te.object_id = st.object_id
 |         FOR XML PATH('')
 |     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -2761,7 +2753,10 @@
 | ALTER TABLE [fid_ct].[child] ADD CONSTRAINT [FK_child_parent] FOREIGN KEY ([pid]) REFERENCES [fid_ct].[parent] ([id]) ON DELETE NO ACTION ON UPDATE NO ACTION;
 < ok 0 -
 > exec
-| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; SELECT 1; END;
+| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child]
+| AFTER DELETE
+| AS
+| BEGIN SET NOCOUNT ON; SELECT 1; END;
 < ok 0 -
 > exec
 | DISABLE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child];
@@ -2782,7 +2777,10 @@
 | EXEC sp_updateextendedproperty 'MS_Description', N'tr on changed', 'SCHEMA', 'fid_ct', 'TABLE', 'child', 'TRIGGER', 'tr_on';
 < ok 2 -
 > exec
-| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t]
+| AFTER INSERT
+| AS
+| BEGIN SET NOCOUNT ON; END;
 < ok 0 -
 > exec
 | DISABLE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t];
@@ -4041,12 +4039,8 @@
 |         WHERE te.object_id = st.object_id
 |         FOR XML PATH('')
 |     ), 1, 1, '') AS events,
-| CASE
-|         WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF'
-|         WHEN st.type IN ('TR', 'TA') THEN 'AFTER' -- DML triggers created with FOR or AFTER, and DDL triggers
-|         ELSE 'UNKNOWN'
-| END AS timing,
-| ssm.definition AS body,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
 | so.name AS parentName,
 | ss.name AS schemaName,
 | so.type AS objectType,
@@ -4077,7 +4071,10 @@
 : string
 | AFTER
 : string
-| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child] AFTER DELETE AS BEGIN SET NOCOUNT ON; SELECT 1; END;
+| CREATE TRIGGER [fid_ct].[tr_body] ON [fid_ct].[child]
+| AFTER DELETE
+| AS
+| BEGIN SET NOCOUNT ON; SELECT 1; END;
 : string
 | child
 : string
@@ -4128,7 +4125,10 @@
 : string
 | AFTER
 : string
-| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t] AFTER INSERT AS BEGIN SET NOCOUNT ON; END;
+| CREATE TRIGGER [fid_ct_c].[tr_t] ON [fid_ct_c].[t]
+| AFTER INSERT
+| AS
+| BEGIN SET NOCOUNT ON; END;
 : string
 | t
 : string

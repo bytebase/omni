@@ -1017,9 +1017,6 @@ func (e *oracleMetadataExtractor) renameView(oldName, newName string) bool {
 		e.editioningViews[newName] = true
 	}
 	view.Name = newName
-	for _, trigger := range view.Triggers {
-		trigger.Body = renameTriggerTarget(trigger.Body, oldName, newName)
-	}
 	e.views[newName] = view
 	return true
 }
@@ -1031,9 +1028,6 @@ func (e *oracleMetadataExtractor) renameMaterializedView(oldName, newName string
 	}
 	delete(e.materializedViews, oldName)
 	view.Name = newName
-	for _, trigger := range view.Triggers {
-		trigger.Body = renameTriggerTarget(trigger.Body, oldName, newName)
-	}
 	e.materializedViews[newName] = view
 	return true
 }
@@ -2200,52 +2194,6 @@ func (e *oracleMetadataExtractor) renameConstraint(table *metadatapb.TableMetada
 	}
 }
 
-// renameTriggerTarget rewrites the ON relation in a trigger declaration and
-// leaves the rest of its body alone.
-func renameTriggerTarget(body, oldName, newName string) string {
-	upper := strings.ToUpper(body)
-	for offset := 0; ; {
-		match := triggerOnClause.FindStringIndex(upper[offset:])
-		if match == nil {
-			return body
-		}
-		start := offset + match[1]
-		first, firstStart, end := scanTriggerIdentifier(body, start)
-		relation, relationStart, relationEnd := first, firstStart, end
-		if end < len(body) && body[end] == '.' {
-			relation, relationStart, relationEnd = scanTriggerIdentifier(body, end+1)
-		}
-		if strings.EqualFold(relation, oldName) {
-			return body[:relationStart] + renderRenamedIdentifier(newName) + body[relationEnd:]
-		}
-		offset = end
-	}
-}
-
-var triggerOnClause = regexp.MustCompile(`(?i)\bON\s+`)
-
-func scanTriggerIdentifier(body string, start int) (string, int, int) {
-	if start >= len(body) {
-		return "", start, start
-	}
-	if body[start] == '"' {
-		end := start + 1
-		for end < len(body) && body[end] != '"' {
-			end++
-		}
-		token := body[start+1 : end]
-		if end < len(body) {
-			end++
-		}
-		return token, start, end
-	}
-	end := start
-	for end < len(body) && isIdentifierByte(body[end]) {
-		end++
-	}
-	return body[start:end], start, end
-}
-
 func rekeyProvenance(provenance map[string]bool, oldTable, newTable string) {
 	prefix := oldTable + "\x00"
 	for key := range provenance {
@@ -2268,9 +2216,6 @@ func (e *oracleMetadataExtractor) renameTable(oldName, newName string) {
 	rekeyProvenance(e.syntheticConstraints, oldName, newName)
 	rekeyProvenance(e.encryptedColumns, oldName, newName)
 	table.Name = newName
-	for _, trigger := range table.Triggers {
-		trigger.Body = renameTriggerTarget(trigger.Body, oldName, newName)
-	}
 	for _, fk := range table.ForeignKeys {
 		if fk.ReferencedTable == oldName && (fk.ReferencedSchema == "" || fk.ReferencedSchema == e.currentSchema) {
 			fk.ReferencedTable = newName
@@ -3464,72 +3409,6 @@ func isPackageBodyUnit(unit string) bool {
 	return false
 }
 
-func removeTriggerDisableClause(body string) string {
-	headerEnd := len(body)
-	upper := strings.ToUpper(body)
-	for _, marker := range []string{"\nBEGIN", "\nDECLARE"} {
-		if index := strings.Index(upper, marker); index >= 0 && index < headerEnd {
-			headerEnd = index
-		}
-	}
-	for index := 0; index+len("DISABLE") <= headerEnd; index++ {
-		if upper[index:index+len("DISABLE")] != "DISABLE" {
-			continue
-		}
-		if index > 0 && isIdentifierByte(body[index-1]) {
-			continue
-		}
-		if index+len("DISABLE") < len(upper) && isIdentifierByte(body[index+len("DISABLE")]) {
-			continue
-		}
-		// The clause follows SQL whitespace, which may be a newline: take the
-		// run before the keyword with it and leave what follows in place.
-		start := index
-		for start > 0 && (body[start-1] == ' ' || body[start-1] == '\t' || body[start-1] == '\n' || body[start-1] == '\r') {
-			start--
-		}
-		if start == index {
-			continue
-		}
-		return body[:start] + body[index+len("DISABLE"):]
-	}
-	return body
-}
-
-func triggerAttributes(n *ast.CreateTriggerStmt) (string, string) {
-	var events []string
-	for _, item := range listItems(n.Events) {
-		switch event := item.(type) {
-		case *ast.Integer:
-			switch ast.TriggerEvent(event.Ival) {
-			case ast.TRIGGER_INSERT:
-				events = append(events, "INSERT")
-			case ast.TRIGGER_UPDATE:
-				events = append(events, "UPDATE")
-			case ast.TRIGGER_DELETE:
-				events = append(events, "DELETE")
-			}
-		case *ast.ColumnRef:
-			events = append(events, strings.ToUpper(event.Column))
-		}
-	}
-	var timing string
-	switch n.Timing {
-	case ast.TRIGGER_BEFORE:
-		timing = "BEFORE"
-	case ast.TRIGGER_AFTER:
-		timing = "AFTER"
-	case ast.TRIGGER_INSTEAD_OF:
-		timing = "INSTEAD OF"
-	}
-	if n.ForEachRow {
-		timing += " EACH ROW"
-	} else {
-		timing += " STATEMENT"
-	}
-	return strings.Join(events, " OR "), timing
-}
-
 func (e *oracleMetadataExtractor) dropTableProvenance(tableName string) {
 	prefix := tableName + "\x00"
 	for key := range e.primaryKeyNotNull {
@@ -3554,25 +3433,6 @@ func (e *oracleMetadataExtractor) dropTableProvenance(tableName string) {
 	}
 }
 
-func renameTriggerName(body, oldName, newName string) string {
-	upper := strings.ToUpper(body)
-	index := strings.Index(upper, "TRIGGER ")
-	if index < 0 {
-		return body
-	}
-	start := index + len("TRIGGER ")
-	token, tokenStart, tokenEnd := scanTriggerIdentifier(body, start)
-	if tokenEnd < len(body) && body[tokenEnd] == '.' {
-		token, tokenStart, tokenEnd = scanTriggerIdentifier(body, tokenEnd+1)
-	}
-	if !strings.EqualFold(token, oldName) {
-		return body
-	}
-	body = body[:tokenStart] + renderRenamedIdentifier(newName) + body[tokenEnd:]
-	body = strings.ReplaceAll(body, "ALTER TRIGGER \""+oldName+"\" DISABLE;", "ALTER TRIGGER \""+newName+"\" DISABLE;")
-	return body
-}
-
 func (e *oracleMetadataExtractor) extractAlterTrigger(n *ast.AlterTriggerStmt) {
 	if !e.findsUnit(unitTrigger, n.Name, n.IfExists) {
 		return
@@ -3589,23 +3449,19 @@ func (e *oracleMetadataExtractor) extractAlterTrigger(n *ast.AlterTriggerStmt) {
 		e.renameUnit(unitTrigger, name, n.NewName)
 		delete(e.triggers, name)
 		trigger.Name = n.NewName
-		trigger.Body = renameTriggerName(trigger.Body, name, n.NewName)
 		e.triggers[n.NewName] = trigger
 	case "DISABLE":
-		marker := "ALTER TRIGGER \"" + name + "\" DISABLE;"
-		if !strings.Contains(strings.ToUpper(trigger.Body), strings.ToUpper(marker)) {
-			trigger.Body = strings.TrimSpace(trigger.Body) + "\n" + marker
-		}
+		trigger.Disabled = true
 	case "ENABLE":
-		marker := strings.ToUpper("ALTER TRIGGER \"" + name + "\" DISABLE;")
-		var lines []string
-		for _, line := range strings.Split(trigger.Body, "\n") {
-			if strings.TrimSpace(strings.ToUpper(line)) == marker {
-				continue
-			}
-			lines = append(lines, line)
-		}
-		trigger.Body = strings.Join(lines, "\n")
+		trigger.Disabled = false
+	}
+}
+
+// loadTriggers takes the triggers of a synced table or view, by their parts.
+func (e *oracleMetadataExtractor) loadTriggers(triggers []*metadatapb.TriggerMetadata) {
+	for i, trigger := range triggers {
+		triggers[i] = upgradedTrigger(trigger)
+		e.triggers[trigger.GetName()] = triggers[i]
 	}
 }
 
@@ -3631,18 +3487,11 @@ func (e *oracleMetadataExtractor) extractCreateTrigger(n *ast.CreateTriggerStmt)
 	if n.OrReplace {
 		e.dropTrigger(triggerName)
 	}
-	event, timing := triggerAttributes(n)
-	body := e.definitionText(n)
-	if !n.Enable {
-		body = removeTriggerDisableClause(body)
-		body = strings.TrimSpace(body) + "\nALTER TRIGGER \"" + triggerName + "\" DISABLE;"
+	trigger, ok := TriggerParts(e.definitionText(n))
+	if !ok {
+		trigger = &metadatapb.TriggerMetadata{Body: e.definitionText(n)}
 	}
-	trigger := &metadatapb.TriggerMetadata{
-		Name:   triggerName,
-		Event:  event,
-		Timing: timing,
-		Body:   body,
-	}
+	trigger.Name = triggerName
 	e.triggers[triggerName] = trigger
 	e.compileUnit(unitTrigger, triggerName, n)
 	if view := e.views[tableName]; view != nil {
@@ -3946,23 +3795,17 @@ func newMetadataExtractorFromMetadata(meta *metadatapb.DatabaseSchemaMetadata, s
 	for _, table := range schema.GetTables() {
 		cloned := cloneTable(table)
 		e.tables[table.GetName()] = cloned
-		for _, trigger := range cloned.GetTriggers() {
-			e.triggers[trigger.GetName()] = trigger
-		}
+		e.loadTriggers(cloned.GetTriggers())
 	}
 	for _, view := range schema.GetViews() {
 		cloned := cloneView(view)
 		e.views[view.GetName()] = cloned
-		for _, trigger := range cloned.GetTriggers() {
-			e.triggers[trigger.GetName()] = trigger
-		}
+		e.loadTriggers(cloned.GetTriggers())
 	}
 	for _, view := range schema.GetMaterializedViews() {
 		cloned := cloneMaterializedView(view)
 		e.materializedViews[view.GetName()] = cloned
-		for _, trigger := range cloned.GetTriggers() {
-			e.triggers[trigger.GetName()] = trigger
-		}
+		e.loadTriggers(cloned.GetTriggers())
 	}
 	for _, fn := range schema.GetFunctions() {
 		e.functions[fn.GetName()] = cloneFunction(fn)

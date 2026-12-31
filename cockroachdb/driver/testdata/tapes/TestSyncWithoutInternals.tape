@@ -42224,7 +42224,7 @@
 | ALTER TABLE "app"."guarded" ENABLE ROW LEVEL SECURITY, FORCE ROW LEVEL SECURITY;
 < ok 0 -
 > exec
-| CREATE TRIGGER "Log Change" BEFORE INSERT OR UPDATE ON app.guarded FOR EACH ROW WHEN (new).n > 1:::INT8 EXECUTE FUNCTION app."Log It"('one', 'two');
+| CREATE TRIGGER "Log Change" BEFORE INSERT OR UPDATE ON app.guarded FOR EACH ROW WHEN ((new).n > 1:::INT8) EXECUTE FUNCTION app."Log It"('one', 'two');
 < ok 0 -
 > exec
 | CREATE TRIGGER log_removal AFTER DELETE ON app.guarded FOR EACH ROW EXECUTE FUNCTION app."Log It"();

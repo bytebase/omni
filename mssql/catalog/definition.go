@@ -822,7 +822,7 @@ func (c *Catalog) Definition(opts DefinitionOptions) (string, error) {
 }
 
 // writeTriggers renders the synced trigger definitions after their tables and
-// views. The sync stores each as the CREATE TRIGGER text the module holds.
+// views.
 func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 	for _, schema := range schemas {
 		for _, table := range schema.Tables {
@@ -833,8 +833,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 				if trigger.Body == "" || trigger.SkipDump {
 					continue
 				}
-				body := qualifyTriggerDefinition(creationDefinition(trigger.Body), schema.Name, table.Name, false)
-				writeModuleBatch(out, body)
+				writeModuleBatch(out, triggerStatement(schema.Name, table.Name, trigger))
 				writeTriggerState(out, schema.Name, "TABLE", table.Name, trigger, "\n")
 			}
 		}
@@ -846,8 +845,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 				if trigger.Body == "" || trigger.SkipDump {
 					continue
 				}
-				body := qualifyTriggerDefinition(creationDefinition(trigger.Body), schema.Name, view.Name, false)
-				writeModuleBatch(out, body)
+				writeModuleBatch(out, triggerStatement(schema.Name, view.Name, trigger))
 				writeTriggerState(out, schema.Name, "VIEW", view.Name, trigger, "\n")
 			}
 		}

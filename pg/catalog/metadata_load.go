@@ -401,7 +401,7 @@ func collectMetadataObjects(meta *metadata.DatabaseSchemaMetadata, full bool) []
 				if strings.TrimSpace(tr.GetBody()) == "" {
 					bodyErr = errors.New("trigger has no body")
 				} else {
-					trigStmt, bodyErr = parseStatement[*nodes.CreateTrigStmt](tr.GetBody())
+					trigStmt, bodyErr = parseStatement[*nodes.CreateTrigStmt](TriggerStatement(schema, et.GetName(), tr))
 				}
 				out = append(out, &metadataObject{
 					kind:           metadataTrigger,
@@ -1125,12 +1125,17 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		if err := c.CreateTriggerStmt(stmt); err != nil {
 			return err
 		}
-		if o.trigger != nil && o.trigger.GetComment() != "" {
+		if o.trigger.GetDisabled() || o.trigger.GetComment() != "" {
 			if rel := c.GetRelation(o.schema, o.parent); rel != nil {
 				trigName := cmp.Or(stmt.Trigname, o.name)
 				for _, installed := range c.TriggersOf(rel.OID) {
 					if installed.Name == trigName && installed.ParentTriggerOID == 0 {
-						c.comments[commentKey{ObjType: 'g', ObjOID: installed.OID}] = o.trigger.GetComment()
+						if o.trigger.GetDisabled() {
+							installed.Enabled = 'D'
+						}
+						if o.trigger.GetComment() != "" {
+							c.comments[commentKey{ObjType: 'g', ObjOID: installed.OID}] = o.trigger.GetComment()
+						}
 						break
 					}
 				}

@@ -36045,7 +36045,7 @@
 | ALTER TABLE "fid_g"."notes" ENABLE ROW LEVEL SECURITY;
 < ok 0 -
 > exec
-| CREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN (new).id > 1:::INT8 EXECUTE FUNCTION fid_g.log_it();
+| CREATE TRIGGER changed BEFORE UPDATE ON fid_g.notes FOR EACH ROW WHEN ((new).id > 1:::INT8) EXECUTE FUNCTION fid_g.log_it();
 < ok 0 -
 > exec
 | CREATE TRIGGER replaced BEFORE INSERT ON fid_g.notes FOR EACH ROW EXECUTE FUNCTION fid_g.replaced();

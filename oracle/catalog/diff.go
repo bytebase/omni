@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
@@ -841,56 +840,12 @@ func compareTriggers(oldTriggers, newTriggers []*metadatapb.TriggerMetadata) []*
 }
 
 func triggerEqual(a, b *metadatapb.TriggerMetadata) bool {
-	return a.GetName() == b.GetName() && a.GetEvent() == b.GetEvent() && a.GetTiming() == b.GetTiming() &&
-		normalizeTriggerBody(a.GetBody()) == normalizeTriggerBody(b.GetBody())
+	return normalizeTrigger(a) == normalizeTrigger(b)
 }
 
-var (
-	triggerQualifiedName = regexp.MustCompile(`(?i)(TRIGGER\s+|\sON\s+)[A-Z][A-Z0-9_$#]*\.`)
-	triggerCreateReplace = regexp.MustCompile(`(?i)CREATE\s+OR\s+REPLACE\s+TRIGGER`)
-)
-
-func normalizeTriggerBody(body string) string {
-	headerEnd := triggerHeaderEnd(body)
-	header := triggerCreateReplace.ReplaceAllString(normalizeExpression(body[:headerEnd]), "CREATE TRIGGER")
-	header = replaceFirstMatch(header, triggerQualifiedName)
-	header = replaceFirstMatch(header, triggerQualifiedName)
-	return header + normalizeExpression(body[headerEnd:])
-}
-
-func triggerHeaderEnd(body string) int {
-	upper := strings.ToUpper(body)
-	var quote byte
-	for i := 0; i < len(body); i++ {
-		c := body[i]
-		if quote != 0 {
-			if c == quote {
-				quote = 0
-			}
-			continue
-		}
-		if c == '\'' {
-			quote = c
-			continue
-		}
-		if i > 0 && isIdentifierByte(body[i-1]) {
-			continue
-		}
-		for _, keyword := range []string{"BEGIN", "DECLARE"} {
-			if strings.HasPrefix(upper[i:], keyword) && (i+len(keyword) == len(body) || !isIdentifierByte(body[i+len(keyword)])) {
-				return i
-			}
-		}
-	}
-	return len(body)
-}
-
-func replaceFirstMatch(text string, pattern *regexp.Regexp) string {
-	match := pattern.FindStringSubmatchIndex(text)
-	if match == nil || len(match) < 4 {
-		return text
-	}
-	return text[:match[0]] + text[match[2]:match[3]] + text[match[1]:]
+// normalizeTrigger is a trigger's statement for comparison, as if on one table.
+func normalizeTrigger(trigger *metadatapb.TriggerMetadata) string {
+	return normalizeExpression(triggerStatement("", "", trigger))
 }
 
 func viewNeedsRecreate(a, b *metadatapb.ViewMetadata) bool {
@@ -979,7 +934,7 @@ func materializedViewNeedsRecreate(a, b *metadatapb.MaterializedViewMetadata) bo
 func normalizeTriggers(triggers []*metadatapb.TriggerMetadata) string {
 	var parts []string
 	for _, trigger := range triggers {
-		parts = append(parts, trigger.GetName()+"\x00"+normalizeTriggerBody(trigger.GetBody()))
+		parts = append(parts, normalizeTrigger(trigger))
 	}
 	return strings.Join(parts, "\x01")
 }

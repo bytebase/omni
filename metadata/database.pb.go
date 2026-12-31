@@ -3662,19 +3662,33 @@ type TriggerMetadata struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// The name of the trigger.
 	Name string `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	// The event that triggers this action, such as INSERT, UPDATE, DELETE, or TRUNCATE.
+	// The events that fire the trigger, such as INSERT, or INSERT OR UPDATE OF a, b.
+	// SQL Server separates them with a comma.
 	Event string `protobuf:"bytes,3,opt,name=event,proto3" json:"event,omitempty"`
 	// The timing of when the trigger fires, such as BEFORE or AFTER.
 	Timing string `protobuf:"bytes,4,opt,name=timing,proto3" json:"timing,omitempty"`
-	// The body of the trigger.
+	// What the trigger runs: its code, or EXECUTE FUNCTION f(). An older sync of
+	// PostgreSQL, CockroachDB, Oracle and SQL Server stored the whole CREATE
+	// TRIGGER here, and none of the fields from level on.
 	Body                string `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
 	SqlMode             string `protobuf:"bytes,6,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,7,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,8,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	Comment             string `protobuf:"bytes,9,opt,name=comment,proto3" json:"comment,omitempty"`
 	SkipDump            bool   `protobuf:"varint,10,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
-	// Whether the trigger is disabled and does not fire (SQL Server DISABLE TRIGGER).
-	Disabled      bool `protobuf:"varint,11,opt,name=disabled,proto3" json:"disabled,omitempty"`
+	// Whether the trigger is disabled and does not fire.
+	Disabled bool `protobuf:"varint,11,opt,name=disabled,proto3" json:"disabled,omitempty"`
+	// ROW or STATEMENT: whether it fires for each row or once. Empty where the
+	// engine has no such clause.
+	Level string `protobuf:"bytes,12,opt,name=level,proto3" json:"level,omitempty"`
+	// The condition of its WHEN clause, without the parentheses around it.
+	Condition string `protobuf:"bytes,13,opt,name=condition,proto3" json:"condition,omitempty"`
+	// The names it gives the old and new rows, such as OLD TABLE AS o.
+	Referencing string `protobuf:"bytes,14,opt,name=referencing,proto3" json:"referencing,omitempty"`
+	// Its rarer clauses, as the statement writes them: DEFERRABLE INITIALLY
+	// DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle, WITH EXECUTE
+	// AS and NOT FOR REPLICATION of SQL Server.
+	Options       string `protobuf:"bytes,15,opt,name=options,proto3" json:"options,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3777,6 +3791,34 @@ func (x *TriggerMetadata) GetDisabled() bool {
 		return x.Disabled
 	}
 	return false
+}
+
+func (x *TriggerMetadata) GetLevel() string {
+	if x != nil {
+		return x.Level
+	}
+	return ""
+}
+
+func (x *TriggerMetadata) GetCondition() string {
+	if x != nil {
+		return x.Condition
+	}
+	return ""
+}
+
+func (x *TriggerMetadata) GetReferencing() string {
+	if x != nil {
+		return x.Referencing
+	}
+	return ""
+}
+
+func (x *TriggerMetadata) GetOptions() string {
+	if x != nil {
+		return x.Options
+	}
+	return ""
 }
 
 // RuleMetadata is the metadata for PostgreSQL rules.
@@ -10545,7 +10587,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bunlogged\x18\x14 \x01(\bR\bunlogged\x12&\n" +
 	"\x0fnode_cache_size\x18\x15 \x01(\tR\rnodeCacheSize\x12\x18\n" +
 	"\avirtual\x18\x16 \x01(\bR\avirtual\x12\x18\n" +
-	"\aoptions\x18\x17 \x03(\tR\aoptions\"\xc0\x02\n" +
+	"\aoptions\x18\x17 \x03(\tR\aoptions\"\xb0\x03\n" +
 	"\x0fTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x03 \x01(\tR\x05event\x12\x16\n" +
@@ -10557,7 +10599,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\acomment\x18\t \x01(\tR\acomment\x12\x1b\n" +
 	"\tskip_dump\x18\n" +
 	" \x01(\bR\bskipDump\x12\x1a\n" +
-	"\bdisabled\x18\v \x01(\bR\bdisabledJ\x04\b\x02\x10\x03\"\xd0\x01\n" +
+	"\bdisabled\x18\v \x01(\bR\bdisabled\x12\x14\n" +
+	"\x05level\x18\f \x01(\tR\x05level\x12\x1c\n" +
+	"\tcondition\x18\r \x01(\tR\tcondition\x12 \n" +
+	"\vreferencing\x18\x0e \x01(\tR\vreferencing\x12\x18\n" +
+	"\aoptions\x18\x0f \x01(\tR\aoptionsJ\x04\b\x02\x10\x03\"\xd0\x01\n" +
 	"\fRuleMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x1c\n" +

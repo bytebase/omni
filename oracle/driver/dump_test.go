@@ -94,6 +94,8 @@ func TestDumpRestores(t *testing.T) {
 	sourcePartCount := queryString(t, db, fmt.Sprintf(`SELECT COUNT(*) FROM all_part_tables WHERE owner = '%s'`, dumpSchema))
 	sourceMVPolicy := queryString(t, db, fmt.Sprintf(`SELECT LISTAGG(mview_name || ':' || build_mode || '/' || refresh_method || '/' || refresh_mode, ',') WITHIN GROUP (ORDER BY mview_name) FROM all_mviews WHERE owner = '%s'`, dumpSchema))
 	sourceIdentOpts := queryString(t, db, fmt.Sprintf(`SELECT LISTAGG(cache_size || ':' || cycle_flag || ':' || min_value || ':' || max_value, ',') WITHIN GROUP (ORDER BY cache_size, cycle_flag, min_value) FROM all_sequences WHERE sequence_owner = '%s' AND sequence_name LIKE 'ISEQ$$_%%'`, dumpSchema))
+	triggers := fmt.Sprintf(`SELECT LISTAGG(trigger_name || ' ' || trigger_type || ' ' || triggering_event || ' ' || status || ' ' || referencing_names || ' ' || when_clause, ', ') WITHIN GROUP (ORDER BY trigger_name) FROM all_triggers WHERE owner = '%s'`, dumpSchema)
+	sourceTriggers := queryString(t, db, triggers)
 	sourcePkgBodyCount := queryString(t, db, fmt.Sprintf(`SELECT COUNT(*) FROM all_objects WHERE owner = '%s' AND object_type = 'PACKAGE BODY'`, dumpSchema))
 
 	var dump strings.Builder
@@ -117,6 +119,9 @@ func TestDumpRestores(t *testing.T) {
 	}
 	if got := queryString(t, db, fmt.Sprintf(`SELECT LISTAGG(cache_size || ':' || cycle_flag || ':' || min_value || ':' || max_value, ',') WITHIN GROUP (ORDER BY cache_size, cycle_flag, min_value) FROM all_sequences WHERE sequence_owner = '%s' AND sequence_name LIKE 'ISEQ$$_%%'`, dumpSchema)); got != sourceIdentOpts {
 		t.Errorf("identity sequence options = %q, want %q", got, sourceIdentOpts)
+	}
+	if got := queryString(t, db, triggers); got != sourceTriggers {
+		t.Errorf("triggers = %q, want %q", got, sourceTriggers)
 	}
 	if got := queryString(t, db, fmt.Sprintf(`SELECT COUNT(*) FROM all_objects WHERE owner = '%s' AND object_type = 'PACKAGE BODY'`, dumpSchema)); got != sourcePkgBodyCount {
 		t.Errorf("package body count = %s, want %s", got, sourcePkgBodyCount)

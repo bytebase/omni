@@ -841,7 +841,7 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			report.Missing[key] = errors.New("trigger has no body")
 			return
 		}
-		stmt, err := parseStatement[*nodes.CreateTrigStmt](tr.GetBody())
+		stmt, err := parseStatement[*nodes.CreateTrigStmt](TriggerStatement(schemaName, relName, tr))
 		if err != nil {
 			report.Missing[key] = err
 			return
@@ -862,6 +862,9 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			trigName := cmp.Or(stmt.Trigname, tr.GetName())
 			for _, installed := range c.TriggersOf(rel.OID) {
 				if installed.Name == trigName && installed.ParentTriggerOID == 0 {
+					if tr.GetDisabled() {
+						installed.Enabled = 'D'
+					}
 					if tr.GetSkipDump() {
 						c.markExtensionMembers(installed.OID, installed.OID+1, "")
 					}

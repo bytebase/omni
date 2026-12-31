@@ -310,7 +310,7 @@ func newPgSnapshot(db *metadata.DatabaseSchemaMetadata) *pgSnapshot {
 			trigs := make(map[string]bool, len(t.GetTriggers()))
 			for _, tr := range t.GetTriggers() {
 				trigs[tr.GetName()] = true
-				if fSchema, fName, ok := parseTriggerFunc(tr.GetBody()); ok {
+				if fSchema, fName, ok := parseTriggerFunc(pgcatalog.TriggerStatement(name, t.GetName(), tr)); ok {
 					s.trigFuncs[[2]string{fSchema, fName}] = append(s.trigFuncs[[2]string{fSchema, fName}], syncedTrigRef{
 						tableSchema: name,
 						tableName:   t.GetName(),

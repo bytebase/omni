@@ -6,6 +6,8 @@ import (
 	"strconv"
 	"strings"
 
+	"google.golang.org/protobuf/proto"
+
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
@@ -927,9 +929,6 @@ func (c *Catalog) execAlterSchema(n *ast.AlterSchemaStmt) error {
 				delete(c.tableByName, tableKey{schema: srcSchema.Name, table: t.Name})
 				targetSchema.Tables = append(targetSchema.Tables, t)
 				c.indexTable(targetSchema.Name, t)
-				for _, tr := range t.Triggers {
-					tr.Body = qualifyTriggerDefinition(tr.Body, targetSchema.Name, t.Name, true)
-				}
 				for _, fk := range inboundFKs {
 					fk.ReferencedSchema = targetSchema.Name
 				}
@@ -955,9 +954,6 @@ func (c *Catalog) execAlterSchema(n *ast.AlterSchemaStmt) error {
 		}
 		srcSchema.Views = append(srcSchema.Views[:i], srcSchema.Views[i+1:]...)
 		v.Definition = qualifyModuleDefinition(v.Definition, targetSchema.Name, true)
-		for _, tr := range v.Triggers {
-			tr.Body = qualifyTriggerDefinition(tr.Body, targetSchema.Name, v.Name, true)
-		}
 		targetSchema.Views = append(targetSchema.Views, v)
 		return nil
 	case kindProcedure:
@@ -2242,36 +2238,16 @@ func (c *Catalog) execCreateOrAlterTrigger(n *ast.CreateTriggerStmt, source stri
 		return mssqlErr(2110, "Cannot alter trigger '%s' on '%s' because this trigger does not belong to this object. Specify the correct trigger name or the correct target object name.", trigName, parentName)
 	}
 
-	var events []string
-	if n.Events != nil {
-		for _, item := range n.Events.Items {
-			switch event := item.(type) {
-			case *ast.String:
-				events = append(events, event.Str)
-			case *ast.TriggerEvent:
-				events = append(events, event.Name)
-			}
-		}
+	trigger, ok := TriggerParts(definitionText(n, source))
+	if !ok {
+		trigger = &metadata.TriggerMetadata{Body: definitionText(n, source)}
 	}
-	timing := n.TriggerType
-	if strings.EqualFold(timing, "FOR") {
-		timing = "AFTER"
-	}
-	body := definitionText(n, source)
-	if pureAlter {
-		body = creationDefinition(body)
-	} else if n.OrAlter {
-		body = dropOrAlter(body)
-	}
-	trigger := &metadata.TriggerMetadata{
-		Name:   trigName,
-		Timing: timing,
-		Event:  strings.Join(events, ","),
-		Body:   body,
-	}
+	trigger.Name = trigName
 	// CREATE OR ALTER and ALTER replace the trigger they name.
 	if existing != nil && (n.OrAlter || pureAlter) && owner == target {
-		existing.Name, existing.Timing, existing.Event, existing.Body = trigger.Name, trigger.Timing, trigger.Event, trigger.Body
+		trigger.Comment, trigger.SkipDump, trigger.Disabled = existing.Comment, existing.SkipDump, existing.Disabled
+		proto.Reset(existing)
+		proto.Merge(existing, trigger)
 		return nil
 	}
 	if parentKind == kindTable {
@@ -3729,63 +3705,6 @@ func qualifyModuleDefinition(definition, schemaName string, forceQualify bool) s
 	}
 	qualified := quote(schemaName) + "." + quote(nameRef.Object)
 	return definition[:nameRef.Loc.Start] + qualified + definition[nameRef.Loc.End:]
-}
-
-// qualifyTriggerDefinition updates a trigger CREATE statement's trigger schema
-// and ON target table/view schema. When forceQualify is false, already-matching
-// or unqualified references are preserved verbatim.
-func qualifyTriggerDefinition(definition, schemaName, parentName string, forceQualify bool) string {
-	if schemaName == "" || strings.TrimSpace(definition) == "" {
-		return definition
-	}
-	list, err := parser.Parse(definition)
-	if err != nil || len(list.Items) == 0 {
-		return definition
-	}
-	trig, ok := list.Items[0].(*ast.CreateTriggerStmt)
-	if !ok {
-		return definition
-	}
-	type replacement struct {
-		start int
-		end   int
-		text  string
-	}
-	var reps []replacement
-	addRef := func(ref *ast.TableRef, targetObj string) {
-		if ref == nil || ref.Loc.Start < 0 || ref.Loc.End <= ref.Loc.Start || ref.Loc.End > len(definition) {
-			return
-		}
-		if ref.Schema == "" && !forceQualify {
-			return
-		}
-		if ref.Schema != "" && strings.EqualFold(ref.Schema, schemaName) && (targetObj == "" || strings.EqualFold(ref.Object, targetObj)) {
-			return
-		}
-		obj := ref.Object
-		if targetObj != "" {
-			obj = targetObj
-		}
-		reps = append(reps, replacement{
-			start: ref.Loc.Start,
-			end:   ref.Loc.End,
-			text:  quote(schemaName) + "." + quote(obj),
-		})
-	}
-	addRef(trig.Name, "")
-	addRef(trig.Table, parentName)
-	if len(reps) == 0 {
-		return definition
-	}
-	// Apply replacements from right to left so earlier byte offsets remain valid.
-	if len(reps) == 2 && reps[0].start < reps[1].start {
-		reps[0], reps[1] = reps[1], reps[0]
-	}
-	out := definition
-	for _, r := range reps {
-		out = out[:r.start] + r.text + out[r.end:]
-	}
-	return out
 }
 
 func isZeroNumericExpr(expr ast.ExprNode) bool {

@@ -839,11 +839,13 @@ func SequenceDefinition(schema string, sequence *metadatapb.SequenceMetadata) (s
 }
 
 func writeTrigger(out io.Writer, schema string, table string, trigger *metadatapb.TriggerMetadata) error {
-	if _, err := io.WriteString(out, trigger.Body); err != nil {
+	if _, err := io.WriteString(out, TriggerStatement(schema, table, trigger)+";\n\n"); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, ";\n\n"); err != nil {
-		return err
+	if trigger.Disabled {
+		if _, err := fmt.Fprintf(out, "ALTER TABLE %s DISABLE TRIGGER %s;\n\n", quoteQualified(schema, table), quoteIdentAlways(trigger.Name)); err != nil {
+			return err
+		}
 	}
 
 	if len(trigger.Comment) > 0 {

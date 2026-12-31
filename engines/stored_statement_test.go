@@ -31,11 +31,8 @@ var sourceFields = map[string]bool{
 // that no longer holds fails the test.
 var statementFields = []string{
 	"cockroachdb IndexMetadata.definition",
-	"mssql TriggerMetadata.body",
 	"mssql ViewMetadata.definition",
-	"oracle TriggerMetadata.body",
 	"pg IndexMetadata.definition",
-	"pg TriggerMetadata.body",
 	"redshift IndexMetadata.definition",
 	"snowflake ObjectMetadata.definition",
 	"snowflake TaskMetadata.definition",
