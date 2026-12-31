@@ -45,9 +45,12 @@ func collectExprDeps(expr nodes.Node) (funcRefs, relRefs, typeRefs []string) {
 			if x.Relname != "" && (x.Schemaname != "" || !cteNames[x.Relname]) {
 				relRefs = append(relRefs, qualifiedRangeVar(x))
 			}
-		case *nodes.TypeName:
-			if name := typeNameQualified(x); name != "" {
-				typeRefs = append(typeRefs, name)
+		case *nodes.TypeCast:
+			if x.TypeName != nil {
+				name := typeNameQualified(x.TypeName)
+				if name != "" {
+					typeRefs = append(typeRefs, name)
+				}
 			}
 		}
 		return true

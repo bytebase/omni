@@ -204,6 +204,15 @@ CREATE VIEW public.a_test AS SELECT x FROM json_to_record('{}') AS t(x public.ti
 CREATE TYPE public."A.r (x)" AS RANGE (subtype = time, subtype_diff = public.time_diff);
 CREATE FUNCTION public.a_dotted(x public."A.r (x)") RETURNS public."A.r (x)" LANGUAGE sql AS 'SELECT x';
 CREATE VIEW public.a_dotted_view AS SELECT NULL::public."A.r (x)"[] AS x, public."A.r (x)"('09:00', '17:00') AS y;
+CREATE SCHEMA "s.x";
+CREATE TABLE "s.x".z (id int);
+CREATE DOMAIN "s.x".d AS "s.x".z;
+CREATE FUNCTION "s.x".a(x "s.x".d) RETURNS int LANGUAGE sql AS 'SELECT 1';
+CREATE FUNCTION public.z_fixed(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';
+CREATE TABLE public.a_uses (x int, CHECK (public.z_fixed(x) > 0), EXCLUDE USING btree (public.z_fixed(x) WITH =));
+CREATE INDEX a_uses_x ON public.a_uses (public.z_fixed(x));
+CREATE TABLE public.a_parts (id int, x time) PARTITION BY RANGE (id);
+CREATE TABLE public.a_parts_1 PARTITION OF public.a_parts (CHECK (x <@ public.timerange('09:00', '17:00')), CHECK (public.z_fixed(id) > 0)) DEFAULT;
 CREATE FOREIGN DATA WRAPPER w;
 CREATE SERVER s FOREIGN DATA WRAPPER w;
 CREATE FOREIGN TABLE public.a_far (x time DEFAULT lower(public.timerange('09:00', '17:00'))) SERVER s;
