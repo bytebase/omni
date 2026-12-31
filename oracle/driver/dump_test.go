@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/oracle/catalog"
 	"github.com/bytebase/omni/oracle/internal/testcontainer"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
@@ -108,6 +109,19 @@ func TestDumpRestores(t *testing.T) {
 		t.Fatalf("dumping: %v", err)
 	}
 
+	// ExtractMetadata reads a dump back without losing what it states.
+	loaded, err := catalog.Engine.ExtractMetadata(context.Background(), dump.String())
+	if err != nil {
+		t.Fatalf("loading the dump: %v", err)
+	}
+	redumped, err := catalog.DatabaseDefinition(loaded)
+	if err != nil {
+		t.Fatalf("dumping what the dump loads as: %v", err)
+	}
+	if diff := cmp.Diff(statementSet(dump.String()), statementSet(redumped)); diff != "" {
+		t.Errorf("the loaded dump states another schema (-source +loaded):\n%s", diff)
+	}
+
 	execCorpus(t, db, "DROP PUBLIC SYNONYM OMNI_DUMP_PS")
 	createSchema(t, db, dumpSchema)
 	execCorpus(t, db, dump.String())
@@ -136,6 +150,14 @@ func TestDumpRestores(t *testing.T) {
 			t.Errorf("%s (-source +restored):\n%s", fact.name, diff)
 		}
 	}
+}
+
+// statementSet is the statements of a dump, sorted: two dumps of a schema may
+// order what does not depend on each other differently.
+func statementSet(dump string) []string {
+	statements := strings.Split(dump, "\n\n")
+	slices.Sort(statements)
+	return statements
 }
 
 // dumpedFacts asks Oracle for what a restore must keep, apart from what the sync

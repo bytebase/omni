@@ -156,6 +156,9 @@ replay tests exercise.
   `CREATE`/`OR REPLACE` on separate lines and `EDITIONABLE`.
 - Triggers extracted from SQL carry their event and timing, and trigger bodies
   compare without schema qualification or `OR REPLACE` spelling differences.
+- `ExtractMetadata` reads a dump back into the fields the sync fills: constraint
+  states, temporary, index-organized and read-only tables, partitioning, and the
+  clauses of an index. `TestDumpRestores` holds it to that.
 - Initial migrations defer function-based indexes until their functions exist.
 - An identity column that becomes ordinary applies its new default after
   `DROP IDENTITY`.

@@ -28,7 +28,7 @@ func GetDatabaseMetadata(schemaText string) (*metadatapb.DatabaseSchemaMetadata,
 	}
 
 	extractor := newMetadataExtractor(schemaText)
-	extractor.allowUsingExistingIndex = true
+	extractor.readsDefinition = true
 	for _, item := range list.Items {
 		raw, ok := item.(*ast.RawStmt)
 		if !ok || raw.Stmt == nil {
@@ -101,38 +101,38 @@ func newMetadataExtractor(schemaText string) *oracleMetadataExtractor {
 }
 
 type oracleMetadataExtractor struct {
-	err                     error
-	units                   *unitBook
-	specItems               map[string]map[string]*plSym
-	signatures              map[string][]plSignature
-	serverConfig            ServerConfig
-	allowUsingExistingIndex bool
-	namedNotNull            map[string]bool
-	primaryKeyNotNull       map[string]bool
-	syntheticConstraints    map[string]bool
-	viewConstraints         map[string][]viewConstraint
-	editioningViews         map[string]bool
-	encryptedColumns        map[string]bool
-	domains                 map[string]bool
-	editions                map[string]bool
-	sequenceCurrent         map[string]*big.Int
-	explicitSchema          bool
-	owner                   string
-	currentDatabase         string
-	currentSchema           string
-	tables                  map[string]*metadatapb.TableMetadata
-	views                   map[string]*metadatapb.ViewMetadata
-	materializedViews       map[string]*metadatapb.MaterializedViewMetadata
-	functions               map[string]*metadatapb.FunctionMetadata
-	procedures              map[string]*metadatapb.ProcedureMetadata
-	triggers                map[string]*metadatapb.TriggerMetadata
-	sequences               map[string]*metadatapb.SequenceMetadata
-	packages                map[string]*metadatapb.PackageMetadata
-	synonyms                map[string]*metadatapb.SynonymMetadata
-	publicSynonyms          map[string]*metadatapb.SynonymMetadata
-	checkNames              map[string]map[string]bool
-	checkNameNext           map[string]map[string]int
-	schemaText              string
+	err                  error
+	units                *unitBook
+	specItems            map[string]map[string]*plSym
+	signatures           map[string][]plSignature
+	serverConfig         ServerConfig
+	readsDefinition      bool // whether it reads a schema's definition, as a dump states it
+	namedNotNull         map[string]bool
+	primaryKeyNotNull    map[string]bool
+	syntheticConstraints map[string]bool
+	viewConstraints      map[string][]viewConstraint
+	editioningViews      map[string]bool
+	encryptedColumns     map[string]bool
+	domains              map[string]bool
+	editions             map[string]bool
+	sequenceCurrent      map[string]*big.Int
+	explicitSchema       bool
+	owner                string
+	currentDatabase      string
+	currentSchema        string
+	tables               map[string]*metadatapb.TableMetadata
+	views                map[string]*metadatapb.ViewMetadata
+	materializedViews    map[string]*metadatapb.MaterializedViewMetadata
+	functions            map[string]*metadatapb.FunctionMetadata
+	procedures           map[string]*metadatapb.ProcedureMetadata
+	triggers             map[string]*metadatapb.TriggerMetadata
+	sequences            map[string]*metadatapb.SequenceMetadata
+	packages             map[string]*metadatapb.PackageMetadata
+	synonyms             map[string]*metadatapb.SynonymMetadata
+	publicSynonyms       map[string]*metadatapb.SynonymMetadata
+	checkNames           map[string]map[string]bool
+	checkNameNext        map[string]map[string]int
+	schemaText           string
 }
 
 func (e *oracleMetadataExtractor) databaseMetadata() *metadatapb.DatabaseSchemaMetadata {
@@ -499,7 +499,7 @@ func (e *oracleMetadataExtractor) extractCreateTable(n *ast.CreateTableStmt) {
 		}
 		return
 	}
-	if n.Global || n.Private {
+	if n.Private || n.Global && !e.readsDefinition {
 		if e.err == nil {
 			e.err = fmt.Errorf("temporary tables are not supported by oracle/catalog")
 		}
@@ -532,6 +532,10 @@ func (e *oracleMetadataExtractor) extractCreateTable(n *ast.CreateTableStmt) {
 	}
 
 	table := e.getOrCreateTable(tableName)
+	if n.Global {
+		table.IsGlobalTemporary = true
+		table.OnCommit = cmp.Or(n.OnCommit, "DELETE ROWS")
+	}
 	for _, item := range listItems(n.Columns) {
 		column, ok := item.(*ast.ColumnDef)
 		if !ok {
@@ -622,6 +626,80 @@ func (e *oracleMetadataExtractor) extractCreateTable(n *ast.CreateTableStmt) {
 	if n.Partition != nil {
 		if partitions := e.extractTablePartitions(n.Partition); len(partitions) > 0 {
 			table.Partitions = partitions
+			table.PartitionBy = partitionByText(n.Partition)
+			for _, fk := range table.ForeignKeys {
+				if n.Partition.ForeignKey == fk.Name {
+					for _, partition := range partitions {
+						partition.Expression = strings.Join(fk.Columns, ", ")
+					}
+				}
+			}
+		}
+	}
+	e.extractTableClauses(n, table)
+}
+
+// extractTableClauses keeps what makes a table an index-organized one, its row
+// movement and READ ONLY, as the sync states them.
+func (e *oracleMetadataExtractor) extractTableClauses(n *ast.CreateTableStmt, table *metadatapb.TableMetadata) {
+	if n.Organization == "INDEX" {
+		table.Clauses = append(table.Clauses, "ORGANIZATION INDEX")
+		for _, item := range listItems(n.Options) {
+			if option, ok := item.(*ast.DDLOption); ok && slices.Contains([]string{"COMPRESS", "MAPPING TABLE", "OVERFLOW"}, option.Key) {
+				table.Clauses = append(table.Clauses, e.nodeText(option))
+			}
+		}
+		for _, index := range table.Indexes {
+			if index.Primary {
+				index.Type = "IOT - TOP"
+			}
+		}
+	}
+	if n.RowMovement == "ENABLE" {
+		table.Clauses = append(table.Clauses, "ENABLE ROW MOVEMENT")
+	}
+	if n.ReadOnly == "READ ONLY" {
+		table.Alters = append(table.Alters, "READ ONLY")
+	}
+}
+
+// partitionByText is the PARTITION BY of a table that the type and key of its
+// partitions do not state.
+func partitionByText(clause *ast.PartitionClause) string {
+	switch {
+	case clause.Type == ast.PARTITION_REFERENCE:
+		return `PARTITION BY REFERENCE ("` + clause.ForeignKey + `")`
+	case clause.Type == ast.PARTITION_SYSTEM:
+		return "PARTITION BY SYSTEM"
+	case clause.Automatic:
+		var columns []string
+		for _, item := range listItems(clause.Columns) {
+			if column, ok := item.(*ast.ColumnRef); ok {
+				columns = append(columns, `"`+column.Column+`"`)
+			}
+		}
+		return "PARTITION BY LIST (" + strings.Join(columns, ", ") + ") AUTOMATIC"
+	default:
+		return ""
+	}
+}
+
+// addIndexClauses keeps the clauses of an index that the sync states: how it is
+// partitioned, its index type and parameters, its compression and UNUSABLE.
+func (e *oracleMetadataExtractor) addIndexClauses(index *metadatapb.IndexMetadata, options *ast.List) {
+	for _, item := range listItems(options) {
+		option, ok := item.(*ast.DDLOption)
+		if !ok {
+			continue
+		}
+		switch option.Key {
+		case "REVERSE":
+			index.Type += "/REV"
+		case "LOCAL", "GLOBAL", "COMPRESS", "INDEXTYPE", "PARAMETERS", "UNUSABLE":
+			if text := e.nodeText(option); text != "NOCOMPRESS" && text != "GLOBAL" {
+				index.Clauses = append(index.Clauses, text)
+			}
+		default:
 		}
 	}
 }
@@ -756,7 +834,7 @@ func (e *oracleMetadataExtractor) extractColumnConstraint(n *ast.ColumnConstrain
 	if e.constraintDisabled(n.Loc) {
 		return
 	}
-	if !e.allowUsingExistingIndex && e.constraintUsesExistingIndex(n.UsingIndex) {
+	if !e.readsDefinition && e.constraintUsesExistingIndex(n.UsingIndex) {
 		return
 	}
 	switch n.Type {
@@ -781,7 +859,7 @@ func (e *oracleMetadataExtractor) extractColumnConstraint(n *ast.ColumnConstrain
 			e.primaryKeyNotNull[table.Name+"\x00"+column.Name] = true
 		}
 		constraintName := e.resolveConstraintName(table, n.Name, fmt.Sprintf("PK_%s", table.Name))
-		if e.allowUsingExistingIndex && n.UsingIndex != "" {
+		if e.readsDefinition && n.UsingIndex != "" {
 			if !e.attachConstraintToExistingIndex(table, n.UsingIndex, constraintName, []string{column.Name}, true) {
 				_ = e.constraintUsesExistingIndex(n.UsingIndex)
 			}
@@ -806,7 +884,7 @@ func (e *oracleMetadataExtractor) extractColumnConstraint(n *ast.ColumnConstrain
 			return
 		}
 		name := e.resolveConstraintName(table, n.Name, fmt.Sprintf("UK_%s_%s", table.Name, column.Name))
-		if e.allowUsingExistingIndex && n.UsingIndex != "" {
+		if e.readsDefinition && n.UsingIndex != "" {
 			if !e.attachConstraintToExistingIndex(table, n.UsingIndex, name, []string{column.Name}, false) {
 				_ = e.constraintUsesExistingIndex(n.UsingIndex)
 			}
@@ -853,16 +931,18 @@ func (e *oracleMetadataExtractor) extractColumnConstraint(n *ast.ColumnConstrain
 }
 
 func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint, table *metadatapb.TableMetadata) {
-	if e.constraintDisabled(n.Loc) {
+	if e.readsDefinition {
+		defer e.keepConstraintState(n, table, len(table.Indexes), len(table.CheckConstraints), len(table.ForeignKeys))
+	} else if e.constraintDisabled(n.Loc) {
 		return
 	}
-	if !e.allowUsingExistingIndex && e.constraintUsesExistingIndex(n.UsingIndex) {
+	if !e.readsDefinition && e.constraintUsesExistingIndex(n.UsingIndex) {
 		return
 	}
 	columns := stringList(n.Columns)
 	switch n.Type {
 	case ast.CONSTRAINT_PRIMARY:
-		if n.Deferrable || n.Initially != "" {
+		if !e.readsDefinition && (n.Deferrable || n.Initially != "") {
 			if e.err == nil {
 				e.err = fmt.Errorf("deferrable constraints are not supported by oracle/catalog")
 			}
@@ -879,7 +959,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 			}
 		}
 		constraintName := e.resolveConstraintName(table, n.Name, fmt.Sprintf("PK_%s", table.Name))
-		if e.allowUsingExistingIndex && n.UsingIndex != "" {
+		if e.readsDefinition && n.UsingIndex != "" {
 			if e.attachConstraintToExistingIndex(table, n.UsingIndex, constraintName, columns, true) {
 				markColumnsNotNull(table, columns)
 			} else {
@@ -898,7 +978,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 		})
 		markColumnsNotNull(table, columns)
 	case ast.CONSTRAINT_UNIQUE:
-		if n.Deferrable || n.Initially != "" {
+		if !e.readsDefinition && (n.Deferrable || n.Initially != "") {
 			if e.err == nil {
 				e.err = fmt.Errorf("deferrable constraints are not supported by oracle/catalog")
 			}
@@ -908,7 +988,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 			return
 		}
 		constraintName := e.resolveConstraintName(table, n.Name, fmt.Sprintf("UK_%s_%d", table.Name, len(table.Indexes)+1))
-		if e.allowUsingExistingIndex && n.UsingIndex != "" {
+		if e.readsDefinition && n.UsingIndex != "" {
 			if !e.attachConstraintToExistingIndex(table, n.UsingIndex, constraintName, columns, false) {
 				_ = e.constraintUsesExistingIndex(n.UsingIndex)
 			}
@@ -923,7 +1003,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 			IsConstraint: true,
 		})
 	case ast.CONSTRAINT_CHECK:
-		if n.Deferrable || n.Initially != "" {
+		if !e.readsDefinition && (n.Deferrable || n.Initially != "") {
 			if e.err == nil {
 				e.err = fmt.Errorf("deferrable constraints are not supported by oracle/catalog")
 			}
@@ -938,7 +1018,7 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 		}
 		e.appendCheckConstraint(table, checkName, n.Expr)
 	case ast.CONSTRAINT_FOREIGN:
-		if n.Deferrable || n.Initially != "" {
+		if !e.readsDefinition && (n.Deferrable || n.Initially != "") {
 			if e.err == nil {
 				e.err = fmt.Errorf("deferrable foreign keys are not supported by oracle/catalog")
 			}
@@ -947,6 +1027,29 @@ func (e *oracleMetadataExtractor) extractTableConstraint(n *ast.TableConstraint,
 		fkName := e.resolveConstraintName(table, n.Name, fmt.Sprintf("FK_%s_%d", table.Name, len(table.ForeignKeys)+1))
 		e.appendForeignKey(table, fkName, columns, n.RefTable, n.RefColumns, n.OnDelete)
 	default:
+	}
+}
+
+// keepConstraintState gives what a constraint added to the table, after the given
+// numbers of its objects, the state the constraint has.
+func (e *oracleMetadataExtractor) keepConstraintState(n *ast.TableConstraint, table *metadatapb.TableMetadata, indexes, checks, foreignKeys int) {
+	deferred := n.Initially == "DEFERRED"
+	for i, index := range table.Indexes {
+		if i >= indexes {
+			e.addIndexClauses(index, n.IndexOptions)
+		}
+		if i >= indexes || n.UsingIndex != "" && index.Name == n.UsingIndex {
+			index.NotEnforced, index.NotValidated, index.Rely = n.Disabled, n.NotValidated, n.Rely
+			index.Deferrable, index.InitiallyDeferred = n.Deferrable, deferred
+		}
+	}
+	for _, check := range table.CheckConstraints[checks:] {
+		check.NotEnforced, check.NotValidated, check.Rely = n.Disabled, n.NotValidated, n.Rely
+		check.Deferrable, check.InitiallyDeferred = n.Deferrable, deferred
+	}
+	for _, foreignKey := range table.ForeignKeys[foreignKeys:] {
+		foreignKey.NotEnforced, foreignKey.NotValidated, foreignKey.Rely = n.Disabled, n.NotValidated, n.Rely
+		foreignKey.Deferrable, foreignKey.InitiallyDeferred = n.Deferrable, deferred
 	}
 }
 
@@ -1329,6 +1432,14 @@ func (e *oracleMetadataExtractor) extractAlterTable(n *ast.AlterTableStmt) {
 			}
 			if cascade && len(droppedColumns) > 0 {
 				e.dropIncomingForeignKeysForColumns(table.Name, droppedColumns)
+			}
+		case ast.AT_ALTER_PROPERTY:
+			switch action.Subtype {
+			case "READ ONLY":
+				table.Alters = []string{"READ ONLY"}
+			case "READ WRITE":
+				table.Alters = nil
+			default:
 			}
 		case ast.AT_ENABLE_DISABLE, ast.AT_MODIFY_CONSTRAINT:
 			if e.err == nil {
@@ -2590,8 +2701,8 @@ func (e *oracleMetadataExtractor) attachConstraintToExistingIndex(table *metadat
 // Oracle to create inline (USING INDEX (CREATE INDEX ...)). The snapshot holds
 // the constraint's index, not the separate index it reuses, so the definition
 // would create both. The physical properties form (USING INDEX TABLESPACE ...,
-// USING INDEX LOCAL) names no index and stays a documented gap: the catalog
-// ignores it like every other storage clause.
+// USING INDEX LOCAL) names no index: addIndexClauses keeps what of it the sync
+// states, and the catalog ignores the rest like every other storage clause.
 func (e *oracleMetadataExtractor) constraintUsesExistingIndex(indexName string) bool {
 	if indexName == "" {
 		return false
@@ -2888,6 +2999,8 @@ func (e *oracleMetadataExtractor) extractCreateIndex(n *ast.CreateIndexStmt) {
 		index.Type = "FUNCTION-BASED BITMAP"
 	}
 
+	e.addIndexClauses(index, n.Options)
+
 	if materializedView := e.materializedViews[resolved]; materializedView != nil {
 		materializedView.Indexes = append(materializedView.Indexes, index)
 		return
@@ -3015,6 +3128,9 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 		}
 		if n.EnableQuery {
 			materializedView.Clauses = []string{"ENABLE QUERY REWRITE"}
+		}
+		if n.Partition != nil {
+			materializedView.Partitions = e.extractTablePartitions(n.Partition)
 		}
 		if table := e.tables[viewName]; table != nil {
 			materializedView.Triggers = append(materializedView.Triggers, table.Triggers...)
@@ -4038,7 +4154,7 @@ func (e *oracleMetadataExtractor) extractTablePartitions(clause *ast.PartitionCl
 		return nil
 	}
 	partType := partitionTypeFromAST(clause.Type)
-	if partType == metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED {
+	if partType == metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED && partitionByText(clause) == "" {
 		return nil
 	}
 	keyExpr := e.extractPartitionKeyExpr(clause.Columns)
@@ -4089,6 +4205,14 @@ func (e *oracleMetadataExtractor) extractTablePartitions(clause *ast.PartitionCl
 			}
 		}
 		partitions = append(partitions, pm)
+	}
+	for _, item := range templateSubs {
+		if def, ok := item.(*ast.PartitionDef); ok && len(partitions) > 0 {
+			partitions[0].SubpartitionTemplate = append(partitions[0].SubpartitionTemplate, &metadatapb.TablePartitionMetadata{
+				Name:  def.Name,
+				Value: e.extractPartitionValues(def.Values),
+			})
+		}
 	}
 	return partitions
 }

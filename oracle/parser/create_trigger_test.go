@@ -190,3 +190,25 @@ func TestParseCreateTriggerUpdateOfColumns(t *testing.T) {
 		t.Errorf("UpdateColumns = %q, want [STATUS AMOUNT]", got)
 	}
 }
+
+// TestParseCreateTriggerOrdering holds the clauses between FOR EACH ROW and ENABLE
+// to the order Oracle 23.26 takes them in.
+func TestParseCreateTriggerOrdering(t *testing.T) {
+	for clauses, ok := range map[string]bool{
+		"FOLLOWS k1.t1":                            true,
+		`FOLLOWS k1.t1, "t2" DISABLE`:              true,
+		"REVERSE CROSSEDITION PRECEDES t1 DISABLE": true,
+		"FORWARD CROSSEDITION":                     true,
+		"FOLLOWS":                                  false,
+		"FOLLOWS t1,":                              false,
+		"FOLLOWS t1 PRECEDES t2":                   false,
+		"ENABLE FOLLOWS t1":                        false,
+		"FOLLOWS t1 FORWARD CROSSEDITION":          false,
+		"FORWARD":                                  false,
+	} {
+		_, err := Parse("CREATE TRIGGER t3 BEFORE INSERT ON t FOR EACH ROW " + clauses + " BEGIN NULL; END;")
+		if (err == nil) != ok {
+			t.Errorf("%s: error %v, want accepted = %v", clauses, err, ok)
+		}
+	}
+}

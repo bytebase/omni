@@ -254,3 +254,20 @@ func TestParseCreateIndexLoc(t *testing.T) {
 		t.Errorf("expected Loc.End > Loc.Start, got %d", stmt.Loc.End)
 	}
 }
+
+// TestParseCreateIndexUnusable: Oracle 23.26 takes UNUSABLE among the attributes of
+// an index in any order.
+func TestParseCreateIndexUnusable(t *testing.T) {
+	for clauses, ok := range map[string]bool{
+		"UNUSABLE":                       true,
+		"INVISIBLE UNUSABLE":             true,
+		"UNUSABLE REVERSE":               true,
+		"UNUSABLE DEFERRED INVALIDATION": true,
+		"USABLE":                         true,
+		"UNUSABLE zzz":                   false,
+	} {
+		if _, err := Parse("CREATE INDEX i ON t (b) " + clauses); (err == nil) != ok {
+			t.Errorf("%s: error %v, want accepted = %v", clauses, err, ok)
+		}
+	}
+}

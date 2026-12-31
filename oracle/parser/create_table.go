@@ -1883,10 +1883,14 @@ func (p *Parser) parseTableConstraint() (*nodes.TableConstraint, error) {
 		return nil, err
 	}
 	tc.Deferrable = cs.Deferrable
+	tc.Rely = cs.Rely
+	tc.Disabled = cs.Disabled
+	tc.NotValidated = cs.NotValidated
 	tc.Initially = cs.Initially
 	tc.Tablespace = cs.Tablespace
 	tc.UsingIndex = cs.UsingIndex
 	tc.UsingIndexLocal = cs.UsingIndexLocal
+	tc.IndexOptions = cs.IndexOptions
 
 	tc.Loc.End = p.prev.End
 	return tc, nil
@@ -2234,6 +2238,7 @@ func (p *Parser) parseTableOptions(stmt *nodes.CreateTableStmt, hasColumns bool)
 			stmt.Parallel = "NOPARALLEL"
 
 		case kwCOMPRESS:
+			optStart := p.pos()
 			p.createTableIndexOrganized = stmt.Organization == "INDEX"
 			err := p.parseCreateTablePartitionCompression()
 			p.createTableIndexOrganized = false
@@ -2241,6 +2246,7 @@ func (p *Parser) parseTableOptions(stmt *nodes.CreateTableStmt, hasColumns bool)
 				return err
 			}
 			stmt.Compress = "COMPRESS"
+			appendCreateTableOption(stmt, "COMPRESS", p.createTableOptionValue(optStart+len("COMPRESS")), nodes.Loc{Start: optStart, End: p.prev.End})
 
 		case kwNOCOMPRESS:
 			p.advance()
@@ -2623,6 +2629,7 @@ func (p *Parser) parseTableOptions(stmt *nodes.CreateTableStmt, hasColumns bool)
 					// { MAPPING TABLE | NOMAPPING } belongs to
 					// index_org_table_clause: on any other table Oracle
 					// 23ai answers ORA-00922 at the word after it.
+					optStart := p.pos()
 					mapping := p.cur.Str == "MAPPING"
 					p.advance()
 					if mapping {
@@ -2633,6 +2640,9 @@ func (p *Parser) parseTableOptions(stmt *nodes.CreateTableStmt, hasColumns bool)
 					if stmt.Organization != "INDEX" {
 						return p.syntaxErrorAtCur()
 					}
+					if mapping {
+						appendCreateTableOption(stmt, "MAPPING TABLE", "", nodes.Loc{Start: optStart, End: p.prev.End})
+					}
 				case "INCLUDING":
 					// INCLUDING column_name OVERFLOW
 					p.advance()
@@ -2642,7 +2652,9 @@ func (p *Parser) parseTableOptions(stmt *nodes.CreateTableStmt, hasColumns bool)
 						return parseErr551
 					}
 				case "OVERFLOW":
+					optStart := p.pos()
 					p.advance()
+					appendCreateTableOption(stmt, "OVERFLOW", "", nodes.Loc{Start: optStart, End: p.prev.End})
 				case "REJECT":
 					// REJECT LIMIT { integer | UNLIMITED }
 					p.advance() // consume REJECT

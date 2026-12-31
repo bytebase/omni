@@ -761,10 +761,14 @@ func (p *Parser) parseAlterTableModifyConstraint(start int) (*nodes.AlterTableCm
 		p.advance()
 	}
 	tc.Deferrable = cs.Deferrable
+	tc.Rely = cs.Rely
+	tc.Disabled = cs.Disabled
+	tc.NotValidated = cs.NotValidated
 	tc.Initially = cs.Initially
 	tc.Tablespace = cs.Tablespace
 	tc.UsingIndex = cs.UsingIndex
 	tc.UsingIndexLocal = cs.UsingIndexLocal
+	tc.IndexOptions = cs.IndexOptions
 	tc.Loc = nodes.Loc{Start: start, End: p.prev.End}
 	cmd.Constraint = tc
 	cmd.Loc = nodes.Loc{Start: start, End: p.prev.End}
