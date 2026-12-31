@@ -3844,14 +3844,9 @@ func addedKey(diff *MetadataDiff, schemaName string, fk *metadatapb.ForeignKeyMe
 			if indexDiff.Action != DiffActionCreate || !indexDiff.NewIndex.GetIsConstraint() {
 				continue
 			}
-			all := true
-			for _, column := range fk.GetReferencedColumns() {
-				if !slices.Contains(indexDiff.NewIndex.GetExpressions(), column) {
-					all = false
-					break
-				}
-			}
-			if all {
+			// The sync quotes a key's columns and not a foreign key's.
+			key := unquoteIdentifiers(indexDiff.NewIndex.GetExpressions())
+			if !slices.ContainsFunc(fk.GetReferencedColumns(), func(column string) bool { return !slices.Contains(key, unquoteIdentifier(column)) }) {
 				return tableDiff, indexDiff
 			}
 		}

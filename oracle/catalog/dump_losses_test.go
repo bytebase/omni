@@ -111,7 +111,7 @@ func TestReferencePartitioningAwaitsParentKey(t *testing.T) {
 	}
 	parent := &metadatapb.TableMetadata{
 		Name: "PARENT", Columns: []*metadatapb.ColumnMetadata{number("B"), number("A")},
-		Indexes: []*metadatapb.IndexMetadata{{Name: "PARENT_UK", Expressions: []string{"A"}, Unique: true, IsConstraint: true, Visible: true}},
+		Indexes: []*metadatapb.IndexMetadata{{Name: "PARENT_UK", Expressions: []string{`"A"`}, Unique: true, IsConstraint: true, Visible: true}},
 	}
 	x := &metadatapb.TableMetadata{Name: "X", Columns: []*metadatapb.ColumnMetadata{number("A")}, ForeignKeys: foreignKey("FK_X", "Y")}
 	y := &metadatapb.TableMetadata{Name: "Y", Columns: []*metadatapb.ColumnMetadata{number("A")}, ForeignKeys: foreignKey("FK_Y", "X")}
@@ -150,5 +150,15 @@ func TestWriteIndexKinds(t *testing.T) {
 		if got := b.String(); got != tc.want {
 			t.Errorf("%s: got %q, want %q", tc.index.Type, got, tc.want)
 		}
+	}
+}
+
+// TestMaterializedViewIndexesOfLongName pins the name Oracle 23 gives its index
+// on a view whose name is 128 characters.
+func TestMaterializedViewIndexesOfLongName(t *testing.T) {
+	name := strings.Repeat("V", 128)
+	view := &metadatapb.MaterializedViewMetadata{Name: name, Indexes: []*metadatapb.IndexMetadata{{Name: "I_SNAP$_" + name[:116]}}}
+	if got := materializedViewIndexes(view); len(got) != 0 {
+		t.Errorf("kept %v", got)
 	}
 }
