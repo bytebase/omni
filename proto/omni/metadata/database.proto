@@ -2140,9 +2140,9 @@ message ViewMetadata {
   // and pipeline, such as its collation, as an Extended JSON document.
   string options = 17;
 
-  // The names the statement gives the columns after the view's name, where it
-  // lists them (SQL Server).
-  repeated string column_names = 18;
+  // Whether the statement lists the names of the columns after the view's name
+  // (SQL Server). They are those of columns.
+  bool lists_columns = 18;
 
   // The collection or view that a MongoDB view reads, and the aggregation
   // pipeline it runs over it, as an Extended JSON array.

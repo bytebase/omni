@@ -1964,7 +1964,7 @@ func (c *Catalog) execCreateOrAlterView(n *ast.CreateViewStmt, source string) er
 			if consumer, bound := schemaBoundObjectConsumer(c, schema.Name, v.Name, nil); bound {
 				return mssqlErr(ErrDropSchemaNotEmpty, "Cannot ALTER VIEW '%s' because it is being referenced by object '%s'.", v.Name, consumer)
 			}
-			v.Definition, v.ColumnNames, v.Options, v.CheckOption = parts.Definition, parts.ColumnNames, parts.Options, parts.CheckOption
+			v.Definition, v.Columns, v.ListsColumns, v.Options, v.CheckOption = parts.Definition, parts.Columns, parts.ListsColumns, parts.Options, parts.CheckOption
 			// ALTER VIEW drops every index on an indexed view.
 			v.Indexes = nil
 			if bind {

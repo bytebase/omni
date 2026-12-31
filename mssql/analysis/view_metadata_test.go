@@ -25,17 +25,18 @@ func TestViewParts(t *testing.T) {
 			name: "every clause",
 			text: "-- the header\r\ncreate   view [s].[old name] ([a], \"b]c\", [AS]) with view_metadata, SchemaBinding as\n-- the query\nWITH c AS (SELECT 1 x, 2 y, 3 z) SELECT x, y, z FROM c WITH CHECK OPTION ; -- done",
 			want: &metadata.ViewMetadata{
-				Definition:  "-- the query\nWITH c AS (SELECT 1 x, 2 y, 3 z) SELECT x, y, z FROM c -- done",
-				ColumnNames: []string{"a", "b]c", "AS"},
-				Options:     "WITH VIEW_METADATA, SCHEMABINDING",
-				CheckOption: "CASCADED",
+				Definition:   "-- the query\nWITH c AS (SELECT 1 x, 2 y, 3 z) SELECT x, y, z FROM c -- done",
+				Columns:      []*metadata.ColumnMetadata{{Name: "a", Position: 1}, {Name: "b]c", Position: 2}, {Name: "AS", Position: 3}},
+				ListsColumns: true,
+				Options:      "WITH VIEW_METADATA, SCHEMABINDING",
+				CheckOption:  "CASCADED",
 			},
 			statement: "CREATE VIEW [s].[v] ([a], [b]]c], [AS])\nWITH VIEW_METADATA, SCHEMABINDING\nAS\n-- the query\nWITH c AS (SELECT 1 x, 2 y, 3 z) SELECT x, y, z FROM c -- done\nWITH CHECK OPTION",
 		},
 		{
 			name:      "names that are keywords",
 			text:      "CREATE VIEW [with].[as] ([with], [check]) AS (SELECT [option], ';' FROM [view])",
-			want:      &metadata.ViewMetadata{Definition: "(SELECT [option], ';' FROM [view])", ColumnNames: []string{"with", "check"}},
+			want:      &metadata.ViewMetadata{Definition: "(SELECT [option], ';' FROM [view])", Columns: []*metadata.ColumnMetadata{{Name: "with", Position: 1}, {Name: "check", Position: 2}}, ListsColumns: true},
 			statement: "CREATE VIEW [s].[v] ([with], [check])\nAS\n(SELECT [option], ';' FROM [view])",
 		},
 		{
@@ -77,5 +78,19 @@ func TestViewParts(t *testing.T) {
 	encrypted := &metadata.ViewMetadata{Name: "v", Definition: "/* Definition of view s.v is encrypted. */", Options: "WITH ENCRYPTION, SCHEMABINDING"}
 	if got := ViewStatement("s", encrypted); got != encrypted.Definition || !IsSchemaBound(encrypted) {
 		t.Errorf("encrypted view = %q, schema-bound %v", got, IsSchemaBound(encrypted))
+	}
+}
+
+// TestViewStatementListsColumns writes the names of a synced view's columns only
+// where its statement lists them. SQL Server refuses a list for a SELECT * view
+// that is older than a column of its table.
+func TestViewStatementListsColumns(t *testing.T) {
+	view := &metadata.ViewMetadata{Name: "v", Definition: "SELECT * FROM t", Columns: []*metadata.ColumnMetadata{{Name: "a", Type: "int"}, {Name: "b", Type: "int"}}}
+	if got, want := ViewStatement("s", view), "CREATE VIEW [s].[v]\nAS\nSELECT * FROM t"; got != want {
+		t.Errorf("ViewStatement = %q, want %q", got, want)
+	}
+	view.ListsColumns = true
+	if got, want := ViewStatement("s", view), "CREATE VIEW [s].[v] ([a], [b])\nAS\nSELECT * FROM t"; got != want {
+		t.Errorf("ViewStatement = %q, want %q", got, want)
 	}
 }

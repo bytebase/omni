@@ -9,7 +9,8 @@ import (
 
 const checkOption = "WITH CHECK OPTION"
 
-// ViewParts returns the parts a CREATE VIEW or ALTER VIEW states. The statement
+// ViewParts returns the parts a CREATE VIEW or ALTER VIEW states. Of a column that
+// it lists after the view's name, that is the name alone. The statement
 // is split at its keywords and not parsed. ok is false for any other text, such
 // as a view's query alone.
 func ViewParts(statement string) (view *metadata.ViewMetadata, ok bool) {
@@ -39,9 +40,10 @@ func ViewParts(statement string) (view *metadata.ViewMetadata, ok bool) {
 	}
 	view = &metadata.ViewMetadata{}
 	if word(i) == "(" {
+		view.ListsColumns = true
 		for i++; i < len(tokens) && word(i) != ")"; i++ {
 			if word(i) != "," {
-				view.ColumnNames = append(view.ColumnNames, tokens[i].Str)
+				view.Columns = append(view.Columns, &metadata.ColumnMetadata{Name: tokens[i].Str, Position: int32(len(view.Columns) + 1)})
 			}
 		}
 		i++
@@ -81,15 +83,19 @@ func UpgradedView(view *metadata.ViewMetadata) *metadata.ViewMetadata {
 	if !ok {
 		return view
 	}
+	columns := view.GetColumns()
+	if len(columns) == 0 {
+		columns = parts.Columns
+	}
 	return &metadata.ViewMetadata{
 		Name:              view.GetName(),
 		Definition:        parts.Definition,
-		ColumnNames:       parts.ColumnNames,
+		ListsColumns:      parts.ListsColumns,
 		Options:           parts.Options,
 		CheckOption:       parts.CheckOption,
 		Comment:           view.GetComment(),
 		DependencyColumns: view.GetDependencyColumns(),
-		Columns:           view.GetColumns(),
+		Columns:           columns,
 		Triggers:          view.GetTriggers(),
 		Indexes:           view.GetIndexes(),
 		SkipDump:          view.GetSkipDump(),
@@ -111,10 +117,10 @@ func ViewStatement(schema string, view *metadata.ViewMetadata) string {
 		b.WriteString(bracket(schema) + ".")
 	}
 	b.WriteString(bracket(view.GetName()))
-	if names := view.GetColumnNames(); len(names) > 0 {
-		quoted := make([]string, len(names))
-		for i, name := range names {
-			quoted[i] = bracket(name)
+	if columns := view.GetColumns(); view.GetListsColumns() && len(columns) > 0 {
+		quoted := make([]string, len(columns))
+		for i, column := range columns {
+			quoted[i] = bracket(column.GetName())
 		}
 		b.WriteString(" (" + strings.Join(quoted, ", ") + ")")
 	}

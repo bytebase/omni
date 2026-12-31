@@ -1806,7 +1806,7 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		}
 
 		if parts, ok := analysis.ViewParts(definition.String); ok {
-			view.Definition, view.ColumnNames, view.Options, view.CheckOption = parts.Definition, parts.ColumnNames, parts.Options, parts.CheckOption
+			view.Definition, view.ListsColumns, view.Options, view.CheckOption = parts.Definition, parts.ListsColumns, parts.Options, parts.CheckOption
 		} else {
 			// Definition is null if the view is encrypted.
 			// https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-all-sql-modules-transact-sql?view=sql-server-ver16

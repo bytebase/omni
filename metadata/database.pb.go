@@ -8023,9 +8023,9 @@ type ViewMetadata struct {
 	// VIEW_METADATA of SQL Server. Of a MongoDB view, the options beyond view_on
 	// and pipeline, such as its collation, as an Extended JSON document.
 	Options string `protobuf:"bytes,17,opt,name=options,proto3" json:"options,omitempty"`
-	// The names the statement gives the columns after the view's name, where it
-	// lists them (SQL Server).
-	ColumnNames []string `protobuf:"bytes,18,rep,name=column_names,json=columnNames,proto3" json:"column_names,omitempty"`
+	// Whether the statement lists the names of the columns after the view's name
+	// (SQL Server). They are those of columns.
+	ListsColumns bool `protobuf:"varint,18,opt,name=lists_columns,json=listsColumns,proto3" json:"lists_columns,omitempty"`
 	// The collection or view that a MongoDB view reads, and the aggregation
 	// pipeline it runs over it, as an Extended JSON array.
 	ViewOn        string `protobuf:"bytes,19,opt,name=view_on,json=viewOn,proto3" json:"view_on,omitempty"`
@@ -8183,11 +8183,11 @@ func (x *ViewMetadata) GetOptions() string {
 	return ""
 }
 
-func (x *ViewMetadata) GetColumnNames() []string {
+func (x *ViewMetadata) GetListsColumns() bool {
 	if x != nil {
-		return x.ColumnNames
+		return x.ListsColumns
 	}
-	return nil
+	return false
 }
 
 func (x *ViewMetadata) GetViewOn() string {
@@ -11161,7 +11161,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fTYPE_VIRTUAL\x10\x01\x12\x0f\n" +
-	"\vTYPE_STORED\x10\x02\"\xd7\x06\n" +
+	"\vTYPE_STORED\x10\x02\"\xd9\x06\n" +
 	"\fViewMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -11184,8 +11184,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"databricks\x18\x10 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
 	"databricks\x12\x18\n" +
-	"\aoptions\x18\x11 \x01(\tR\aoptions\x12!\n" +
-	"\fcolumn_names\x18\x12 \x03(\tR\vcolumnNames\x12\x17\n" +
+	"\aoptions\x18\x11 \x01(\tR\aoptions\x12#\n" +
+	"\rlists_columns\x18\x12 \x01(\bR\flistsColumns\x12\x17\n" +
 	"\aview_on\x18\x13 \x01(\tR\x06viewOn\x12\x1a\n" +
 	"\bpipeline\x18\x14 \x01(\tR\bpipeline\"X\n" +
 	"\x10DependencyColumn\x12\x16\n" +
