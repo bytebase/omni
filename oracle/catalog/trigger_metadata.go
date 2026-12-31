@@ -8,6 +8,9 @@ import (
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
 
+// nonEditionable is the one option the statement writes before TRIGGER.
+const nonEditionable = "NONEDITIONABLE"
+
 // TriggerParts returns the parts a CREATE TRIGGER on a table or view states.
 // The statement is split at its keywords and not parsed. ok is false for any
 // other statement, and for a trigger on a nested table.
@@ -39,7 +42,8 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 	}
 	body := []string{"BEGIN", "DECLARE", "CALL", "COMPOUND", "<<"}
 
-	timing := find(find(0, "TRIGGER"), "BEFORE", "AFTER", "INSTEAD", "FOR")
+	keyword := find(0, "TRIGGER")
+	timing := find(keyword, "BEFORE", "AFTER", "INSTEAD", "FOR")
 	on := find(timing, "ON")
 	if on+1 >= len(tokens) || word(on+1) == "NESTED" {
 		return nil, false
@@ -83,6 +87,9 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 		}
 		clause = next
 	}
+	if keyword > 0 && word(keyword-1) == nonEditionable {
+		trigger.Options = strings.TrimSpace(nonEditionable + " " + trigger.Options)
+	}
 	if start < len(tokens) && word(start) == "WHEN" {
 		when := start
 		start = find(when, body...)
@@ -122,15 +129,21 @@ func triggerStatement(schema, relation string, trigger *metadatapb.TriggerMetada
 		if schema != "" {
 			qualifier = quoteName(schema) + "."
 		}
-		statement = "CREATE OR REPLACE TRIGGER " + qualifier + quoteName(trigger.GetName()) + "\n" + trigger.GetTiming() + " " + trigger.GetEvent() + " ON " + qualifier + quoteName(relation)
+		statement = "CREATE OR REPLACE "
+		options, found := strings.CutPrefix(trigger.GetOptions(), nonEditionable)
+		if found {
+			statement += nonEditionable + " "
+		}
+		options = strings.TrimSpace(options)
+		statement += "TRIGGER " + qualifier + quoteName(trigger.GetName()) + "\n" + trigger.GetTiming() + " " + trigger.GetEvent() + " ON " + qualifier + quoteName(relation)
 		if trigger.GetReferencing() != "" {
 			statement += "\nREFERENCING " + trigger.GetReferencing()
 		}
 		if trigger.GetLevel() == "ROW" && trigger.GetTiming() != "INSTEAD OF" {
 			statement += "\nFOR EACH ROW"
 		}
-		if trigger.GetOptions() != "" {
-			statement += "\n" + trigger.GetOptions()
+		if options != "" {
+			statement += "\n" + options
 		}
 		if trigger.GetDisabled() {
 			statement += "\nDISABLE"

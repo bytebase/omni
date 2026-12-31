@@ -8431,3 +8431,43 @@ func TestMetadataMigrationCommentsForeignTableAndExclusion(t *testing.T) {
 	require.Equal(t, `COMMENT ON CONSTRAINT "c_ex" ON "public"."c" IS 'noted';
 COMMENT ON FOREIGN TABLE "public"."ft" IS 'noted'`, got)
 }
+
+// TestMetadataMigrationCarriesTriggerState migrates a table's trigger between
+// enabled and disabled, and loads a disabled one on a foreign table, which a
+// migration refuses to change.
+func TestMetadataMigrationCarriesTriggerState(t *testing.T) {
+	snapshot := func(disabled bool) *metadatapb.DatabaseSchemaMetadata {
+		triggers := func() []*metadatapb.TriggerMetadata {
+			return []*metadatapb.TriggerMetadata{{Name: "tr", Timing: "BEFORE", Event: "INSERT", Level: "ROW", Body: "EXECUTE FUNCTION public.f()", Disabled: disabled}}
+		}
+		columns := []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer", Position: 1, Nullable: true}}
+		return &metadatapb.DatabaseSchemaMetadata{
+			Name:                "postgres",
+			ForeignDataWrappers: []*metadatapb.ForeignDataWrapperMetadata{{Name: "plain"}},
+			ForeignServers:      []*metadatapb.ForeignServerMetadata{{Name: "srv", Fdw: "plain"}},
+			Schemas: []*metadatapb.SchemaMetadata{{
+				Name:           "public",
+				Functions:      []*metadatapb.FunctionMetadata{{Name: "f", Signature: "f()", Definition: "CREATE FUNCTION public.f() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NEW; END; $$"}},
+				Tables:         []*metadatapb.TableMetadata{{Name: "t", Columns: columns, Triggers: triggers()}},
+				ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "ft", ExternalServerName: "srv", Columns: columns, Triggers: triggers()}},
+			}},
+		}
+	}
+	c := NewWithVersion(PG17)
+	_, err := c.LoadMetadata(context.Background(), snapshot(true), LoadMetadataOptions{Full: true})
+	require.NoError(t, err)
+	require.Equal(t, byte('D'), c.TriggersOf(c.GetRelation("public", "ft").OID)[0].Enabled)
+
+	off, on := snapshot(true), snapshot(false)
+	off.Schemas[0].ExternalTables, on.Schemas[0].ExternalTables = nil, nil
+	got, err := testMetadataMigration(on, off)
+	require.NoError(t, err)
+	require.Contains(t, got, `ALTER TABLE "public"."t" DISABLE TRIGGER "tr"`)
+	got, err = testMetadataMigration(off, on)
+	require.NoError(t, err)
+	require.NotEmpty(t, got)
+	require.NotContains(t, got, "DISABLE")
+	got, err = testMetadataMigration(off, off)
+	require.NoError(t, err)
+	require.Empty(t, got)
+}

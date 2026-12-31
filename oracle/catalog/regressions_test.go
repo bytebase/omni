@@ -1045,6 +1045,20 @@ func TestTriggerStatementAfterRename(t *testing.T) {
 	}
 }
 
+func TestTriggerKeepsNonEditionable(t *testing.T) {
+	for _, options := range []string{"", "\nFOLLOWS TR0"} {
+		trigger, ok := TriggerParts("CREATE NONEDITIONABLE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW" + options + " BEGIN NULL; END;")
+		if !ok {
+			t.Fatal("not split")
+		}
+		trigger.Name = "TR"
+		want := "CREATE OR REPLACE NONEDITIONABLE TRIGGER \"TR\"\nBEFORE INSERT ON \"T\"\nFOR EACH ROW" + options + "\nBEGIN NULL; END;"
+		if got := triggerStatement("", "T", trigger); got != want {
+			t.Fatalf("got %q, want %q", got, want)
+		}
+	}
+}
+
 func TestKeyReplacementWithColumnRebuildDropsForeignKeyOnce(t *testing.T) {
 	oldColumn := &metadatapb.ColumnMetadata{Name: "V", Type: "NUMBER", Position: 2, Generation: &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: "C+1"}}
 	newColumn := cloneColumn(oldColumn)

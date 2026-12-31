@@ -74,6 +74,10 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 	if level < when && tokens[when-1].Type == pgparser.ROW {
 		trigger.Level = "ROW"
 	}
+	if trigger.Options == "" && name > 1 && tokens[name-2].Type == pgparser.CONSTRAINT {
+		// The default, as the server states it.
+		trigger.Options = "NOT DEFERRABLE INITIALLY IMMEDIATE"
+	}
 	return trigger, true
 }
 
@@ -86,8 +90,7 @@ func TriggerStatement(schema, relation string, trigger *metadatapb.TriggerMetada
 	}
 	var b strings.Builder
 	b.WriteString("CREATE ")
-	// Only a constraint trigger has a FROM or DEFERRABLE clause, and the server
-	// states whether each is deferrable.
+	// A constraint trigger always has options, and no other trigger does.
 	if trigger.GetOptions() != "" {
 		b.WriteString("CONSTRAINT ")
 	}

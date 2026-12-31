@@ -862,6 +862,9 @@ func (c *Catalog) installMigrationBehaviorObjects(meta *metadatapb.DatabaseSchem
 			trigName := cmp.Or(stmt.Trigname, tr.GetName())
 			for _, installed := range c.TriggersOf(rel.OID) {
 				if installed.Name == trigName && installed.ParentTriggerOID == 0 {
+					if tr.GetDisabled() {
+						installed.Enabled = 'D'
+					}
 					if tr.GetSkipDump() {
 						c.markExtensionMembers(installed.OID, installed.OID+1, "")
 					}
