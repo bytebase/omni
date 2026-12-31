@@ -88,9 +88,9 @@ statement of a table and a view.
 - **Only `GET_DDL` states some clauses**: the location, format and partitions of an
   external table, the partitions, volume and catalog of an Iceberg table, and the
   refresh settings and query of a dynamic or interactive table. The sync parses the
-  statement, keeps each clause in `SnowflakeMetadata`'s `options` and `query`, and
-  drops the text. A clause that no field holds marks the object `MISSING_NOT_READ`,
-  and a dump fails on it.
+  statement, keeps each clause in the table's `clauses`, `partition_by` and `query`,
+  and drops the text. A table with a clause that no field holds is stored without
+  clauses, and a dump writes a comment in its place.
 - **`GET_DDL` does not always run**, in an external, Iceberg or interactive table: it
   leaves the columns a foreign key references and the keys of an `OBJECT` without
   quotes, and leaves out a `NOT NULL` within a type. The sync writes them from `SHOW`

@@ -3,7 +3,6 @@ package driver
 import (
 	"cmp"
 	"encoding/json"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -27,10 +26,11 @@ func TestReadStatedTable(t *testing.T) {
 		// authored is the statement SHOW states, if not the same.
 		authored string
 		// shown are the types SHOW COLUMNS states, by column.
-		shown   map[string]string
-		options []string
-		query   string
-		typed   []string
+		shown     map[string]string
+		partition string
+		options   []string
+		query     string
+		// types are the declared types.
 		types   []string
 		omitted bool
 		err     string
@@ -48,8 +48,9 @@ auto_refresh=false
 file_format=(TYPE=csv FIELD_DELIMITER='\t' SKIP_HEADER=1 NULL_IF=('a', 'b''c'))
 COMMENT='x''y'
 ;`,
-			columns: []*metadatapb.ColumnMetadata{number("VALUE"), computed("P"), computed("c d")},
-			options: []string{"PARTITION BY (P)", "LOCATION=@D.PUBLIC.STG/a/b/", "refresh_on_create=false", "auto_refresh=false", `file_format=(TYPE=csv FIELD_DELIMITER='\t' SKIP_HEADER=1 NULL_IF=('a', 'b''c'))`},
+			columns:   []*metadatapb.ColumnMetadata{number("VALUE"), computed("P"), computed("c d")},
+			partition: "PARTITION BY (P)",
+			options:   []string{"LOCATION=@D.PUBLIC.STG/a/b/", "refresh_on_create=false", "auto_refresh=false", `file_format=(TYPE=csv FIELD_DELIMITER='\t' SKIP_HEADER=1 NULL_IF=('a', 'b''c'))`},
 		},
 		{
 			name: "an external table of a Delta table",
@@ -84,8 +85,9 @@ pattern='.*x'
 file_format=FF
 partition_type=USER_SPECIFIED
 ;`,
-			columns: []*metadatapb.ColumnMetadata{computed("P")},
-			options: []string{"PARTITION BY (P)", "LOCATION=@D.PUBLIC.STG/", "pattern='.*x'", "file_format=FF", "partition_type=USER_SPECIFIED"},
+			columns:   []*metadatapb.ColumnMetadata{computed("P")},
+			partition: "PARTITION BY (P)",
+			options:   []string{"LOCATION=@D.PUBLIC.STG/", "pattern='.*x'", "file_format=FF", "partition_type=USER_SPECIFIED"},
 		},
 		{
 			name: "a dynamic table",
@@ -116,7 +118,6 @@ partition_type=USER_SPECIFIED
 			name:     "a dynamic Iceberg table",
 			authored: "create dynamic iceberg table D4 (ID int not null) require user external_volume='SNOWFLAKE_MANAGED' catalog='SNOWFLAKE' lag = 'DOWNSTREAM' refresh_mode = 'AUTO' initialize = 'ON_SCHEDULE' warehouse = OMNI_WH as (select ID from BASE)",
 			columns:  []*metadatapb.ColumnMetadata{number("ID")},
-			typed:    []string{"ID"},
 			types:    []string{"int"},
 			statement: `create or replace dynamic iceberg table D.PUBLIC.D4(
 	ID
@@ -153,15 +154,15 @@ partition_type=USER_SPECIFIED
 				"O": `{"type":"OBJECT","nullable":false,"fields":[{"fieldName":"a","fieldType":{"type":"FIXED","precision":10,"scale":0,"nullable":false}},{"fieldName":"b c","fieldType":{"type":"ARRAY","nullable":true,"elementType":{"type":"FIXED","precision":10,"scale":0,"nullable":true}}},{"fieldName":"D E","fieldType":{"type":"OBJECT","nullable":true,"fields":[{"fieldName":"f,g","fieldType":{"type":"FIXED","precision":19,"scale":0,"nullable":true}},{"fieldName":"it's","fieldType":{"type":"TEXT","nullable":true}}]}}]}`,
 				"M": `{"type":"MAP","nullable":true,"keyType":{"type":"TEXT","nullable":false},"valueType":{"type":"FIXED","precision":10,"scale":0,"nullable":true}}`,
 			},
-			options: []string{`PARTITION BY ("select", BUCKET(4, ID), TRUNCATE(3, ID))`, "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'", "ICEBERG_VERSION = 3", "CATALOG = 'SNOWFLAKE'"},
-			types:   []string{"DECIMAL(10, 0)", `OBJECT("a" INT NOT NULL, "b c" ARRAY(DECIMAL(10, 0)), "D E" OBJECT("f,g" LONG, "it's" STRING))`, "MAP(STRING, INT)", "INT"},
+			partition: `PARTITION BY ("select", BUCKET(4, ID), TRUNCATE(3, ID))`,
+			options:   []string{"EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'", "ICEBERG_VERSION = 3", "CATALOG = 'SNOWFLAKE'"},
+			types:     []string{"DECIMAL(10, 0)", `OBJECT("a" INT NOT NULL, "b c" ARRAY(DECIMAL(10, 0)), "D E" OBJECT("f,g" LONG, "it's" STRING))`, "MAP(STRING, INT)", "INT"},
 		},
 		{
 			name:      "an Iceberg table of an external catalog",
 			statement: "create ICEBERG TABLE D.S.T EXTERNAL_VOLUME = 'V' CATALOG = 'GLUE' CATALOG_TABLE_NAME = 't';",
 			columns:   []*metadatapb.ColumnMetadata{number("ID")},
 			options:   []string{"EXTERNAL_VOLUME = 'V'", "CATALOG = 'GLUE'", "CATALOG_TABLE_NAME = 't'"},
-			types:     []string{"NUMBER(38,0)"},
 			omitted:   true,
 		},
 		{
@@ -175,7 +176,6 @@ partition_type=USER_SPECIFIED
 ;`,
 			columns: []*metadatapb.ColumnMetadata{number("ID"), number("B")},
 			shown:   map[string]string{"B": `{"type":"OBJECT","nullable":false,"fields":[{"fieldName":"b c","fieldType":{"type":"FIXED","nullable":true}},{"fieldName":"x","fieldType":{"type":"FIXED","nullable":true}}]}`},
-			types:   []string{"NUMBER(38,0)", "NUMBER(38,0)"},
 		},
 		{
 			name: "an interactive table with a query",
@@ -187,7 +187,6 @@ partition_type=USER_SPECIFIED
 			columns:  []*metadatapb.ColumnMetadata{number("ID")},
 			options:  []string{"target_lag = '7 days'", "warehouse = OMNI_WH"},
 			query:    "select ID from BASE",
-			typed:    []string{"ID"},
 			types:    []string{"NUMBER(38,0)"},
 		},
 		{name: "a column the catalog lacks", statement: "create external table D.S.T(P INT AS (1)) location=@S file_format=F", columns: []*metadatapb.ColumnMetadata{number("P")}, err: "it has the clause a column the catalog does not state"},
@@ -198,7 +197,7 @@ partition_type=USER_SPECIFIED
 		{name: "a table of another kind", statement: "create view V as select 1", err: "it does not create a table"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			table := &statedTable{snowflake: &metadatapb.SnowflakeMetadata{}, columns: tc.columns, keys: &tc.keys, checks: new([]*metadatapb.CheckConstraintMetadata), statement: tc.statement, shown: map[string]*shownType{}, spelled: map[string]bool{}}
+			table := &statedTable{table: &metadatapb.TableMetadata{Columns: tc.columns, ForeignKeys: tc.keys}, statement: tc.statement, shown: map[string]*shownType{}, spelled: map[string]bool{}}
 			for name, stated := range tc.shown {
 				table.shown[name] = &shownType{}
 				require.NoError(t, json.Unmarshal([]byte(stated), table.shown[name]))
@@ -210,38 +209,56 @@ partition_type=USER_SPECIFIED
 				return
 			}
 			require.NoError(t, err)
-			require.Equal(t, tc.options, table.snowflake.Clauses)
-			require.Equal(t, tc.query, table.snowflake.Query)
-			require.Equal(t, tc.typed, table.snowflake.TypedColumns)
-			require.Equal(t, tc.omitted, table.snowflake.ColumnsOmitted)
-			for i, want := range tc.types {
-				require.Equal(t, want, tc.columns[i].Type)
+			require.Equal(t, tc.partition, table.table.PartitionBy)
+			require.Equal(t, tc.options, table.table.Clauses)
+			require.Equal(t, tc.query, table.table.Query)
+			require.Equal(t, tc.omitted, table.table.ColumnsOmitted)
+			var types []string
+			for _, column := range tc.columns {
+				if column.DeclaredType != "" {
+					types = append(types, column.DeclaredType)
+				}
 			}
+			require.Equal(t, tc.types, types)
 		})
 	}
 }
 
-// TestReadStatedMarks marks a table whose statement the role may not read apart
-// from one the sync does not read, and keeps no statement.
-func TestReadStatedMarks(t *testing.T) {
+// TestReadStatedWithoutClauses leaves a table without clauses when the role may
+// not read its statement or the sync does not, and keeps no statement.
+func TestReadStatedWithoutClauses(t *testing.T) {
 	s := &databaseSync{Driver: &Driver{databaseName: "D"}, stated: map[tableKey]*statedTable{}}
-	hidden, unread := &metadatapb.SnowflakeMetadata{}, &metadatapb.SnowflakeMetadata{}
-	s.state(tableKey{schema: "S", table: "A"}, hidden, nil, nil, nil)
-	s.state(tableKey{schema: "S", table: "B"}, unread, nil, new([]*metadatapb.ForeignKeyMetadata), nil)
+	hidden := &metadatapb.TableMetadata{Clauses: []string{"CLUSTER BY (A)"}}
+	unread := &metadatapb.TableMetadata{Clauses: []string{"CLUSTER BY (A)"}}
+	external := &metadatapb.ExternalTableMetadata{}
+	s.state(tableKey{schema: "S", table: "A"}, hidden, nil)
+	s.state(tableKey{schema: "S", table: "B"}, unread, nil)
+	s.state(tableKey{schema: "S", table: "C"}, &metadatapb.TableMetadata{}, external)
 	*s.defined[1].definition = "create gizmo table D.S.B over D.S.C"
+	*s.defined[2].definition = "create external table D.S.C partition by (P) location=@S file_format=F"
 	s.readStated(t.Context())
-	require.Equal(t, metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE, hidden.Missing)
-	require.Equal(t, metadatapb.SnowflakeMetadata_MISSING_NOT_READ, unread.Missing)
-	require.Empty(t, strings.Join(unread.Clauses, ""))
+	require.Empty(t, hidden.Clauses)
+	require.Empty(t, unread.Clauses)
+	require.Equal(t, "PARTITION BY (P)", external.PartitionBy)
+	require.Equal(t, []string{"LOCATION=@S", "file_format=F"}, external.Clauses)
+	require.Empty(t, s.stated[tableKey{schema: "S", table: "B"}].statement)
 }
 
 // TestReadQuery keeps a view's query and drops the rest of its CREATE.
 func TestReadQuery(t *testing.T) {
-	view := &metadatapb.SnowflakeMetadata{Kind: "SECURE"}
-	require.Equal(t, "select 1 as N -- one", readQuery("\ncreate or replace recursive view V (N) copy grants comment='as' as select 1 as N -- one\n;", view))
-	require.Equal(t, "SECURE RECURSIVE", view.Kind)
-	require.Empty(t, readQuery("", view))
-	require.Equal(t, metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE, view.Missing)
-	require.Empty(t, readQuery("create gizmo V", view))
-	require.Equal(t, metadatapb.SnowflakeMetadata_MISSING_NOT_READ, view.Missing)
+	s := &databaseSync{Driver: &Driver{databaseName: "D"}}
+	for _, tc := range []struct {
+		statement   string
+		secure      bool
+		query, kind string
+	}{
+		{"\ncreate or replace recursive view V (N) copy grants comment='as' as select 1 as N -- one\n;", true, "select 1 as N -- one", "SECURE RECURSIVE VIEW"},
+		{"create view V as select 1", false, "select 1", ""},
+		{"", true, "", "SECURE VIEW"},
+		{"create gizmo V", false, "", ""},
+	} {
+		query, kind := s.readQuery(t.Context(), "S", "V", tc.statement, tc.secure, "VIEW")
+		require.Equal(t, tc.query, query)
+		require.Equal(t, tc.kind, kind)
+	}
 }

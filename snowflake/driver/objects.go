@@ -324,19 +324,18 @@ func (s *databaseSync) qualified(name ...string) string {
 // readSchemas reads the database's schemas, without the system ones, and the
 // parameters set on each.
 func (s *databaseSync) readSchemas(ctx context.Context) error {
-	s.db.Snowflake = &metadatapb.SnowflakeMetadata{}
 	rows, err := s.rows(ctx, fmt.Sprintf(`SELECT SCHEMA_NAME, IS_TRANSIENT, IS_MANAGED_ACCESS, RETENTION_TIME, COMMENT FROM %s.SCHEMATA WHERE %s ORDER BY SCHEMA_NAME`,
 		informationSchema(s.databaseName), excludedSchemaPredicate("SCHEMA_NAME")))
 	if err != nil {
 		return err
 	}
 	for _, r := range rows {
-		schema := &metadatapb.SchemaMetadata{Name: r["schema_name"], Comment: r["comment"], Snowflake: &metadatapb.SnowflakeMetadata{}}
+		schema := &metadatapb.SchemaMetadata{Name: r["schema_name"], Comment: r["comment"]}
 		if r["is_transient"] == "YES" {
-			schema.Snowflake.Kind = "TRANSIENT"
+			schema.Kind = "TRANSIENT SCHEMA"
 		}
 		if r["is_managed_access"] == "YES" {
-			schema.Snowflake.Clauses = []string{"WITH MANAGED ACCESS"}
+			schema.Clauses = []string{"WITH MANAGED ACCESS"}
 		}
 		s.db.Schemas = append(s.db.Schemas, schema)
 		s.schemas[schema.Name] = schema
@@ -349,7 +348,7 @@ func (s *databaseSync) readSchemas(ctx context.Context) error {
 		}
 		for _, p := range parameters {
 			if p["level"] == "SCHEMA" {
-				schema.Snowflake.Clauses = append(schema.Snowflake.Clauses, p["key"]+"="+propertyValue(p["type"], sqlLiteral(p["value"])))
+				schema.Clauses = append(schema.Clauses, p["key"]+"="+propertyValue(p["type"], sqlLiteral(p["value"])))
 			}
 		}
 		return nil
@@ -379,12 +378,12 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 func (s *databaseSync) setTableOptions(rows []row) {
 	for _, r := range rows {
 		table := s.tables[r.key()]
-		if table == nil || table.Snowflake.Kind == "HYBRID" {
+		if table == nil || table.Kind == "HYBRID TABLE" {
 			continue
 		}
 		option := func(set bool, option string) {
 			if set {
-				table.Snowflake.Clauses = append(table.Snowflake.Clauses, option)
+				table.Clauses = append(table.Clauses, option)
 			}
 		}
 		if r["is_cluster_by_auto"] == "Y" {
@@ -570,13 +569,10 @@ func (s *databaseSync) readMaterializedViews(ctx context.Context) error {
 		if schema == nil {
 			continue
 		}
-		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Comment: r["comment"], Columns: s.columns[r.key()], Snowflake: &metadatapb.SnowflakeMetadata{}}
-		if r["is_secure"] == "true" {
-			view.Snowflake.Kind = "SECURE"
-		}
-		view.Definition = readQuery(r["text"], view.Snowflake)
+		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Comment: r["comment"], Columns: s.columns[r.key()]}
+		view.Definition, view.Kind = s.readQuery(ctx, schema.Name, view.Name, r["text"], r["is_secure"] == "true", "MATERIALIZED VIEW")
 		if r["cluster_by"] != "" {
-			view.Snowflake.Clauses = []string{"CLUSTER BY " + strings.TrimPrefix(r["cluster_by"], "LINEAR")}
+			view.Clauses = []string{"CLUSTER BY " + strings.TrimPrefix(r["cluster_by"], "LINEAR")}
 		}
 		schema.MaterializedViews = append(schema.MaterializedViews, view)
 	}
@@ -758,7 +754,7 @@ func checksOf(stmt string, table *ast.CreateTableStmt) []*metadatapb.CheckConstr
 func (s *databaseSync) readIndexes(ctx context.Context) error {
 	hybrid := false
 	for _, table := range s.tables {
-		hybrid = hybrid || table.Snowflake.Kind == "HYBRID"
+		hybrid = hybrid || table.Kind == "HYBRID TABLE"
 	}
 	if !hybrid {
 		return nil
@@ -820,7 +816,7 @@ func (s *databaseSync) readRoutines(ctx context.Context) error {
 		// SHOW quotes the schema of a routine where it needs quotes.
 		if schema := s.schemas[unquote(r["schema_name"])]; schema != nil {
 			types := argumentTypes(r["name"], r["arguments"])
-			function := &metadatapb.FunctionMetadata{Name: r["name"], Signature: r["name"] + types, Snowflake: &metadatapb.SnowflakeMetadata{}}
+			function := &metadatapb.FunctionMetadata{Name: r["name"], Signature: r["name"] + types}
 			schema.Functions = append(schema.Functions, function)
 			s.define("FUNCTION", "FUNCTION", schema.Name, function.Name, types, &function.Definition)
 		}
@@ -832,7 +828,7 @@ func (s *databaseSync) readRoutines(ctx context.Context) error {
 	for _, r := range procedures {
 		if schema := s.schemas[unquote(r["schema_name"])]; schema != nil {
 			types := argumentTypes(r["name"], r["arguments"])
-			procedure := &metadatapb.ProcedureMetadata{Name: r["name"], Signature: r["name"] + types, Snowflake: &metadatapb.SnowflakeMetadata{}}
+			procedure := &metadatapb.ProcedureMetadata{Name: r["name"], Signature: r["name"] + types}
 			schema.Procedures = append(schema.Procedures, procedure)
 			s.define("PROCEDURE", "PROCEDURE", schema.Name, procedure.Name, types, &procedure.Definition)
 		}

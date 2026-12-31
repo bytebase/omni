@@ -25,7 +25,6 @@ var (
 	errNoStatement = errors.New("its statement is not in the metadata")
 	errNotSynced   = errors.New("the metadata does not say what kind it is: sync the database again")
 	errWhole       = errors.New("the metadata holds its whole statement, as an earlier omni synced it: sync the database again")
-	errNotRead     = errors.New("the sync could not read its statement")
 )
 
 // object is one object a definition writes.
@@ -65,7 +64,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			d.addSchema(schema)
 		}
 	}
-	for _, set := range metadata.GetSnowflake().GetAttachments() {
+	for _, set := range metadata.GetAlters() {
 		d.last = append(d.last, currentDatabase(unqualify(metadata.GetName(), "alter database X "+set, false).text))
 	}
 	if d.err != nil {
@@ -85,11 +84,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 // addSchema adds a schema and its objects.
 func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 	name := schema.GetName()
-	options := schema.GetSnowflake().GetClauses()
+	options := schema.GetClauses()
 	managed := slices.Contains(options, "WITH MANAGED ACCESS")
 	switch {
 	case name != publicSchema:
-		stmt := "create " + kindOf(schema.GetSnowflake(), "schema ") + QuoteIdentifier(name)
+		stmt := "create " + kindOf(schema, "SCHEMA") + " " + QuoteIdentifier(name)
 		if managed {
 			stmt += " with managed access"
 		}
@@ -106,7 +105,7 @@ func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 	if len(set) > 0 {
 		d.last = append(d.last, "alter schema "+QuoteIdentifier(name)+" set "+strings.Join(set, " "))
 	}
-	d.attach("schema", QuoteIdentifier(name), schema.GetSnowflake().GetAttachments())
+	d.attach("schema", QuoteIdentifier(name), schema.GetAlters())
 
 	for _, o := range schema.GetTables() {
 		switch {
@@ -140,13 +139,13 @@ func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 	for _, o := range schema.GetFunctions() {
 		if !o.GetSkipDump() {
 			d.add("FUNCTION", name, o.GetName(), o.GetDefinition())
-			d.attach("function", qualified(name, o.GetName())+strings.TrimPrefix(o.GetSignature(), o.GetName()), o.GetSnowflake().GetAttachments())
+			d.attach("function", qualified(name, o.GetName())+strings.TrimPrefix(o.GetSignature(), o.GetName()), o.GetAlters())
 		}
 	}
 	for _, o := range schema.GetProcedures() {
 		if !o.GetSkipDump() {
 			d.add("PROCEDURE", name, o.GetName(), o.GetDefinition())
-			d.attach("procedure", qualified(name, o.GetName())+strings.TrimPrefix(o.GetSignature(), o.GetName()), o.GetSnowflake().GetAttachments())
+			d.attach("procedure", qualified(name, o.GetName())+strings.TrimPrefix(o.GetSignature(), o.GetName()), o.GetAlters())
 		}
 	}
 	for _, o := range schema.GetStreams() {
@@ -163,7 +162,7 @@ func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 			stmt = "create " + strings.ToLower(o.GetType()) + " " + qualified(name, o.GetName())
 		}
 		d.add(o.GetType(), name, o.GetName(), stmt)
-		d.attach(strings.ToLower(o.GetType()), qualified(name, o.GetName()), o.GetAttachments())
+		d.attach(strings.ToLower(o.GetType()), qualified(name, o.GetName()), o.GetAlters())
 	}
 }
 
@@ -202,18 +201,9 @@ func (d *definition) fail(kind, schema, name string, err error) {
 }
 
 // attach adds the statements that set tags and policies on an object.
-func (d *definition) attach(kind, name string, attachments []string) {
-	for _, set := range attachments {
+func (d *definition) attach(kind, name string, alters []string) {
+	for _, set := range alters {
 		d.last = append(d.last, unqualify(d.database.GetName(), "alter "+kind+" "+name+" "+set, false).text)
-	}
-}
-
-// attachToColumns is attach for the columns of a table or view.
-func (d *definition) attachToColumns(kind, name string, columns []*metadatapb.ColumnMetadata) {
-	for _, column := range columns {
-		for _, set := range column.GetSnowflake().GetAttachments() {
-			d.attach(kind, name, []string{"modify column " + QuoteIdentifier(column.GetName()) + " " + set})
-		}
 	}
 }
 
@@ -225,13 +215,22 @@ type table interface {
 	GetIndexes() []*metadatapb.IndexMetadata
 	GetCheckConstraints() []*metadatapb.CheckConstraintMetadata
 	GetForeignKeys() []*metadatapb.ForeignKeyMetadata
-	GetSnowflake() *metadatapb.SnowflakeMetadata
+	GetKind() string
+	GetPartitionBy() string
+	GetClauses() []string
+	GetQuery() string
+	GetColumnsOmitted() bool
+	GetAlters() []string
 }
 
 // externalTable is an external table, whose columns are those its CREATE states.
 type externalTable struct {
 	*metadatapb.ExternalTableMetadata
 }
+
+func (externalTable) GetKind() string         { return "EXTERNAL TABLE" }
+func (externalTable) GetQuery() string        { return "" }
+func (externalTable) GetColumnsOmitted() bool { return false }
 
 // GetColumns leaves out VALUE, the row of the file, which every external table
 // has and no statement creates.
@@ -246,32 +245,26 @@ func (t externalTable) GetColumns() []*metadatapb.ColumnMetadata {
 // addTable adds a table and what is set on it.
 func (d *definition) addTable(schema string, table table) {
 	name := qualified(schema, table.GetName())
-	object := "TABLE"
-	external, isExternal := table.(externalTable)
-	if isExternal {
-		object = "EXTERNAL TABLE"
-	}
-	kind := table.GetSnowflake().GetKind()
-	switch {
-	case table.GetSnowflake() == nil:
-		d.fail(object, schema, table.GetName(), errNotSynced)
-		return
-	case d.missing(strings.TrimSpace(kind+" "+object), schema, table.GetName(), table.GetSnowflake()):
+	kind := cmp.Or(table.GetKind(), "TABLE")
+	is := func(word string) bool { return strings.Contains(kind, word) }
+	if len(table.GetClauses()) == 0 && slices.ContainsFunc([]string{"EXTERNAL", "DYNAMIC", "ICEBERG", "INTERACTIVE"}, is) {
+		// The CREATE of any of these states some.
+		d.notHeld(kind, schema, table.GetName())
 		return
 	}
-	stmt := "create " + kindOf(table.GetSnowflake(), strings.ToLower(object)+" ") + name
+	stmt := "create " + strings.ToLower(kind) + " " + name
 	// ALTER TABLE does not alter an Iceberg table, unless it is a dynamic one.
 	alter := "table"
-	if strings.HasSuffix(kind, "ICEBERG") && !strings.Contains(kind, "DYNAMIC") {
+	if is("ICEBERG") && !is("DYNAMIC") {
 		alter = "iceberg table"
 	}
-	query := table.GetSnowflake().GetQuery()
+	query := table.GetQuery()
 	// ALTER TABLE adds no key to these.
-	inline := strings.HasSuffix(kind, "HYBRID") || strings.HasSuffix(kind, "INTERACTIVE")
-	if !strings.HasSuffix(kind, "EVENT") && !table.GetSnowflake().GetColumnsOmitted() {
+	inline := is("HYBRID") || is("INTERACTIVE")
+	if !is("EVENT") && !table.GetColumnsOmitted() {
 		var elements []string
 		for _, column := range table.GetColumns() {
-			if query != "" && !slices.Contains(table.GetSnowflake().GetTypedColumns(), column.GetName()) {
+			if query != "" && column.GetDeclaredType() == "" {
 				elements = append(elements, named(column))
 			} else {
 				elements = append(elements, d.column(column))
@@ -299,7 +292,7 @@ func (d *definition) addTable(schema string, table table) {
 			stmt += " (\n\t" + strings.Join(elements, ",\n\t") + "\n)"
 		}
 	}
-	for _, clause := range table.GetSnowflake().GetClauses() {
+	for _, clause := range clausesOf(table) {
 		stmt += "\n" + clause
 	}
 	if table.GetComment() != "" {
@@ -308,28 +301,31 @@ func (d *definition) addTable(schema string, table table) {
 	if query != "" {
 		stmt += "\nas " + query
 	}
-	d.add(object, schema, table.GetName(), stmt)
-	d.attach(alter, name, table.GetSnowflake().GetAttachments())
-	columns := table.GetColumns()
-	if isExternal {
-		columns = external.ExternalTableMetadata.GetColumns()
-	}
-	d.attachToColumns(alter, name, columns)
+	d.add(kind, schema, table.GetName(), stmt)
+	d.attach(alter, name, table.GetAlters())
 }
 
-// missing reports whether the metadata does not hold the whole object. A dump
-// holds a comment in place of one Snowflake does not state to the role that read
-// it, and fails for one the sync did not read.
-func (d *definition) missing(kind, schema, name string, snowflake *metadatapb.SnowflakeMetadata) bool {
-	switch snowflake.GetMissing() {
-	case metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE:
-		d.add(kind, schema, name, NotStated(kind, schema, name, ""))
-	case metadatapb.SnowflakeMetadata_MISSING_NOT_READ:
-		d.fail(kind, schema, name, errNotRead)
-	default:
-		return false
+// beforePartitions start the clauses written before PARTITION BY.
+var beforePartitions = []string{"CLUSTER BY", "DATA_RETENTION_TIME_IN_DAYS", "CHANGE_TRACKING", "ENABLE_SCHEMA_EVOLUTION", "ROW_TIMESTAMP", "ERROR_LOGGING"}
+
+// clausesOf returns what follows a table's columns, with its PARTITION BY in
+// place.
+func clausesOf(table table) []string {
+	clauses := table.GetClauses()
+	if table.GetPartitionBy() == "" {
+		return clauses
 	}
-	return true
+	i := 0
+	for i < len(clauses) && slices.ContainsFunc(beforePartitions, func(start string) bool { return strings.HasPrefix(clauses[i], start) }) {
+		i++
+	}
+	return slices.Insert(slices.Clone(clauses), i, table.GetPartitionBy())
+}
+
+// notHeld writes a comment in place of an object Snowflake does not state to the
+// role that read it, or whose statement the sync could not read.
+func (d *definition) notHeld(kind, schema, name string) {
+	d.add(kind, schema, name, comment("The metadata does not hold the definition of this object", kind, schema, name))
 }
 
 // named writes a column whose type its table's or view's query gives.
@@ -343,7 +339,7 @@ func named(column *metadatapb.ColumnMetadata) string {
 
 // column writes a table's column.
 func (d *definition) column(column *metadatapb.ColumnMetadata) string {
-	s := QuoteIdentifier(column.GetName()) + " " + column.GetType()
+	s := QuoteIdentifier(column.GetName()) + " " + cmp.Or(column.GetDeclaredType(), column.GetType())
 	if column.GetGeneration().GetExpression() != "" {
 		s += " as (" + column.GetGeneration().GetExpression() + ")"
 	}
@@ -354,7 +350,10 @@ func (d *definition) column(column *metadatapb.ColumnMetadata) string {
 		s += " not null"
 	}
 	if column.GetIsIdentity() {
-		s += fmt.Sprintf(" autoincrement start %d increment %d %s", column.GetIdentitySeed(), column.GetIdentityIncrement(), ordered(column.GetIdentityOrder()))
+		s += fmt.Sprintf(" autoincrement start %d increment %d", column.GetIdentitySeed(), column.GetIdentityIncrement())
+		if column.GetIdentityOptions() != "" {
+			s += " " + strings.ToLower(column.GetIdentityOptions())
+		}
 	} else if column.GetDefault() != "" {
 		s += " default " + d.defaultOf(column.GetDefault())
 	}
@@ -458,25 +457,24 @@ type view interface {
 	GetDefinition() string
 	GetComment() string
 	GetColumns() []*metadatapb.ColumnMetadata
-	GetSnowflake() *metadatapb.SnowflakeMetadata
+	GetKind() string
+	GetClauses() []string
+	GetAlters() []string
 }
 
 // addView adds a view and what is set on it.
 func (d *definition) addView(kind, schema string, v view) {
 	name := qualified(schema, v.GetName())
-	if d.missing(kind, schema, v.GetName(), v.GetSnowflake()) {
-		return
-	}
 	query := v.GetDefinition()
 	switch {
 	case query == "":
-		d.fail(kind, schema, v.GetName(), errNoStatement)
+		d.notHeld(kind, schema, v.GetName())
 		return
 	case word(tokenize(query), 0, "CREATE"):
 		d.fail(kind, schema, v.GetName(), errWhole)
 		return
 	}
-	stmt := "create " + kindOf(v.GetSnowflake(), strings.ToLower(kind)+" ") + name
+	stmt := "create " + kindOf(v, kind) + " " + name
 	columns := make([]string, 0, len(v.GetColumns()))
 	for _, column := range v.GetColumns() {
 		columns = append(columns, named(column))
@@ -484,15 +482,14 @@ func (d *definition) addView(kind, schema string, v view) {
 	if len(columns) > 0 {
 		stmt += " (\n\t" + strings.Join(columns, ",\n\t") + "\n)"
 	}
-	for _, clause := range v.GetSnowflake().GetClauses() {
+	for _, clause := range v.GetClauses() {
 		stmt += "\n" + clause
 	}
 	if v.GetComment() != "" {
 		stmt += "\nCOMMENT=" + quoteLiteral(v.GetComment())
 	}
 	d.add(kind, schema, v.GetName(), stmt+"\nas "+query)
-	d.attach("view", name, v.GetSnowflake().GetAttachments())
-	d.attachToColumns("view", name, v.GetColumns())
+	d.attach("view", name, v.GetAlters())
 }
 
 // NotStated is the comment a dump holds in place of an object whose definition
@@ -593,7 +590,7 @@ func (d *definition) addStream(schema string, stream *metadatapb.StreamMetadata)
 		stmt += " COMMENT=" + quoteLiteral(stream.GetComment())
 	}
 	d.add("STREAM", schema, stream.GetName(), stmt)
-	d.attach("stream", name, stream.GetSnowflake().GetAttachments())
+	d.attach("stream", name, stream.GetAlters())
 }
 
 // task writes a task's CREATE as GET_DDL does. The definition is the statement an
@@ -638,12 +635,10 @@ func task(schema string, task *metadatapb.TaskMetadata) string {
 	return stmt + "\n\tas " + task.GetBody()
 }
 
-// kindOf writes the words a CREATE states before noun.
-func kindOf(snowflake *metadatapb.SnowflakeMetadata, noun string) string {
-	if snowflake.GetKind() == "" {
-		return noun
-	}
-	return strings.ToLower(snowflake.GetKind()) + " " + noun
+// kindOf writes the words between CREATE and an object's name: plain, unless the
+// object has others.
+func kindOf(object interface{ GetKind() string }, plain string) string {
+	return strings.ToLower(cmp.Or(object.GetKind(), plain))
 }
 
 func qualified(schema, name string) string {

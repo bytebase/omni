@@ -76,9 +76,6 @@ func database(schemas ...*metadatapb.SchemaMetadata) *metadatapb.DatabaseSchemaM
 	return &metadatapb.DatabaseSchemaMetadata{Name: "D", Schemas: schemas}
 }
 
-// standard is what the sync states of an object with nothing of Snowflake's own.
-var standard = &metadatapb.SnowflakeMetadata{}
-
 // TestDatabaseDefinitionOrders writes what an object reads before the object,
 // and the foreign keys of two tables that reference each other after both.
 func TestDatabaseDefinitionOrders(t *testing.T) {
@@ -112,11 +109,11 @@ alter table S.B add foreign key (ID) references S.A (ID);
 `, render(t, database(&metadatapb.SchemaMetadata{Name: "PUBLIC"}, &metadatapb.SchemaMetadata{
 		Name: "S",
 		Tables: []*metadatapb.TableMetadata{
-			{Name: "A", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true, Default: "D.S.F(1)"}}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "X", Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "B", ReferencedColumns: []string{"ID"}}}},
-			{Name: "B", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{id}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "SYS_CONSTRAINT_1", Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "A", ReferencedColumns: []string{"ID"}}}},
-			{Name: "C", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "HYBRID"}, Columns: []*metadatapb.ColumnMetadata{id}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "H", ReferencedColumns: []string{"ID"}}}},
-			{Name: "H", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "HYBRID"}, Columns: []*metadatapb.ColumnMetadata{id}},
-			{Name: "MAPPING", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{id}},
+			{Name: "A", Columns: []*metadatapb.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true, Default: "D.S.F(1)"}}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "X", Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "B", ReferencedColumns: []string{"ID"}}}},
+			{Name: "B", Columns: []*metadatapb.ColumnMetadata{id}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Name: "SYS_CONSTRAINT_1", Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "A", ReferencedColumns: []string{"ID"}}}},
+			{Name: "C", Kind: "HYBRID TABLE", Columns: []*metadatapb.ColumnMetadata{id}, ForeignKeys: []*metadatapb.ForeignKeyMetadata{{Columns: []string{"ID"}, ReferencedSchema: "S", ReferencedTable: "H", ReferencedColumns: []string{"ID"}}}},
+			{Name: "H", Kind: "HYBRID TABLE", Columns: []*metadatapb.ColumnMetadata{id}},
+			{Name: "MAPPING", Columns: []*metadatapb.ColumnMetadata{id}},
 		},
 		Views: []*metadatapb.ViewMetadata{
 			{Name: "A_VIEW", Definition: "select * from Z_VIEW"},
@@ -316,8 +313,8 @@ alter table S.T modify column "a b" SET MASKING POLICY S.M USING ("a b", N);
 			Name:    "T",
 			Comment: `\ D.S.T`,
 			Columns: []*metadatapb.ColumnMetadata{
-				{Name: text.Name, Type: text.Type, Collation: text.Collation, Comment: text.Comment, Snowflake: &metadatapb.SnowflakeMetadata{Attachments: []string{`SET MASKING POLICY D.S.M USING ("a b", N)`}}},
-				{Name: "N", Type: "NUMBER(38,0)", Nullable: true, IsIdentity: true, IdentitySeed: 5, IdentityIncrement: 2},
+				{Name: text.Name, Type: text.Type, Collation: text.Collation, Comment: text.Comment},
+				{Name: "N", Type: "NUMBER(38,0)", Nullable: true, IsIdentity: true, IdentitySeed: 5, IdentityIncrement: 2, IdentityOptions: "NOORDER"},
 				// INFORMATION_SCHEMA does not quote the names.
 				{Name: "Q", Type: "NUMBER(38,0)", Nullable: true, Default: "D.S.q s.NEXTVAL"},
 				{Name: "V", Type: "NUMBER(38,0)", Nullable: true, Generation: &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: "N + 1"}},
@@ -328,7 +325,9 @@ alter table S.T modify column "a b" SET MASKING POLICY S.M USING ("a b", N);
 			},
 			CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "C", Expression: "N > 0"}},
 			ForeignKeys:      []*metadatapb.ForeignKeyMetadata{{Columns: []string{"N"}, ReferencedDatabase: "OTHER", ReferencedSchema: "S", ReferencedTable: "T", ReferencedColumns: []string{"N"}, Rely: true}},
-			Snowflake:        &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Clauses: []string{"CLUSTER BY (N)", "CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG D.S.G='D.S.T'"}},
+			Kind:             "TRANSIENT TABLE",
+			Clauses:          []string{"CLUSTER BY (N)", "CHANGE_TRACKING=TRUE"},
+			Alters:           []string{"SET TAG D.S.G='D.S.T'", `modify column "a b" SET MASKING POLICY D.S.M USING ("a b", N)`},
 		}},
 	})))
 }
@@ -343,10 +342,10 @@ func TestDatabaseDefinitionOfAView(t *testing.T) {
 		{&metadatapb.ViewMetadata{Definition: "select 1 as A -- D.S.T"}, "create view S.V\nas select 1 as A -- D.S.T\n;\n"},
 		{&metadatapb.ViewMetadata{
 			Definition: "with Q as (select 1) select * from Q", Comment: "new", Columns: []*metadatapb.ColumnMetadata{{Name: "A", Comment: "x as y"}, {Name: "as"}},
-			Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Clauses: []string{"CHANGE_TRACKING=TRUE"}},
+			Kind: "SECURE VIEW", Clauses: []string{"CHANGE_TRACKING=TRUE"},
 		}, "create secure view S.V (\n\tA comment 'x as y',\n\t\"as\"\n)\nCHANGE_TRACKING=TRUE\nCOMMENT='new'\nas with Q as (select 1) select * from Q;\n"},
-		{&metadatapb.ViewMetadata{Definition: "select 1", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE RECURSIVE"}}, "create secure recursive view S.V\nas select 1;\n"},
-		{&metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Missing: metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE}}, "-- Snowflake does not state the definition of this object to the role that read it: view S.V\n"},
+		{&metadatapb.ViewMetadata{Definition: "select 1", Kind: "SECURE RECURSIVE VIEW"}, "create secure recursive view S.V\nas select 1;\n"},
+		{&metadatapb.ViewMetadata{Kind: "SECURE VIEW"}, "-- The metadata does not hold the definition of this object: view S.V\n"},
 	} {
 		tc.view.Name = "V"
 		require.Equal(t, "create schema S;\n"+tc.want, render(t, database(&metadatapb.SchemaMetadata{Name: "S", Views: []*metadatapb.ViewMetadata{tc.view}})))
@@ -385,26 +384,25 @@ func TestDatabaseDefinitionOfAStatedTable(t *testing.T) {
 	far := []*metadatapb.ForeignKeyMetadata{{Name: "F", Columns: []string{"A"}, ReferencedSchema: "S", ReferencedTable: "O", ReferencedColumns: []string{"A"}}}
 	tag := []string{"SET TAG D.S.G='x'"}
 	table := func(name, kind, query string, options ...string) *metadatapb.TableMetadata {
-		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{number("A")}, Snowflake: &metadatapb.SnowflakeMetadata{Kind: kind, Query: query, Clauses: options}}
+		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{number("A")}, Kind: kind + " TABLE", Query: query, Clauses: options}
 	}
 	dynamic := table("Y", "TRANSIENT DYNAMIC", "select A from D.S.O -- D.S.O", "CLUSTER BY (A)", "target_lag = '7 days'")
-	dynamic.Comment, dynamic.Columns[0].Comment, dynamic.Indexes, dynamic.Snowflake.Attachments = "c", "d", key, tag
-	iceberg := table("I", "ICEBERG", "", "PARTITION BY (BUCKET(4, A))", "CATALOG = 'SNOWFLAKE'")
-	iceberg.ForeignKeys, iceberg.Snowflake.Attachments = far, tag
-	dynamic.Columns = append(dynamic.Columns, &metadatapb.ColumnMetadata{Name: "B", Type: "TEXT(5)", Comment: "e"})
-	dynamic.Snowflake.TypedColumns = []string{"B"}
+	dynamic.Comment, dynamic.Columns[0].Comment, dynamic.Indexes, dynamic.Alters = "c", "d", key, tag
+	iceberg := table("I", "ICEBERG", "", "CATALOG = 'SNOWFLAKE'")
+	iceberg.PartitionBy, iceberg.ForeignKeys, iceberg.Alters = "PARTITION BY (BUCKET(4, A))", far, tag
+	dynamic.Columns = append(dynamic.Columns, &metadatapb.ColumnMetadata{Name: "B", Type: "TEXT(5)", DeclaredType: "TEXT(5)", Comment: "e"})
 	remote := table("R", "ICEBERG", "", "CATALOG = 'GLUE'")
-	remote.Snowflake.ColumnsOmitted = true
+	remote.ColumnsOmitted = true
 	interactive := table("N", "INTERACTIVE", "", "CLUSTER BY (A)")
 	interactive.ForeignKeys = far
 	hidden := table("H", "DYNAMIC", "")
-	hidden.Snowflake.Missing, hidden.Snowflake.Attachments = metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE, tag
+	hidden.Alters = tag
 	value := &metadatapb.ColumnMetadata{Name: "VALUE", Type: "VARIANT", Nullable: true, Comment: "The value of this row"}
 	computed := &metadatapb.ColumnMetadata{Name: "A", Type: "TEXT(5)", Generation: &metadatapb.GenerationMetadata{Expression: "GET(VALUE, 'a')"}}
 	require.Equal(t, `create schema S;
 create external table S.E
 LOCATION=@S.F/;
--- Snowflake does not state the definition of this object to the role that read it: dynamic table S.H
+-- The metadata does not hold the definition of this object: dynamic table S.H
 create iceberg table S.I (
 	A NUMBER(38,0)
 )
@@ -451,14 +449,14 @@ alter table S.K modify column VALUE SET TAG S.G='x';
 `, render(t, database(&metadatapb.SchemaMetadata{
 		Name: "S",
 		Tables: []*metadatapb.TableMetadata{
-			hidden, iceberg, interactive, {Name: "O", Snowflake: standard, Columns: []*metadatapb.ColumnMetadata{number("A")}, Indexes: key},
+			hidden, iceberg, interactive, {Name: "O", Columns: []*metadatapb.ColumnMetadata{number("A")}, Indexes: key},
 			table("Q", "INTERACTIVE", "select 1 as A", "target_lag = '1 day'"), remote, dynamic,
 		},
 		ExternalTables: []*metadatapb.ExternalTableMetadata{
-			{Name: "E", Columns: []*metadatapb.ColumnMetadata{value}, Snowflake: &metadatapb.SnowflakeMetadata{Clauses: []string{"LOCATION=@D.S.F/"}}},
+			{Name: "E", Columns: []*metadatapb.ColumnMetadata{value}, Clauses: []string{"LOCATION=@D.S.F/"}},
 			{
-				Name: "K", Comment: "c", Indexes: key, ForeignKeys: far, Snowflake: &metadatapb.SnowflakeMetadata{Clauses: []string{"PARTITION BY (A)", "LOCATION=@D.S.F/"}},
-				Columns: []*metadatapb.ColumnMetadata{{Name: "VALUE", Type: "VARIANT", Nullable: true, Snowflake: &metadatapb.SnowflakeMetadata{Attachments: tag}}, computed},
+				Name: "K", Comment: "c", Indexes: key, ForeignKeys: far, PartitionBy: "PARTITION BY (A)", Clauses: []string{"LOCATION=@D.S.F/"}, Alters: []string{"modify column VALUE SET TAG D.S.G='x'"},
+				Columns: []*metadatapb.ColumnMetadata{{Name: "VALUE", Type: "VARIANT", Nullable: true}, computed},
 			},
 		},
 	})))
@@ -492,12 +490,13 @@ func TestDatabaseDefinitionAltersWhatIsThere(t *testing.T) {
 	db := database(
 		&metadatapb.SchemaMetadata{
 			Name: "PUBLIC", Comment: "of D.PUBLIC",
-			Snowflake:    &metadatapb.SnowflakeMetadata{Clauses: []string{"WITH MANAGED ACCESS"}, Attachments: []string{"SET TAG D.PUBLIC.T='v'"}},
+			Clauses:      []string{"WITH MANAGED ACCESS"},
+			Alters:       []string{"SET TAG D.PUBLIC.T='v'"},
 			OtherObjects: []*metadatapb.ObjectMetadata{{Type: "TAG", Name: "T"}},
 		},
-		&metadatapb.SchemaMetadata{Name: "S", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Clauses: []string{"WITH MANAGED ACCESS", "DEFAULT_DDL_COLLATION='en'"}}},
+		&metadatapb.SchemaMetadata{Name: "S", Kind: "TRANSIENT SCHEMA", Clauses: []string{"WITH MANAGED ACCESS", "DEFAULT_DDL_COLLATION='en'"}},
 	)
-	db.Snowflake = &metadatapb.SnowflakeMetadata{Attachments: []string{"SET TAG D.PUBLIC.T='it''s'"}}
+	db.Alters = []string{"SET TAG D.PUBLIC.T='it''s'"}
 	require.Equal(t, `alter schema PUBLIC enable managed access;
 create transient schema S with managed access;
 create tag PUBLIC.T;
@@ -600,20 +599,14 @@ func TestDatabaseDefinitionWithoutAStatement(t *testing.T) {
 		noStatement = "its statement is not in the metadata"
 		notSynced   = "the metadata does not say what kind it is: sync the database again"
 		whole       = "the metadata holds its whole statement, as an earlier omni synced it: sync the database again"
-		notRead     = "the sync could not read its statement"
 	)
-	unread := &metadatapb.SnowflakeMetadata{Kind: "DYNAMIC", Missing: metadatapb.SnowflakeMetadata_MISSING_NOT_READ}
 	for _, tc := range []struct {
 		schema *metadatapb.SchemaMetadata
 		want   string
 	}{
-		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "t"}}}, `table S."t": ` + notSynced},
 		{&metadatapb.SchemaMetadata{Streams: []*metadatapb.StreamMetadata{{Name: "SELECT"}}}, `stream S."SELECT": ` + notSynced},
-		{&metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "T"}}}, "external table S.T: " + notSynced},
-		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "DYNAMIC"}, CreateOptions: "create or replace dynamic table D.S.T(A) as select 1;"}}}, "table S.T: " + whole},
-		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Snowflake: unread}}}, "dynamic table S.T: " + notRead},
+		{&metadatapb.SchemaMetadata{Tables: []*metadatapb.TableMetadata{{Name: "T", Kind: "DYNAMIC TABLE", CreateOptions: "create or replace dynamic table D.S.T(A) as select 1;"}}}, "table S.T: " + whole},
 		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V", Definition: "\nCREATE VIEW V AS SELECT 1"}}}, "view S.V: " + whole},
-		{&metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "V"}}}, "view S.V: " + noStatement},
 		{&metadatapb.SchemaMetadata{Functions: []*metadatapb.FunctionMetadata{{Name: "F"}}}, "function S.F: " + noStatement},
 		{&metadatapb.SchemaMetadata{OtherObjects: []*metadatapb.ObjectMetadata{{Type: "FILE FORMAT", Name: "F"}}}, "file format S.F: " + noStatement},
 	} {

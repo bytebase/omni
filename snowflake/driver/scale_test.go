@@ -63,7 +63,7 @@ func openBig(t *testing.T, account *bigAccount, schemas ...string) *databaseSync
 	t.Helper()
 	db := sql.OpenDB(account)
 	t.Cleanup(func() { require.NoError(t, db.Close()) })
-	s := &databaseSync{Driver: &Driver{db: db, databaseName: "D"}, db: &metadatapb.DatabaseSchemaMetadata{Name: "D"}, schemas: map[string]*metadatapb.SchemaMetadata{}}
+	s := &databaseSync{Driver: &Driver{db: db, databaseName: "D"}, db: &metadatapb.DatabaseSchemaMetadata{Name: "D"}, schemas: map[string]*metadatapb.SchemaMetadata{}, columnAlters: map[*metadatapb.ColumnMetadata][]string{}}
 	for _, name := range schemas {
 		schema := &metadatapb.SchemaMetadata{Name: name}
 		s.db.Schemas = append(s.db.Schemas, schema)
@@ -287,22 +287,19 @@ func TestReadTagsPastAsked(t *testing.T) {
 				return []string{"n", "tag_database", "tag_schema", "tag_name", "tag_value", "level", "column_name"}, rows, nil
 			}}
 			s := openBig(t, account, "S")
-			s.db.Snowflake = &metadatapb.SnowflakeMetadata{}
 			schema := s.schemas["S"]
-			schema.Snowflake = &metadatapb.SnowflakeMetadata{}
 			for i := range tables {
 				schema.Tables = append(schema.Tables, &metadatapb.TableMetadata{
-					Name:      fmt.Sprintf("T%05d", i),
-					Columns:   []*metadatapb.ColumnMetadata{{Name: "A"}, {Name: "B"}},
-					Snowflake: &metadatapb.SnowflakeMetadata{},
+					Name:    fmt.Sprintf("T%05d", i),
+					Columns: []*metadatapb.ColumnMetadata{{Name: "A"}, {Name: "B"}},
 				})
 			}
 			require.NoError(t, s.readTags(t.Context()))
+			s.alterColumns()
 			for _, table := range schema.Tables[:maxAsked] {
-				require.Equal(t, []string{`SET TAG D.S.TG='table'`}, table.Snowflake.Attachments, table.Name)
-				require.Equal(t, []string{`SET TAG D.S.TG='column'`}, table.Columns[1].GetSnowflake().GetAttachments(), table.Name)
+				require.Equal(t, []string{`SET TAG D.S.TG='table'`, `modify column B SET TAG D.S.TG='column'`}, table.Alters, table.Name)
 			}
-			require.Equal(t, tc.last, schema.Tables[maxAsked].Snowflake.Attachments)
+			require.Equal(t, tc.last, schema.Tables[maxAsked].Alters)
 		})
 	}
 }

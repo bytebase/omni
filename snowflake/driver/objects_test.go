@@ -103,8 +103,8 @@ func TestSetPolicy(t *testing.T) {
 func TestAttachPolicy(t *testing.T) {
 	var table, tag []string
 	key := tableKey{schema: "S", table: "PII"}
-	relations := map[tableKey]target{key: {attachments: &table}}
-	tags := map[tableKey]target{key: {attachments: &tag}}
+	relations := map[tableKey]target{key: {alters: &table}}
+	tags := map[tableKey]target{key: {alters: &tag}}
 	s := &databaseSync{Driver: &Driver{databaseName: "D"}}
 	for domain, policy := range map[string]string{"TABLE": "ROWS", "TAG": "MASK"} {
 		require.NoError(t, s.attachPolicy(relations, tags, "SET", "", row{

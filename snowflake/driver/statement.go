@@ -20,12 +20,10 @@ import (
 // of an external table, the partitions of an Iceberg table, how a dynamic table
 // is initialized and what an interactive one refreshes from.
 type statedTable struct {
-	key       tableKey
-	snowflake *metadatapb.SnowflakeMetadata
-	columns   []*metadatapb.ColumnMetadata
-	keys      *[]*metadatapb.ForeignKeyMetadata
-	// checks is nil for an external table, which has none.
-	checks *[]*metadatapb.CheckConstraintMetadata
+	key   tableKey
+	table *metadatapb.TableMetadata
+	// external is the external table that table holds the columns and clauses of.
+	external *metadatapb.ExternalTableMetadata
 	// statement is what GET_DDL states, or nothing when the role may not read it.
 	statement string
 	// authored is what SHOW states of a table with a query: the CREATE as its author
@@ -38,8 +36,8 @@ type statedTable struct {
 }
 
 // state has readDefinitions read the clauses of a table from its CREATE.
-func (s *databaseSync) state(key tableKey, snowflake *metadatapb.SnowflakeMetadata, columns []*metadatapb.ColumnMetadata, keys *[]*metadatapb.ForeignKeyMetadata, checks *[]*metadatapb.CheckConstraintMetadata) {
-	table := &statedTable{key: key, snowflake: snowflake, columns: columns, keys: keys, checks: checks, shown: map[string]*shownType{}, spelled: map[string]bool{}}
+func (s *databaseSync) state(key tableKey, metadata *metadatapb.TableMetadata, external *metadatapb.ExternalTableMetadata) {
+	table := &statedTable{key: key, table: metadata, external: external, shown: map[string]*shownType{}, spelled: map[string]bool{}}
 	s.stated[key] = table
 	s.defined = append(s.defined, definedObject{kind: "TABLE", name: s.qualified(key.schema, key.table), definition: &table.statement})
 }
@@ -51,7 +49,7 @@ func (s *databaseSync) state(key tableKey, snowflake *metadatapb.SnowflakeMetada
 // https://docs.snowflake.com/en/sql-reference/sql/show-dynamic-tables
 func (s *databaseSync) readAuthored(ctx context.Context) error {
 	for _, kind := range []string{"DYNAMIC", "INTERACTIVE"} {
-		if !slices.ContainsFunc(slices.Collect(maps.Values(s.stated)), func(table *statedTable) bool { return strings.Contains(table.snowflake.Kind, kind) }) {
+		if !slices.ContainsFunc(slices.Collect(maps.Values(s.stated)), func(table *statedTable) bool { return strings.Contains(table.table.Kind, kind) }) {
 			continue
 		}
 		rows, err := s.show(ctx, kind+" TABLES")
@@ -68,19 +66,25 @@ func (s *databaseSync) readAuthored(ctx context.Context) error {
 }
 
 // readStated moves what the CREATE of each stated table states into the table's
-// metadata, and drops the statement. A table whose CREATE has a clause that no
-// field holds is marked, so that a dump fails rather than lose it.
+// metadata, and drops the statement. A table whose CREATE is not visible, or has a
+// clause that no field holds, is left without clauses, which a dump writes as a
+// comment.
 func (s *databaseSync) readStated(ctx context.Context) {
-	for _, table := range s.stated {
-		if table.statement == "" {
-			table.snowflake.Missing = metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE
-			continue
+	for _, stated := range s.stated {
+		table := stated.table
+		if stated.external != nil {
+			table.ForeignKeys = stated.external.ForeignKeys
 		}
-		if err := table.read(); err != nil {
-			table.snowflake.Missing = metadatapb.SnowflakeMetadata_MISSING_NOT_READ
-			slog.WarnContext(ctx, "cannot read the statement of a table", slog.String("table", s.qualified(table.key.schema, table.key.table)), slog.String("error", err.Error()))
+		if stated.statement == "" {
+			table.Clauses = nil
+		} else if err := stated.read(); err != nil {
+			table.PartitionBy, table.Clauses, table.Query = "", nil, ""
+			slog.WarnContext(ctx, "cannot read the statement of a table, no dump can write it", slog.String("table", s.qualified(stated.key.schema, stated.key.table)), slog.String("error", err.Error()))
 		}
-		table.statement, table.authored = "", ""
+		if stated.external != nil {
+			stated.external.PartitionBy, stated.external.Clauses = table.PartitionBy, table.Clauses
+		}
+		stated.statement, stated.authored = "", ""
 	}
 }
 
@@ -178,11 +182,13 @@ func (c *clauses) refuse(has bool, clause string) {
 	}
 }
 
-// expressions adds a clause that holds a list of expressions.
-func (c *clauses) expressions(clause string, list []ast.Node) {
-	if len(list) > 0 {
-		c.list = append(c.list, clause+" ("+c.stmt[list[0].GetLoc().Start:list[len(list)-1].GetLoc().End]+")")
+// expressions writes a clause that holds a list of expressions, or nothing for
+// an empty list.
+func (c *clauses) expressions(clause string, list []ast.Node) string {
+	if len(list) == 0 {
+		return ""
 	}
+	return clause + " (" + c.stmt[list[0].GetLoc().Start:list[len(list)-1].GetLoc().End] + ")"
 }
 
 // options adds the options that no other field holds.
@@ -223,7 +229,7 @@ func (t *statedTable) read() error {
 		if c.err != nil {
 			return c.err
 		}
-		c.expressions("PARTITION BY", stmt.PartitionBy)
+		t.table.PartitionBy = c.expressions("PARTITION BY", stmt.PartitionBy)
 		c.list = append(c.list, "LOCATION="+c.text(stmt.Location))
 		c.options(stmt.Options)
 	case *ast.CreateDynamicTableStmt:
@@ -239,10 +245,10 @@ func (t *statedTable) read() error {
 		if c.err != nil {
 			return c.err
 		}
-		c.expressions("PARTITION BY", stmt.PartitionBy)
+		t.table.PartitionBy = c.expressions("PARTITION BY", stmt.PartitionBy)
 		c.options(stmt.Options)
 		if stmt.ImmutableWhere != nil {
-			c.expressions(stmt.ImmutableKind+" WHERE", []ast.Node{stmt.ImmutableWhere})
+			c.list = append(c.list, c.expressions(stmt.ImmutableKind+" WHERE", []ast.Node{stmt.ImmutableWhere}))
 		}
 		if stmt.RequireUser {
 			c.list = append(c.list, requireUser)
@@ -269,10 +275,10 @@ func (t *statedTable) read() error {
 		if c.err != nil {
 			return c.err
 		}
-		c.expressions("PARTITION BY", stmt.PartitionBy)
+		t.table.PartitionBy = c.expressions("PARTITION BY", stmt.PartitionBy)
 		c.options(stmt.Options)
 		query = stmt.AsSelect
-		*t.checks = checksOf(c.stmt, stmt)
+		t.table.CheckConstraints = checksOf(c.stmt, stmt)
 		if stmt.Iceberg {
 			if err := t.declare(c, stmt.Columns); err != nil {
 				return err
@@ -281,9 +287,9 @@ func (t *statedTable) read() error {
 	default:
 		return errors.New("it does not create a table")
 	}
-	t.snowflake.Clauses = append(t.snowflake.Clauses, c.list...)
+	t.table.Clauses = append(t.table.Clauses, c.list...)
 	if query != nil {
-		t.snowflake.Query = deparse.QueryAt(c.stmt, query.GetLoc().Start)
+		t.table.Query = deparse.QueryAt(c.stmt, query.GetLoc().Start)
 		return t.readDeclared()
 	}
 	return nil
@@ -303,20 +309,20 @@ func (t *statedTable) readDeclared() error {
 	if !ok || stmt.AsQuery == nil {
 		return errors.New("SHOW states another statement")
 	}
-	if stmt.RequireUser && !slices.Contains(t.snowflake.Clauses, requireUser) {
-		t.snowflake.Clauses = append(t.snowflake.Clauses, requireUser)
+	if stmt.RequireUser && !slices.Contains(t.table.Clauses, requireUser) {
+		t.table.Clauses = append(t.table.Clauses, requireUser)
 	}
-	if stmt.Columns != nil && len(stmt.Columns) != len(t.columns) {
-		return fmt.Errorf("SHOW states %d columns and the catalog %d", len(stmt.Columns), len(t.columns))
+	if stmt.Columns != nil && len(stmt.Columns) != len(t.table.Columns) {
+		return fmt.Errorf("SHOW states %d columns and the catalog %d", len(stmt.Columns), len(t.table.Columns))
 	}
 	for i, column := range stmt.Columns {
 		if column.DataType == nil {
 			continue
 		}
-		t.snowflake.TypedColumns = append(t.snowflake.TypedColumns, t.columns[i].Name)
+		t.table.Columns[i].DeclaredType = t.table.Columns[i].Type
 		if stmt.Iceberg {
 			loc := column.DataType.GetLoc()
-			t.columns[i].Type = t.authored[loc.Start:loc.End]
+			t.table.Columns[i].DeclaredType = t.authored[loc.Start:loc.End]
 		}
 	}
 	return nil
@@ -364,7 +370,7 @@ func backfills(stmt string) bool {
 
 // computes reports whether the catalog states the expression of a column.
 func (t *statedTable) computes(name string) bool {
-	return slices.ContainsFunc(t.columns, func(column *metadatapb.ColumnMetadata) bool {
+	return slices.ContainsFunc(t.table.Columns, func(column *metadatapb.ColumnMetadata) bool {
 		return column.Name == name && column.GetGeneration().GetExpression() != ""
 	})
 }
@@ -373,22 +379,22 @@ func (t *statedTable) computes(name string) bool {
 // catalog states Snowflake's own, which do not tell an INT from a DECIMAL(10,0).
 func (t *statedTable) declare(c *clauses, columns []*ast.ColumnDef) error {
 	if len(columns) == 0 {
-		t.snowflake.ColumnsOmitted = true
+		t.table.ColumnsOmitted = true
 		return nil
 	}
-	if len(columns) != len(t.columns) {
-		return fmt.Errorf("it states %d columns and the catalog %d", len(columns), len(t.columns))
+	if len(columns) != len(t.table.Columns) {
+		return fmt.Errorf("it states %d columns and the catalog %d", len(columns), len(t.table.Columns))
 	}
 	for i, column := range columns {
-		if column.Name.Normalize() != t.columns[i].Name || column.DataType == nil {
-			return fmt.Errorf("its column %s is not the catalog's", t.columns[i].Name)
+		if column.Name.Normalize() != t.table.Columns[i].Name || column.DataType == nil {
+			return fmt.Errorf("its column %s is not the catalog's", t.table.Columns[i].Name)
 		}
-		if name := t.columns[i].Name; t.shown[name] != nil && !t.spelled[name] {
+		if name := t.table.Columns[i].Name; t.shown[name] != nil && !t.spelled[name] {
 			return fmt.Errorf("the type of its column %s is not the catalog's", name)
 		}
 	}
 	for i, column := range columns {
-		t.columns[i].Type = c.text(column.DataType)
+		t.table.Columns[i].DeclaredType = c.text(column.DataType)
 	}
 	return nil
 }
@@ -399,7 +405,7 @@ func (t *statedTable) declare(c *clauses, columns []*ast.ColumnDef) error {
 // types.
 func (t *statedTable) spell() string {
 	stmt := t.statement
-	for _, key := range *t.keys {
+	for _, key := range t.table.ForeignKeys {
 		quoted := make([]string, 0, len(key.ReferencedColumns))
 		for _, column := range key.ReferencedColumns {
 			quoted = append(quoted, deparse.QuoteIdentifier(column))
@@ -414,7 +420,7 @@ func (t *statedTable) spell() string {
 		}
 		stmt = strings.Join(lines, "")
 	}
-	for _, column := range t.columns {
+	for _, column := range t.table.Columns {
 		shown := t.shown[column.Name]
 		if shown == nil {
 			continue

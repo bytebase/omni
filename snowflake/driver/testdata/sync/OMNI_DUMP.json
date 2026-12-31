@@ -14,11 +14,9 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CLUSTER BY AUTO"
-            ]
-          }
+          "clauses": [
+            "CLUSTER BY AUTO"
+          ]
         },
         {
           "name": "A_CHILD",
@@ -46,12 +44,7 @@
               "name": "REGION",
               "position": 4,
               "nullable": true,
-              "type": "TEXT(20)",
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-                ]
-              }
+              "type": "TEXT(20)"
             },
             {
               "name": "AMOUNT",
@@ -133,15 +126,14 @@
               ]
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CLUSTER BY (REGION)",
-              "CHANGE_TRACKING=TRUE"
-            ],
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-            ]
-          }
+          "clauses": [
+            "CLUSTER BY (REGION)",
+            "CHANGE_TRACKING=TRUE"
+          ],
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'",
+            "modify column REGION SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_CLUSTERED",
@@ -150,12 +142,7 @@
               "name": "a b",
               "position": 1,
               "type": "NUMBER(38,0)",
-              "comment": "it's",
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-                ]
-              }
+              "comment": "it's"
             },
             {
               "name": "REGION",
@@ -177,18 +164,19 @@
             }
           ],
           "comment": "x as y",
-          "snowflake": {
-            "kind": "DYNAMIC",
-            "clauses": [
-              "CLUSTER BY (REGION)",
-              "DATA_RETENTION_TIME_IN_DAYS=0",
-              "target_lag = '7 days'",
-              "refresh_mode = FULL",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH"
-            ],
-            "query": "WITH Q AS (SELECT ID, REGION FROM OMNI_DUMP.A_APP.A_CHILD) SELECT ID, REGION FROM Q -- OMNI_DUMP.A_APP.A_CHILD;"
-          }
+          "kind": "DYNAMIC TABLE",
+          "clauses": [
+            "CLUSTER BY (REGION)",
+            "DATA_RETENTION_TIME_IN_DAYS=0",
+            "target_lag = '7 days'",
+            "refresh_mode = FULL",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH"
+          ],
+          "query": "WITH Q AS (SELECT ID, REGION FROM OMNI_DUMP.A_APP.A_CHILD) SELECT ID, REGION FROM Q -- OMNI_DUMP.A_APP.A_CHILD;",
+          "alters": [
+            "modify column \"a b\" SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
+          ]
         },
         {
           "name": "A_COUNTED",
@@ -200,11 +188,9 @@
               "type": "BOOLEAN"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         },
         {
           "name": "A_DYNAMIC",
@@ -215,19 +201,17 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "DYNAMIC",
-            "clauses": [
-              "target_lag = '7 days'",
-              "refresh_mode = AUTO",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH"
-            ],
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ],
-            "query": "SELECT ID FROM Z_BASE.\"Parent\""
-          }
+          "kind": "DYNAMIC TABLE",
+          "clauses": [
+            "target_lag = '7 days'",
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH"
+          ],
+          "query": "SELECT ID FROM Z_BASE.\"Parent\"",
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_DYNAMIC_ICEBERG",
@@ -239,22 +223,20 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "DYNAMIC ICEBERG",
-            "clauses": [
-              "target_lag = '7 days'",
-              "refresh_mode = AUTO",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH",
-              "external_volume = 'SNOWFLAKE_MANAGED'",
-              "catalog = 'SNOWFLAKE'",
-              "ICEBERG_VERSION = 2"
-            ],
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ],
-            "query": "SELECT ID::INT AS ID FROM Z_BASE.\"Parent\""
-          }
+          "kind": "DYNAMIC ICEBERG TABLE",
+          "clauses": [
+            "target_lag = '7 days'",
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH",
+            "external_volume = 'SNOWFLAKE_MANAGED'",
+            "catalog = 'SNOWFLAKE'",
+            "ICEBERG_VERSION = 2"
+          ],
+          "query": "SELECT ID::INT AS ID FROM Z_BASE.\"Parent\"",
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_EVENTS",
@@ -351,12 +333,10 @@
               "comment": "exemplars for metrics"
             }
           ],
-          "snowflake": {
-            "kind": "EVENT",
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "kind": "EVENT TABLE",
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         },
         {
           "name": "A_FROZEN",
@@ -367,18 +347,16 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT DYNAMIC",
-            "clauses": [
-              "target_lag = 'DOWNSTREAM'",
-              "refresh_mode = AUTO",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH",
-              "initialization_warehouse = OMNI_WH",
-              "FROZEN WHERE (ID < 0)"
-            ],
-            "query": "SELECT ID FROM Z_BASE.\"Parent\""
-          }
+          "kind": "TRANSIENT DYNAMIC TABLE",
+          "clauses": [
+            "target_lag = 'DOWNSTREAM'",
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH",
+            "initialization_warehouse = OMNI_WH",
+            "FROZEN WHERE (ID < 0)"
+          ],
+          "query": "SELECT ID FROM Z_BASE.\"Parent\""
         },
         {
           "name": "A_HYBRID",
@@ -420,9 +398,7 @@
               ]
             }
           ],
-          "snowflake": {
-            "kind": "HYBRID"
-          }
+          "kind": "HYBRID TABLE"
         },
         {
           "name": "A_ICEBERG",
@@ -431,17 +407,16 @@
               "name": "ID",
               "position": 1,
               "nullable": true,
-              "type": "INT"
+              "type": "NUMBER(10,0)",
+              "declaredType": "INT"
             }
           ],
-          "snowflake": {
-            "kind": "ICEBERG",
-            "clauses": [
-              "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
-              "ICEBERG_VERSION = 2",
-              "CATALOG = 'SNOWFLAKE'"
-            ]
-          }
+          "kind": "ICEBERG TABLE",
+          "clauses": [
+            "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
+            "ICEBERG_VERSION = 2",
+            "CATALOG = 'SNOWFLAKE'"
+          ]
         },
         {
           "name": "A_INTERACTIVE",
@@ -453,12 +428,10 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "INTERACTIVE",
-            "clauses": [
-              "CLUSTER BY (ID)"
-            ]
-          }
+          "kind": "INTERACTIVE TABLE",
+          "clauses": [
+            "CLUSTER BY (ID)"
+          ]
         },
         {
           "name": "A_INTERVALS",
@@ -487,8 +460,7 @@
               "nullable": true,
               "type": "INTERVAL YEAR(3)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_KEYS",
@@ -594,8 +566,7 @@
               "name": "A_CHECK",
               "expression": "A > 0"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_LAKE",
@@ -604,25 +575,29 @@
               "name": "ID",
               "position": 1,
               "nullable": true,
-              "type": "INT"
+              "type": "NUMBER(10,0)",
+              "declaredType": "INT"
             },
             {
               "name": "o p",
               "position": 2,
-              "type": "OBJECT(\"a b\" INT NOT NULL, \"D e\" ARRAY(LONG), F OBJECT(\"g,h\" STRING))"
+              "type": "OBJECT(\"a b\" NUMBER(10,0) NOT NULL, \"D e\" ARRAY(NUMBER(19,0)), F OBJECT(\"g,h\" VARCHAR(134217728)))",
+              "declaredType": "OBJECT(\"a b\" INT NOT NULL, \"D e\" ARRAY(LONG), F OBJECT(\"g,h\" STRING))"
             },
             {
               "name": "M",
               "position": 3,
               "nullable": true,
-              "type": "MAP(STRING, INT)"
+              "type": "MAP(VARCHAR(134217728), NUMBER(10,0))",
+              "declaredType": "MAP(STRING, INT)"
             },
             {
               "name": "select",
               "position": 4,
               "default": "1",
               "nullable": true,
-              "type": "INT"
+              "type": "NUMBER(10,0)",
+              "declaredType": "INT"
             }
           ],
           "foreignKeys": [
@@ -638,15 +613,13 @@
               ]
             }
           ],
-          "snowflake": {
-            "kind": "ICEBERG",
-            "clauses": [
-              "CLUSTER BY (ID)",
-              "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
-              "ICEBERG_VERSION = 3",
-              "CATALOG = 'SNOWFLAKE'"
-            ]
-          }
+          "kind": "ICEBERG TABLE",
+          "clauses": [
+            "CLUSTER BY (ID)",
+            "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
+            "ICEBERG_VERSION = 3",
+            "CATALOG = 'SNOWFLAKE'"
+          ]
         },
         {
           "name": "A_NESTED",
@@ -693,8 +666,7 @@
               "nullable": true,
               "type": "ARRAY(OBJECT)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_OPTIONS",
@@ -712,16 +684,14 @@
               "type": "TEXT(16777216)"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CLUSTER BY (ID, SUBSTR(S, 1, 2))",
-              "DATA_RETENTION_TIME_IN_DAYS=0",
-              "CHANGE_TRACKING=TRUE",
-              "ENABLE_SCHEMA_EVOLUTION=TRUE",
-              "ROW_TIMESTAMP=TRUE",
-              "ERROR_LOGGING=TRUE"
-            ]
-          }
+          "clauses": [
+            "CLUSTER BY (ID, SUBSTR(S, 1, 2))",
+            "DATA_RETENTION_TIME_IN_DAYS=0",
+            "CHANGE_TRACKING=TRUE",
+            "ENABLE_SCHEMA_EVOLUTION=TRUE",
+            "ROW_TIMESTAMP=TRUE",
+            "ERROR_LOGGING=TRUE"
+          ]
         },
         {
           "name": "A_REFRESHED",
@@ -735,15 +705,13 @@
             }
           ],
           "comment": "refreshed",
-          "snowflake": {
-            "kind": "INTERACTIVE",
-            "clauses": [
-              "CLUSTER BY (ID)",
-              "target_lag = '7 days'",
-              "warehouse = OMNI_WH"
-            ],
-            "query": "SELECT ID FROM Z_BASE.\"Parent\""
-          }
+          "kind": "INTERACTIVE TABLE",
+          "clauses": [
+            "CLUSTER BY (ID)",
+            "target_lag = '7 days'",
+            "warehouse = OMNI_WH"
+          ],
+          "query": "SELECT ID FROM Z_BASE.\"Parent\""
         },
         {
           "name": "A_SELECTED",
@@ -790,8 +758,7 @@
               "nullable": true,
               "type": "BINARY(10)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_SERVED",
@@ -816,12 +783,10 @@
               ]
             }
           ],
-          "snowflake": {
-            "kind": "INTERACTIVE",
-            "clauses": [
-              "CLUSTER BY (ID)"
-            ]
-          }
+          "kind": "INTERACTIVE TABLE",
+          "clauses": [
+            "CLUSTER BY (ID)"
+          ]
         },
         {
           "name": "A_TAGGED",
@@ -830,19 +795,13 @@
               "name": "ONLY_ONE",
               "position": 1,
               "nullable": true,
-              "type": "NUMBER(38,0)",
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-                ]
-              }
+              "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-            ]
-          }
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'",
+            "modify column ONLY_ONE SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_TRANSIENT",
@@ -854,12 +813,10 @@
               "type": "TEXT(16777216)"
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT",
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "kind": "TRANSIENT TABLE",
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         },
         {
           "name": "A_TYPED",
@@ -868,7 +825,8 @@
               "name": "ID",
               "position": 1,
               "type": "NUMBER(5,0)",
-              "comment": "short"
+              "comment": "short",
+              "declaredType": "NUMBER(5,0)"
             },
             {
               "name": "REGION",
@@ -881,24 +839,19 @@
               "position": 3,
               "nullable": true,
               "type": "TEXT(40)",
-              "collation": "en-ci"
+              "collation": "en-ci",
+              "declaredType": "TEXT(40)"
             }
           ],
-          "snowflake": {
-            "kind": "DYNAMIC",
-            "clauses": [
-              "target_lag = '7 days'",
-              "refresh_mode = AUTO",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH",
-              "REQUIRE USER"
-            ],
-            "query": "SELECT ID, REGION, AMOUNT::VARCHAR FROM A_APP.A_CHILD",
-            "typedColumns": [
-              "ID",
-              "AMOUNT"
-            ]
-          }
+          "kind": "DYNAMIC TABLE",
+          "clauses": [
+            "target_lag = '7 days'",
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH",
+            "REQUIRE USER"
+          ],
+          "query": "SELECT ID, REGION, AMOUNT::VARCHAR FROM A_APP.A_CHILD"
         },
         {
           "name": "A_TYPED_LAKE",
@@ -906,26 +859,22 @@
             {
               "name": "ID",
               "position": 1,
-              "type": "INT"
+              "type": "NUMBER(10,0)",
+              "declaredType": "INT"
             }
           ],
-          "snowflake": {
-            "kind": "DYNAMIC ICEBERG",
-            "clauses": [
-              "PARTITION BY (ID)",
-              "target_lag = '7 days'",
-              "refresh_mode = AUTO",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH",
-              "external_volume = 'SNOWFLAKE_MANAGED'",
-              "catalog = 'SNOWFLAKE'",
-              "ICEBERG_VERSION = 2"
-            ],
-            "query": "SELECT ID::INT AS ID FROM Z_BASE.\"Parent\"",
-            "typedColumns": [
-              "ID"
-            ]
-          }
+          "kind": "DYNAMIC ICEBERG TABLE",
+          "clauses": [
+            "target_lag = '7 days'",
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH",
+            "external_volume = 'SNOWFLAKE_MANAGED'",
+            "catalog = 'SNOWFLAKE'",
+            "ICEBERG_VERSION = 2"
+          ],
+          "query": "SELECT ID::INT AS ID FROM Z_BASE.\"Parent\"",
+          "partitionBy": "PARTITION BY (ID)"
         },
         {
           "name": "A_TYPED_SERVED",
@@ -934,7 +883,8 @@
               "name": "ID",
               "position": 1,
               "nullable": true,
-              "type": "NUMBER(5,0)"
+              "type": "NUMBER(5,0)",
+              "declaredType": "NUMBER(5,0)"
             },
             {
               "name": "R",
@@ -943,18 +893,13 @@
               "type": "TEXT(20)"
             }
           ],
-          "snowflake": {
-            "kind": "INTERACTIVE",
-            "clauses": [
-              "CLUSTER BY (ID)",
-              "target_lag = '7 days'",
-              "warehouse = OMNI_WH"
-            ],
-            "query": "SELECT ID, REGION FROM A_APP.A_CHILD",
-            "typedColumns": [
-              "ID"
-            ]
-          }
+          "kind": "INTERACTIVE TABLE",
+          "clauses": [
+            "CLUSTER BY (ID)",
+            "target_lag = '7 days'",
+            "warehouse = OMNI_WH"
+          ],
+          "query": "SELECT ID, REGION FROM A_APP.A_CHILD"
         },
         {
           "name": "A_TYPES",
@@ -1100,10 +1045,10 @@
               "type": "NUMBER(38,0)",
               "isIdentity": true,
               "identitySeed": "5",
-              "identityIncrement": "2"
+              "identityIncrement": "2",
+              "identityOptions": "NOORDER"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_UNSCHEDULED",
@@ -1114,16 +1059,14 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "DYNAMIC",
-            "clauses": [
-              "refresh_mode = AUTO",
-              "initialize = ON_SCHEDULE",
-              "warehouse = OMNI_WH",
-              "scheduler = DISABLE"
-            ],
-            "query": "SELECT ID FROM Z_BASE.\"Parent\""
-          }
+          "kind": "DYNAMIC TABLE",
+          "clauses": [
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH",
+            "scheduler = DISABLE"
+          ],
+          "query": "SELECT ID FROM Z_BASE.\"Parent\""
         },
         {
           "name": "NEXTVAL",
@@ -1135,11 +1078,9 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         },
         {
           "name": "Z_HYBRID",
@@ -1213,9 +1154,7 @@
               ]
             }
           ],
-          "snowflake": {
-            "kind": "HYBRID"
-          }
+          "kind": "HYBRID TABLE"
         },
         {
           "name": "Z_LAKE",
@@ -1223,36 +1162,36 @@
             {
               "name": "ID",
               "position": 1,
-              "type": "INT",
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-                ]
-              }
+              "type": "NUMBER(10,0)",
+              "declaredType": "INT"
             },
             {
               "name": "L",
               "position": 2,
               "nullable": true,
-              "type": "LONG"
+              "type": "NUMBER(19,0)",
+              "declaredType": "LONG"
             },
             {
               "name": "D",
               "position": 3,
               "nullable": true,
-              "type": "DECIMAL(12, 2)"
+              "type": "NUMBER(12,2)",
+              "declaredType": "DECIMAL(12, 2)"
             },
             {
               "name": "S",
               "position": 4,
-              "type": "STRING",
-              "comment": "it's"
+              "type": "TEXT(134217728)",
+              "comment": "it's",
+              "declaredType": "STRING"
             },
             {
               "name": "T",
               "position": 5,
               "nullable": true,
-              "type": "TIMESTAMP_NTZ(6)"
+              "type": "TIMESTAMP_NTZ(6)",
+              "declaredType": "TIMESTAMP_NTZ(6)"
             }
           ],
           "indexes": [
@@ -1286,21 +1225,20 @@
               "expression": "S <> 'x, y)'"
             }
           ],
-          "snowflake": {
-            "kind": "ICEBERG",
-            "clauses": [
-              "DATA_RETENTION_TIME_IN_DAYS=0",
-              "ENABLE_SCHEMA_EVOLUTION=TRUE",
-              "ERROR_LOGGING=TRUE",
-              "PARTITION BY (S, BUCKET(4, ID), DAY(T))",
-              "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
-              "ICEBERG_VERSION = 2",
-              "CATALOG = 'SNOWFLAKE'"
-            ],
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "kind": "ICEBERG TABLE",
+          "clauses": [
+            "DATA_RETENTION_TIME_IN_DAYS=0",
+            "ENABLE_SCHEMA_EVOLUTION=TRUE",
+            "ERROR_LOGGING=TRUE",
+            "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
+            "ICEBERG_VERSION = 2",
+            "CATALOG = 'SNOWFLAKE'"
+          ],
+          "partitionBy": "PARTITION BY (S, BUCKET(4, ID), DAY(T))",
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'",
+            "modify column ID SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
+          ]
         },
         {
           "name": "Z_SERVED",
@@ -1321,12 +1259,7 @@
               "default": "'x'",
               "nullable": true,
               "type": "TEXT(16777216)",
-              "comment": "a letter",
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-                ]
-              }
+              "comment": "a letter"
             }
           ],
           "indexes": [
@@ -1342,13 +1275,14 @@
             }
           ],
           "comment": "served",
-          "snowflake": {
-            "kind": "INTERACTIVE",
-            "clauses": [
-              "CLUSTER BY (ID)",
-              "DATA_RETENTION_TIME_IN_DAYS=0"
-            ]
-          }
+          "kind": "INTERACTIVE TABLE",
+          "clauses": [
+            "CLUSTER BY (ID)",
+            "DATA_RETENTION_TIME_IN_DAYS=0"
+          ],
+          "alters": [
+            "modify column S SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         }
       ],
       "externalTables": [
@@ -1363,14 +1297,12 @@
               "comment": "The value of this row"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
-              "refresh_on_create=false",
-              "auto_refresh=false",
-              "file_format=(TYPE=JSON NULL_IF=())"
-            ]
-          }
+          "clauses": [
+            "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
+            "refresh_on_create=false",
+            "auto_refresh=false",
+            "file_format=(TYPE=JSON NULL_IF=())"
+          ]
         },
         {
           "name": "A_EXTERNAL",
@@ -1393,17 +1325,15 @@
               }
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
-              "refresh_on_create=false",
-              "auto_refresh=false",
-              "file_format=Z_BASE.Z_CSV"
-            ],
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "clauses": [
+            "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
+            "refresh_on_create=false",
+            "auto_refresh=false",
+            "file_format=Z_BASE.Z_CSV"
+          ],
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_FILED",
@@ -1426,14 +1356,6 @@
               }
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
-              "refresh_on_create=false",
-              "auto_refresh=false",
-              "file_format=Z_BASE.Z_CSV"
-            ]
-          },
           "foreignKeys": [
             {
               "name": "SYS_CONSTRAINT_91299793-28b2-45ce-b530-de922e97c051",
@@ -1446,6 +1368,12 @@
                 "c d"
               ]
             }
+          ],
+          "clauses": [
+            "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
+            "refresh_on_create=false",
+            "auto_refresh=false",
+            "file_format=Z_BASE.Z_CSV"
           ]
         },
         {
@@ -1480,16 +1408,14 @@
             }
           ],
           "comment": "partitioned",
-          "snowflake": {
-            "clauses": [
-              "PARTITION BY (P)",
-              "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/",
-              "refresh_on_create=false",
-              "auto_refresh=false",
-              "pattern='.*[.]csvx'",
-              "file_format=(TYPE=CSV SKIP_HEADER=1)"
-            ]
-          }
+          "clauses": [
+            "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/",
+            "refresh_on_create=false",
+            "auto_refresh=false",
+            "pattern='.*[.]csvx'",
+            "file_format=(TYPE=CSV SKIP_HEADER=1)"
+          ],
+          "partitionBy": "PARTITION BY (P)"
         },
         {
           "name": "A_USER_PARTITIONED",
@@ -1512,14 +1438,12 @@
               }
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "PARTITION BY (P)",
-              "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
-              "file_format=(TYPE=PARQUET NULL_IF=())",
-              "partition_type=USER_SPECIFIED"
-            ]
-          }
+          "clauses": [
+            "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
+            "file_format=(TYPE=PARQUET NULL_IF=())",
+            "partition_type=USER_SPECIFIED"
+          ],
+          "partitionBy": "PARTITION BY (P)"
         },
         {
           "name": "Z_FILED",
@@ -1548,22 +1472,9 @@
               "generation": {
                 "type": "TYPE_VIRTUAL",
                 "expression": "CAST(GET(VALUE, 'c2') AS VARCHAR(3))"
-              },
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-                ]
               }
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
-              "refresh_on_create=false",
-              "auto_refresh=false",
-              "file_format=(TYPE=CSV FIELD_DELIMITER='\\t' NULL_IF=('', 'x''y'))"
-            ]
-          },
           "indexes": [
             {
               "name": "Z_FILED_KEY",
@@ -1584,6 +1495,15 @@
               "visible": true,
               "isConstraint": true
             }
+          ],
+          "clauses": [
+            "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
+            "refresh_on_create=false",
+            "auto_refresh=false",
+            "file_format=(TYPE=CSV FIELD_DELIMITER='\\t' NULL_IF=('', 'x''y'))"
+          ],
+          "alters": [
+            "modify column S SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
           ]
         }
       ],
@@ -1597,8 +1517,7 @@
               "position": 1,
               "type": "NUMBER(1,0)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_RECURSIVE",
@@ -1610,9 +1529,7 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "RECURSIVE"
-          }
+          "kind": "RECURSIVE VIEW"
         },
         {
           "name": "A_RENAMED",
@@ -1623,23 +1540,17 @@
               "name": "as",
               "position": 1,
               "nullable": true,
-              "type": "NUMBER(38,0)",
-              "snowflake": {
-                "attachments": [
-                  "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-                ]
-              }
+              "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "kind": "SECURE",
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ],
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ],
+          "kind": "SECURE VIEW",
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'",
+            "modify column \"as\" SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
+          ]
         },
         {
           "name": "A_SECURE",
@@ -1653,9 +1564,7 @@
               "comment": "first"
             }
           ],
-          "snowflake": {
-            "kind": "SECURE"
-          }
+          "kind": "SECURE VIEW"
         },
         {
           "name": "A_SHARED",
@@ -1667,8 +1576,7 @@
               "nullable": true,
               "type": "NUMBER(1,0)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "A_STREAMED",
@@ -1681,11 +1589,9 @@
               "type": "BOOLEAN"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         },
         {
           "name": "A_VIEW",
@@ -1702,8 +1608,7 @@
               "nullable": true,
               "type": "TEXT(20)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "Z_CTE",
@@ -1714,8 +1619,7 @@
               "position": 1,
               "type": "NUMBER(1,0)"
             }
-          ],
-          "snowflake": {}
+          ]
         },
         {
           "name": "Z_VIEW",
@@ -1739,92 +1643,77 @@
               "nullable": true,
               "type": "NUMBER(12,2)"
             }
-          ],
-          "snowflake": {}
+          ]
         }
       ],
       "functions": [
         {
           "name": "A_CHAIN",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" BOOLEAN)\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_CHAIN(X::VARCHAR)';",
-          "signature": "A_CHAIN(BOOLEAN)",
-          "snowflake": {}
+          "signature": "A_CHAIN(BOOLEAN)"
         },
         {
           "name": "A_CHAIN",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'SELECT OMNI_DUMP.A_APP.A_CHAIN(X, TRUE)';",
-          "signature": "A_CHAIN(NUMBER)",
-          "snowflake": {}
+          "signature": "A_CHAIN(NUMBER)"
         },
         {
           "name": "A_CHAIN",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" NUMBER(38,0), \"Y\" BOOLEAN)\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_CHAIN(TRUE)';",
-          "signature": "A_CHAIN(NUMBER, BOOLEAN)",
-          "snowflake": {}
+          "signature": "A_CHAIN(NUMBER, BOOLEAN)"
         },
         {
           "name": "A_CHAIN",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_CHAIN(\"X\" VARCHAR)\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS '1';",
-          "signature": "A_CHAIN(VARCHAR)",
-          "snowflake": {}
+          "signature": "A_CHAIN(VARCHAR)"
         },
         {
           "name": "A_OVERLOAD",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" BOOLEAN)\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.A_OVERLOAD(1)';",
-          "signature": "A_OVERLOAD(BOOLEAN)",
-          "snowflake": {}
+          "signature": "A_OVERLOAD(BOOLEAN)"
         },
         {
           "name": "A_OVERLOAD",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_OVERLOAD(\"X\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nAS 'X::VARCHAR';",
-          "signature": "A_OVERLOAD(NUMBER)",
-          "snowflake": {}
+          "signature": "A_OVERLOAD(NUMBER)"
         },
         {
           "name": "A_ROWS",
           "definition": "CREATE OR REPLACE SECURE FUNCTION OMNI_DUMP.A_APP.A_ROWS()\nRETURNS TABLE (\"ID\" NUMBER(38,0))\nLANGUAGE SQL\nAS 'SELECT ID FROM OMNI_DUMP.A_APP.A_VIEW';",
-          "signature": "A_ROWS()",
-          "snowflake": {}
+          "signature": "A_ROWS()"
         },
         {
           "name": "A_SHARED",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_SHARED()\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.Z_COUNT()';",
-          "signature": "A_SHARED()",
-          "snowflake": {}
+          "signature": "A_SHARED()"
         },
         {
           "name": "A_SUM",
           "definition": "CREATE OR REPLACE AGGREGATE FUNCTION OMNI_DUMP.A_APP.A_SUM(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE PYTHON\nRUNTIME_VERSION = '3.11'\nHANDLER = 'Sum'\nAS '\nclass Sum:\n    \"\"\"OMNI_DUMP.A_APP.A_CHILD\"\"\"\n    def __init__(self): self.sum = 0\n    @property\n    def aggregate_state(self): return self.sum\n    def accumulate(self, x): self.sum += x\n    def merge(self, other): self.sum += other\n    def finish(self): return self.sum\n';",
-          "signature": "A_SUM(NUMBER)",
-          "snowflake": {}
+          "signature": "A_SUM(NUMBER)"
         },
         {
           "name": "A_TWICE",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'OMNI_DUMP.A_APP.Z_ONCE(X) * 2';",
           "signature": "A_TWICE(NUMBER)",
-          "snowflake": {
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_TWICE",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.A_TWICE(\"X\" VARCHAR, \"Y\" VARCHAR DEFAULT 'y')\nRETURNS VARCHAR\nLANGUAGE JAVASCRIPT\nAS 'return X + Y + \"OMNI_DUMP.A_APP\";';",
-          "signature": "A_TWICE(VARCHAR, VARCHAR)",
-          "snowflake": {}
+          "signature": "A_TWICE(VARCHAR, VARCHAR)"
         },
         {
           "name": "Z_COUNT",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.Z_COUNT()\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'SELECT COUNT(*) FROM OMNI_DUMP.A_APP.A_SHARED';",
-          "signature": "Z_COUNT()",
-          "snowflake": {}
+          "signature": "Z_COUNT()"
         },
         {
           "name": "Z_ONCE",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.A_APP.Z_ONCE(\"X\" NUMBER(38,0))\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS 'X';",
-          "signature": "Z_ONCE(NUMBER)",
-          "snowflake": {}
+          "signature": "Z_ONCE(NUMBER)"
         }
       ],
       "procedures": [
@@ -1832,11 +1721,9 @@
           "name": "A_CLEAN",
           "definition": "CREATE OR REPLACE PROCEDURE OMNI_DUMP.A_APP.A_CLEAN(\"DAYS\" NUMBER(38,0))\nRETURNS VARCHAR\nLANGUAGE SQL\nEXECUTE AS CALLER\nAS '\nBEGIN\n  -- from OMNI_DUMP.A_APP.A_CHILD;\n  DELETE FROM OMNI_DUMP.A_APP.A_CHILD WHERE AMOUNT < :DAYS AND REGION <> ''OMNI_DUMP.A_APP.A_CHILD'';\n  RETURN ''done'';\nEND;\n';",
           "signature": "A_CLEAN(NUMBER)",
-          "snowflake": {
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         }
       ],
       "streams": [
@@ -1846,8 +1733,7 @@
           "owner": "OMNI_ROLE",
           "type": "TYPE_DELTA",
           "mode": "MODE_DEFAULT",
-          "sourceType": "Dynamic Table",
-          "snowflake": {}
+          "sourceType": "Dynamic Table"
         },
         {
           "name": "A_EVENT_STREAM",
@@ -1855,8 +1741,7 @@
           "owner": "OMNI_ROLE",
           "type": "TYPE_DELTA",
           "mode": "MODE_APPEND_ONLY",
-          "sourceType": "Table",
-          "snowflake": {}
+          "sourceType": "Table"
         },
         {
           "name": "A_EXTERNAL_STREAM",
@@ -1864,8 +1749,7 @@
           "owner": "OMNI_ROLE",
           "type": "TYPE_DELTA",
           "mode": "MODE_INSERT_ONLY",
-          "sourceType": "External Table",
-          "snowflake": {}
+          "sourceType": "External Table"
         },
         {
           "name": "A_FAR_STREAM",
@@ -1874,8 +1758,7 @@
           "comment": "of another schema",
           "type": "TYPE_DELTA",
           "mode": "MODE_APPEND_ONLY",
-          "sourceType": "Table",
-          "snowflake": {}
+          "sourceType": "Table"
         },
         {
           "name": "A_QUOTED_STREAM",
@@ -1884,8 +1767,7 @@
           "comment": "it's \\ \"quoted\"",
           "type": "TYPE_DELTA",
           "mode": "MODE_DEFAULT",
-          "sourceType": "Table",
-          "snowflake": {}
+          "sourceType": "Table"
         },
         {
           "name": "A_STAGE_STREAM",
@@ -1893,8 +1775,7 @@
           "owner": "OMNI_ROLE",
           "type": "TYPE_DELTA",
           "mode": "MODE_DEFAULT",
-          "sourceType": "Stage",
-          "snowflake": {}
+          "sourceType": "Stage"
         },
         {
           "name": "A_STREAM",
@@ -1903,11 +1784,9 @@
           "type": "TYPE_DELTA",
           "mode": "MODE_DEFAULT",
           "sourceType": "Table",
-          "snowflake": {
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         },
         {
           "name": "A_VIEW_STREAM",
@@ -1915,8 +1794,7 @@
           "owner": "OMNI_ROLE",
           "type": "TYPE_DELTA",
           "mode": "MODE_DEFAULT",
-          "sourceType": "View",
-          "snowflake": {}
+          "sourceType": "View"
         }
       ],
       "tasks": [
@@ -1971,11 +1849,6 @@
         }
       ],
       "comment": "reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT",
-      "snowflake": {
-        "attachments": [
-          "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-        ]
-      },
       "otherObjects": [
         {
           "type": "AGENT",
@@ -1991,7 +1864,7 @@
             "IF (EXISTS (\nSELECT 1 FROM A_APP.A_VIEW\n))",
             "THEN\nCALL A_APP.A_CLEAN(2)"
           ],
-          "attachments": [
+          "alters": [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         },
@@ -2067,7 +1940,7 @@
           "clauses": [
             "AS COPY INTO OMNI_DUMP.Z_BASE.Z_MAPPING FROM @OMNI_DUMP.PUBLIC.Z_STAGE/in FILE_FORMAT = (FORMAT_NAME = 'OMNI_DUMP.Z_BASE.Z_CSV')"
           ],
-          "attachments": [
+          "alters": [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         },
@@ -2105,6 +1978,9 @@
             "FILE_FORMAT=(FORMAT_NAME='Z_BASE.Z_CSV')"
           ]
         }
+      ],
+      "alters": [
+        "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
       ]
     },
     {
@@ -2120,21 +1996,17 @@
               "type": "TEXT(16777216)",
               "collation": "en-ci"
             }
-          ],
-          "snowflake": {}
+          ]
         }
       ],
-      "snowflake": {
-        "clauses": [
-          "DATA_RETENTION_TIME_IN_DAYS=0",
-          "DEFAULT_DDL_COLLATION='en-ci'"
-        ]
-      }
+      "clauses": [
+        "DATA_RETENTION_TIME_IN_DAYS=0",
+        "DEFAULT_DDL_COLLATION='en-ci'"
+      ]
     },
     {
       "name": "PUBLIC",
       "comment": "the default schema",
-      "snowflake": {},
       "otherObjects": [
         {
           "type": "STAGE",
@@ -2157,7 +2029,7 @@
           "clauses": [
             "COMMENT='files'"
           ],
-          "attachments": [
+          "alters": [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         }
@@ -2176,7 +2048,7 @@
               "isIdentity": true,
               "identitySeed": "1",
               "identityIncrement": "1",
-              "identityOrder": true
+              "identityOptions": "ORDER"
             },
             {
               "name": "BORN",
@@ -2224,12 +2096,10 @@
               ]
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT",
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "kind": "TRANSIENT TABLE",
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         },
         {
           "name": "Z_MAPPING",
@@ -2247,20 +2117,17 @@
               "type": "TEXT(20)"
             }
           ],
-          "snowflake": {
-            "kind": "TRANSIENT",
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "kind": "TRANSIENT TABLE",
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         }
       ],
       "functions": [
         {
           "name": "Z_ALLOWED",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.Z_BASE.Z_ALLOWED(\"R\" VARCHAR)\nRETURNS BOOLEAN\nLANGUAGE SQL\nCOMMENT='reads a table'\nAS ' EXISTS (SELECT 1 FROM OMNI_DUMP.Z_BASE.Z_MAPPING M WHERE M.REGION = R AND ''OMNI_DUMP.Z_BASE.Z_MAPPING'' <> '''') ';",
-          "signature": "Z_ALLOWED(VARCHAR)",
-          "snowflake": {}
+          "signature": "Z_ALLOWED(VARCHAR)"
         }
       ],
       "sequences": [
@@ -2272,12 +2139,6 @@
           "order": true
         }
       ],
-      "snowflake": {
-        "kind": "TRANSIENT",
-        "clauses": [
-          "DATA_RETENTION_TIME_IN_DAYS=0"
-        ]
-      },
       "otherObjects": [
         {
           "type": "AUTHENTICATION POLICY",
@@ -2384,10 +2245,14 @@
           "clauses": [
             "AS NUMBER(3,0)"
           ],
-          "attachments": [
+          "alters": [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
         }
+      ],
+      "kind": "TRANSIENT SCHEMA",
+      "clauses": [
+        "DATA_RETENTION_TIME_IN_DAYS=0"
       ]
     },
     {
@@ -2403,11 +2268,9 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "snowflake": {
-            "clauses": [
-              "CHANGE_TRACKING=TRUE"
-            ]
-          }
+          "clauses": [
+            "CHANGE_TRACKING=TRUE"
+          ]
         }
       ],
       "functions": [
@@ -2415,11 +2278,9 @@
           "name": "f (n",
           "definition": "CREATE OR REPLACE FUNCTION OMNI_DUMP.\"mixed Case\".\"f (n\"(\"p, q\" OMNI_DUMP.\"mixed Case\".\"my type\", \"D\" DATE DEFAULT '2026-01-01')\nRETURNS NUMBER(38,0)\nLANGUAGE SQL\nAS '1';",
           "signature": "f (n(OMNI_DUMP.\"mixed Case\".\"my type\", DATE)",
-          "snowflake": {
-            "attachments": [
-              "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
-            ]
-          }
+          "alters": [
+            "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
+          ]
         }
       ],
       "tasks": [
@@ -2460,11 +2321,6 @@
         }
       ],
       "comment": "managed",
-      "snowflake": {
-        "clauses": [
-          "WITH MANAGED ACCESS"
-        ]
-      },
       "otherObjects": [
         {
           "type": "TYPE",
@@ -2474,12 +2330,13 @@
             "COMMENT='quoted'"
           ]
         }
+      ],
+      "clauses": [
+        "WITH MANAGED ACCESS"
       ]
     }
   ],
-  "snowflake": {
-    "attachments": [
-      "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
-    ]
-  }
+  "alters": [
+    "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='b'"
+  ]
 }

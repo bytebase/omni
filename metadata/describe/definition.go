@@ -93,7 +93,6 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraintComment) }, text: notNullConstraintComments(table.GetColumns())},
 		{strip: clearField[*tablepb]("sorting_keys"), text: plainSortingKeys(table.GetSortingKeys())},
 		{strip: clearField[*tablepb]("sharding_info"), text: plainFact("SHARDING", table.GetShardingInfo())},
-		{strip: clearField[*tablepb]("snowflake"), text: plainSnowflake(table.GetSnowflake())},
 		{strip: clearField[*tablepb]("primary_key_type"), text: plainFact("PRIMARY KEY TYPE", table.GetPrimaryKeyType())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearColumnComment) }, text: columnComments(table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetIndexes(), clearIndexComment) }, text: indexComments(table.GetIndexes())},
@@ -111,7 +110,6 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 		{strip: clearField[*viewpb]("rules"), text: plainRules(view.GetRules())},
 		{strip: func(view *viewpb) { each(view.GetRules(), enableRule) }, text: ruleStates(view.GetRules())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
-		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		// The columns are the only schema left of a view whose definition is
 		// hidden, such as an encrypted SQL Server view.
 		{strip: clearField[*viewpb]("columns"), text: viewColumns(view.GetColumns())},
@@ -119,7 +117,7 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), strings.Join(view.GetClauses(), "\n"), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
+	plain := join(fmt.Sprintf("%s %s AS\n%s", cmp.Or(view.GetKind(), "VIEW"), on, view.GetDefinition()), strings.Join(view.GetClauses(), "\n"), strings.Join(view.GetAlters(), "\n"), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
 	if mongodb := view.GetMongodb(); mongodb != nil {
 		plain = join(fmt.Sprintf("VIEW %s ON %s", on, ident(mongodb.GetViewOn())), plainFact("PIPELINE", mongodb.GetPipeline()), plainFact("OPTIONS", mongodb.GetOptions()))
 	}
@@ -133,13 +131,12 @@ func (d *describer) materializedView(schemaName string, view *metadata.Materiali
 		{strip: clearField[*viewpb]("indexes"), text: plainIndexes(view.GetIndexes(), nil)},
 		{strip: clearField[*viewpb]("foreign_keys"), text: plainForeignKeys(view.GetForeignKeys())},
 		{strip: clearField[*viewpb]("sorting_keys"), text: plainSortingKeys(view.GetSortingKeys())},
-		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
 		{strip: func(view *viewpb) { each(view.GetIndexes(), clearIndexComment) }, text: indexComments(view.GetIndexes())},
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("%s %s AS\n%s", cmp.Or(view.GetKind(), "MATERIALIZED VIEW"), on, view.GetDefinition()), strings.Join(view.GetElements(), "\n"), plainClauses(view.GetPartitionBy(), view.GetClauses()), engineFacts(view, "\n")), parts...)
+	return complete(schemaName, view, d.renderers.MaterializedView, join(fmt.Sprintf("%s %s AS\n%s", cmp.Or(view.GetKind(), "MATERIALIZED VIEW"), on, view.GetDefinition()), strings.Join(view.GetElements(), "\n"), plainClauses(view.GetPartitionBy(), view.GetClauses()), strings.Join(view.GetAlters(), "\n"), engineFacts(view, "\n")), parts...)
 }
 
 // program is a routine as its sync holds it.
@@ -405,7 +402,7 @@ func plainTable(e engine.Kind, schemaName string, table *metadata.TableMetadata)
 			fmt.Fprintf(&b, " %s%s", option.keyword, option.value)
 		}
 	}
-	return join(b.String(), strings.Join(table.GetElements(), "\n"), plainClauses(table.GetPartitionBy(), table.GetClauses()), plainFact("QUERY", table.GetQuery()), engineFacts(table, "\n"))
+	return join(b.String(), strings.Join(table.GetElements(), "\n"), plainClauses(table.GetPartitionBy(), table.GetClauses()), plainFact("QUERY", table.GetQuery()), strings.Join(table.GetAlters(), "\n"), engineFacts(table, "\n"))
 }
 
 // plainIndexes writes the indexes of an object whose columns are given. An
@@ -656,19 +653,6 @@ func ruleStates(rules []*metadata.RuleMetadata) string {
 
 func enableRule(rule *metadata.RuleMetadata) { rule.IsEnabled, rule.EnableMode = true, "" }
 
-// plainSnowflake states what only Snowflake states of an object.
-func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {
-	missing := ""
-	switch snowflake.GetMissing() {
-	case metadata.SnowflakeMetadata_MISSING_NOT_VISIBLE:
-		missing = "INCOMPLETE: Snowflake does not state the definition to the role that synced it"
-	case metadata.SnowflakeMetadata_MISSING_NOT_READ:
-		missing = "INCOMPLETE: the sync could not read the definition"
-	default:
-	}
-	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetClauses(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
-}
-
 // plainEvent writes a scheduled event. One that an older sync stored as its
 // statement is that statement.
 func plainEvent(schemaName string, event *metadata.EventMetadata) string {
@@ -720,7 +704,7 @@ func plainStream(schemaName string, stream *metadata.StreamMetadata) string {
 		definition += " INSERT_ONLY"
 	default:
 	}
-	return join(definition, plainSnowflake(stream.GetSnowflake()))
+	return join(definition, strings.Join(stream.GetAlters(), "\n"))
 }
 
 func plainTask(schemaName string, task *metadata.TaskMetadata) string {
@@ -752,7 +736,7 @@ func plainExternalTable(e engine.Kind, schemaName string, table *metadata.Extern
 		fmt.Fprintf(&b, " DATABASE %s", ident(database))
 	}
 	fmt.Fprintf(&b, " (%s)", plainColumns(e, table.GetColumns()))
-	return join(b.String(), plainClauses(table.GetPartitionBy(), table.GetClauses()), engineFacts(table, "\n"))
+	return join(b.String(), plainClauses(table.GetPartitionBy(), table.GetClauses()), strings.Join(table.GetAlters(), "\n"), engineFacts(table, "\n"))
 }
 
 // plainColumns writes the columns of a table on lines of their own.
