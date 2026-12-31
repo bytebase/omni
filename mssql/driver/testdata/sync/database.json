@@ -137,10 +137,7 @@
               "descending":  [
                 false
               ],
-              "type":  "XML",
-              "xmlConfig":  {
-                "kind":  "PRIMARY"
-              }
+              "type":  "XML"
             }
           ],
           "comment":  "customer accounts",

@@ -589,6 +589,16 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 			},
 			want: "TABLE t (\n  email text\n)\n\nINDEX i USING btree (email) STORING COLUMNS: a, b, CLAUSES: WITH (fillfactor=70), PREDICATE: a > 0",
 		},
+		{
+			name:   "synchronous materialized view",
+			engine: engine.Doris,
+			table: &metadata.TableMetadata{
+				Name:    "t",
+				Columns: []*metadata.ColumnMetadata{{Name: "k", Type: "int", Nullable: true}},
+				Indexes: []*metadata.IndexMetadata{{Name: "mv", Type: "MATERIALIZED VIEW", Clauses: "AS SELECT k FROM t"}},
+			},
+			want: "TABLE t (\n  k int\n)\n\nINDEX mv USING MATERIALIZED VIEW CLAUSES: AS SELECT k FROM t",
+		},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

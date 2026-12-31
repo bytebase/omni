@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"strings"
 
-	"google.golang.org/protobuf/proto"
-
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mssql/analysis"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
@@ -841,7 +839,7 @@ func indexesEqual(a, b *metadata.IndexMetadata) bool {
 	if a.Visible != b.Visible {
 		return false
 	}
-	if !proto.Equal(xmlIndex(a), xmlIndex(b)) {
+	if isXMLIndex(a) && xmlIndexClauses(a) != xmlIndexClauses(b) {
 		return false
 	}
 	if !slices.Equal(includedColumns(a), includedColumns(b)) {

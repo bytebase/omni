@@ -251,7 +251,7 @@ func setSyncMaterializedViewParts(index *metadatapb.IndexMetadata, text string) 
 	if err != nil {
 		return err
 	}
-	index.Definition = nodeText(text, stmt.Query)
+	index.Clauses = "AS " + nodeText(text, stmt.Query)
 	index.Properties = propertyMap(stmt.Properties)
 	return nil
 }

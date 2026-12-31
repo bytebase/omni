@@ -1126,27 +1126,7 @@ func writeDeferredForeignKey(out *strings.Builder, schemaName, tableName string,
 }
 
 func writeXMLIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
-	column := ""
-	if len(index.Expressions) > 0 {
-		column = quote(index.Expressions[0])
-	}
-	config := xmlIndex(index)
-	if config.PrimaryIndex != "" {
-		fmt.Fprintf(out, "CREATE XML INDEX %s ON %s.%s (%s)\nUSING XML INDEX %s FOR %s;\n\n",
-			quote(index.Name), quote(schemaName), quote(tableName), column, quote(config.PrimaryIndex), config.Kind)
-		return
-	}
-	if config.Kind == "SELECTIVE" {
-		clauses := config.SelectiveClauses
-		if clauses != "" {
-			clauses = "\n" + clauses
-		}
-		fmt.Fprintf(out, "CREATE SELECTIVE XML INDEX %s ON %s.%s (%s)%s;\n\n",
-			quote(index.Name), quote(schemaName), quote(tableName), column, clauses)
-		return
-	}
-	fmt.Fprintf(out, "CREATE PRIMARY XML INDEX %s ON %s.%s (%s);\n\n",
-		quote(index.Name), quote(schemaName), quote(tableName), column)
+	out.WriteString(xmlIndexStatement(schemaName, tableName, index, "\n") + ";\n\n")
 }
 
 func orderedIndexes(indexes []*metadata.IndexMetadata) []*metadata.IndexMetadata {

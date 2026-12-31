@@ -2383,12 +2383,11 @@ message IndexMetadata {
   // The comment is the comment of an index.
   string comment = 7;
 
-  // What an engine states of an index in a form of its own, which no other
-  // field repeats: the query of a Doris rollup, and MongoDB's index options as
-  // JSON. A sync writes no CREATE INDEX statement here. PostgreSQL, CockroachDB,
-  // Redshift, SQL Server and Cassandra syncs from before the fields below did,
-  // or a part of one, and their readers still take it.
-  string definition = 8;
+  // What a sync stored of an index before the fields below: the CREATE INDEX
+  // (PostgreSQL, CockroachDB and Redshift), some of its clauses (SQL Server),
+  // its options as JSON (MongoDB and Cassandra), or a query (Doris). No sync
+  // writes it. Every reader takes the parts from it.
+  string definition = 8 [deprecated = true];
 
   // The schema name of the parent index.
   string parent_index_schema = 11;
@@ -2505,7 +2504,8 @@ message IndexMetadata {
   bool rely = 38;
 
   // What the index type takes, by name, such as gram_num of an NGRAMBF index
-  // (StarRocks and Doris) or class_name of a custom one (Cassandra).
+  // (StarRocks and Doris) or class_name of a custom one (Cassandra). MongoDB's
+  // are an index's options other than unique, each value as Extended JSON.
   map<string, string> properties = 39;
 
   // The collation of each key, as SQL, and empty for a key that has its
@@ -2517,12 +2517,11 @@ message IndexMetadata {
   repeated bool nulls_first = 41;
 
   // The rarer clauses of the index, as SQL and in the order the engine states
-  // them: PostgreSQL's NULLS NOT DISTINCT and WITH (...), and CockroachDB's
-  // USING HASH, PARTITION BY, WITH (...) and visibility.
+  // them: PostgreSQL's NULLS NOT DISTINCT and WITH (...), CockroachDB's USING
+  // HASH, PARTITION BY, WITH (...) and visibility, a SQL Server XML index's
+  // USING XML INDEX ... FOR ... or, of a selective one, its namespaces and paths,
+  // and AS and the query of a Doris synchronous materialized view.
   string clauses = 42;
-
-  // What a SQL Server XML index is.
-  XmlIndexConfig xml_config = 43;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -2537,19 +2536,6 @@ message IndexConstraintMetadata {
 
   // Whether the constraint is the primary key.
   bool primary = 3;
-}
-
-// XmlIndexConfig is what a SQL Server XML index states beside its column.
-message XmlIndexConfig {
-  // PRIMARY, SELECTIVE, or the kind of a secondary index: PATH, VALUE or
-  // PROPERTY.
-  string kind = 1;
-
-  // The primary XML index a secondary one is built on.
-  string primary_index = 2;
-
-  // The clauses of a selective index, as SQL: WITH XMLNAMESPACES and FOR.
-  string selective_clauses = 3;
 }
 
 // SpatialIndexConfig is the configuration for spatial indexes across different database engines.

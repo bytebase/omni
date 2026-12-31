@@ -3,6 +3,7 @@ package driver
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 )
@@ -17,24 +18,25 @@ func collectionOptions(info bson.M) (string, error) {
 	return canonicalDocument(options)
 }
 
-// indexDefinition returns the options a listIndexes answer reports for an
-// index beyond its key, name and uniqueness, as canonical Extended JSON. The
-// key is an expression, and the name and uniqueness have fields of their own.
-func indexDefinition(info bson.M) (string, error) {
-	keys := make([]string, 0, len(info))
-	for key := range info {
+// indexProperties returns the options a listIndexes answer reports for an
+// index beyond its key, name and uniqueness, each value as canonical Extended
+// JSON. The key is an expression, and the name and uniqueness have fields of
+// their own.
+func indexProperties(info bson.M) (map[string]string, error) {
+	properties := make(map[string]string, len(info))
+	for key, value := range info {
 		switch key {
 		case "key", "name", "unique":
 			continue
 		}
-		keys = append(keys, key)
+		// Only a document encodes on its own.
+		text, err := canonicalDocument(bson.D{{Key: "v", Value: value}})
+		if err != nil {
+			return nil, fmt.Errorf("option %s: %w", key, err)
+		}
+		properties[key] = strings.TrimSuffix(strings.TrimPrefix(text, `{"v":`), "}")
 	}
-	slices.Sort(keys)
-	document := make(bson.D, 0, len(keys))
-	for _, key := range keys {
-		document = append(document, bson.E{Key: key, Value: info[key]})
-	}
-	return canonicalDocument(document)
+	return properties, nil
 }
 
 // canonicalDocument encodes value as canonical Extended JSON, which keeps

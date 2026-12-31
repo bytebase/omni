@@ -213,6 +213,20 @@ func TestGlobalFunctionIfNotExists(t *testing.T) {
 
 // TestDatabaseDefinitionMissingStatement holds an object the metadata has no
 // statement for to an error that names it, rather than to a script without it.
+// TestOldSyncedSyncMaterializedView holds a synchronous materialized view whose
+// query an older sync stored alone to the statement of its clauses.
+func TestOldSyncedSyncMaterializedView(t *testing.T) {
+	const want = "CREATE MATERIALIZED VIEW `mv` AS SELECT k FROM t"
+	for _, index := range []*metadatapb.IndexMetadata{
+		{Name: "mv", Clauses: "AS SELECT k FROM t"},
+		{Name: "mv", Definition: "SELECT k FROM t"},
+	} {
+		if got := syncMaterializedViewStatement(index); got != want {
+			t.Errorf("got %q, want %q", got, want)
+		}
+	}
+}
+
 func TestDatabaseDefinitionMissingStatement(t *testing.T) {
 	tests := []struct {
 		schema *metadatapb.SchemaMetadata

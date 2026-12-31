@@ -16,8 +16,11 @@ func TestDatabaseDefinition(t *testing.T) {
 				{
 					Name: "users",
 					Indexes: []*metadata.IndexMetadata{
+						// As an older sync stored it.
 						{Name: "_id_", Expressions: []string{`{"_id":1}`}, Definition: `{"v":{"$numberInt":"2"}}`},
-						{Name: "name_1", Unique: true, Expressions: []string{`{"name":1}`}, Definition: `{"v":{"$numberInt":"2"}}`},
+						{Name: "name_1", Unique: true, Expressions: []string{`{"name":1}`}, Properties: map[string]string{
+							"v": `{"$numberInt":"2"}`, "partialFilterExpression": `{"age":{"$gt":{"$numberInt":"18"}}}`,
+						}},
 					},
 				},
 				{Name: "empty"},
@@ -48,7 +51,7 @@ func TestDatabaseDefinition(t *testing.T) {
 	require.Equal(t, `// MongoDB schema dump of database "app"
 db.createCollection("users");
 db.runCommand({"createIndexes": "users", "indexes": [{"key": {"_id":1}, "name": "_id_", "v": 2}]});
-db.runCommand({"createIndexes": "users", "indexes": [{"key": {"name":1}, "name": "name_1", "unique": true, "v": 2}]});
+db.runCommand({"createIndexes": "users", "indexes": [{"key": {"name":1}, "name": "name_1", "unique": true, "partialFilterExpression": {"age": {"$gt": 18}}, "v": 2}]});
 db.createCollection("empty");
 db.runCommand({"create": "telemetry", "timeseries": {"timeField": "at", "metaField": "sensor", "granularity": "seconds", "bucketMaxSpanSeconds": 3600}});
 db.runCommand({"create": "v_adults", "viewOn": "users", "pipeline": [{"$match": {"age": {"$gte": 18}}}], "collation": {"locale": "fr"}});

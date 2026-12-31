@@ -31,19 +31,19 @@ func TestOldSyncedIndexes(t *testing.T) {
 			"INCLUDE:b\x00c d WHERE ([b]>(0))", "INCLUDE ([b], [c d])\nWHERE ([b]>(0))",
 			&metadata.IndexMetadata{Type: "NONCLUSTERED", StoringColumns: []string{"b", "c d"}, Predicate: "([b]>(0))"},
 		},
-		{"PRIMARY", "CREATE PRIMARY XML INDEX [i]", &metadata.IndexMetadata{Type: "XML", XmlConfig: &metadata.XmlIndexConfig{Kind: "PRIMARY"}}},
+		{"PRIMARY", "CREATE PRIMARY XML INDEX [i]", &metadata.IndexMetadata{Type: "XML"}},
 		{
 			"USING XML INDEX p x FOR VALUE", "USING XML INDEX [p x] FOR VALUE",
-			&metadata.IndexMetadata{Type: "XML", XmlConfig: &metadata.XmlIndexConfig{Kind: "VALUE", PrimaryIndex: "p x"}},
+			&metadata.IndexMetadata{Type: "XML", Clauses: "USING XML INDEX [p x] FOR VALUE"},
 		},
 		{
 			"SELECTIVE FOR (p1 = '/a')", "CREATE SELECTIVE XML INDEX [i] ON [dbo].[t] ([a])\nFOR (p1 = '/a')",
-			&metadata.IndexMetadata{Type: "XML", XmlConfig: &metadata.XmlIndexConfig{Kind: "SELECTIVE", SelectiveClauses: "FOR (p1 = '/a')"}},
+			&metadata.IndexMetadata{Type: "XML", Clauses: "FOR (p1 = '/a')"},
 		},
 	} {
 		tt.new.Name, tt.new.Expressions, tt.new.Descending = "i", []string{"a"}, []bool{false}
 		old := proto.CloneOf(tt.new)
-		old.StoringColumns, old.Predicate, old.XmlConfig, old.Definition = nil, "", nil, tt.old
+		old.StoringColumns, old.Predicate, old.Clauses, old.Definition = nil, "", "", tt.old
 
 		want, err := DatabaseDefinition(database(tt.new), DefinitionOptions{})
 		require.NoError(t, err)

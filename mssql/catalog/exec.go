@@ -1663,10 +1663,9 @@ func (c *Catalog) execCreateXMLIndex(n *ast.CreateXmlIndexStmt) error {
 		Expressions:  []string{n.XmlColumn},
 		Descending:   []bool{false},
 		IsConstraint: false,
-		XmlConfig:    &metadata.XmlIndexConfig{Kind: "PRIMARY"},
 	}
 	if !n.Primary {
-		index.XmlConfig = &metadata.XmlIndexConfig{Kind: secondaryXMLKind(n.SecondaryFor), PrimaryIndex: n.UsingIndex}
+		index.Clauses = XMLIndexClauses(n.UsingIndex, n.SecondaryFor)
 	}
 	table.Indexes = append(table.Indexes, index)
 	return nil
@@ -1702,7 +1701,7 @@ func (c *Catalog) execCreateSelectiveXMLIndex(n *ast.CreateSelectiveXmlIndexStmt
 		Type:        "XML",
 		Expressions: []string{n.XmlColumn},
 		Descending:  []bool{false},
-		XmlConfig:   &metadata.XmlIndexConfig{Kind: "SELECTIVE", SelectiveClauses: selectiveXMLIndexClauses(n)},
+		Clauses:     selectiveXMLIndexClauses(n),
 	})
 	return nil
 }
@@ -4426,10 +4425,6 @@ func resolveTableIndex(table *metadata.TableMetadata, name string, excludeConstr
 		}
 	}
 	return match, matchPos
-}
-
-func isSecondaryXMLIndexOf(idx *metadata.IndexMetadata, primaryName string) bool {
-	return isSecondaryXMLIndex(idx) && strings.EqualFold(xmlIndex(idx).PrimaryIndex, primaryName)
 }
 
 func checkDropIndexOptions(opts *ast.List, tableName, indexName string, isClustered bool) error {

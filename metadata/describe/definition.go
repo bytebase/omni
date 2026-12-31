@@ -412,7 +412,7 @@ func plainIndexes(indexes []*metadata.IndexMetadata, columns []*metadata.ColumnM
 	}
 	return list(indexes, "\n", func(index *metadata.IndexMetadata) string {
 		// DynamoDB syncs an empty range index for a table with no range key.
-		if index.GetDefinition() == "" && len(index.GetExpressions()) == 0 {
+		if index.GetDefinition() == "" && index.GetClauses() == "" && len(index.GetExpressions()) == 0 {
 			return ""
 		}
 		return plainIndex(index, columnNames)
@@ -888,7 +888,7 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 	default:
 	}
 	if definition := index.GetDefinition(); definition != "" {
-		// An older sync of Cassandra kept a secondary index's options here, as JSON.
+		// Older syncs of Cassandra and MongoDB kept an index's options here, as JSON.
 		if strings.HasPrefix(strings.TrimSpace(definition), "{") {
 			named := fmt.Sprintf("%s %s", kind, ident(index.GetName()))
 			if method != "" {
@@ -915,12 +915,15 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 	if method != "" {
 		definition += fmt.Sprintf(" USING %s", method)
 	}
-	definition = fmt.Sprintf("%s (%s)", definition, strings.Join(expressions, ", "))
+	// A Doris synchronous materialized view has a query and no keys.
+	if len(expressions) > 0 {
+		definition += " (" + strings.Join(expressions, ", ") + ")"
+	}
 	// Only ClickHouse syncs the granularity of a data-skipping index.
 	if granularity := index.GetGranularity(); granularity > 0 {
 		definition += fmt.Sprintf(" GRANULARITY %d", granularity)
 	}
-	if facts := fieldFacts(index, ", ", "storing_columns", "clauses", "properties", "xml_config", "predicate"); facts != "" {
+	if facts := fieldFacts(index, ", ", "storing_columns", "clauses", "properties", "predicate"); facts != "" {
 		definition += " " + facts
 	}
 	return definition

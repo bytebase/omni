@@ -3,6 +3,8 @@ package catalog
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -17,7 +19,7 @@ import (
 // A collection is created with the options its metadata holds, which a synced
 // time-series collection and a capped or validated collection need. A view is
 // created from the collection it reads, its pipeline and its other options. An index
-// is created from its key plus its definition, the options listIndexes reports
+// is created from its key plus its properties, the options listIndexes reports
 // beyond the key and the name and uniqueness the metadata also carries.
 func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	var b strings.Builder
@@ -119,8 +121,8 @@ func writeIndex(b *strings.Builder, collection string, index *metadata.IndexMeta
 	if index.GetUnique() {
 		fields = append(fields, `"unique": true`)
 	}
-	if definition := index.GetDefinition(); definition != "" {
-		literal, err := renderExtendedJSON(definition)
+	if options := indexOptions(index); options != "" {
+		literal, err := renderExtendedJSON(options)
 		if err != nil {
 			return fmt.Errorf("index %q on collection %q: %w", index.GetName(), collection, err)
 		}
@@ -135,6 +137,19 @@ func writeIndex(b *strings.Builder, collection string, index *metadata.IndexMeta
 	fmt.Fprintf(b, "db.runCommand({\"createIndexes\": %s, \"indexes\": [{%s}]});\n",
 		strconv.Quote(collection), strings.Join(fields, ", "))
 	return nil
+}
+
+// indexOptions returns the options of an index as one Extended JSON document,
+// which is how an older sync stored them, or "" when it has none.
+func indexOptions(index *metadata.IndexMetadata) string {
+	if index.GetDefinition() != "" || len(index.GetProperties()) == 0 {
+		return index.GetDefinition()
+	}
+	var options []string
+	for _, name := range slices.Sorted(maps.Keys(index.GetProperties())) {
+		options = append(options, strconv.Quote(name)+":"+index.GetProperties()[name])
+	}
+	return "{" + strings.Join(options, ",") + "}"
 }
 
 // objectBody returns the fields of a rendered object literal, without its

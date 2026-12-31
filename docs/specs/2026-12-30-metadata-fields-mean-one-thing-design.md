@@ -120,7 +120,7 @@ A view or trigger created `WITH ENCRYPTION` has no text to split. Today its `def
 - **MongoDB index options.** The JSON repeats nothing and MongoDB has no other form for it. A change would be a rename.
 - **ClickHouse's materialized views.** They are stored as tables, with the refresh clause in `ClickHouseMaterializedViewMetadata.refresh`. Using the shared field would mean moving the whole object to `MaterializedViewMetadata`.
 
-So `IndexMetadata.definition` stays in use for Doris and MongoDB, and its comment has to say so.
+*As built:* step 3 makes the first two after all, so that no sync writes `IndexMetadata.definition` and it is deprecated. Doris's query goes to `clauses`, after `AS`, and MongoDB's options to `properties`.
 
 ### 3.4 Fields
 
@@ -170,7 +170,7 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 
 *As built:* step 4 gives a view three fields. `lists_columns` says that a SQL Server view states its columns' names after its own, which `columns` holds. A dump cannot work it out: a list guessed for a `SELECT *` view older than a column of its table is refused. `options` holds SQL Server's `WITH` list, and `mongodb` a MongoDB view's source, stages and other options, such as a collation. A Snowflake task gets `body`, and `options` for the clauses only `GET_DDL` states; the rest come from `SHOW TASKS`. The task's `definition` is deprecated and no sync writes it. A task the role may not read, or whose statement does not parse, has no `body`, and a dump writes a comment in its place. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields.
 
-*As built:* step 3 adds four fields to an index: `collations`, `nulls_first`, `clauses` and `xml_config`. `clauses` holds the rarer clauses as SQL, such as `NULLS NOT DISTINCT WITH (fillfactor='70')` or `USING HASH WITH ('bucket_count' = 4)`, so a new one needs no new field. An operator class's parameters are part of `opclass_names`. Cassandra's options other than the column go to `properties`.
+*As built:* step 3 adds three fields to an index: `collations`, `nulls_first` and `clauses`. `clauses` holds the rarer clauses as SQL, such as `NULLS NOT DISTINCT WITH (fillfactor='70')` or `USING HASH WITH ('bucket_count' = 4)`, so a new one needs no new field. A SQL Server XML index's `USING XML INDEX … FOR …` is there too. An operator class's parameters are part of `opclass_names`. Cassandra's options other than the column go to `properties`.
 
 - The parts come from the statement the server returns, split by the function that also reads an old snapshot, so no sync query changed.
 - Each of the 189 PostgreSQL indexes in the sync goldens, built again from its parts, is the string `pg_get_indexdef` returned.

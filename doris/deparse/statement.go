@@ -156,14 +156,19 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 // syncMaterializedViewStatement writes a synchronous materialized view's CREATE
 // MATERIALIZED VIEW, or "" when the metadata does not state its query.
 func syncMaterializedViewStatement(index *metadatapb.IndexMetadata) string {
-	if index.GetDefinition() == "" {
+	clauses := index.GetClauses()
+	if query := index.GetDefinition(); query != "" {
+		// An older sync stored the query alone.
+		clauses = "AS " + query
+	}
+	if clauses == "" {
 		return ""
 	}
 	stmt := "CREATE MATERIALIZED VIEW " + quoteIdentifier(index.GetName())
 	if properties := index.GetProperties(); len(properties) > 0 {
 		stmt += " PROPERTIES(" + strings.Join(propertyList(properties), ", ") + ")"
 	}
-	return stmt + " AS " + index.GetDefinition()
+	return stmt + " " + clauses
 }
 
 // viewColumns writes a view's column list, which names each column and may

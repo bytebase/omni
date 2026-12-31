@@ -3773,7 +3773,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 	buf.WriteString("CREATE")
 	switch strings.ToUpper(index.Type) {
 	case "XML":
-		return generateXMLIndex(schemaName, tableName, index)
+		return xmlIndexStatement(schemaName, tableName, index, " ")
 	case "CLUSTERED COLUMNSTORE":
 		fmt.Fprintf(&buf, " CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s", quote(index.Name), quote(schemaName), quote(tableName), compressionClause(index.DataCompression))
 		return buf.String()
@@ -3831,28 +3831,6 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 		buf.WriteString(compressionClause(index.DataCompression))
 		return buf.String()
 	}
-}
-
-func generateXMLIndex(schemaName, tableName string, index *metadata.IndexMetadata) string {
-	column := ""
-	if len(index.Expressions) > 0 {
-		column = quote(index.Expressions[0])
-	}
-	config := xmlIndex(index)
-	if config.PrimaryIndex != "" {
-		return fmt.Sprintf("CREATE XML INDEX %s ON %s.%s (%s) USING XML INDEX %s FOR %s",
-			quote(index.Name), quote(schemaName), quote(tableName), column, quote(config.PrimaryIndex), config.Kind)
-	}
-	if config.Kind == "SELECTIVE" {
-		clauses := config.SelectiveClauses
-		if clauses != "" {
-			clauses = " " + clauses
-		}
-		return fmt.Sprintf("CREATE SELECTIVE XML INDEX %s ON %s.%s (%s)%s",
-			quote(index.Name), quote(schemaName), quote(tableName), column, clauses)
-	}
-	return fmt.Sprintf("CREATE PRIMARY XML INDEX %s ON %s.%s (%s)",
-		quote(index.Name), quote(schemaName), quote(tableName), column)
 }
 
 func hasConstraintsInTable(table *metadata.TableMetadata) bool {
