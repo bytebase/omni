@@ -232,6 +232,11 @@ BEGIN
   RETURN ''done'';
 END;
 ';
+CREATE PROCEDURE A_APP.A_OUT("X" NUMBER(38,0), "OUT" OUT VARCHAR)
+RETURNS VARCHAR
+LANGUAGE SQL
+EXECUTE AS OWNER
+AS 'BEGIN "OUT" := X; RETURN 1; END';
 create table A_APP.A_AUTO (
 	ID NUMBER(38,0)
 )
@@ -312,6 +317,15 @@ warehouse = OMNI_WH
 initialization_warehouse = OMNI_WH
 FROZEN WHERE (ID < 0)
 as SELECT ID FROM Z_BASE."Parent";
+create dynamic table A_APP.A_GROUPED (
+	REGION,
+	N
+)
+target_lag = '7 days'
+refresh_mode = AUTO
+initialize = ON_SCHEDULE
+warehouse = OMNI_WH
+as SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
 create hybrid table A_APP.Z_HYBRID (
 	ID NUMBER(38,0) not null,
 	NOTE TEXT(10),

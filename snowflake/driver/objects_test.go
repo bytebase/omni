@@ -25,6 +25,7 @@ func TestArgumentTypes(t *testing.T) {
 	for _, tc := range []struct{ name, arguments, want string }{
 		{"F", "F() RETURN NUMBER", "()"},
 		{"F", "F(NUMBER, DEFAULT VARCHAR) RETURN TABLE (NUMBER)", "(NUMBER, VARCHAR)"},
+		{"P", "P(NUMBER, OUT VARCHAR, OUT NUMBER) RETURN VARCHAR", "(NUMBER, VARCHAR, NUMBER)"},
 		{"f (n", `f (n(DEFAULT VECTOR(FLOAT, 3), D."mixed Case"."my type") RETURN NUMBER`, `(VECTOR(FLOAT, 3), D."mixed Case"."my type")`},
 		{"F", `F(D.S."t)", DEFAULT NUMBER) RETURN NUMBER`, `(D.S."t)", NUMBER)`},
 		{"F", `F(DEFAULT D.S."t(, DEFAULT ""q", NUMBER) RETURN NUMBER`, `(D.S."t(, DEFAULT ""q", NUMBER)`},

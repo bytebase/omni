@@ -1711,6 +1711,7 @@ func TestSchemaDefinitionOrdersFunctionRanges(t *testing.T) {
 			RangeTypes: []*metadatapb.RangeTypeMetadata{{Name: "slot", Subtype: "time without time zone", SubtypeDiff: "public.z_diff", MultirangeName: "public.slots"}},
 			Functions: []*metadatapb.FunctionMetadata{{
 				Name:       "z_diff",
+				Signature:  `"z_diff"(x time without time zone, y time without time zone)`,
 				Definition: "CREATE OR REPLACE FUNCTION public.z_diff(x time without time zone, y time without time zone)\n RETURNS double precision\n LANGUAGE sql\nAS $function$SELECT 1$function$\n",
 			}},
 			Tables: []*metadatapb.TableMetadata{{Name: "a", Columns: []*metadatapb.ColumnMetadata{{Name: "c", Type: column}}}},
