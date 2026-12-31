@@ -4,8 +4,6 @@ import (
 	"slices"
 	"strings"
 
-	"google.golang.org/protobuf/proto"
-
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -842,11 +840,6 @@ func compareTriggers(oldTriggers, newTriggers []*metadatapb.TriggerMetadata) []*
 }
 
 func triggerEqual(a, b *metadatapb.TriggerMetadata) bool {
-	// A sync that stored a trigger as its statement did not read its state.
-	if (a.GetLevel() == "") != (b.GetLevel() == "") {
-		a, b = proto.CloneOf(upgradedTrigger(a)), proto.CloneOf(upgradedTrigger(b))
-		a.Disabled, b.Disabled = false, false
-	}
 	return normalizeTrigger(a) == normalizeTrigger(b)
 }
 
@@ -862,7 +855,7 @@ func viewNeedsRecreate(a, b *metadatapb.ViewMetadata) bool {
 func viewNeedsRecreateInSchema(a, b *metadatapb.ViewMetadata, oldSchema, newSchema *metadatapb.SchemaMetadata) bool {
 	return a.GetDefinition() != b.GetDefinition() ||
 		!viewColumnsEqualInSchema(a, b, oldSchema, newSchema) ||
-		!slices.EqualFunc(a.GetTriggers(), b.GetTriggers(), triggerEqual)
+		normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers())
 }
 
 func viewColumnsEqualInSchema(a, b *metadatapb.ViewMetadata, oldSchema, newSchema *metadatapb.SchemaMetadata) bool {
@@ -935,7 +928,7 @@ func materializedViewChanged(a, b *metadatapb.MaterializedViewMetadata) bool {
 }
 
 func materializedViewNeedsRecreate(a, b *metadatapb.MaterializedViewMetadata) bool {
-	return !sameMaterializedViewText(a, b) || !slices.EqualFunc(a.GetTriggers(), b.GetTriggers(), triggerEqual) || len(compareIndexes(materializedViewIndexes(a.GetIndexes()), materializedViewIndexes(b.GetIndexes()))) > 0
+	return !sameMaterializedViewText(a, b) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a.GetIndexes()), materializedViewIndexes(b.GetIndexes()))) > 0
 }
 
 // sameMaterializedViewText reports whether two materialized views have the same
@@ -948,6 +941,14 @@ func sameMaterializedViewText(a, b *metadatapb.MaterializedViewMetadata) bool {
 		text = dumpedMaterializedViewText
 	}
 	return strings.TrimSpace(text(a)) == strings.TrimSpace(text(b))
+}
+
+func normalizeTriggers(triggers []*metadatapb.TriggerMetadata) string {
+	var parts []string
+	for _, trigger := range triggers {
+		parts = append(parts, normalizeTrigger(trigger))
+	}
+	return strings.Join(parts, "\x01")
 }
 
 func functionEqual(a, b *metadatapb.FunctionMetadata) bool {
