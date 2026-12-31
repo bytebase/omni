@@ -1003,23 +1003,38 @@ GO
 }
 
 // TestIndexedViewMigrationFidelity changes an indexed view's indexes: the
-// migration drops and recreates the view, then builds the target's indexes.
+// migration drops and recreates the view, then builds the target's indexes. The
+// disabled ones it recreates there, and for a column whose type changes, stay
+// disabled.
 func TestIndexedViewMigrationFidelity(t *testing.T) {
 	db := testcontainer.Open(t)
 	ctx := context.Background()
 	execScript(t, db, `CREATE SCHEMA [fid_ivm];
 GO
 CREATE TABLE [fid_ivm].[t] ([id] INT NOT NULL, [v] INT NOT NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+CREATE TABLE [fid_ivm].[u] ([id] INT NOT NULL, [v] INT NOT NULL);
 GO
 CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
 GO
 CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_ivm].[v] ([id]);
+CREATE INDEX [IX_v_off] ON [fid_ivm].[v] ([v]);
+CREATE INDEX [IX_u_off] ON [fid_ivm].[u] ([v]);
+CREATE INDEX [IX_u_kept] ON [fid_ivm].[u] ([id]);
+GO
+ALTER INDEX [IX_v_off] ON [fid_ivm].[v] DISABLE;
+ALTER INDEX [IX_u_off] ON [fid_ivm].[u] DISABLE;
+ALTER INDEX [IX_u_kept] ON [fid_ivm].[u] DISABLE;
 GO
 `)
 	stored, err := driver.SyncDatabase(ctx, db, testcontainer.Database(t))
 	require.NoError(t, err)
 	target := cloneMetadata(stored)
 	for _, schema := range target.Schemas {
+		for _, table := range schema.Tables {
+			if schema.Name == "fid_ivm" && table.Name == "u" {
+				table.Columns[1].Type = "bigint"
+			}
+		}
 		for _, view := range schema.Views {
 			if schema.Name == "fid_ivm" && view.Name == "v" {
 				view.Indexes = append(view.Indexes, &metadata.IndexMetadata{Name: "IX_v_v", Type: "NONCLUSTERED", Expressions: []string{"v"}, Descending: []bool{true}})

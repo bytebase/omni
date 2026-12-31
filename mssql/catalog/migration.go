@@ -3333,28 +3333,15 @@ func writeConstraintAndIndexComments(buf *strings.Builder, diff *SchemaDiff, reb
 }
 
 // writeCreatedTableState writes the ALTER TABLEs of the tables the migration
-// creates and disables the indexes it creates that are to be disabled.
+// creates and disables the indexes that are to be disabled of those it creates
+// and those it changes, since rebuilding an index enables it.
 func writeCreatedTableState(buf *strings.Builder, diff *SchemaDiff) {
 	start := buf.Len()
 	for _, tableDiff := range diff.Tables {
-		switch tableDiff.Action {
-		case DiffCreate:
+		if tableDiff.Action == DiffCreate {
 			writeTableAlters(buf, tableDiff.SchemaName, tableDiff.NewTable)
-			writeDisabledIndexes(buf, tableDiff.SchemaName, tableDiff.TableName, tableDiff.NewTable.Indexes)
-		case DiffAlter:
-			var created []*metadata.IndexMetadata
-			for _, indexDiff := range tableDiff.Indexes {
-				if indexDiff.Action == DiffCreate {
-					created = append(created, indexDiff.NewIndex)
-				}
-			}
-			writeDisabledIndexes(buf, tableDiff.SchemaName, tableDiff.TableName, created)
 		}
-	}
-	for _, viewDiff := range diff.Views {
-		if viewDiff.Action == DiffCreate {
-			writeDisabledViewIndexes(buf, viewDiff.SchemaName, viewDiff.NewView)
-		}
+		writeDisabledIndexes(buf, tableDiff.SchemaName, tableDiff.TableName, tableDiff.NewTable.GetIndexes())
 	}
 	if buf.Len() > start {
 		buf.WriteString("GO\n")
@@ -3380,6 +3367,11 @@ func writeViewMigration(buf *strings.Builder, viewDiff *ViewDiffEntry) {
 	}
 	for _, trigger := range viewDiff.NewView.Triggers {
 		writeTriggerMigration(buf, viewDiff.SchemaName, "VIEW", viewDiff.ViewName, trigger)
+	}
+	start := buf.Len()
+	writeDisabledViewIndexes(buf, viewDiff.SchemaName, viewDiff.NewView)
+	if buf.Len() > start {
+		buf.WriteString("GO\n")
 	}
 }
 

@@ -6,12 +6,21 @@
 < ok 0 -
 > exec
 | CREATE TABLE [fid_ivm].[t] ([id] INT NOT NULL, [v] INT NOT NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+| CREATE TABLE [fid_ivm].[u] ([id] INT NOT NULL, [v] INT NOT NULL);
 < ok 0 -
 > exec
 | CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_ivm].[v] ([id]);
+| CREATE INDEX [IX_v_off] ON [fid_ivm].[v] ([v]);
+| CREATE INDEX [IX_u_off] ON [fid_ivm].[u] ([v]);
+| CREATE INDEX [IX_u_kept] ON [fid_ivm].[u] ([id]);
+< ok 0 -
+> exec
+| ALTER INDEX [IX_v_off] ON [fid_ivm].[v] DISABLE;
+| ALTER INDEX [IX_u_off] ON [fid_ivm].[u] DISABLE;
+| ALTER INDEX [IX_u_kept] ON [fid_ivm].[u] DISABLE;
 < ok 0 -
 > begin
 < ok
@@ -194,7 +203,7 @@
 : string
 | fid_ivm
 : string
-| v
+| u
 : int64 933578364
 : int64 1
 : string
@@ -223,8 +232,66 @@
 : string
 | fid_ivm
 : string
-| v
+| u
 : int64 933578364
+: int64 2
+: string
+| v
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 949578421
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 949578421
 : int64 2
 : string
 | v
@@ -375,8 +442,48 @@
 : string
 | fid_ivm
 : string
-| v
+| u
 : int64 933578364
+: int64 2
+: string
+| IX_u_off
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| v
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_ivm
+: string
+| u
+: int64 933578364
+: int64 3
+: string
+| IX_u_kept
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 949578421
 : int64 1
 : string
 | UX_v
@@ -388,6 +495,26 @@
 : null
 : string
 | id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 949578421
+: int64 2
+: string
+| IX_v_off
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| v
 : int64 1
 : bool false
 : bool false
@@ -506,6 +633,17 @@
 : string
 | fid_ivm
 : string
+| u
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_ivm
+: string
 | v
 : string
 | UX_v
@@ -563,12 +701,66 @@
 : string
 | fid_ivm
 : string
+| u
+: string
+| IX_u_off
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| u
+: string
+| IX_u_kept
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
 | v
 : string
 | UX_v
 : string
 | CLUSTERED
 : bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| v
+: string
+| IX_v_off
+: string
+| NONCLUSTERED
+: bool true
 : int64 0
 : bool false
 : bool false
@@ -606,6 +798,12 @@
 | fid_ivm
 : string
 | t
+< row
+: int64 933578364
+: string
+| fid_ivm
+: string
+| u
 > query
 |
 | 	SELECT
@@ -704,6 +902,12 @@
 | fid_ivm
 : string
 | t
+< row
+: int64 933578364
+: string
+| fid_ivm
+: string
+| u
 > query
 |
 | 		SELECT major_id, value
@@ -725,6 +929,9 @@
 < column "total_rows" "BIGINT"
 < row
 : int64 901578250
+: int64 0
+< row
+: int64 933578364
 : int64 0
 > query
 |
@@ -788,6 +995,16 @@
 | fid_ivm
 : string
 | t
+: string
+| TABLE
+: string
+|
+< row
+: int64 933578364
+: string
+| fid_ivm
+: string
+| u
 : string
 | TABLE
 : string
@@ -860,7 +1077,7 @@
 | fid_ivm
 : string
 | v
-: int64 933578364
+: int64 949578421
 : string
 | CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
 : bool true
@@ -1067,6 +1284,11 @@
 | DROP VIEW [fid_ivm].[v];
 < ok 0 -
 > exec
+| DROP INDEX [IX_u_off] ON [fid_ivm].[u];
+| ALTER TABLE [fid_ivm].[u] ALTER COLUMN [v] bigint NOT NULL;
+| CREATE NONCLUSTERED INDEX [IX_u_off] ON [fid_ivm].[u] ([v]);
+< ok 0 -
+> exec
 | CREATE VIEW [fid_ivm].[v]
 | WITH SCHEMABINDING
 | AS
@@ -1076,7 +1298,17 @@
 | CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_ivm].[v] ([id]);
 < ok 0 -
 > exec
+| CREATE NONCLUSTERED INDEX [IX_v_off] ON [fid_ivm].[v] ([v]);
+< ok 0 -
+> exec
 | CREATE NONCLUSTERED INDEX [IX_v_v] ON [fid_ivm].[v] ([v] DESC);
+< ok 0 -
+> exec
+| ALTER INDEX [IX_v_off] ON [fid_ivm].[v] DISABLE;
+< ok 0 -
+> exec
+| ALTER INDEX [IX_u_kept] ON [fid_ivm].[u] DISABLE;
+| ALTER INDEX [IX_u_off] ON [fid_ivm].[u] DISABLE;
 < ok 0 -
 > begin
 < ok
@@ -1259,8 +1491,66 @@
 : string
 | fid_ivm
 : string
+| u
+: int64 933578364
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| u
+: int64 933578364
+: int64 2
+: string
 | v
-: int64 949578421
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 965578478
 : int64 1
 : string
 | id
@@ -1289,7 +1579,7 @@
 | fid_ivm
 : string
 | v
-: int64 949578421
+: int64 965578478
 : int64 2
 : string
 | v
@@ -1440,8 +1730,48 @@
 : string
 | fid_ivm
 : string
+| u
+: int64 933578364
+: int64 2
+: string
+| IX_u_off
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
 | v
-: int64 949578421
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_ivm
+: string
+| u
+: int64 933578364
+: int64 3
+: string
+| IX_u_kept
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 965578478
 : int64 1
 : string
 | UX_v
@@ -1461,8 +1791,28 @@
 | fid_ivm
 : string
 | v
-: int64 949578421
+: int64 965578478
 : int64 2
+: string
+| IX_v_off
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| v
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_ivm
+: string
+| v
+: int64 965578478
+: int64 3
 : string
 | IX_v_v
 : string
@@ -1591,6 +1941,17 @@
 : string
 | fid_ivm
 : string
+| u
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_ivm
+: string
 | v
 : string
 | UX_v
@@ -1659,12 +2020,66 @@
 : string
 | fid_ivm
 : string
+| u
+: string
+| IX_u_off
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| u
+: string
+| IX_u_kept
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
 | v
 : string
 | UX_v
 : string
 | CLUSTERED
 : bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_ivm
+: string
+| v
+: string
+| IX_v_off
+: string
+| NONCLUSTERED
+: bool true
 : int64 0
 : bool false
 : bool false
@@ -1720,6 +2135,12 @@
 | fid_ivm
 : string
 | t
+< row
+: int64 933578364
+: string
+| fid_ivm
+: string
+| u
 > query
 |
 | 	SELECT
@@ -1818,6 +2239,12 @@
 | fid_ivm
 : string
 | t
+< row
+: int64 933578364
+: string
+| fid_ivm
+: string
+| u
 > query
 |
 | 		SELECT major_id, value
@@ -1839,6 +2266,9 @@
 < column "total_rows" "BIGINT"
 < row
 : int64 901578250
+: int64 0
+< row
+: int64 933578364
 : int64 0
 > query
 |
@@ -1902,6 +2332,16 @@
 | fid_ivm
 : string
 | t
+: string
+| TABLE
+: string
+|
+< row
+: int64 933578364
+: string
+| fid_ivm
+: string
+| u
 : string
 | TABLE
 : string
@@ -1974,7 +2414,7 @@
 | fid_ivm
 : string
 | v
-: int64 949578421
+: int64 965578478
 : string
 | CREATE VIEW [fid_ivm].[v]
 | WITH SCHEMABINDING
