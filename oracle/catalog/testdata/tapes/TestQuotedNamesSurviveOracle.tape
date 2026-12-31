@@ -19,7 +19,7 @@
 > exec
 |
 |
-| CREATE VIEW "Upper View" AS SELECT "CamelCase" FROM "Mixed Case"
+| CREATE FORCE VIEW "Upper View" AS SELECT "CamelCase" FROM "Mixed Case"
 < ok 0 0
 > query
 | SELECT object_type || '/' || object_name FROM all_objects

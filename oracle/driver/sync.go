@@ -276,15 +276,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get triggers from database %q: %w", schemaName, err)
 	}
-	indexMap, otherIndexes, checkConstraintMap, foreignKeyMap, err := getIndexesAndConstraints(txn, schemaName)
+	indexMap, otherIndexes, checkConstraintMap, foreignKeyMap, err := getIndexesAndConstraints(txn, schemaName, columnMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indices: %w", err)
 	}
-	partitionMap, err := getTablePartitions(txn, schemaName)
+	partitionMap, partitionByMap, err := getTablePartitions(txn, schemaName, version)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get table partitions from database %q: %w", schemaName, err)
 	}
-	tableMap, err := getTables(txn, schemaName, columnMap, indexMap, checkConstraintMap, foreignKeyMap, tableTriggerMap, partitionMap)
+	tableMap, err := getTables(txn, schemaName, columnMap, indexMap, checkConstraintMap, foreignKeyMap, tableTriggerMap, partitionMap, partitionByMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", schemaName, err)
 	}
@@ -521,6 +521,7 @@ func getTables(
 	foreignKeyMap map[tableKey][]*metadatapb.ForeignKeyMetadata,
 	triggerMap map[tableKey][]*metadatapb.TriggerMetadata,
 	partitionMap map[tableKey][]*metadatapb.TablePartitionMetadata,
+	partitionByMap map[tableKey]string,
 ) (map[string][]*metadatapb.TableMetadata, error) {
 	columnCommentMap, err := getTableColumnComments(txn, schemaName)
 	if err != nil {
@@ -538,7 +539,37 @@ func getTables(
 	if err != nil {
 		return nil, fmt.Errorf("failed to get table comments: %w", err)
 	}
+	// The tables that hold a materialized view log, and RUPD$_, the temporary one
+	// some releases make beside it.
+	isLog, isUpdatableLog := make(map[string]bool), make(map[string]bool)
+	queryLogs := fmt.Sprintf("SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = '%s'", sqlLiteral(schemaName))
+	if err := queryRows(txn, queryLogs, 1, func(row []sql.NullString) {
+		isLog[row[0].String] = true
+		isUpdatableLog["RUPD$_"+strings.TrimPrefix(row[0].String, "MLOG$_")] = true
+	}); err != nil {
+		return nil, err
+	}
+	// VECTOR$<index>$<object ids>$<kind> are the tables of a vector index.
+	var vectorTables []string
+	for _, indexes := range indexMap {
+		for _, index := range indexes {
+			if index.Type == "VECTOR" {
+				vectorTables = append(vectorTables, "VECTOR$"+index.Name+"$")
+			}
+		}
+	}
+	isVectorTable := func(name string) bool {
+		return slices.ContainsFunc(vectorTables, func(prefix string) bool {
+			rest, ok := strings.CutPrefix(name, prefix)
+			return ok && rest != "" && '0' <= rest[0] && rest[0] <= '9'
+		})
+	}
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
+	// The tables Oracle makes for an index-organized table, by its name: the
+	// one that maps its rows for a bitmap index, and the one its rows overflow
+	// to.
+	hasMapping, hasOverflow := make(map[string]bool), make(map[string]bool)
+	movesRows := make(map[string]bool)
 	appendTables := func(query string, skipDump bool) error {
 		rows, err := txn.Query(query)
 		if err != nil {
@@ -553,8 +584,8 @@ func getTables(
 			// NUMBER in Oracle can hold 38 decimal digits, so int64 is not enough with its 19 decimal digits.
 			// float64 is a little bit better - not precise enough, but won't overflow.
 			var count sql.NullFloat64
-			var tablespace sql.NullString
-			if err := rows.Scan(&schemaName, &table.Name, &count, &tablespace); err != nil {
+			var tablespace, temporary, duration, iotType, iotName, nested, secondary, readOnly, rowMovement sql.NullString
+			if err := rows.Scan(&schemaName, &table.Name, &count, &tablespace, &temporary, &duration, &iotType, &iotName, &nested, &secondary, &readOnly, &rowMovement); err != nil {
 				return err
 			}
 			table.RowCount = int64(count.Float64)
@@ -569,6 +600,46 @@ func getTables(
 			table.ForeignKeys = foreignKeyMap[key]
 			table.Triggers = triggerMap[key]
 			table.Partitions = partitionMap[key]
+			table.PartitionBy = partitionByMap[key]
+			if temporary.String == "Y" {
+				table.IsGlobalTemporary = true
+				table.OnCommit = "DELETE ROWS"
+				if duration.String == "SYS$SESSION" {
+					table.OnCommit = "PRESERVE ROWS"
+				}
+			}
+			switch iotType.String {
+			case "IOT":
+				table.Clauses = []string{"ORGANIZATION INDEX"}
+				// The primary key's index is the table, so the table states
+				// what the index would, and no statement names the index
+				// apart from the key, which a rename of the key sets apart.
+				for _, index := range table.Indexes {
+					if index.Type == indexOrganizedType {
+						table.Clauses = append(table.Clauses, index.Clauses...)
+						index.Clauses = nil
+						if len(index.Constraints) == 1 {
+							index.Name = index.Constraints[0].Name
+						}
+					}
+				}
+			case "IOT_MAPPING":
+				hasMapping[iotName.String] = true
+			case "IOT_OVERFLOW":
+				hasOverflow[iotName.String] = true
+			default:
+			}
+			// Oracle makes these for another object, whose own statement makes
+			// them again: the storage of a nested table, of an index-organized
+			// table, of a domain or vector index, and a materialized view log.
+			if nested.String == "YES" || iotName.String != "" || secondary.String == "Y" ||
+				isLog[table.Name] || isUpdatableLog[table.Name] && temporary.String == "Y" || isVectorTable(table.Name) {
+				table.SkipDump = true
+			}
+			movesRows[table.Name] = rowMovement.String == "ENABLED"
+			if readOnly.String == "YES" {
+				table.Alters = append(table.Alters, "READ ONLY")
+			}
 			if comment, ok := tableCommentMap[tableKey{Schema: schemaName, Table: table.Name}]; ok {
 				table.Comment = comment
 			}
@@ -582,7 +653,7 @@ func getTables(
 	}
 
 	query := fmt.Sprintf(`
-		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 		FROM all_tables
 		WHERE OWNER = '%s'
 		AND TABLE_NAME NOT IN (
@@ -593,6 +664,17 @@ func getTables(
 	if err := appendTables(query, false); err != nil {
 		return nil, err
 	}
+	for _, table := range tableMap[schemaName] {
+		if hasMapping[table.Name] {
+			table.Clauses = append(table.Clauses, "MAPPING TABLE")
+		}
+		if hasOverflow[table.Name] {
+			table.Clauses = append(table.Clauses, "OVERFLOW")
+		}
+		if movesRows[table.Name] {
+			table.Clauses = append(table.Clauses, "ENABLE ROW MOVEMENT")
+		}
+	}
 
 	// ALL_TABLES omits object and XMLType tables (CREATE TABLE ... OF), which
 	// DROP TABLE drops all the same, so they are listed too, with SkipDump. The
@@ -600,7 +682,7 @@ func getTables(
 	// the plan on the owner index: without it Oracle full-scans OBJ$, which holds
 	// every schema's objects.
 	objectTableQuery := fmt.Sprintf(`
-		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
 		FROM all_object_tables
 		WHERE OWNER = '%s'
 		AND TABLE_NAME NOT IN (
@@ -878,6 +960,11 @@ func getTableColumns(txn *sql.Tx, schemaName string, version *oracleanalysis.Ver
 	// query reads ALL_TAB_COLS under that filter to get VIRTUAL_COLUMN too.
 	query := ""
 	var virtualColumns map[columnKey]bool
+	// VECTOR came with 23.4 (23ai), and the column that describes it.
+	vectorInfo := "NULL"
+	if version.First > 23 || (version.First == 23 && version.Second >= 4) {
+		vectorInfo = "VECTOR_INFO"
+	}
 	// https://docs.oracle.com/en/database/oracle/oracle-database/12.2/refrn/ALL_TAB_COLS.html#GUID-85036F42-140A-406B-BE11-0AC49A00DBA3
 	equalOrHigherThan12c2release := version.First > 12 || (version.First == 12 && version.Second >= 2)
 	if equalOrHigherThan12c2release {
@@ -899,10 +986,11 @@ func getTableColumns(txn *sql.Tx, schemaName string, version *oracleanalysis.Ver
 			DEFAULT_ON_NULL,
 			VIRTUAL_COLUMN,
 			IDENTITY_COLUMN,
-			INTERNAL_COLUMN_ID
+			INTERNAL_COLUMN_ID,
+			%s
 		FROM sys.all_tab_cols
 		WHERE OWNER = '%s' AND USER_GENERATED = 'YES'
-		ORDER BY TABLE_NAME, COLUMN_ID NULLS LAST, COLUMN_NAME`, sqlLiteral(schemaName))
+		ORDER BY TABLE_NAME, COLUMN_ID NULLS LAST, COLUMN_NAME`, vectorInfo, sqlLiteral(schemaName))
 	} else {
 		// Failing to tell virtual columns apart only keeps their expressions
 		// in Default, as before, so it must not fail the sync.
@@ -929,6 +1017,7 @@ func getTableColumns(txn *sql.Tx, schemaName string, version *oracleanalysis.Ver
 			NULL,
 			NULL,
 			NULL,
+			NULL,
 			NULL
 		FROM sys.all_tab_columns
 		WHERE OWNER = '%s'
@@ -946,7 +1035,7 @@ func getTableColumns(txn *sql.Tx, schemaName string, version *oracleanalysis.Ver
 		var schemaName, tableName, nullable string
 		var defaultStr, collation, defaultOnNull, virtualColumn sql.NullString
 		var dataLength, dataPrecision, dataScale, charLength sql.NullInt64
-		var charUsed, identityColumnValue sql.NullString
+		var charUsed, identityColumnValue, vector sql.NullString
 		var columnID, internalColumnID sql.NullInt32
 		if err := rows.Scan(
 			&schemaName,
@@ -966,10 +1055,14 @@ func getTableColumns(txn *sql.Tx, schemaName string, version *oracleanalysis.Ver
 			&virtualColumn,
 			&identityColumnValue,
 			&internalColumnID,
+			&vector,
 		); err != nil {
 			return nil, nil, err
 		}
 		column.Type = getTypeString(column.Type, dataLength, dataPrecision, dataScale, charLength, charUsed)
+		if vector.String != "" {
+			column.Type = vectorType(vector.String)
+		}
 		if defaultStr.Valid {
 			// Clean up the default expression to remove current schema name and fix NEXTVAL syntax
 			cleanedDefault := cleanDefaultExpression(defaultStr.String, schemaName)
@@ -1104,6 +1197,18 @@ func getTypeString(dataType string, dataLength, dataPrecision, dataScale, charLe
 	return dataType
 }
 
+// vectorType is a VECTOR's type as a statement writes it. VECTOR_INFO states what
+// a statement can leave out too: VECTOR(*,*,DENSE) is VECTOR, and
+// VECTOR(3,FLOAT32,DENSE) is VECTOR(3,FLOAT32), which releases before the storage
+// format take as well.
+func vectorType(info string) string {
+	info = strings.Replace(info, ",DENSE)", ")", 1)
+	if info == "VECTOR(*,*)" {
+		return "VECTOR"
+	}
+	return info
+}
+
 // readOwnerConstraintColumns reads the table and columns of every constraint of
 // owner into the maps.
 func readOwnerConstraintColumns(txn *sql.Tx, tables map[constraintRef]string, columns map[constraintRef][]string, owner string) error {
@@ -1161,9 +1266,34 @@ type constraintIndex struct {
 	Constraints []*metadatapb.IndexConstraintMetadata
 	// Primary is whether one of them is the primary key.
 	Primary bool
+	State   constraintState
 }
 
-func getConstraints(txn *sql.Tx, schemaName string) (
+// constraintState is what follows a constraint's own text. Its zero value is
+// Oracle's default, ENABLE VALIDATE.
+type constraintState struct {
+	notEnforced, notValidated, rely, deferrable, deferred bool
+}
+
+func (s constraintState) and(t constraintState) constraintState {
+	return constraintState{
+		notEnforced:  s.notEnforced && t.notEnforced,
+		notValidated: s.notValidated && t.notValidated,
+		rely:         s.rely && t.rely,
+		deferrable:   s.deferrable && t.deferrable,
+		deferred:     s.deferred && t.deferred,
+	}
+}
+
+func (s constraintState) setIndex(index *metadatapb.IndexMetadata) {
+	index.NotEnforced = s.notEnforced
+	index.NotValidated = s.notValidated
+	index.Rely = s.rely
+	index.Deferrable = s.deferrable
+	index.InitiallyDeferred = s.deferred
+}
+
+func getConstraints(txn *sql.Tx, schemaName string, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (
 	map[tableKey][]*metadatapb.IndexMetadata,
 	map[tableKey][]*metadatapb.CheckConstraintMetadata,
 	map[tableKey][]*metadatapb.ForeignKeyMetadata,
@@ -1186,7 +1316,12 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 			R_CONSTRAINT_NAME,
 			DELETE_RULE,
 			INDEX_OWNER,
-			INDEX_NAME
+			INDEX_NAME,
+			STATUS,
+			VALIDATED,
+			RELY,
+			DEFERRABLE,
+			DEFERRED
 		FROM SYS.ALL_CONSTRAINTS
 		WHERE OWNER = '%s'
 		ORDER BY TABLE_NAME, CONSTRAINT_NAME`, sqlLiteral(schemaName))
@@ -1204,14 +1339,27 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 	ownersRead := map[string]bool{schemaName: true}
 	for constraintRows.Next() {
 		var tableName, constraintName, constraintType string
-		var searchCondition, rOwner, rConstraintName, deleteRule, indexOwner, indexName sql.NullString
-		if err := constraintRows.Scan(&tableName, &constraintName, &constraintType, &searchCondition, &rOwner, &rConstraintName, &deleteRule, &indexOwner, &indexName); err != nil {
+		var searchCondition, rOwner, rConstraintName, deleteRule, indexOwner, indexName, status, validated, relied, deferrability, deferral sql.NullString
+		if err := constraintRows.Scan(&tableName, &constraintName, &constraintType, &searchCondition, &rOwner, &rConstraintName, &deleteRule, &indexOwner, &indexName, &status, &validated, &relied, &deferrability, &deferral); err != nil {
 			return nil, nil, nil, nil, err
 		}
 		key := tableKey{Schema: schemaName, Table: tableName}
 		constraintKey := constraintRef{Schema: schemaName, Constraint: constraintName}
+		state := constraintState{
+			notEnforced:  status.String == "DISABLED",
+			notValidated: validated.String == "NOT VALIDATED",
+			rely:         relied.String == "RELY",
+			deferrable:   deferrability.String == "DEFERRABLE",
+			deferred:     deferral.String == "DEFERRED",
+		}
 		switch constraintType {
 		case "P", "U":
+			// The key of a nested table is on a column Oracle makes, which columnMap
+			// leaves out.
+			if columns := constraintColumnMap[constraintKey]; len(columns) > 0 &&
+				!slices.ContainsFunc(columnMap[key], func(column *metadatapb.ColumnMetadata) bool { return column.Name == columns[0] }) {
+				continue
+			}
 			// An enabled primary key or unique constraint is enforced by an index
 			// the schema owns, which may be one the schema already had under its
 			// own name: ALL_CONSTRAINTS.INDEX_NAME says which, and the index is
@@ -1227,7 +1375,13 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 			}
 			if indexName.Valid && indexOwner.Valid && indexOwner.String == schemaName {
 				index := indexKey{Schema: indexOwner.String, Table: tableName, Index: indexName.String}
-				enforced := isConstraint[index]
+				enforced, shared := isConstraint[index]
+				// Constraints that share an index have one state on it: what
+				// is true of them all, which weakens none.
+				if shared {
+					state = state.and(enforced.State)
+				}
+				enforced.State = state
 				if constraint.Primary {
 					enforced.Constraints = append([]*metadatapb.IndexConstraintMetadata{constraint}, enforced.Constraints...)
 					enforced.Primary = true
@@ -1245,16 +1399,23 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 				Constraints:  []*metadatapb.IndexConstraintMetadata{constraint},
 			}
 			metadata.Expressions = constraint.Columns
+			state.setIndex(metadata)
 			indexMap[key] = append(indexMap[key], metadata)
 		case "C":
 			// Oracle records NOT NULL as a check constraint it named SYS_C<n>
 			// itself. A user's unnamed CHECK gets a SYS_C name as well, so the
-			// condition says which one this is.
-			if strings.HasPrefix(constraintName, "SYS_C") && isGeneratedNotNull(searchCondition.String) {
+			// condition says which one this is. The column says NOT NULL only of
+			// one in the default state.
+			if strings.HasPrefix(constraintName, "SYS_C") && isGeneratedNotNull(searchCondition.String) && state == (constraintState{}) {
 				continue
 			}
 			constraint := &metadatapb.CheckConstraintMetadata{
-				Name: constraintName,
+				Name:              constraintName,
+				NotEnforced:       state.notEnforced,
+				NotValidated:      state.notValidated,
+				Rely:              state.rely,
+				Deferrable:        state.deferrable,
+				InitiallyDeferred: state.deferred,
 			}
 			if searchCondition.Valid {
 				constraint.Expression = searchCondition.String
@@ -1263,8 +1424,13 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 		case "R":
 			if rOwner.Valid && rConstraintName.Valid {
 				foreignKey := &metadatapb.ForeignKeyMetadata{
-					Name:    constraintName,
-					Columns: constraintColumnMap[constraintKey],
+					Name:              constraintName,
+					Columns:           constraintColumnMap[constraintKey],
+					NotEnforced:       state.notEnforced,
+					NotValidated:      state.notValidated,
+					Rely:              state.rely,
+					Deferrable:        state.deferrable,
+					InitiallyDeferred: state.deferred,
 				}
 				if deleteRule.Valid && deleteRule.String != "NO ACTION" {
 					foreignKey.OnDelete = deleteRule.String
@@ -1301,8 +1467,8 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 // schema's table or on a cluster, which are its too and no table of it holds
 // (TestSyncOtherIndexes). An index carries no comment: Oracle names no index
 // in its COMMENT statement, and TestSyncCommentableObjects pins the refusal.
-func getIndexesAndConstraints(txn *sql.Tx, schemaName string) (map[tableKey][]*metadatapb.IndexMetadata, []*metadatapb.SchemaIndexMetadata, map[tableKey][]*metadatapb.CheckConstraintMetadata, map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
-	indexMap, checkConstraintMap, foreignKeyMap, constraintIndexMap, err := getConstraints(txn, schemaName)
+func getIndexesAndConstraints(txn *sql.Tx, schemaName string, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]*metadatapb.IndexMetadata, []*metadatapb.SchemaIndexMetadata, map[tableKey][]*metadatapb.CheckConstraintMetadata, map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
+	indexMap, checkConstraintMap, foreignKeyMap, constraintIndexMap, err := getConstraints(txn, schemaName, columnMap)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("failed to get constraints: %w", err)
 	}
@@ -1376,8 +1542,14 @@ func getIndexesAndConstraints(txn *sql.Tx, schemaName string) (map[tableKey][]*m
 		return nil, nil, nil, nil, fmt.Errorf("failed to close rows: %w", err)
 	}
 
+	indexPartitionBy, err := getIndexPartitions(txn, schemaName)
+	if err != nil {
+		return nil, nil, nil, nil, err
+	}
+
 	query := fmt.Sprintf(`
-		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY
+		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY,
+			PARTITIONED, COMPRESSION, PREFIX_LENGTH, STATUS, ITYP_OWNER, ITYP_NAME, PARAMETERS
 		FROM sys.all_indexes
 		WHERE OWNER = '%s'
 		ORDER BY TABLE_NAME, INDEX_NAME`, sqlLiteral(schemaName))
@@ -1392,9 +1564,10 @@ func getIndexesAndConstraints(txn *sql.Tx, schemaName string) (map[tableKey][]*m
 	for rows.Next() {
 		index := &metadatapb.IndexMetadata{}
 		var schemaName, tableOwner, tableName, tableType, unique string
-		var visibility sql.NullString
+		var visibility, partitioned, compression, prefixLength, status, typeOwner, typeName, parameters sql.NullString
 		// INDEX_TYPE is NORMAL, or FUNCTION-BASED NORMAL.
-		if err := rows.Scan(&schemaName, &tableOwner, &tableName, &tableType, &index.Name, &unique, &index.Type, &visibility); err != nil {
+		if err := rows.Scan(&schemaName, &tableOwner, &tableName, &tableType, &index.Name, &unique, &index.Type, &visibility,
+			&partitioned, &compression, &prefixLength, &status, &typeOwner, &typeName, &parameters); err != nil {
 			return nil, nil, nil, nil, err
 		}
 		key := indexKey{Schema: schemaName, Table: tableName, Index: index.Name}
@@ -1415,6 +1588,27 @@ func getIndexesAndConstraints(txn *sql.Tx, schemaName string) (map[tableKey][]*m
 			index.Primary = constraint.Primary
 			index.IsConstraint = true
 			index.Constraints = constraint.Constraints
+			constraint.State.setIndex(index)
+		}
+		if typeName.Valid {
+			index.Clauses = append(index.Clauses, fmt.Sprintf(`INDEXTYPE IS "%s"."%s"`, typeOwner.String, typeName.String))
+		}
+		if partitioned.String == "YES" && index.Type != indexOrganizedType {
+			index.Clauses = append(index.Clauses, indexPartitionBy[index.Name])
+		}
+		if parameters.String != "" {
+			index.Clauses = append(index.Clauses, "PARAMETERS ('"+sqlLiteral(parameters.String)+"')")
+		}
+		switch {
+		case compression.String == "ENABLED":
+			index.Clauses = append(index.Clauses, "COMPRESS "+prefixLength.String)
+		case strings.HasPrefix(compression.String, "ADVANCED"):
+			index.Clauses = append(index.Clauses, "COMPRESS "+compression.String)
+		default:
+		}
+		// UNUSABLE comes last. The index of a constraint cannot be made so.
+		if status.String == "UNUSABLE" && !isConstraintIndex {
+			index.Clauses = append(index.Clauses, "UNUSABLE")
 		}
 		columns := indexColumnMap[key]
 		expressions := indexExpressionMap[key]
@@ -1540,6 +1734,91 @@ func getIndexesAndConstraints(txn *sql.Tx, schemaName string) (map[tableKey][]*m
 	})
 
 	return indexMap, otherIndexes, checkConstraintMap, foreignKeyMap, nil
+}
+
+// indexOrganizedType is the INDEX_TYPE of the index that is a table.
+const indexOrganizedType = "IOT - TOP"
+
+// getIndexPartitions gives the clause that partitions each partitioned index of
+// the schema: LOCAL, or GLOBAL PARTITION BY with its partitions.
+func getIndexPartitions(txn *sql.Tx, schemaName string) (map[string]string, error) {
+	result := make(map[string]string)
+	query := fmt.Sprintf(`
+		SELECT INDEX_NAME, LOCALITY, PARTITIONING_TYPE
+		FROM sys.all_part_indexes
+		WHERE OWNER = '%s'
+		ORDER BY INDEX_NAME`, sqlLiteral(schemaName))
+	slog.Debug("running get partitioned indexes query")
+	globalType := make(map[string]string)
+	if err := queryRows(txn, query, 3, func(row []sql.NullString) {
+		if row[1].String == "GLOBAL" {
+			globalType[row[0].String] = row[2].String
+		} else {
+			result[row[0].String] = "LOCAL"
+		}
+	}); err != nil {
+		return nil, err
+	}
+	if len(globalType) == 0 {
+		return result, nil
+	}
+
+	keys := make(map[string][]string)
+	query = fmt.Sprintf(`
+		SELECT NAME, COLUMN_NAME
+		FROM sys.all_part_key_columns
+		WHERE OWNER = '%s' AND TRIM(OBJECT_TYPE) = 'INDEX'
+		ORDER BY NAME, COLUMN_POSITION`, sqlLiteral(schemaName))
+	if err := queryRows(txn, query, 2, func(row []sql.NullString) {
+		keys[row[0].String] = append(keys[row[0].String], row[1].String)
+	}); err != nil {
+		return nil, err
+	}
+	partitions := make(map[string][]string)
+	query = fmt.Sprintf(`
+		SELECT INDEX_NAME, PARTITION_NAME, HIGH_VALUE
+		FROM sys.all_ind_partitions
+		WHERE INDEX_OWNER = '%[1]s'
+		AND INDEX_NAME IN (SELECT INDEX_NAME FROM sys.all_part_indexes WHERE OWNER = '%[1]s' AND LOCALITY = 'GLOBAL')
+		ORDER BY INDEX_NAME, PARTITION_POSITION`, sqlLiteral(schemaName))
+	if err := queryRows(txn, query, 3, func(row []sql.NullString) {
+		partition := `PARTITION "` + row[1].String + `"`
+		if value := strings.TrimSpace(row[2].String); value != "" {
+			partition += " VALUES LESS THAN (" + value + ")"
+		}
+		partitions[row[0].String] = append(partitions[row[0].String], partition)
+	}); err != nil {
+		return nil, err
+	}
+	for name, kind := range globalType {
+		result[name] = fmt.Sprintf("GLOBAL PARTITION BY %s (%s) (%s)", kind,
+			strings.Join(quoteOracleColumns(keys[name]), ", "), strings.Join(partitions[name], ", "))
+	}
+	return result, nil
+}
+
+// queryRows gives each row of a query of that many columns to read.
+func queryRows(txn *sql.Tx, query string, columns int, read func(row []sql.NullString)) error {
+	rows, err := txn.Query(query)
+	if err != nil {
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		row := make([]sql.NullString, columns)
+		dest := make([]any, columns)
+		for i := range row {
+			dest[i] = &row[i]
+		}
+		if err := rows.Scan(dest...); err != nil {
+			return err
+		}
+		read(row)
+	}
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("failed to execute query %q: %w", query, err)
+	}
+	return rows.Close()
 }
 
 // getViews gets all views of a database.
@@ -1698,11 +1977,13 @@ func getMaterializedViews(txn *sql.Tx, schemaName string, columnMap map[tableKey
 	}
 
 	// The container table has the view's name; ALL_TABLES gives its
-	// tablespace as it gives a table's.
+	// tablespace as it gives a table's. A view that states NEXT has a refresh
+	// group of its name.
 	query := fmt.Sprintf(`
-		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME
+		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME, m.REWRITE_ENABLED, r.INTERVAL
 		FROM sys.all_mviews m
 		LEFT JOIN sys.all_tables t ON t.OWNER = m.OWNER AND t.TABLE_NAME = m.MVIEW_NAME
+		LEFT JOIN sys.all_refresh r ON r.ROWNER = m.OWNER AND r.RNAME = m.MVIEW_NAME
 		WHERE m.OWNER = '%s'
 		ORDER BY m.MVIEW_NAME
 	`, sqlLiteral(schemaName))
@@ -1717,8 +1998,8 @@ func getMaterializedViews(txn *sql.Tx, schemaName string, columnMap map[tableKey
 	for rows.Next() {
 		materializedView := &metadatapb.MaterializedViewMetadata{}
 		var schemaName string
-		var buildMode, refreshMethod, refreshMode, tablespace sql.NullString
-		if err := rows.Scan(&schemaName, &materializedView.Name, &materializedView.Definition, &buildMode, &refreshMethod, &refreshMode, &tablespace); err != nil {
+		var buildMode, refreshMethod, refreshMode, tablespace, rewrite, next sql.NullString
+		if err := rows.Scan(&schemaName, &materializedView.Name, &materializedView.Definition, &buildMode, &refreshMethod, &refreshMode, &tablespace, &rewrite, &next); err != nil {
 			return nil, err
 		}
 		// As a table's: Oracle gives no tablespace to a partitioned or
@@ -1731,6 +2012,12 @@ func getMaterializedViews(txn *sql.Tx, schemaName string, columnMap map[tableKey
 			materializedView.Definition,
 		)
 		materializedView.Refresh = materializedViewRefresh(buildMode.String, refreshMethod.String, refreshMode.String)
+		if interval := strings.TrimSpace(next.String); interval != "" {
+			materializedView.Refresh += " NEXT " + interval
+		}
+		if rewrite.String == "Y" {
+			materializedView.Clauses = append(materializedView.Clauses, "ENABLE QUERY REWRITE")
+		}
 
 		// Ensure the definition ends with a newline to match expected format
 		if materializedView.Definition != "" && !strings.HasSuffix(materializedView.Definition, "\n") {
@@ -2126,8 +2413,11 @@ func isSimpleOracleIdentifier(name string) bool {
 	return true
 }
 
-func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadatapb.TablePartitionMetadata, error) {
+// getTablePartitions gives the partitions of each partitioned table, and the
+// clause that partitions it where the partitions cannot say it.
+func getTablePartitions(txn *sql.Tx, schemaName string, version *oracleanalysis.Version) (map[tableKey][]*metadatapb.TablePartitionMetadata, map[tableKey]string, error) {
 	result := make(map[tableKey][]*metadatapb.TablePartitionMetadata)
+	partitionBy := make(map[tableKey]string)
 
 	type partTableInfo struct {
 		partType    metadatapb.TablePartitionMetadata_Type
@@ -2137,26 +2427,40 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 	partTables := make(map[string]partTableInfo)
 	hasSubpartitions := false
 
+	// AUTOMATIC came with 12.2.
+	automatic := "NULL"
+	if version.First > 12 || (version.First == 12 && version.Second >= 2) {
+		automatic = "AUTOLIST"
+	}
+	automaticLists := make(map[string][]string)
 	queryTables := fmt.Sprintf(`
-		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL
+		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL, REF_PTN_CONSTRAINT_NAME, %s
 		FROM all_part_tables
 		WHERE OWNER = '%s'
-		ORDER BY TABLE_NAME`, sqlLiteral(schemaName))
+		ORDER BY TABLE_NAME`, automatic, sqlLiteral(schemaName))
 	slog.Debug("running get partitioned tables query")
 	rows, err := txn.Query(queryTables)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", queryTables, err)
+		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryTables, err)
 	}
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var tableName, partType, subpartType string
-		var interval sql.NullString
-		if err := rows.Scan(&tableName, &partType, &subpartType, &interval); err != nil {
-			return nil, err
+		var interval, reference, autolist sql.NullString
+		if err := rows.Scan(&tableName, &partType, &subpartType, &interval, &reference, &autolist); err != nil {
+			return nil, nil, err
 		}
 		pt := oraclePartitionType(partType)
-		if pt == metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED {
+		switch {
+		case partType == "REFERENCE":
+			partitionBy[tableKey{Schema: schemaName, Table: tableName}] = fmt.Sprintf(`PARTITION BY REFERENCE ("%s")`, reference.String)
+		case partType == "SYSTEM":
+			partitionBy[tableKey{Schema: schemaName, Table: tableName}] = "PARTITION BY SYSTEM"
+		case pt == metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED:
 			continue
+		case autolist.String == "YES":
+			automaticLists[tableName] = nil
+		default:
 		}
 		spt := oraclePartitionType(subpartType)
 		if spt != metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED {
@@ -2169,13 +2473,13 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 		}
 	}
 	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", queryTables, err)
+		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryTables, err)
 	}
 	if err := rows.Close(); err != nil {
-		return nil, fmt.Errorf("failed to close rows: %w", err)
+		return nil, nil, fmt.Errorf("failed to close rows: %w", err)
 	}
 	if len(partTables) == 0 {
-		return result, nil
+		return result, partitionBy, nil
 	}
 
 	partKeys := make(map[string][]string)
@@ -2186,21 +2490,28 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 		ORDER BY NAME, COLUMN_POSITION`, sqlLiteral(schemaName))
 	keyRows, err := txn.Query(queryKeys)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", queryKeys, err)
+		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryKeys, err)
 	}
 	defer func() { _ = keyRows.Close() }()
 	for keyRows.Next() {
 		var tableName, colName string
 		if err := keyRows.Scan(&tableName, &colName); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		partKeys[tableName] = append(partKeys[tableName], formatOraclePartitionKeyColumn(colName))
+		if columns, ok := automaticLists[tableName]; ok {
+			automaticLists[tableName] = append(columns, colName)
+		}
 	}
 	if err := keyRows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", queryKeys, err)
+		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryKeys, err)
 	}
 	if err := keyRows.Close(); err != nil {
-		return nil, fmt.Errorf("failed to close rows: %w", err)
+		return nil, nil, fmt.Errorf("failed to close rows: %w", err)
+	}
+
+	for tableName, columns := range automaticLists {
+		partitionBy[tableKey{Schema: schemaName, Table: tableName}] = "PARTITION BY LIST (" + strings.Join(quoteOracleColumns(columns), ", ") + ") AUTOMATIC"
 	}
 
 	type partRef struct {
@@ -2208,6 +2519,7 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 		partition string
 	}
 	subpartMap := make(map[partRef][]*metadatapb.TablePartitionMetadata)
+	templates := make(map[string][]*metadatapb.TablePartitionMetadata)
 	if hasSubpartitions {
 		subpartKeys := make(map[string][]string)
 		querySubKeys := fmt.Sprintf(`
@@ -2217,21 +2529,35 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 			ORDER BY NAME, COLUMN_POSITION`, sqlLiteral(schemaName))
 		subKeyRows, err := txn.Query(querySubKeys)
 		if err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", querySubKeys, err)
+			return nil, nil, fmt.Errorf("failed to execute query %q: %w", querySubKeys, err)
 		}
 		defer func() { _ = subKeyRows.Close() }()
 		for subKeyRows.Next() {
 			var tableName, colName string
 			if err := subKeyRows.Scan(&tableName, &colName); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			subpartKeys[tableName] = append(subpartKeys[tableName], formatOraclePartitionKeyColumn(colName))
 		}
 		if err := subKeyRows.Err(); err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", querySubKeys, err)
+			return nil, nil, fmt.Errorf("failed to execute query %q: %w", querySubKeys, err)
 		}
 		if err := subKeyRows.Close(); err != nil {
-			return nil, fmt.Errorf("failed to close rows: %w", err)
+			return nil, nil, fmt.Errorf("failed to close rows: %w", err)
+		}
+
+		queryTemplates := fmt.Sprintf(`
+			SELECT TABLE_NAME, SUBPARTITION_NAME, HIGH_BOUND
+			FROM all_subpartition_templates
+			WHERE USER_NAME = '%s'
+			ORDER BY TABLE_NAME, SUBPARTITION_POSITION`, sqlLiteral(schemaName))
+		if err := queryRows(txn, queryTemplates, 3, func(row []sql.NullString) {
+			templates[row[0].String] = append(templates[row[0].String], &metadatapb.TablePartitionMetadata{
+				Name:  row[1].String,
+				Value: strings.TrimSpace(row[2].String),
+			})
+		}); err != nil {
+			return nil, nil, err
 		}
 
 		querySubparts := fmt.Sprintf(`
@@ -2241,14 +2567,14 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 			ORDER BY TABLE_NAME, PARTITION_NAME, SUBPARTITION_POSITION`, sqlLiteral(schemaName))
 		subRows, err := txn.Query(querySubparts)
 		if err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", querySubparts, err)
+			return nil, nil, fmt.Errorf("failed to execute query %q: %w", querySubparts, err)
 		}
 		defer func() { _ = subRows.Close() }()
 		for subRows.Next() {
 			var tableName, partName, subpartName string
 			var highValue sql.NullString
 			if err := subRows.Scan(&tableName, &partName, &subpartName, &highValue); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 			info, ok := partTables[tableName]
 			if !ok || info.subpartType == metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED {
@@ -2263,10 +2589,10 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 			})
 		}
 		if err := subRows.Err(); err != nil {
-			return nil, fmt.Errorf("failed to execute query %q: %w", querySubparts, err)
+			return nil, nil, fmt.Errorf("failed to execute query %q: %w", querySubparts, err)
 		}
 		if err := subRows.Close(); err != nil {
-			return nil, fmt.Errorf("failed to close rows: %w", err)
+			return nil, nil, fmt.Errorf("failed to close rows: %w", err)
 		}
 	}
 
@@ -2277,14 +2603,14 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 		ORDER BY TABLE_NAME, PARTITION_POSITION`, sqlLiteral(schemaName))
 	partRows, err := txn.Query(queryParts)
 	if err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", queryParts, err)
+		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryParts, err)
 	}
 	defer func() { _ = partRows.Close() }()
 	for partRows.Next() {
 		var tableName, partName string
 		var highValue, intervalFlag sql.NullString
 		if err := partRows.Scan(&tableName, &partName, &highValue, &intervalFlag); err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		info, ok := partTables[tableName]
 		if !ok {
@@ -2294,22 +2620,26 @@ func getTablePartitions(txn *sql.Tx, schemaName string) (map[tableKey][]*metadat
 			continue
 		}
 		key := tableKey{Schema: schemaName, Table: tableName}
-		result[key] = append(result[key], &metadatapb.TablePartitionMetadata{
+		partition := &metadatapb.TablePartitionMetadata{
 			Name:           partName,
 			Type:           info.partType,
 			Expression:     strings.Join(partKeys[tableName], ", "),
 			Value:          strings.TrimSpace(highValue.String),
 			IntervalClause: info.interval,
 			Subpartitions:  subpartMap[partRef{table: tableName, partition: partName}],
-		})
+		}
+		if len(result[key]) == 0 {
+			partition.SubpartitionTemplate = templates[tableName]
+		}
+		result[key] = append(result[key], partition)
 	}
 	if err := partRows.Err(); err != nil {
-		return nil, fmt.Errorf("failed to execute query %q: %w", queryParts, err)
+		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryParts, err)
 	}
 	if err := partRows.Close(); err != nil {
-		return nil, fmt.Errorf("failed to close rows: %w", err)
+		return nil, nil, fmt.Errorf("failed to close rows: %w", err)
 	}
-	return result, nil
+	return result, partitionBy, nil
 }
 
 func sanitizeOracleDefinition(schemaName, objectType, objectName, definition string) string {

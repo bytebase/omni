@@ -409,7 +409,6 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 				text = iso
 			}
 		}
-		text = strings.ReplaceAll(text, `\'`, `'`)
 		if genType, ok := generatedColumnType(extra); ok && len(generationExpr) != 0 {
 			column.Generation = &metadatapb.GenerationMetadata{
 				Type:       genType,
@@ -1910,6 +1909,7 @@ func (d *Driver) reconcileTablesFromShowCreate(ctx context.Context, tables []*me
 		t.ColumnGroups = strings.Join(strings.Fields(stmt.ColumnGroup), " ")
 		t.CreateOptions = createOptionsFromShowCreate(stmt.Options)
 		reconcileExpressionDefaults(t, stmt.Columns)
+		reconcileBinaryDefaults(t, stmt.Columns)
 		if stmt.Partitions != nil {
 			reconcileSubpartitionTemplate(t, stmt.Partitions.SubPartTemplate)
 		}
@@ -1954,6 +1954,25 @@ var storageOptionDefaults = map[string]string{
 	"use_bloom_filter": "FALSE",
 	"tablet_size":      "134217728",
 	"pctfree":          "0",
+}
+
+// reconcileBinaryDefaults fills a binary column's default whose bytes are not
+// UTF-8. QUOTE(COLUMN_DEFAULT) states it as NULL, as if the column had none.
+func reconcileBinaryDefaults(t *metadatapb.TableMetadata, defs []*oceanbaseast.ColumnDef) {
+	for _, def := range defs {
+		lit, ok := def.DefaultValue.(*oceanbaseast.StringLit)
+		if !ok || utf8.ValidString(lit.Value) {
+			continue
+		}
+		for _, column := range t.Columns {
+			if column.Name != def.Name || !isBinaryFamilyColumnType(column.Type) {
+				continue
+			}
+			if text, ok := canonicalBinaryDefault(lit.Value, column.Type, binaryDefaultRawBytes); ok {
+				column.Default = text
+			}
+		}
+	}
 }
 
 // reconcileExpressionDefaults marks a column's DEFAULT (expr) as an expression.

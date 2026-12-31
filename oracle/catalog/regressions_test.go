@@ -309,7 +309,7 @@ func TestDefinitionOrdersViewAfterDependency(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Index(definition, `CREATE TABLE "Z"`) > strings.Index(definition, `CREATE VIEW "A"`) {
+	if strings.Index(definition, `CREATE TABLE "Z"`) > strings.Index(definition, `CREATE FORCE VIEW "A"`) {
 		t.Fatalf("view precedes its dependency:\n%s", definition)
 	}
 }
@@ -580,7 +580,7 @@ func TestDefinitionConnectsOwnerQualifiedDependencies(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Index(definition, `CREATE TABLE "Y"`) > strings.Index(definition, `CREATE VIEW "A"`) {
+	if strings.Index(definition, `CREATE TABLE "Y"`) > strings.Index(definition, `CREATE FORCE VIEW "A"`) {
 		t.Fatalf("view precedes its owner-qualified dependency:\n%s", definition)
 	}
 }
@@ -1349,8 +1349,8 @@ func TestDefinitionOrdersViewsWhenTablesCycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	z := strings.Index(definition, `CREATE VIEW "Z"`)
-	a := strings.Index(definition, `CREATE VIEW "A"`)
+	z := strings.Index(definition, `CREATE FORCE VIEW "Z"`)
+	a := strings.Index(definition, `CREATE FORCE VIEW "A"`)
 	if z < 0 || a < 0 || z > a {
 		t.Fatalf("views out of dependency order:\n%s", definition)
 	}
@@ -1770,7 +1770,7 @@ func TestViewFunctionOrdersBeforeView(t *testing.T) {
 		t.Fatal(err)
 	}
 	function := strings.Index(definition, "CREATE OR REPLACE FUNCTION Z")
-	view := strings.Index(definition, `CREATE VIEW "A"`)
+	view := strings.Index(definition, `CREATE FORCE VIEW "A"`)
 	if function < 0 || view < 0 || function > view {
 		t.Fatalf("view precedes its function:\n%s", definition)
 	}
@@ -2008,7 +2008,7 @@ func TestFunctionReferenceContinuesAfterAlias(t *testing.T) {
 		t.Fatal(err)
 	}
 	function := strings.Index(definition, "CREATE OR REPLACE FUNCTION Z")
-	view := strings.Index(definition, `CREATE VIEW "A"`)
+	view := strings.Index(definition, `CREATE FORCE VIEW "A"`)
 	if function < 0 || view < 0 || function > view {
 		t.Fatalf("view precedes function after alias:\n%s", definition)
 	}
@@ -2258,8 +2258,8 @@ CREATE TABLE APP.U (C NUMBER)`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	inner := strings.Index(definition, `CREATE VIEW "B"`)
-	outer := strings.Index(definition, `CREATE VIEW "A"`)
+	inner := strings.Index(definition, `CREATE FORCE VIEW "B"`)
+	outer := strings.Index(definition, `CREATE FORCE VIEW "A"`)
 	if inner < 0 || outer < 0 || inner > outer {
 		t.Fatalf("a view precedes the view it reads:\n%s", definition)
 	}
@@ -2389,7 +2389,7 @@ RENAME V TO U`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(definition, `CREATE VIEW "U"`) {
+	if !strings.Contains(definition, `CREATE FORCE VIEW "U"`) {
 		t.Fatalf("the view did not move:\n%s", definition)
 	}
 	if strings.Contains(definition, ` ON "V"`) {
@@ -2780,7 +2780,7 @@ func TestCycleFallbackWritesFunctionBeforeView(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	function, view := strings.Index(definition, `FUNCTION "F"`), strings.Index(definition, `CREATE VIEW "V"`)
+	function, view := strings.Index(definition, `FUNCTION "F"`), strings.Index(definition, `CREATE FORCE VIEW "V"`)
 	if function < 0 || view < 0 || function > view {
 		t.Fatalf("the cycle fallback writes the view before the function it calls (function=%d view=%d):\n%s", function, view, definition)
 	}

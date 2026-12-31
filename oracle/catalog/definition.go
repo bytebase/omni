@@ -44,7 +44,8 @@ func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	procedureMap := make(map[string]*metadatapb.ProcedureMetadata)
 
 	// SkipDump marks object and XMLType tables: CREATE TABLE ... OF needs the
-	// object type, which the metadata does not carry.
+	// object type, which the metadata does not carry. It marks the tables Oracle
+	// makes for another object too, whose statement makes them.
 	var tables []*metadatapb.TableMetadata
 	for _, table := range schema.Tables {
 		if !table.SkipDump {
@@ -275,13 +276,13 @@ func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
 				}
 			}
 		}
-		for _, table := range tables {
-			if err := writeTableWithOptions(&buf, table, false, false); err != nil {
-				return "", err
-			}
+		if err := writeTablesParentFirst(tables, func(table *metadatapb.TableMetadata) error {
+			return writeTableWithOptions(&buf, table, false, false)
+		}); err != nil {
+			return "", err
 		}
 		for _, table := range tables {
-			for _, fk := range table.ForeignKeys {
+			for _, fk := range foreignKeysAddedLater(table) {
 				if err := writeAddForeignKey(&buf, table.Name, fk); err != nil {
 					return "", err
 				}
@@ -390,7 +391,7 @@ func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
 			}
 		}
 		if view, ok := viewMap[objectID]; ok {
-			if err := writeView(&buf, view); err != nil {
+			if err := writeView(&buf, "CREATE FORCE VIEW", view); err != nil {
 				return "", err
 			}
 		}
@@ -517,7 +518,7 @@ func writeViewsInDependencyOrder(buf *strings.Builder, schema *metadatapb.Schema
 	}
 	for _, key := range ordered {
 		if view := views[key]; view != nil {
-			if err := writeView(buf, view); err != nil {
+			if err := writeView(buf, "CREATE FORCE VIEW", view); err != nil {
 				return err
 			}
 		}
@@ -562,7 +563,7 @@ func GetTableDefinition(_ string, table *metadatapb.TableMetadata, _ []*metadata
 
 func GetViewDefinition(_ string, view *metadatapb.ViewMetadata) (string, error) {
 	var buf strings.Builder
-	if err := writeView(&buf, view); err != nil {
+	if err := writeView(&buf, "CREATE VIEW", view); err != nil {
 		return "", err
 	}
 
@@ -605,7 +606,11 @@ func writeTableWithoutFunctionIndexes(buf *strings.Builder, table *metadatapb.Ta
 }
 
 func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata, includeForeignKeys, includeFunctionIndexes bool) error {
-	if _, err := buf.WriteString(`CREATE TABLE "`); err != nil {
+	create := `CREATE TABLE "`
+	if table.IsGlobalTemporary {
+		create = `CREATE GLOBAL TEMPORARY TABLE "`
+	}
+	if _, err := buf.WriteString(create); err != nil {
 		return err
 	}
 	if _, err := buf.WriteString(table.Name); err != nil {
@@ -666,6 +671,14 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 	}
 
 	var deferredForeignKeys []*metadatapb.ForeignKeyMetadata
+	if fk := partitioningForeignKey(table); fk != nil && !includeForeignKeys {
+		if err := writeSeparator(); err != nil {
+			return err
+		}
+		if err := writeForeignKey(buf, fk); err != nil {
+			return err
+		}
+	}
 	if includeForeignKeys {
 		for _, fk := range table.ForeignKeys {
 			// A self reference to a key a reused index backs waits for the
@@ -685,7 +698,7 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 	if _, err := buf.WriteString("\n)"); err != nil {
 		return err
 	}
-	if err := writeTablePartitions(buf, table.Partitions); err != nil {
+	if err := writeTableProperties(buf, table); err != nil {
 		return err
 	}
 	if _, err := buf.WriteString(";\n\n"); err != nil {
@@ -716,10 +729,30 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 			writeColumnComment(buf, "", table.Name, column.Name, column.Comment)
 		}
 	}
+	for _, alter := range table.Alters {
+		buf.WriteString(`ALTER TABLE "` + table.Name + `" ` + alter + ";\n\n")
+	}
 	return nil
 }
 
 func writeIndex(buf *strings.Builder, table string, index *metadatapb.IndexMetadata) error {
+	// The dictionary does not say how two indexes are made, so they are left out:
+	// a vector index, whose distance and accuracy are in VECSYS, which a user
+	// cannot read, and an XMLIndex, whose key is given as SYS_MAKEXML of a column
+	// Oracle hides.
+	if index.Type == "VECTOR" || index.Type == "FUNCTION-BASED DOMAIN" && len(index.Expressions) > 0 && strings.HasPrefix(index.Expressions[0], "SYS_MAKEXML(") {
+		return nil
+	}
+	writeDirection := func(i int) {
+		switch {
+		case strings.HasSuffix(index.Type, "DOMAIN"):
+			// The key of a domain index has none.
+		case i < len(index.Descending) && index.Descending[i]:
+			buf.WriteString(` DESC`)
+		default:
+			buf.WriteString(` ASC`)
+		}
+	}
 	if _, err := buf.WriteString(`CREATE`); err != nil {
 		return err
 	}
@@ -770,15 +803,7 @@ func writeIndex(buf *strings.Builder, table string, index *metadatapb.IndexMetad
 				return err
 			}
 
-			if i < len(index.Descending) && index.Descending[i] {
-				if _, err := buf.WriteString(` DESC`); err != nil {
-					return err
-				}
-			} else {
-				if _, err := buf.WriteString(` ASC`); err != nil {
-					return err
-				}
-			}
+			writeDirection(i)
 		}
 	} else {
 		for i, column := range index.Expressions {
@@ -807,31 +832,80 @@ func writeIndex(buf *strings.Builder, table string, index *metadatapb.IndexMetad
 				}
 			}
 
-			if i < len(index.Descending) && index.Descending[i] {
-				if _, err := buf.WriteString(` DESC`); err != nil {
-					return err
-				}
-			} else {
-				if _, err := buf.WriteString(` ASC`); err != nil {
-					return err
-				}
-			}
+			writeDirection(i)
 		}
 	}
 
 	if _, err := buf.WriteString(`)`); err != nil {
 		return err
 	}
+	writeIndexAttributes(buf, index)
+	buf.WriteString(";\n\n")
+	return nil
+}
+
+// writeIndexAttributes writes what follows the columns of an index.
+func writeIndexAttributes(buf *strings.Builder, index *metadatapb.IndexMetadata) {
+	if strings.HasSuffix(index.Type, "/REV") {
+		buf.WriteString(` REVERSE`)
+	}
 	if !index.Visible {
-		if _, err := buf.WriteString(` INVISIBLE`); err != nil {
-			return err
+		buf.WriteString(` INVISIBLE`)
+	}
+	for _, clause := range index.Clauses {
+		buf.WriteString(" " + clause)
+	}
+}
+
+// partitioningForeignKey returns the foreign key that PARTITION BY REFERENCE
+// names, which CREATE TABLE has to state.
+func partitioningForeignKey(table *metadatapb.TableMetadata) *metadatapb.ForeignKeyMetadata {
+	for _, fk := range table.GetForeignKeys() {
+		if table.GetPartitionBy() == `PARTITION BY REFERENCE ("`+fk.GetName()+`")` {
+			return fk
 		}
 	}
-	if _, err := buf.WriteString(`;`); err != nil {
-		return err
+	return nil
+}
+
+// foreignKeysAddedLater returns the foreign keys a CREATE TABLE that leaves them
+// out does not state.
+func foreignKeysAddedLater(table *metadatapb.TableMetadata) []*metadatapb.ForeignKeyMetadata {
+	partitioning := partitioningForeignKey(table)
+	var added []*metadatapb.ForeignKeyMetadata
+	for _, fk := range table.GetForeignKeys() {
+		if fk != partitioning {
+			added = append(added, fk)
+		}
 	}
-	if _, err := buf.WriteString("\n\n"); err != nil {
-		return err
+	return added
+}
+
+// writeTablesParentFirst writes each table after the one whose partitions it
+// has, in the order given otherwise.
+func writeTablesParentFirst(tables []*metadatapb.TableMetadata, write func(*metadatapb.TableMetadata) error) error {
+	written := map[*metadatapb.TableMetadata]bool{}
+	var writeTable func(table *metadatapb.TableMetadata) error
+	writeTable = func(table *metadatapb.TableMetadata) error {
+		if written[table] {
+			return nil
+		}
+		written[table] = true
+		if fk := partitioningForeignKey(table); fk != nil {
+			for _, parent := range tables {
+				if parent.GetName() == fk.GetReferencedTable() {
+					if err := writeTable(parent); err != nil {
+						return err
+					}
+				}
+			}
+		}
+		return write(table)
+	}
+	for _, table := range tables {
+		if err := writeTable(table); err != nil {
+			return err
+		}
 	}
 	return nil
 }
@@ -906,7 +980,45 @@ func writeForeignKey(buf *strings.Builder, fk *metadatapb.ForeignKeyMetadata) er
 			return err
 		}
 	}
+	writeConstraintState(buf, fk, "")
 	return nil
+}
+
+// constraintState is what a check constraint, a foreign key and the index of a
+// key say alike.
+type constraintState interface {
+	GetDeferrable() bool
+	GetInitiallyDeferred() bool
+	GetRely() bool
+	GetNotEnforced() bool
+	GetNotValidated() bool
+}
+
+// writeConstraintState writes what follows a constraint's own text, in the
+// order Oracle takes it, and nothing for the default state. usingIndex is a
+// key's USING INDEX clause.
+func writeConstraintState(buf *strings.Builder, state constraintState, usingIndex string) {
+	if state.GetDeferrable() {
+		buf.WriteString(" DEFERRABLE")
+		if state.GetInitiallyDeferred() {
+			buf.WriteString(" INITIALLY DEFERRED")
+		}
+	}
+	if state.GetRely() {
+		buf.WriteString(" RELY")
+	}
+	if usingIndex != "" {
+		buf.WriteString(" USING INDEX " + usingIndex)
+	}
+	switch {
+	case state.GetNotEnforced() && state.GetNotValidated():
+		buf.WriteString(" DISABLE")
+	case state.GetNotEnforced():
+		buf.WriteString(" DISABLE VALIDATE")
+	case state.GetNotValidated():
+		buf.WriteString(" ENABLE NOVALIDATE")
+	default:
+	}
 }
 
 func writeAddForeignKey(buf *strings.Builder, table string, fk *metadatapb.ForeignKeyMetadata) error {
@@ -944,8 +1056,11 @@ func writeCheckConstraint(buf *strings.Builder, check *metadatapb.CheckConstrain
 	if _, err := buf.WriteString(check.Expression); err != nil {
 		return err
 	}
-	_, err := buf.WriteString(`)`)
-	return err
+	if _, err := buf.WriteString(`)`); err != nil {
+		return err
+	}
+	writeConstraintState(buf, check, "")
+	return nil
 }
 
 // needsReusedIndexClause reports a constraint the snapshot says an existing
@@ -955,7 +1070,8 @@ func writeCheckConstraint(buf *strings.Builder, check *metadatapb.CheckConstrain
 // this shape for ALTER TABLE ... ADD CONSTRAINT ... USING INDEX.
 func needsReusedIndexClause(index *metadatapb.IndexMetadata) bool {
 	constraints := index.GetConstraints()
-	if len(constraints) == 0 {
+	// The index of an index-organized table is the table.
+	if len(constraints) == 0 || index.GetType() == "IOT - TOP" {
 		return false
 	}
 	if !index.GetUnique() {
@@ -1059,11 +1175,9 @@ func writeReusedIndexConstraints(buf *strings.Builder, table *metadatapb.TableMe
 					return err
 				}
 			}
-			if _, err := buf.WriteString(`) USING INDEX "` + index.GetName() + `";
-
-`); err != nil {
-				return err
-			}
+			buf.WriteString(`)`)
+			writeConstraintState(buf, index, `"`+index.GetName()+`"`)
+			buf.WriteString(";\n\n")
 		}
 	}
 	for _, fk := range deferredForeignKeys {
@@ -1123,7 +1237,18 @@ func writeConstraint(buf *strings.Builder, constraint *metadatapb.IndexMetadata)
 	default:
 		// Other constraint types (e.g. CHECK, FOREIGN KEY)
 	}
+	writeConstraintState(buf, constraint, usingIndexProperties(constraint))
 	return nil
+}
+
+// usingIndexProperties is what a key's USING INDEX says of the index Oracle makes
+// for it.
+func usingIndexProperties(key *metadatapb.IndexMetadata) string {
+	clauses := key.Clauses
+	if strings.HasSuffix(key.Type, "/REV") {
+		clauses = append([]string{"REVERSE"}, clauses...)
+	}
+	return strings.Join(clauses, " ")
 }
 
 func writeColumn(buf *strings.Builder, column *metadatapb.ColumnMetadata) error {
@@ -1292,8 +1417,11 @@ func getObjectID(schema, objectName string) string {
 }
 
 // writeView writes a CREATE VIEW statement
-func writeView(buf *strings.Builder, view *metadatapb.ViewMetadata) error {
-	if _, err := buf.WriteString(`CREATE VIEW "`); err != nil {
+// writeView writes a view after create. A dump's is CREATE FORCE VIEW, as
+// Oracle's own export writes it, which makes a view its query does not run for:
+// the schema can hold one, and Oracle compiles it when it is first read.
+func writeView(buf *strings.Builder, create string, view *metadatapb.ViewMetadata) error {
+	if _, err := buf.WriteString(create + ` "`); err != nil {
 		return err
 	}
 	if _, err := buf.WriteString(view.Name); err != nil {
@@ -1612,7 +1740,8 @@ func endStatement(text string) string {
 // materializedViewText is what a CREATE MATERIALIZED VIEW holds after the name,
 // without Oracle's default refresh.
 func materializedViewText(view *metadatapb.MaterializedViewMetadata) string {
-	return materializedViewClauses(oracleanalysis.MaterializedViewParts(view))
+	refresh, query := oracleanalysis.MaterializedViewParts(view)
+	return materializedViewClauses(refresh, view.Clauses, query)
 }
 
 // dumpedMaterializedViewText is materializedViewText without the two clauses that
@@ -1623,26 +1752,36 @@ func materializedViewText(view *metadatapb.MaterializedViewMetadata) string {
 func dumpedMaterializedViewText(view *metadatapb.MaterializedViewMetadata) string {
 	refresh, query := oracleanalysis.MaterializedViewParts(view)
 	refresh = strings.TrimSpace(strings.TrimPrefix(refresh, "ON PREBUILT TABLE"))
-	return materializedViewClauses(strings.Replace(refresh, "REFRESH FAST", "REFRESH FORCE", 1), query)
+	return materializedViewClauses(strings.Replace(refresh, "REFRESH FAST", "REFRESH FORCE", 1), view.Clauses, query)
 }
 
-func materializedViewClauses(refresh, query string) string {
+func materializedViewClauses(refresh string, clauses []string, query string) string {
+	var parts []string
 	if refresh != "" && refresh != "REFRESH FORCE ON DEMAND" {
-		refresh += " "
-	} else {
-		refresh = ""
+		parts = append(parts, refresh)
 	}
-	return refresh + "AS " + strings.TrimLeft(query, " \t\r\n")
+	parts = append(parts, clauses...)
+	return strings.Join(append(parts, "AS "+strings.TrimLeft(query, " \t\r\n")), " ")
 }
 
 // writeMaterializedView writes a CREATE MATERIALIZED VIEW statement
 func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedViewMetadata) error {
-	buf.WriteString(`CREATE MATERIALIZED VIEW "` + view.Name + `" ` + endStatement(dumpedMaterializedViewText(view)) + "\n\n")
+	buf.WriteString(`CREATE MATERIALIZED VIEW "` + view.Name + `"`)
+	_, query := oracleanalysis.MaterializedViewParts(view)
+	if viewNeedsColumnList(&metadatapb.ViewMetadata{Definition: query, Columns: view.Columns}) {
+		if err := writeViewColumnList(buf, view.Columns); err != nil {
+			return err
+		}
+	}
+	if err := writeTablePartitions(buf, "", view.Partitions); err != nil {
+		return err
+	}
+	buf.WriteString(" " + endStatement(dumpedMaterializedViewText(view)) + "\n\n")
 	writeTriggers(buf, view.Name, view.Triggers)
 	if err := writeDefinitionComment(buf, "MATERIALIZED VIEW", view.Name, view.Comment); err != nil {
 		return err
 	}
-	for _, index := range materializedViewIndexes(view.Indexes) {
+	for _, index := range materializedViewIndexes(view) {
 		// A function-based index waits for the function it calls; the deferred
 		// pass after the functions writes it.
 		if strings.Contains(index.GetType(), "FUNCTION-BASED") {
@@ -1660,7 +1799,7 @@ func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedVi
 // call exist.
 func writeDeferredMaterializedViewFunctionIndexes(buf *strings.Builder, views []*metadatapb.MaterializedViewMetadata) error {
 	for _, view := range views {
-		for _, index := range materializedViewIndexes(view.Indexes) {
+		for _, index := range materializedViewIndexes(view) {
 			if !strings.Contains(index.GetType(), "FUNCTION-BASED") {
 				continue
 			}
@@ -1674,12 +1813,15 @@ func writeDeferredMaterializedViewFunctionIndexes(buf *strings.Builder, views []
 
 // materializedViewIndexes drops the indexes Oracle creates on a materialized
 // view's container. Their name is SYS_C_SNAP$_<object id>, and the id differs
-// between snapshots, so neither a definition nor a diff may carry them: the
-// view makes Oracle create one again.
-func materializedViewIndexes(indexes []*metadatapb.IndexMetadata) []*metadatapb.IndexMetadata {
-	kept := make([]*metadatapb.IndexMetadata, 0, len(indexes))
-	for _, index := range indexes {
-		if strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") {
+// between snapshots, or I_SNAP$_ and the view's name, of 124 bytes at most
+// (Oracle 23), so neither a definition nor
+// a diff may carry them: the view makes Oracle create one again.
+func materializedViewIndexes(view *metadatapb.MaterializedViewMetadata) []*metadatapb.IndexMetadata {
+	snapshotIndex := "I_SNAP$_" + view.GetName()
+	snapshotIndex = snapshotIndex[:min(len(snapshotIndex), 124)]
+	kept := make([]*metadatapb.IndexMetadata, 0, len(view.GetIndexes()))
+	for _, index := range view.GetIndexes() {
+		if strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") || index.GetName() == snapshotIndex {
 			continue
 		}
 		kept = append(kept, index)
@@ -1866,6 +2008,19 @@ func partitionTypeKeyword(t metadatapb.TablePartitionMetadata_Type) string {
 	}
 }
 
+// partitionValues is the clause that says which rows a partition holds.
+func partitionValues(kind string, partition *metadatapb.TablePartitionMetadata) string {
+	value := strings.TrimSpace(partition.GetValue())
+	switch kind {
+	case "RANGE":
+		return " VALUES LESS THAN (" + value + ")"
+	case "LIST":
+		return " VALUES (" + value + ")"
+	default:
+		return ""
+	}
+}
+
 func formatPartitionKeyExpression(expr string) string {
 	parts := splitPartitionKeyExpressions(expr)
 	quoted := make([]string, 0, len(parts))
@@ -1902,16 +2057,37 @@ func splitPartitionKeyExpressions(expr string) []string {
 	return parts
 }
 
-func writeTablePartitions(buf *strings.Builder, partitions []*metadatapb.TablePartitionMetadata) error {
+// writeTablePartitions writes the clause that partitions a table, which is
+// partitionBy, or without one what the first partition says, and the partitions.
+// writeTableProperties writes what follows the columns of a table.
+func writeTableProperties(buf *strings.Builder, table *metadatapb.TableMetadata) error {
+	if table.OnCommit != "" {
+		buf.WriteString(" ON COMMIT " + table.OnCommit)
+	}
+	// Oracle takes ORGANIZATION INDEX before the partitions.
+	for _, clause := range table.Clauses {
+		buf.WriteString(" " + clause)
+	}
+	return writeTablePartitions(buf, table.PartitionBy, table.Partitions)
+}
+
+func writeTablePartitions(buf *strings.Builder, partitionBy string, partitions []*metadatapb.TablePartitionMetadata) error {
 	if len(partitions) == 0 {
+		// A table partitioned by reference or by system may name none.
+		if partitionBy != "" {
+			buf.WriteString(" " + partitionBy)
+		}
 		return nil
 	}
 	first := partitions[0]
 	kind := partitionTypeKeyword(first.GetType())
-	if kind == "" || strings.TrimSpace(first.GetExpression()) == "" {
-		return nil
+	if partitionBy == "" {
+		if kind == "" || strings.TrimSpace(first.GetExpression()) == "" {
+			return nil
+		}
+		partitionBy = "PARTITION BY " + kind + " (" + formatPartitionKeyExpression(first.GetExpression()) + ")"
 	}
-	if _, err := buf.WriteString(" PARTITION BY " + kind + " (" + formatPartitionKeyExpression(first.GetExpression()) + ")"); err != nil {
+	if _, err := buf.WriteString(" " + partitionBy); err != nil {
 		return err
 	}
 	if interval := strings.TrimSpace(first.GetIntervalClause()); interval != "" {
@@ -1927,6 +2103,17 @@ func writeTablePartitions(buf *strings.Builder, partitions []*metadatapb.TablePa
 			if subKind != "" && strings.TrimSpace(sub.GetExpression()) != "" {
 				if _, err := buf.WriteString(" SUBPARTITION BY " + subKind + " (" + formatPartitionKeyExpression(sub.GetExpression()) + ")"); err != nil {
 					return err
+				}
+				for i, template := range first.GetSubpartitionTemplate() {
+					if i == 0 {
+						buf.WriteString(" SUBPARTITION TEMPLATE (")
+					} else {
+						buf.WriteString(", ")
+					}
+					buf.WriteString(`SUBPARTITION "` + template.GetName() + `"` + partitionValues(subKind, template))
+				}
+				if len(first.GetSubpartitionTemplate()) > 0 {
+					buf.WriteString(")")
 				}
 			}
 			break
@@ -1949,16 +2136,7 @@ func writeTablePartitions(buf *strings.Builder, partitions []*metadatapb.TablePa
 				return err
 			}
 		}
-		switch kind {
-		case "RANGE":
-			if _, err := buf.WriteString(" VALUES LESS THAN (" + strings.TrimSpace(part.GetValue()) + ")"); err != nil {
-				return err
-			}
-		case "LIST":
-			if _, err := buf.WriteString(" VALUES (" + strings.TrimSpace(part.GetValue()) + ")"); err != nil {
-				return err
-			}
-		}
+		buf.WriteString(partitionValues(kind, part))
 		if subKind != "" && len(part.GetSubpartitions()) > 0 {
 			if _, err := buf.WriteString(" (\n"); err != nil {
 				return err
@@ -1977,16 +2155,7 @@ func writeTablePartitions(buf *strings.Builder, partitions []*metadatapb.TablePa
 						return err
 					}
 				}
-				switch subKind {
-				case "RANGE":
-					if _, err := buf.WriteString(" VALUES LESS THAN (" + strings.TrimSpace(sub.GetValue()) + ")"); err != nil {
-						return err
-					}
-				case "LIST":
-					if _, err := buf.WriteString(" VALUES (" + strings.TrimSpace(sub.GetValue()) + ")"); err != nil {
-						return err
-					}
-				}
+				buf.WriteString(partitionValues(subKind, sub))
 			}
 			if _, err := buf.WriteString("\n  )"); err != nil {
 				return err

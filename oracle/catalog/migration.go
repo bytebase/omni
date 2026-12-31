@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
 
@@ -26,6 +27,13 @@ func generateMigration(diff *MetadataDiff) (string, error) {
 	diff.preAltered = map[*ColumnDiff]bool{}
 	diff.preAdded = map[*ColumnDiff]bool{}
 	diff.alterHandled = map[*TableDiff]bool{}
+
+	// A read-only table is opened for what this migration changes of it.
+	for _, tableDiff := range diff.TableChanges {
+		if tableDiff.Action == DiffActionAlter && isReadOnly(tableDiff.OldTable) {
+			writeAlterTable(&buf, tableDiff, "READ WRITE")
+		}
+	}
 
 	// Safe order for migrations:
 	// 1. Drop dependent objects first (in reverse dependency order)
@@ -806,6 +814,28 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		}
 	}
 
+	// A table partitioned by a foreign key states it, so a key this migration
+	// adds to the parent comes before the table.
+	keysAdded := map[*IndexDiff]bool{}
+	addParentKey := func(schema string, table *metadatapb.TableMetadata) {
+		fk := partitioningForeignKey(table)
+		if fk == nil {
+			return
+		}
+		parent, key := addedKey(diff, schema, fk)
+		if key == nil || keysAdded[key] || renames.oldNameForNew(parent, key.NewIndex.Name) != "" {
+			return
+		}
+		keysAdded[key] = true
+		for _, colDiff := range parent.ColumnChanges {
+			if colDiff.Action == DiffActionCreate && !diff.preAdded[colDiff] {
+				writeAddColumn(buf, parent.SchemaName, parent.TableName, colDiff.NewColumn)
+				diff.preAdded[colDiff] = true
+			}
+		}
+		writeMigrationKey(buf, parent.SchemaName, parent.TableName, key.NewIndex)
+	}
+
 	// Get topological order
 	writtenPackages := map[*PackageDiff]bool{}
 	writtenSynonyms := map[*SynonymDiff]bool{}
@@ -844,17 +874,21 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 			}
 		}
 		// Create tables first (without foreign keys)
+		schemaOf := map[*metadatapb.TableMetadata]string{}
+		var created []*metadatapb.TableMetadata
 		for _, tableDiff := range tableMap {
-			if tableDiff.Action == DiffActionCreate {
-				createTableSQL, err := generateCreateTable(tableDiff.SchemaName, tableDiff.TableName, tableDiff.NewTable, false)
-				if err != nil {
-					return
-				}
-				_, _ = buf.WriteString(createTableSQL)
-				if createTableSQL != "" {
-					_, _ = buf.WriteString("\n")
-				}
+			if tableDiff.Action == DiffActionCreate && tableDiff.NewTable != nil {
+				schemaOf[tableDiff.NewTable] = tableDiff.SchemaName
+				created = append(created, tableDiff.NewTable)
 			}
+		}
+		if err := writeTablesParentFirst(created, func(table *metadatapb.TableMetadata) error {
+			addParentKey(schemaOf[table], table)
+			createTableSQL, err := generateCreateTable(schemaOf[table], table.Name, table, false)
+			buf.WriteString(createTableSQL + "\n")
+			return err
+		}); err != nil {
+			return
 		}
 
 		// Handle column additions for ALTER operations (only columns in topological order)
@@ -992,7 +1026,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		// Add foreign keys (only for CREATE operations)
 		for _, tableDiff := range tableMap {
 			if tableDiff.Action == DiffActionCreate && tableDiff.NewTable != nil {
-				for _, fk := range tableDiff.NewTable.ForeignKeys {
+				for _, fk := range foreignKeysAddedLater(tableDiff.NewTable) {
 					if !waitsForRebuild(diff, tableDiff.SchemaName, fk) && !waitsForKeyAddition(diff, tableDiff.SchemaName, fk) {
 						writeMigrationForeignKey(buf, tableDiff.SchemaName, tableDiff.TableName, fk)
 					}
@@ -1006,6 +1040,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 				switch tableDiff.Action {
 				case DiffActionCreate:
 					// Create table without foreign keys
+					addParentKey(tableDiff.SchemaName, tableDiff.NewTable)
 					createTableSQL, err := generateCreateTable(tableDiff.SchemaName, tableDiff.TableName, tableDiff.NewTable, false)
 					if err != nil {
 						return
@@ -1020,6 +1055,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 					for _, colDiff := range tableDiff.ColumnChanges {
 						if colDiff.Action == DiffActionCreate && !diff.preAdded[colDiff] {
 							writeAddColumn(buf, tableDiff.SchemaName, tableDiff.TableName, colDiff.NewColumn)
+							diff.preAdded[colDiff] = true
 						}
 					}
 					if earlyAlteredTables[tableDiff.SchemaName+"\x00"+tableDiff.TableName] {
@@ -1053,7 +1089,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		// Add foreign keys after all tables are created (only for CREATE operations)
 		for _, tableDiff := range tableMap {
 			if tableDiff.Action == DiffActionCreate && tableDiff.NewTable != nil {
-				for _, fk := range tableDiff.NewTable.ForeignKeys {
+				for _, fk := range foreignKeysAddedLater(tableDiff.NewTable) {
 					if !waitsForRebuild(diff, tableDiff.SchemaName, fk) && !waitsForKeyAddition(diff, tableDiff.SchemaName, fk) {
 						writeMigrationForeignKey(buf, tableDiff.SchemaName, tableDiff.TableName, fk)
 					}
@@ -1081,15 +1117,11 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 						writeRenameConstraint(buf, tableDiff.SchemaName, tableDiff.TableName, oldName, indexDiff.NewIndex.Name)
 						continue
 					}
+					if keysAdded[indexDiff] {
+						continue
+					}
 					if indexDiff.NewIndex.IsConstraint {
-						// Add constraint (primary key or unique constraint)
-						if needsReusedIndexClause(indexDiff.NewIndex) {
-							writeMigrationReusedConstraint(buf, tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex)
-						} else if indexDiff.NewIndex.Primary {
-							writeMigrationPrimaryKey(buf, tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex)
-						} else if indexDiff.NewIndex.Unique {
-							writeMigrationUniqueKey(buf, tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex)
-						}
+						writeMigrationKey(buf, tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex)
 					} else {
 						writeMigrationIndex(buf, tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex)
 					}
@@ -1152,7 +1184,7 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 		if tableDiff.Action != DiffActionCreate || tableDiff.NewTable == nil {
 			continue
 		}
-		for _, fk := range tableDiff.NewTable.ForeignKeys {
+		for _, fk := range foreignKeysAddedLater(tableDiff.NewTable) {
 			if waitsForRebuild(diff, tableDiff.SchemaName, fk) || waitsForKeyAddition(diff, tableDiff.SchemaName, fk) {
 				writeMigrationForeignKey(buf, tableDiff.SchemaName, tableDiff.TableName, fk)
 			}
@@ -1205,13 +1237,35 @@ func createObjectsInOrder(diff *MetadataDiff, buf *strings.Builder, renames cons
 			writeSynonymDiff(buf, diff.DatabaseName, synDiff)
 		}
 	}
+
+	for _, tableDiff := range diff.TableChanges {
+		if tableDiff.Action == DiffActionAlter && movesRows(tableDiff.OldTable) != movesRows(tableDiff.NewTable) {
+			if movesRows(tableDiff.NewTable) {
+				writeAlterTable(buf, tableDiff, "ENABLE ROW MOVEMENT")
+			} else {
+				writeAlterTable(buf, tableDiff, "DISABLE ROW MOVEMENT")
+			}
+		}
+		// A table becomes READ ONLY once nothing else changes it.
+		if tableDiff.Action != DiffActionDrop && isReadOnly(tableDiff.NewTable) {
+			writeAlterTable(buf, tableDiff, "READ ONLY")
+		}
+	}
+}
+
+func writeAlterTable(buf *strings.Builder, tableDiff *TableDiff, alter string) {
+	buf.WriteString("ALTER TABLE ")
+	if tableDiff.SchemaName != "" {
+		buf.WriteString(`"` + tableDiff.SchemaName + `".`)
+	}
+	buf.WriteString(`"` + tableDiff.TableName + `" ` + alter + ";\n")
 }
 
 func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMetadata, includeForeignKeys bool) (string, error) {
 	var buf strings.Builder
 
-	writeMigrationCreateTable(&buf, schemaName, tableName, table.Columns, table.CheckConstraints)
-	if err := writeTablePartitions(&buf, table.Partitions); err != nil {
+	writeMigrationCreateTable(&buf, schemaName, tableName, table)
+	if err := writeTableProperties(&buf, table); err != nil {
 		return "", err
 	}
 
@@ -1221,12 +1275,11 @@ func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMe
 
 	// Add constraints (primary key, unique)
 	for _, index := range table.Indexes {
-		if needsReusedIndexClause(index) {
-			writeMigrationReusedConstraint(&buf, schemaName, tableName, index)
-		} else if index.Primary {
-			writeMigrationPrimaryKey(&buf, schemaName, tableName, index)
-		} else if index.Unique && index.IsConstraint {
-			writeMigrationUniqueKey(&buf, schemaName, tableName, index)
+		if index.Primary && isIndexOrganized(table) {
+			continue
+		}
+		if index.IsConstraint || index.Primary || needsReusedIndexClause(index) {
+			writeMigrationKey(&buf, schemaName, tableName, index)
 		}
 	}
 
@@ -1251,7 +1304,7 @@ func generateCreateTable(schemaName, tableName string, table *metadatapb.TableMe
 
 	// Optionally add foreign keys
 	if includeForeignKeys && table != nil {
-		for _, fk := range table.ForeignKeys {
+		for _, fk := range foreignKeysAddedLater(table) {
 			writeMigrationForeignKey(&buf, schemaName, tableName, fk)
 		}
 	}
@@ -2579,8 +2632,9 @@ func writeAddCheckConstraint(out *strings.Builder, schema, table string, check *
 	_, _ = out.WriteString(check.Name)
 	_, _ = out.WriteString(`" CHECK (`)
 	_, _ = out.WriteString(check.Expression)
-	_, _ = out.WriteString(`);`)
-	_, _ = out.WriteString("\n")
+	_, _ = out.WriteString(`)`)
+	writeConstraintState(out, check, "")
+	_, _ = out.WriteString(";\n")
 }
 
 func writeFunctionDiff(out *strings.Builder, funcDiff *FunctionDiff) {
@@ -2775,7 +2829,7 @@ func rebuildFunctionBasedIndexes(out *strings.Builder, diff *MetadataDiff) {
 			if recreatedViews[view.GetName()] {
 				continue
 			}
-			for _, index := range materializedViewIndexes(view.GetIndexes()) {
+			for _, index := range materializedViewIndexes(view) {
 				if !strings.Contains(index.GetType(), "FUNCTION-BASED") {
 					continue
 				}
@@ -3048,6 +3102,11 @@ func writeMigrationMaterializedView(out *strings.Builder, schema string, view *m
 	_, _ = out.WriteString(`"`)
 	_, _ = out.WriteString(view.Name)
 	_, _ = out.WriteString(`"`)
+	_, query := oracleanalysis.MaterializedViewParts(view)
+	if viewNeedsColumnList(&metadatapb.ViewMetadata{Definition: query, Columns: view.Columns}) {
+		_ = writeViewColumnList(out, view.Columns)
+	}
+	_ = writeTablePartitions(out, "", view.Partitions)
 	out.WriteString(` ` + endStatement(materializedViewText(view)) + "\n")
 
 	// Add comment if present
@@ -3057,7 +3116,7 @@ func writeMigrationMaterializedView(out *strings.Builder, schema string, view *m
 	for _, trigger := range view.Triggers {
 		out.WriteString(triggerStatement(schema, view.Name, trigger) + "\n")
 	}
-	for _, index := range materializedViewIndexes(view.Indexes) {
+	for _, index := range materializedViewIndexes(view) {
 		if strings.Contains(index.GetType(), "FUNCTION-BASED") {
 			continue
 		}
@@ -3114,26 +3173,31 @@ func writeMigrationForeignKey(out *strings.Builder, schema, table string, fk *me
 		_, _ = out.WriteString(` ON DELETE `)
 		_, _ = out.WriteString(fk.OnDelete)
 	}
+	writeConstraintState(out, fk, "")
 
 	_, _ = out.WriteString(`;`)
 	_, _ = out.WriteString("\n")
 }
 
 // writeCreateTable writes a CREATE TABLE statement
-func writeMigrationCreateTable(out *strings.Builder, schema, table string, columns []*metadatapb.ColumnMetadata, checks []*metadatapb.CheckConstraintMetadata) {
-	_, _ = out.WriteString(`CREATE TABLE `)
+func writeMigrationCreateTable(out *strings.Builder, schema, name string, table *metadatapb.TableMetadata) {
+	_, _ = out.WriteString(`CREATE `)
+	if table.IsGlobalTemporary {
+		out.WriteString(`GLOBAL TEMPORARY `)
+	}
+	_, _ = out.WriteString(`TABLE `)
 	if schema != "" {
 		_, _ = out.WriteString(`"`)
 		_, _ = out.WriteString(schema)
 		_, _ = out.WriteString(`".`)
 	}
 	_, _ = out.WriteString(`"`)
-	_, _ = out.WriteString(table)
+	_, _ = out.WriteString(name)
 	_, _ = out.WriteString(`" (`)
 	_, _ = out.WriteString("\n")
 
 	// Write columns
-	for i, col := range columns {
+	for i, col := range table.Columns {
 		if i > 0 {
 			_, _ = out.WriteString(",\n")
 		}
@@ -3145,16 +3209,48 @@ func writeMigrationCreateTable(out *strings.Builder, schema, table string, colum
 	}
 
 	// Write check constraints
-	for _, check := range checks {
+	for _, check := range table.CheckConstraints {
 		_, _ = out.WriteString(",\n")
 		_, _ = out.WriteString("    CONSTRAINT \"")
 		_, _ = out.WriteString(check.Name)
 		_, _ = out.WriteString("\" CHECK (")
 		_, _ = out.WriteString(check.Expression)
 		_, _ = out.WriteString(")")
+		writeConstraintState(out, check, "")
+	}
+
+	for _, index := range table.Indexes {
+		if index.Primary && isIndexOrganized(table) {
+			out.WriteString(",\n    ")
+			_ = writeConstraint(out, index)
+		}
+	}
+
+	if fk := partitioningForeignKey(table); fk != nil {
+		out.WriteString(",\n    ")
+		_ = writeForeignKey(out, fk)
 	}
 
 	_, _ = out.WriteString("\n)")
+}
+
+// isIndexOrganized reports a table whose rows are its primary key's index, which
+// CREATE TABLE has to state.
+func isIndexOrganized(table *metadatapb.TableMetadata) bool {
+	return slices.Contains(table.GetClauses(), "ORGANIZATION INDEX")
+}
+
+// writeMigrationKey adds a primary or a unique key.
+func writeMigrationKey(out *strings.Builder, schema, table string, index *metadatapb.IndexMetadata) {
+	switch {
+	case needsReusedIndexClause(index):
+		writeMigrationReusedConstraint(out, schema, table, index)
+	case index.Primary:
+		writeMigrationPrimaryKey(out, schema, table, index)
+	case index.Unique:
+		writeMigrationUniqueKey(out, schema, table, index)
+	default:
+	}
 }
 
 // writePrimaryKey writes an ALTER TABLE ADD PRIMARY KEY statement
@@ -3187,7 +3283,9 @@ func writeMigrationReusedConstraint(out *strings.Builder, schema, table string, 
 			}
 			_, _ = out.WriteString(keyColumn(column))
 		}
-		_, _ = out.WriteString(`) USING INDEX "` + index.GetName() + `";` + "\n")
+		out.WriteString(`)`)
+		writeConstraintState(out, index, `"`+index.GetName()+`"`)
+		out.WriteString(";\n")
 	}
 }
 
@@ -3215,8 +3313,9 @@ func writeMigrationPrimaryKey(out *strings.Builder, schema, table string, index 
 		writeConstraintColumn(out, expr)
 	}
 
-	_, _ = out.WriteString(`);`)
-	_, _ = out.WriteString("\n")
+	_, _ = out.WriteString(`)`)
+	writeConstraintState(out, index, usingIndexProperties(index))
+	_, _ = out.WriteString(";\n")
 }
 
 // writeUniqueKey writes an ALTER TABLE ADD UNIQUE statement
@@ -3244,8 +3343,9 @@ func writeMigrationUniqueKey(out *strings.Builder, schema, table string, index *
 		writeConstraintColumn(out, expr)
 	}
 
-	_, _ = out.WriteString(`);`)
-	_, _ = out.WriteString("\n")
+	_, _ = out.WriteString(`)`)
+	writeConstraintState(out, index, usingIndexProperties(index))
+	_, _ = out.WriteString(";\n")
 }
 
 // writeIndex writes a CREATE INDEX statement
@@ -3275,6 +3375,8 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 	_, _ = out.WriteString(table)
 	_, _ = out.WriteString(`" (`)
 
+	// The key of a domain index has no direction.
+	domain := strings.HasSuffix(index.Type, "DOMAIN")
 	// Handle FUNCTION-BASED indexes differently from normal indexes
 	if strings.Contains(index.Type, "FUNCTION-BASED") {
 		for i, expression := range index.Expressions {
@@ -3284,6 +3386,9 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 			_, _ = out.WriteString(expression)
 
 			// For function-based indexes, always add explicit ASC/DESC
+			if domain {
+				continue
+			}
 			if i < len(index.Descending) && index.Descending[i] {
 				_, _ = out.WriteString(` DESC`)
 			} else {
@@ -3305,6 +3410,9 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 			_, _ = out.WriteString(`"`)
 
 			// For normal indexes, add explicit ASC/DESC
+			if domain {
+				continue
+			}
 			if i < len(index.Descending) && index.Descending[i] {
 				_, _ = out.WriteString(` DESC`)
 			} else {
@@ -3313,9 +3421,7 @@ func writeMigrationIndex(out *strings.Builder, schema, table string, index *meta
 		}
 	}
 	_, _ = out.WriteString(`)`)
-	if !index.Visible {
-		_, _ = out.WriteString(` INVISIBLE`)
-	}
+	writeIndexAttributes(out, index)
 
 	_, _ = out.WriteString(`;`)
 	_, _ = out.WriteString("\n")
@@ -3785,8 +3891,15 @@ func leadingWords(declaration string, count int) ([]string, []int) {
 // waitsForKeyAddition reports whether a new table's foreign key references a
 // key this migration adds to an existing table.
 func waitsForKeyAddition(diff *MetadataDiff, schemaName string, fk *metadatapb.ForeignKeyMetadata) bool {
+	_, key := addedKey(diff, schemaName, fk)
+	return key != nil
+}
+
+// addedKey returns the key this migration adds to an existing table for a foreign
+// key to reference, and that table, or nil.
+func addedKey(diff *MetadataDiff, schemaName string, fk *metadatapb.ForeignKeyMetadata) (*TableDiff, *IndexDiff) {
 	if len(fk.GetReferencedColumns()) == 0 {
-		return false
+		return nil, nil
 	}
 	for _, tableDiff := range diff.TableChanges {
 		if tableDiff.Action != DiffActionAlter || tableDiff.TableName != fk.GetReferencedTable() {
@@ -3799,19 +3912,14 @@ func waitsForKeyAddition(diff *MetadataDiff, schemaName string, fk *metadatapb.F
 			if indexDiff.Action != DiffActionCreate || !indexDiff.NewIndex.GetIsConstraint() {
 				continue
 			}
-			all := true
-			for _, column := range fk.GetReferencedColumns() {
-				if !slices.Contains(indexDiff.NewIndex.GetExpressions(), column) {
-					all = false
-					break
-				}
-			}
-			if all {
-				return true
+			// The sync quotes a key's columns and not a foreign key's.
+			key := unquoteIdentifiers(indexDiff.NewIndex.GetExpressions())
+			if len(key) == len(fk.GetReferencedColumns()) && !slices.ContainsFunc(fk.GetReferencedColumns(), func(column string) bool { return !slices.Contains(key, unquoteIdentifier(column)) }) {
+				return tableDiff, indexDiff
 			}
 		}
 	}
-	return false
+	return nil, nil
 }
 
 func needsConstraintQuotes(expression string) bool {

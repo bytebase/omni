@@ -111,6 +111,11 @@ statement of a table and a view.
   the sync takes those clauses and the body from `GET_DDL` and drops the text.
   `SHOW STREAMS` states all that `GET_DDL` does of a stream, whose
   `SHOW_INITIAL_ROWS` and `AT` nothing states.
+- **Snowflake derives a key for a dynamic table** from its `GROUP BY`. `SHOW UNIQUE KEYS`
+  lists it as `SYS_CONSTRAINT_DERIVED_PK`, and the statement that adds it is refused
+  (`001455`), so the sync leaves it out.
+- **`SHOW USER PROCEDURES` marks an `OUT` argument**, `P(NUMBER, OUT VARCHAR)`, but
+  `GET_DDL` finds the procedure by the types alone.
 
 Not verified: an Iceberg table of an external catalog, which the sync takes to be one
 whose `GET_DDL` states no columns; `EXECUTE AS USER`, which the account refused

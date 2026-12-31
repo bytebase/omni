@@ -157,7 +157,8 @@
 | 			DEFAULT_ON_NULL,
 | 			VIRTUAL_COLUMN,
 | 			IDENTITY_COLUMN,
-| 			INTERNAL_COLUMN_ID
+| 			INTERNAL_COLUMN_ID,
+| 			VECTOR_INFO
 | 		FROM sys.all_tab_cols
 | 		WHERE OWNER = 'OMNI_APP' AND USER_GENERATED = 'YES'
 | 		ORDER BY TABLE_NAME, COLUMN_ID NULLS LAST, COLUMN_NAME
@@ -179,6 +180,7 @@
 < column "VIRTUAL_COLUMN" "NCHAR" "string"
 < column "IDENTITY_COLUMN" "NCHAR" "string"
 < column "INTERNAL_COLUMN_ID" "NUMBER" "float64" precision 38 scale 255
+< column "VECTOR_INFO" "NCHAR" "string"
 < row
 : string
 | OMNI_APP
@@ -209,6 +211,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -239,6 +242,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -269,6 +273,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -299,6 +304,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -329,6 +335,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -359,6 +366,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -389,6 +397,7 @@
 | NO
 : string
 | 2
+: null
 < row
 : string
 | OMNI_APP
@@ -419,6 +428,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -451,6 +461,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -483,6 +494,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -513,6 +525,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -545,6 +558,7 @@
 | NO
 : string
 | 1
+: null
 < row
 : string
 | OMNI_APP
@@ -578,6 +592,7 @@
 | NO
 : string
 | 2
+: null
 > query
 |
 | 		SELECT TRIGGER_NAME, TABLE_NAME, DESCRIPTION, WHEN_CLAUSE, ACTION_TYPE, TRIGGER_BODY, BASE_OBJECT_TYPE, STATUS
@@ -757,7 +772,12 @@
 | 			R_CONSTRAINT_NAME,
 | 			DELETE_RULE,
 | 			INDEX_OWNER,
-| 			INDEX_NAME
+| 			INDEX_NAME,
+| 			STATUS,
+| 			VALIDATED,
+| 			RELY,
+| 			DEFERRABLE,
+| 			DEFERRED
 | 		FROM SYS.ALL_CONSTRAINTS
 | 		WHERE OWNER = 'OMNI_APP'
 | 		ORDER BY TABLE_NAME, CONSTRAINT_NAME
@@ -771,6 +791,11 @@
 < column "DELETE_RULE" "NCHAR" "string"
 < column "INDEX_OWNER" "NCHAR" "string"
 < column "INDEX_NAME" "NCHAR" "string"
+< column "STATUS" "NCHAR" "string"
+< column "VALIDATED" "NCHAR" "string"
+< column "RELY" "NCHAR" "string"
+< column "DEFERRABLE" "NCHAR" "string"
+< column "DEFERRED" "NCHAR" "string"
 < row
 : string
 | PK_AUTO
@@ -786,6 +811,15 @@
 | OMNI_APP
 : string
 | PK_AUTO_PK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_AUTO
@@ -800,6 +834,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_DESC
@@ -814,6 +857,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_DISABLED
@@ -827,6 +879,15 @@
 : null
 : null
 : null
+: string
+| DISABLED
+: string
+| NOT VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_INVISIBLE
@@ -842,6 +903,15 @@
 | OMNI_APP
 : string
 | PK_INVISIBLE_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_INVISIBLE
@@ -856,6 +926,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_REUSED
@@ -871,6 +950,15 @@
 | OMNI_APP
 : string
 | PK_REUSED_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | PK_REUSED
@@ -885,6 +973,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | SHARED
@@ -900,6 +997,15 @@
 | OMNI_APP
 : string
 | SHARED_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | SHARED
@@ -915,6 +1021,15 @@
 | OMNI_APP
 : string
 | SHARED_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | SHARED
@@ -929,6 +1044,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | SHARED
@@ -943,6 +1067,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_AUTO
@@ -957,6 +1090,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_AUTO
@@ -972,6 +1114,15 @@
 | OMNI_APP
 : string
 | UK_AUTO_UK
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_REUSED
@@ -986,6 +1137,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_REUSED
@@ -1001,6 +1161,15 @@
 | OMNI_APP
 : string
 | UK_REUSED_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_UNNAMED
@@ -1016,6 +1185,15 @@
 | OMNI_APP
 : string
 | SYS_C9000009
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_VIRTUAL
@@ -1030,6 +1208,15 @@
 : null
 : null
 : null
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 < row
 : string
 | UK_VIRTUAL
@@ -1045,6 +1232,15 @@
 | OMNI_APP
 : string
 | UK_VIRTUAL_IDX
+: string
+| ENABLED
+: string
+| VALIDATED
+: null
+: string
+| NOT DEFERRABLE
+: string
+| IMMEDIATE
 > query
 |
 | 		SELECT INDEX_OWNER, TABLE_NAME, INDEX_NAME, COLUMN_NAME, DESCEND
@@ -1218,7 +1414,18 @@
 | UPPER("EMAIL")
 > query
 |
-| 		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY
+| 		SELECT INDEX_NAME, LOCALITY, PARTITIONING_TYPE
+| 		FROM sys.all_part_indexes
+| 		WHERE OWNER = 'OMNI_APP'
+| 		ORDER BY INDEX_NAME
+< result
+< column "INDEX_NAME" "NCHAR" "string"
+< column "LOCALITY" "NCHAR" "string"
+< column "PARTITIONING_TYPE" "NCHAR" "string"
+> query
+|
+| 		SELECT OWNER, TABLE_OWNER, TABLE_NAME, TABLE_TYPE, INDEX_NAME, UNIQUENESS, INDEX_TYPE, VISIBILITY,
+| 			PARTITIONED, COMPRESSION, PREFIX_LENGTH, STATUS, ITYP_OWNER, ITYP_NAME, PARAMETERS
 | 		FROM sys.all_indexes
 | 		WHERE OWNER = 'OMNI_APP'
 | 		ORDER BY TABLE_NAME, INDEX_NAME
@@ -1231,6 +1438,13 @@
 < column "UNIQUENESS" "NCHAR" "string"
 < column "INDEX_TYPE" "NCHAR" "string"
 < column "VISIBILITY" "NCHAR" "string"
+< column "PARTITIONED" "NCHAR" "string"
+< column "COMPRESSION" "NCHAR" "string"
+< column "PREFIX_LENGTH" "NUMBER" "float64" precision 38 scale 255
+< column "STATUS" "NCHAR" "string"
+< column "ITYP_OWNER" "NCHAR" "string"
+< column "ITYP_NAME" "NCHAR" "string"
+< column "PARAMETERS" "NCHAR" "string"
 < row
 : string
 | OMNI_APP
@@ -1248,6 +1462,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1265,6 +1489,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1282,6 +1516,16 @@
 | NORMAL
 : string
 | INVISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1299,6 +1543,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1316,6 +1570,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1333,6 +1597,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1350,6 +1624,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1367,6 +1651,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1384,6 +1678,16 @@
 | NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 < row
 : string
 | OMNI_APP
@@ -1401,6 +1705,16 @@
 | FUNCTION-BASED NORMAL
 : string
 | VISIBLE
+: string
+| NO
+: string
+| DISABLED
+: null
+: string
+| VALID
+: null
+: null
+: null
 > query
 |
 | 		SELECT o.OBJECT_NAME, c.TABLE_OWNER, c.TABLE_NAME, k.CLUSTER_NAME
@@ -1421,7 +1735,7 @@
 < column "CLUSTER_NAME" "NCHAR" "string"
 > query
 |
-| 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL
+| 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL, REF_PTN_CONSTRAINT_NAME, AUTOLIST
 | 		FROM all_part_tables
 | 		WHERE OWNER = 'OMNI_APP'
 | 		ORDER BY TABLE_NAME
@@ -1430,6 +1744,8 @@
 < column "PARTITIONING_TYPE" "NCHAR" "string"
 < column "SUBPARTITIONING_TYPE" "NCHAR" "string"
 < column "INTERVAL" "NCHAR" "string"
+< column "REF_PTN_CONSTRAINT_NAME" "NCHAR" "string"
+< column "AUTOLIST" "NCHAR" "string"
 > query
 |
 | 		SELECT OWNER, TABLE_NAME, COLUMN_NAME, COMMENTS
@@ -1452,8 +1768,12 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "COMMENTS" "NCHAR" "string"
 > query
+| SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = 'OMNI_APP'
+< result
+< column "LOG_TABLE" "NCHAR" "string"
+> query
 |
-| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 | 		FROM all_tables
 | 		WHERE OWNER = 'OMNI_APP'
 | 		AND TABLE_NAME NOT IN (
@@ -1465,6 +1785,14 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "NUM_ROWS" "NUMBER" "float64" precision 38 scale 255
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "TEMPORARY" "NCHAR" "string"
+< column "DURATION" "NCHAR" "string"
+< column "IOT_TYPE" "NCHAR" "string"
+< column "IOT_NAME" "NCHAR" "string"
+< column "NESTED" "NCHAR" "string"
+< column "SECONDARY" "NCHAR" "string"
+< column "READ_ONLY" "NCHAR" "string"
+< column "ROW_MOVEMENT" "NCHAR" "string"
 < row
 : string
 | OMNI_APP
@@ -1473,6 +1801,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1481,6 +1822,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1489,6 +1843,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1497,6 +1864,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1505,6 +1885,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1513,6 +1906,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1521,6 +1927,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1529,6 +1948,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1537,6 +1969,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1545,6 +1990,19 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 < row
 : string
 | OMNI_APP
@@ -1553,9 +2011,22 @@
 : null
 : string
 | USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
 > query
 |
-| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME
+| 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL
 | 		FROM all_object_tables
 | 		WHERE OWNER = 'OMNI_APP'
 | 		AND TABLE_NAME NOT IN (
@@ -1567,6 +2038,14 @@
 < column "TABLE_NAME" "NCHAR" "string"
 < column "NUM_ROWS" "NUMBER" "float64" precision 38 scale 255
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
+< column "NULL" "NCHAR" "string"
 > query
 |
 | 		SELECT OWNER, TABLE_NAME, COMMENTS
@@ -1713,9 +2192,10 @@
 < column "COMMENTS" "NCHAR" "string"
 > query
 |
-| 		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME
+| 		SELECT m.OWNER, m.MVIEW_NAME, m.QUERY, m.BUILD_MODE, m.REFRESH_METHOD, m.REFRESH_MODE, t.TABLESPACE_NAME, m.REWRITE_ENABLED, r.INTERVAL
 | 		FROM sys.all_mviews m
 | 		LEFT JOIN sys.all_tables t ON t.OWNER = m.OWNER AND t.TABLE_NAME = m.MVIEW_NAME
+| 		LEFT JOIN sys.all_refresh r ON r.ROWNER = m.OWNER AND r.RNAME = m.MVIEW_NAME
 | 		WHERE m.OWNER = 'OMNI_APP'
 | 		ORDER BY m.MVIEW_NAME
 | 	
@@ -1727,6 +2207,8 @@
 < column "REFRESH_METHOD" "NCHAR" "string"
 < column "REFRESH_MODE" "NCHAR" "string"
 < column "TABLESPACE_NAME" "NCHAR" "string"
+< column "REWRITE_ENABLED" "NCHAR" "string"
+< column "INTERVAL" "NCHAR" "string"
 > query
 |
 | 		SELECT 

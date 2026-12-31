@@ -516,7 +516,6 @@ var tidb50Gaps = func() map[string][]tidb50Gap {
 // writes it whole.
 var mainSnapshotGaps = []tidb50Gap{
 	{statement: "sequence seq_nocache: ", err: tidb50Differs, cause: causeNoCache},
-	{statement: "table latin_notes: `n` int(10) unsigned DEFAULT NULL, want `n` int(10) unsigned zerofill", err: tidb50Differs, cause: causeZerofill},
 	{statement: "table sharded_events: KEY `idx_account` (`account_id`), want CONSTRAINT `fk_events_account`", err: tidb50Differs, cause: causeNoForeignKeys},
 }
 
@@ -530,7 +529,6 @@ var bitDefinitionGaps = []tidb50Gap{
 const (
 	causeNoForeignKeys             = "5.0 leaves information_schema.REFERENTIAL_CONSTRAINTS empty, so the sync reads no foreign key (KEY_COLUMN_USAGE and SHOW CREATE TABLE hold them) and no output writes one"
 	causeNoCache                   = "5.0 states a NOCACHE sequence as CACHE 0 with CACHE_VALUE 1000 (v8.5.5: 0), and the sync reads CACHE_VALUE alone, so the output writes cache 1000"
-	causeZerofill                  = "information_schema.COLUMNS.COLUMN_TYPE leaves ZEROFILL out, on v8.5.5 too, so the sync loses it: not version-specific"
 	causeBit                       = "5.0's information_schema.COLUMNS states a BIT column as bit(8) unsigned with its default as raw bytes (v8.5.5: bit(8), b'101'); the sync copies both, 5.0's parser refuses the type, and omni's catalog cannot load it"
 	causeRepartitionRange          = "the migration repartitions with ALTER TABLE ... PARTITION BY, which 5.0 refuses (v8.5.5 takes it); 5.0 takes the change as DROP PARTITION p2 and ADD PARTITION p40"
 	causeRepartitionBeforeMaxvalue = "the migration repartitions with ALTER TABLE ... PARTITION BY, which 5.0 refuses (v8.5.5 takes it); 5.0 has no form that adds or removes a partition before MAXVALUE in place (REORGANIZE PARTITION is 8200)"

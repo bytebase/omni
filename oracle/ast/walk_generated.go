@@ -928,6 +928,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Referencing != nil {
 			Walk(v, n.Referencing)
 		}
+		if n.Ordering != nil {
+			Walk(v, n.Ordering)
+		}
 		Walk(v, n.When)
 		Walk(v, n.Body)
 	case *CreateTypeStmt:
@@ -988,6 +991,9 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Query)
 		Walk(v, n.StartWith)
 		Walk(v, n.Next)
+		if n.Partition != nil {
+			Walk(v, n.Partition)
+		}
 		if n.Options != nil {
 			Walk(v, n.Options)
 		}
@@ -1876,6 +1882,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.RefColumns != nil {
 			Walk(v, n.RefColumns)
+		}
+		if n.IndexOptions != nil {
+			Walk(v, n.IndexOptions)
 		}
 	case *TableRef:
 		if n.Name != nil {

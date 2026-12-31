@@ -175,6 +175,41 @@ func splitLikeMySQLClient(script string) []string {
 	return stmts
 }
 
+// TestDumpRestoresExactDefinitions pins definitions that read as valid once a
+// part is lost, by what the restored database dumps rather than by comparing
+// two syncs that would both lose it.
+func TestDumpRestoresExactDefinitions(t *testing.T) {
+	const setup = `CREATE TABLE gen (a INT, c VARCHAR(50) GENERATED ALWAYS AS (CONCAT('x;', a, '''')) STORED, d VARCHAR(50) GENERATED ALWAYS AS (REPLACE(a, '\\''', 'n\n')) VIRTUAL);
+
+CREATE TABLE bits (a BIT(17) DEFAULT b'101', b BIT(1) NOT NULL DEFAULT b'0', c BINARY(4) DEFAULT 'ab\0c', d INT UNSIGNED ZEROFILL, e ENUM('e\\f', 'a''b'));
+
+CREATE TABLE names (` + "`a``b`" + ` INT PRIMARY KEY, c INT, CONSTRAINT ` + "`f``k`" + ` FOREIGN KEY (c) REFERENCES names (` + "`a``b`" + `));
+
+CREATE TABLE p (a INT) PARTITION BY RANGE (a) (PARTITION ` + "`p 1`" + ` VALUES LESS THAN (10), PARTITION ` + "`P_LT_2024-01-01`" + ` VALUES LESS THAN (20));`
+	want := []string{
+		"concat(_utf8mb4'x;', `a`, _utf8mb4'''')",
+		"`a` bit(17) DEFAULT b'101'",
+		"`b` bit(1) NOT NULL DEFAULT b'0'",
+		"`c` binary(4) DEFAULT 'ab\\0c'",
+		"`d` int(10) unsigned zerofill",
+		"`e` enum('e\\\\f','a''b')",
+		"`a``b` int NOT NULL",
+		"CONSTRAINT `f``k` FOREIGN KEY (`c`) REFERENCES `names` (`a``b`)",
+		"PARTITION `p 1` VALUES",
+		"PARTITION `P_LT_2024-01-01` VALUES",
+	}
+	_, restored := dumpAndRestore(t, "omni_dump_exact", setup)
+	var dump strings.Builder
+	if err := (&Driver{}).Dump(context.Background(), &dump, restored); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range want {
+		if !strings.Contains(dump.String(), want) {
+			t.Errorf("restored, no %s in:\n%s", want, dump.String())
+		}
+	}
+}
+
 func TestDumpRestoresCheckNotEnforcedAndViewOptions(t *testing.T) {
 	ctx := context.Background()
 	d := openTestDriver(t, "omni_options_roundtrip")

@@ -44,7 +44,7 @@ func nodeText(text string, node ast.Node) string {
 // properties no statement takes, so the clauses are read from the statement. The
 // statement itself is not kept.
 func setTableParts(table *metadatapb.TableMetadata, text string) error {
-	text = requoteStatedStrings(text)
+	text = requoteStatedStrings(table, text)
 	stmt, err := parseStatement[*ast.CreateTableStmt](text)
 	if err != nil {
 		return err
@@ -82,22 +82,35 @@ func setTableParts(table *metadatapb.TableMetadata, text string) error {
 }
 
 var (
-	statedDefault      = regexp.MustCompile("(?m)^(  `.* DEFAULT )\"(.*)\"((?: ON UPDATE CURRENT_TIMESTAMP(?:\\(\\d\\))?)?(?: COMMENT \".*\")?,?)$")
 	statedIndexComment = regexp.MustCompile(`(?m)^(  INDEX .* COMMENT )'(.*)'(,?)$`)
-	unescapedQuote     = regexp.MustCompile(`(?:^|[^\\])(?:\\\\)*"`)
+	escapedQuote       = regexp.MustCompile(`(?s)\\.|""`)
 )
 
 // requoteStatedStrings writes the strings of a SHOW CREATE TABLE statement that
 // the server states with their quotes as they are, so that the statement parses:
-// a default's double quotes, and the single quotes of an index's comment.
-func requoteStatedStrings(text string) string {
-	text = statedDefault.ReplaceAllStringFunc(text, func(line string) string {
-		m := statedDefault.FindStringSubmatch(line)
-		if !unescapedQuote.MatchString(m[2]) {
-			return line
+// a default's double quotes, and the single quotes of an index's comment. Nothing
+// there tells where such a string ends, so a default is found by its value in
+// information_schema, and so is the table's comment, which is left out. Doris
+// keeps what a default's quotes held as it was written, so that text goes back
+// as it is, in single quotes when it cannot be in double ones.
+func requoteStatedStrings(table *metadatapb.TableMetadata, text string) string {
+	comment := "\nCOMMENT '" + strings.ReplaceAll(table.Comment, `"`, `\"`) + "'\n"
+	if at := strings.LastIndex(text, comment); at >= 0 {
+		text = text[:at] + text[at+len(comment)-1:]
+	}
+	from := 0
+	for _, column := range table.Columns {
+		at := strings.Index(text[from:], "\n  "+quoteBacktick(column.Name)+" ")
+		if at < 0 {
+			break
 		}
-		return m[1] + "'" + m[2] + "'" + m[3]
-	})
+		from += at
+		stated := ` DEFAULT "` + column.Default + `"`
+		if at := strings.Index(text[from:], stated); at >= 0 && strings.Contains(escapedQuote.ReplaceAllString(column.Default, ""), `"`) {
+			from += at
+			text = text[:from] + " DEFAULT '" + column.Default + "'" + text[from+len(stated):]
+		}
+	}
 	return statedIndexComment.ReplaceAllStringFunc(text, func(line string) string {
 		m := statedIndexComment.FindStringSubmatch(line)
 		value := strings.ReplaceAll(m[2], `\"`, `"`)

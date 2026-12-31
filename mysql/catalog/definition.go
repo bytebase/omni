@@ -809,7 +809,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 				}
 			}
 
-			if err := writePartitionOptions(buf, engine, partition.GetTablespace(), partition.Comment); err != nil {
+			if err := writePartitionOptions(buf, engine, partition); err != nil {
 				return err
 			}
 
@@ -821,7 +821,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 					if _, err := fmt.Fprintf(buf, "SUBPARTITION %s", quoteIdent(subPartition.Name)); err != nil {
 						return err
 					}
-					if err := writePartitionOptions(buf, engine, subPartition.GetTablespace(), subPartition.Comment); err != nil {
+					if err := writePartitionOptions(buf, engine, subPartition); err != nil {
 						return err
 					}
 					if j == len(partition.Subpartitions)-1 {
@@ -868,9 +868,14 @@ func getPrepositionByType(tp metadata.TablePartitionMetadata_Type) (string, erro
 	}
 }
 
-func writePartitionOptions(buf io.StringWriter, engine string, tablespace string, comment string) error {
-	if tablespace != "" {
+func writePartitionOptions(buf io.StringWriter, engine string, partition *metadata.TablePartitionMetadata) error {
+	if tablespace := partition.GetTablespace(); tablespace != "" {
 		if _, err := buf.WriteString(" TABLESPACE = " + quoteIdent(tablespace)); err != nil {
+			return err
+		}
+	}
+	for _, clause := range partition.GetClauses() {
+		if _, err := buf.WriteString(" " + clause); err != nil {
 			return err
 		}
 	}
@@ -880,7 +885,7 @@ func writePartitionOptions(buf io.StringWriter, engine string, tablespace string
 	if _, err := buf.WriteString(" ENGINE=" + engine); err != nil {
 		return err
 	}
-	if comment != "" {
+	if comment := partition.GetComment(); comment != "" {
 		if _, err := buf.WriteString(" COMMENT = '" + escapeComment(comment) + "'"); err != nil {
 			return err
 		}

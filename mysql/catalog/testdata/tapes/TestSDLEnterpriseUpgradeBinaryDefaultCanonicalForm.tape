@@ -418,6 +418,20 @@
 : bytes
 | entsdl_upbinhexf80_4/ent_up_binhex
 > query
+| SHOW CREATE TABLE `entsdl_upbinhexf80_4`.`ent_up_binhex`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_up_binhex
+: bytes
+| CREATE TABLE `ent_up_binhex` (
+|   `id` int NOT NULL,
+|   `w` varbinary(8) NOT NULL DEFAULT 0xFF61,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -863,6 +877,21 @@
 < row
 : bytes
 | entsdl_upbin80_1/ent_up_bin
+> query
+| SHOW CREATE TABLE `entsdl_upbin80_1`.`ent_up_bin`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_up_bin
+: bytes
+| CREATE TABLE `ent_up_bin` (
+|   `id` int NOT NULL,
+|   `u` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `v` varbinary(24) NOT NULL DEFAULT 'ab',
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
 > query
 |
 | 		SELECT
@@ -1658,6 +1687,21 @@
 : bytes
 | entsdl_upbinfresh_2/ent_up_bin
 > query
+| SHOW CREATE TABLE `entsdl_upbinfresh_2`.`ent_up_bin`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_up_bin
+: bytes
+| CREATE TABLE `ent_up_bin` (
+|   `id` int NOT NULL,
+|   `u` binary(16) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `v` varbinary(24) NOT NULL DEFAULT 'ab',
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci
+> query
 |
 | 		SELECT
 | 			DEFAULT_CHARACTER_SET_NAME,
@@ -2089,6 +2133,20 @@
 < row
 : bytes
 | entsdl_upbinhex80_3/ent_up_binhex
+> query
+| SHOW CREATE TABLE `entsdl_upbinhex80_3`.`ent_up_binhex`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ent_up_binhex
+: bytes
+| CREATE TABLE `ent_up_binhex` (
+|   `id` int NOT NULL,
+|   `w` varbinary(8) NOT NULL DEFAULT 0xFF61,
+|   PRIMARY KEY (`id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci
 > query
 |
 | 		SELECT
