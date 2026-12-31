@@ -92,6 +92,39 @@ func TestReferencePartitionedTables(t *testing.T) {
 	}
 }
 
+// TestReferencePartitioningAwaitsParentKey pins that a migration which adds the
+// parent's key, on a column it adds too, does so before it creates the table
+// partitioned by a foreign key to it.
+func TestReferencePartitioningAwaitsParentKey(t *testing.T) {
+	database := func(tables ...*metadatapb.TableMetadata) *metadatapb.DatabaseSchemaMetadata {
+		return &metadatapb.DatabaseSchemaMetadata{Name: "APP", Schemas: []*metadatapb.SchemaMetadata{{Tables: tables}}}
+	}
+	number := func(name string) *metadatapb.ColumnMetadata {
+		return &metadatapb.ColumnMetadata{Name: name, Type: "NUMBER", Nullable: true}
+	}
+	foreignKey := func(name, parent string) []*metadatapb.ForeignKeyMetadata {
+		return []*metadatapb.ForeignKeyMetadata{{Name: name, Columns: []string{"A"}, ReferencedTable: parent, ReferencedColumns: []string{"A"}}}
+	}
+	child := &metadatapb.TableMetadata{
+		Name: "CHILD", Columns: []*metadatapb.ColumnMetadata{{Name: "A", Type: "NUMBER"}}, ForeignKeys: foreignKey("FK_CHILD", "PARENT"),
+		PartitionBy: `PARTITION BY REFERENCE ("FK_CHILD")`, Partitions: []*metadatapb.TablePartitionMetadata{{Name: "P1"}},
+	}
+	parent := &metadatapb.TableMetadata{
+		Name: "PARENT", Columns: []*metadatapb.ColumnMetadata{number("B"), number("A")},
+		Indexes: []*metadatapb.IndexMetadata{{Name: "PARENT_UK", Expressions: []string{"A"}, Unique: true, IsConstraint: true, Visible: true}},
+	}
+	x := &metadatapb.TableMetadata{Name: "X", Columns: []*metadatapb.ColumnMetadata{number("A")}, ForeignKeys: foreignKey("FK_X", "Y")}
+	y := &metadatapb.TableMetadata{Name: "Y", Columns: []*metadatapb.ColumnMetadata{number("A")}, ForeignKeys: foreignKey("FK_Y", "X")}
+	from := database(&metadatapb.TableMetadata{Name: "PARENT", Columns: []*metadatapb.ColumnMetadata{number("B")}})
+	for name, to := range map[string]*metadatapb.DatabaseSchemaMetadata{"alone": database(child, parent), "beside a cycle": database(child, parent, x, y)} {
+		got := oracleMigration(t, from, to)
+		column, key, create := strings.Index(got, `ADD "A"`), strings.Index(got, `"PARENT_UK"`), strings.Index(got, `CREATE TABLE "CHILD"`)
+		if column < 0 || key < column || create < key || strings.Count(got, `ADD "A"`) != 1 || strings.Count(got, `"PARENT_UK"`) != 1 {
+			t.Errorf("%s: the parent's column and key do not come once and before the child:\n%s", name, got)
+		}
+	}
+}
+
 // TestWriteIndexKinds pins the indexes TestDumpRestores has no server for: a
 // domain index, and the two whose statement the dictionary does not give.
 func TestWriteIndexKinds(t *testing.T) {
