@@ -212,6 +212,8 @@ CREATE DOMAIN "s.x"._e AS "s.x".z;
 CREATE FUNCTION "s.x".f(x "s.x"._e) RETURNS int LANGUAGE sql AS 'SELECT 1';
 CREATE TABLE "s.x".a_row (id int DEFAULT "s.x".f(NULL::"s.x"._e));
 CREATE DOMAIN "s.x".e AS "s.x".a_row;
+CREATE FUNCTION public.b_calls() RETURNS int LANGUAGE sql RETURN abs(1);
+CREATE FUNCTION public.abs(x text) RETURNS int LANGUAGE sql RETURN public.b_calls();
 CREATE FUNCTION public.z_fixed(x int) RETURNS int LANGUAGE sql IMMUTABLE AS 'SELECT x';
 CREATE TABLE public.a_uses (x int, CHECK (public.z_fixed(x) > 0), EXCLUDE USING btree (public.z_fixed(x) WITH =));
 CREATE INDEX a_uses_x ON public.a_uses (public.z_fixed(x));

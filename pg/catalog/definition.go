@@ -2876,12 +2876,13 @@ func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]st
 						}
 					}
 				case *nodes.FuncCall:
-					function := extractFuncCallName(n.Funcname)
-					for _, functionID := range functionIDsByName[function] {
+					// A name without a schema is a built-in's.
+					schema, name := typeNameParts(&nodes.TypeName{Names: n.Funcname})
+					for _, functionID := range functionIDsByName[schema+"."+name] {
 						graph.AddCallEdge(functionID, id)
 					}
 					// A range's constructor has its name.
-					if schema, name := typeNameParts(&nodes.TypeName{Names: n.Funcname}); graph.deferred[getObjectID(schema, name)] {
+					if graph.deferred[getObjectID(schema, name)] {
 						graph.AddCallEdge(getObjectID(schema, name), id)
 					}
 				}
