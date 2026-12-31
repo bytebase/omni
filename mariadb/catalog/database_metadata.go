@@ -2733,6 +2733,9 @@ func tableToProto(dbName string, t *Table) *metadata.TableMetadata {
 			Comment:      idx.Comment,
 			KeyBlockSize: int64(idx.KeyBlockSize),
 		}
+		if idx.Vector {
+			idxMeta.VectorParams = idx.EngineOptions
+		}
 		for _, col := range idx.Columns {
 			if col.WithoutOverlaps {
 				// information_schema reports the period as its end and start columns.

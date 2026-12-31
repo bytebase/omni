@@ -775,7 +775,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 			return err
 		}
 	case metadata.TablePartitionMetadata_KEY:
-		if _, err := fmt.Fprintf(buf, "KEY (%s)", partitions[0].Expression); err != nil {
+		if _, err := fmt.Fprintf(buf, "KEY%s (%s)", keyAlgorithmClause(partitions[0].Algorithm), partitions[0].Expression); err != nil {
 			return err
 		}
 	case metadata.TablePartitionMetadata_LINEAR_HASH:
@@ -783,7 +783,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 			return err
 		}
 	case metadata.TablePartitionMetadata_LINEAR_KEY:
-		if _, err := fmt.Fprintf(buf, "LINEAR KEY (%s)", partitions[0].Expression); err != nil {
+		if _, err := fmt.Fprintf(buf, "LINEAR KEY%s (%s)", keyAlgorithmClause(partitions[0].Algorithm), partitions[0].Expression); err != nil {
 			return err
 		}
 	case metadata.TablePartitionMetadata_SYSTEM_TIME:
@@ -822,11 +822,11 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 				return err
 			}
 		case metadata.TablePartitionMetadata_KEY:
-			if _, err := fmt.Fprintf(buf, "KEY (%s)", partitions[0].Subpartitions[0].Expression); err != nil {
+			if _, err := fmt.Fprintf(buf, "KEY%s (%s)", keyAlgorithmClause(partitions[0].Subpartitions[0].Algorithm), partitions[0].Subpartitions[0].Expression); err != nil {
 				return err
 			}
 		case metadata.TablePartitionMetadata_LINEAR_KEY:
-			if _, err := fmt.Fprintf(buf, "LINEAR KEY (%s)", partitions[0].Subpartitions[0].Expression); err != nil {
+			if _, err := fmt.Fprintf(buf, "LINEAR KEY%s (%s)", keyAlgorithmClause(partitions[0].Subpartitions[0].Algorithm), partitions[0].Subpartitions[0].Expression); err != nil {
 				return err
 			}
 		default:
@@ -896,7 +896,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 					if _, err := fmt.Fprintf(buf, "SUBPARTITION %s", quoteIdent(subPartition.Name)); err != nil {
 						return err
 					}
-					if err := writePartitionOptions(buf, engine, subPartition.Comment); err != nil {
+					if err := writePartitionOptions(buf, engine, subPartition); err != nil {
 						return err
 					}
 					if j == len(partition.Subpartitions)-1 {
@@ -910,7 +910,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 					}
 				}
 			} else {
-				if err := writePartitionOptions(buf, engine, partition.Comment); err != nil {
+				if err := writePartitionOptions(buf, engine, partition); err != nil {
 					return err
 				}
 			}
@@ -943,47 +943,36 @@ func getPrepositionByType(tp metadata.TablePartitionMetadata_Type) (string, erro
 	}
 }
 
-func writePartitionOptions(buf io.StringWriter, engine string, comment string) error {
-	/*
-		int err = 0;
-		err += add_space(fptr);
-		if (p_elem->tablespace_name) {
-			err += add_string(fptr, "TABLESPACE = ");
-			err += add_ident_string(fptr, p_elem->tablespace_name);
-			err += add_space(fptr);
+func writePartitionOptions(buf io.StringWriter, engine string, partition *metadata.TablePartitionMetadata) error {
+	for _, clause := range partition.GetClauses() {
+		if _, err := buf.WriteString(" " + clause); err != nil {
+			return err
 		}
-		if (p_elem->nodegroup_id != UNDEF_NODEGROUP)
-			err += add_keyword_int(fptr, "NODEGROUP", (longlong)p_elem->nodegroup_id);
-		if (p_elem->part_max_rows)
-			err += add_keyword_int(fptr, "MAX_ROWS", (longlong)p_elem->part_max_rows);
-		if (p_elem->part_min_rows)
-			err += add_keyword_int(fptr, "MIN_ROWS", (longlong)p_elem->part_min_rows);
-		if (!(current_thd->variables.sql_mode & MODE_NO_DIR_IN_CREATE)) {
-			if (p_elem->data_file_name)
-			err += add_keyword_path(fptr, "DATA DIRECTORY", p_elem->data_file_name);
-			if (p_elem->index_file_name)
-			err += add_keyword_path(fptr, "INDEX DIRECTORY", p_elem->index_file_name);
-		}
-		if (p_elem->part_comment)
-			err += add_keyword_string(fptr, "COMMENT", true, p_elem->part_comment);
-		return err + add_engine(fptr, p_elem->engine_type);
-	*/
-	// TODO(zp): Get all the partition options from the metadata is too complex, just write
-	// the engine for now. It must be the table's own engine: the server rejects a
-	// partitioned table whose partitions name a different one with 1497.
+	}
+	// It must be the table's own engine: the server rejects a partitioned table
+	// whose partitions name a different one with 1497.
 	if engine == "" {
 		engine = "InnoDB"
 	}
 	if _, err := buf.WriteString(" ENGINE=" + engine); err != nil {
 		return err
 	}
-	if comment != "" {
+	if comment := partition.GetComment(); comment != "" {
 		if _, err := buf.WriteString(" COMMENT = '" + escapeComment(comment) + "'"); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// keyAlgorithmClause is KEY partitioning's ALGORITHM, which SHOW CREATE TABLE
+// states only where it is not the default.
+func keyAlgorithmClause(algorithm int32) string {
+	if algorithm > 0 {
+		return fmt.Sprintf(" ALGORITHM = %d", algorithm)
+	}
+	return ""
 }
 
 // printCheckClause writes a table check. MariaDB's information_schema keeps
@@ -1115,6 +1104,12 @@ func printIndexClause(buf *strings.Builder, index *metadata.IndexMetadata, table
 
 	if index.Comment != "" {
 		if _, err := fmt.Fprintf(buf, " COMMENT '%s'", escapeComment(index.Comment)); err != nil {
+			return err
+		}
+	}
+
+	for _, param := range index.VectorParams {
+		if _, err := fmt.Fprintf(buf, " %s", param); err != nil {
 			return err
 		}
 	}

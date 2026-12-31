@@ -282,6 +282,35 @@ func splitLikeMySQLClient(script string) []string {
 	return stmts
 }
 
+// TestDumpRestoresExactDefinitions pins definitions that read as valid once a
+// part is lost, by what the restored database dumps rather than by comparing
+// two syncs that would both lose it.
+func TestDumpRestoresExactDefinitions(t *testing.T) {
+	const setup = `CREATE TABLE gen (a INT, c VARCHAR(50) GENERATED ALWAYS AS (CONCAT('x;', a, '''')) STORED, d VARCHAR(50) GENERATED ALWAYS AS (REPLACE(a, '\\''', 'n\n')) VIRTUAL);
+
+CREATE TABLE bin (a VARBINARY(20) NOT NULL DEFAULT 0xFF00, b BINARY(4) DEFAULT 'ab\0c', c VARBINARY(9) DEFAULT 'q''\\');`
+	want := []string{
+		"CONCAT('x;',`a`,'\\'')",
+		"replace(`a`,'\\\\\\'','n\\n')",
+		"`a` varbinary(20) NOT NULL DEFAULT 0xff00",
+		"`b` binary(4) DEFAULT 'ab\\0c'",
+		"`c` varbinary(9) DEFAULT 'q\\'\\\\'",
+	}
+	_, restored, err := dumpAndRestore(t, "omni_dump_exact", setup)
+	if err != nil {
+		t.Fatalf("restoring dump: %v", err)
+	}
+	var dump strings.Builder
+	if err := (&Driver{}).Dump(context.Background(), &dump, restored); err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range want {
+		if !strings.Contains(dump.String(), want) {
+			t.Errorf("restored, no %s in:\n%s", want, dump.String())
+		}
+	}
+}
+
 func TestDumpRestoresCheckNotEnforcedAndViewOptions(t *testing.T) {
 	const setup = `CREATE TABLE t_chk (
 	id INT PRIMARY KEY,

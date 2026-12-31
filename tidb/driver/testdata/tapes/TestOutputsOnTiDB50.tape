@@ -8226,8 +8226,8 @@
 |   PRIMARY KEY (`id`, `d`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50500 PARTITION BY RANGE COLUMNS (d)
-| (PARTITION p2020 VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2020` VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `by_year` (
@@ -8235,8 +8235,8 @@
 |   `d` date NOT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (YEAR(`d`))
-| (PARTITION p2019 VALUES LESS THAN (2020) ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2019` VALUES LESS THAN (2020) ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `cached_ids` (
@@ -8259,10 +8259,10 @@
 |   `v` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY HASH (`id`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB,
-|  PARTITION p2 ENGINE=InnoDB,
-|  PARTITION p3 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB,
+|  PARTITION `p2` ENGINE=InnoDB,
+|  PARTITION `p3` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `implicit_codes` (
@@ -8284,7 +8284,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) unsigned DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it\'s a \\ note'
 < ok 0 0
@@ -8295,8 +8295,8 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p_low VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
-|  PARTITION p_high VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
+| (PARTITION `p_low` VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
+|  PARTITION `p_high` VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
 < ok 0 0
 > exec
 | CREATE TABLE `metrics_shard` (
@@ -8305,9 +8305,9 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p10 VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
-|  PARTITION p2 VALUES LESS THAN (20) ENGINE=InnoDB,
-|  PARTITION p1 VALUES LESS THAN (30) ENGINE=InnoDB) */
+| (PARTITION `p10` VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
+|  PARTITION `p2` VALUES LESS THAN (20) ENGINE=InnoDB,
+|  PARTITION `p1` VALUES LESS THAN (30) ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `nonclustered_ids` (
@@ -11347,7 +11347,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 < result
@@ -11751,7 +11751,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 > query
@@ -12104,8 +12104,8 @@
 |   PRIMARY KEY (`id`, `d`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50500 PARTITION BY RANGE COLUMNS (d)
-| (PARTITION p2020 VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2020` VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `by_year` (
@@ -12113,8 +12113,8 @@
 |   `d` date NOT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (YEAR(`d`))
-| (PARTITION p2019 VALUES LESS THAN (2020) ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2019` VALUES LESS THAN (2020) ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `cached_ids` (
@@ -12137,10 +12137,10 @@
 |   `v` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY HASH (`id`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB,
-|  PARTITION p2 ENGINE=InnoDB,
-|  PARTITION p3 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB,
+|  PARTITION `p2` ENGINE=InnoDB,
+|  PARTITION `p3` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `implicit_codes` (
@@ -12162,7 +12162,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) unsigned DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it\'s a \\ note'
 < ok 0 0
@@ -12173,8 +12173,8 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p_low VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
-|  PARTITION p_high VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
+| (PARTITION `p_low` VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
+|  PARTITION `p_high` VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
 < ok 0 0
 > exec
 | CREATE TABLE `metrics_shard` (
@@ -12183,9 +12183,9 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p10 VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
-|  PARTITION p2 VALUES LESS THAN (20) ENGINE=InnoDB,
-|  PARTITION p1 VALUES LESS THAN (30) ENGINE=InnoDB) */
+| (PARTITION `p10` VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
+|  PARTITION `p2` VALUES LESS THAN (20) ENGINE=InnoDB,
+|  PARTITION `p1` VALUES LESS THAN (30) ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `nonclustered_ids` (
@@ -15234,7 +15234,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 < result
@@ -15638,7 +15638,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 > query
@@ -15994,8 +15994,8 @@
 |   PRIMARY KEY (`id`, `d`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50500 PARTITION BY RANGE COLUMNS (d)
-| (PARTITION p2020 VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2020` VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `by_year` (
@@ -16003,8 +16003,8 @@
 |   `d` date NOT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (YEAR(`d`))
-| (PARTITION p2019 VALUES LESS THAN (2020) ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2019` VALUES LESS THAN (2020) ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `cached_ids` (
@@ -16027,10 +16027,10 @@
 |   `v` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY HASH (`id`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB,
-|  PARTITION p2 ENGINE=InnoDB,
-|  PARTITION p3 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB,
+|  PARTITION `p2` ENGINE=InnoDB,
+|  PARTITION `p3` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `implicit_codes` (
@@ -16052,7 +16052,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) unsigned DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it\'s a \\ note'
 < ok 0 0
@@ -16063,8 +16063,8 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p_low VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
-|  PARTITION p_high VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
+| (PARTITION `p_low` VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
+|  PARTITION `p_high` VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
 < ok 0 0
 > exec
 | CREATE TABLE `metrics_shard` (
@@ -16073,9 +16073,9 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p10 VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
-|  PARTITION p2 VALUES LESS THAN (20) ENGINE=InnoDB,
-|  PARTITION p1 VALUES LESS THAN (30) ENGINE=InnoDB) */
+| (PARTITION `p10` VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
+|  PARTITION `p2` VALUES LESS THAN (20) ENGINE=InnoDB,
+|  PARTITION `p1` VALUES LESS THAN (30) ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `nonclustered_ids` (
@@ -19124,7 +19124,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 < result
@@ -19528,7 +19528,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 > query
@@ -19829,8 +19829,8 @@
 |   PRIMARY KEY (`id`, `d`) /*T![clustered_index] NONCLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50500 PARTITION BY RANGE COLUMNS (d)
-| (PARTITION p2020 VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2020` VALUES LESS THAN ("2021-01-01") ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `by_year` (
@@ -19838,8 +19838,8 @@
 |   `d` date NOT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (YEAR(`d`))
-| (PARTITION p2019 VALUES LESS THAN (2020) ENGINE=InnoDB,
-|  PARTITION pmax VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
+| (PARTITION `p2019` VALUES LESS THAN (2020) ENGINE=InnoDB,
+|  PARTITION `pmax` VALUES LESS THAN MAXVALUE ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `cached_ids` (
@@ -19862,10 +19862,10 @@
 |   `v` int(11) DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY HASH (`id`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB,
-|  PARTITION p2 ENGINE=InnoDB,
-|  PARTITION p3 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB,
+|  PARTITION `p2` ENGINE=InnoDB,
+|  PARTITION `p3` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `implicit_codes` (
@@ -19887,7 +19887,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) unsigned DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it\'s a \\ note'
 < ok 0 0
@@ -19898,8 +19898,8 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p_low VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
-|  PARTITION p_high VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
+| (PARTITION `p_low` VALUES LESS THAN (100) ENGINE=InnoDB COMMENT 'first',
+|  PARTITION `p_high` VALUES LESS THAN MAXVALUE ENGINE=InnoDB COMMENT 'last') */
 < ok 0 0
 > exec
 | CREATE TABLE `metrics_shard` (
@@ -19908,9 +19908,9 @@
 |   PRIMARY KEY (`ts`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY RANGE (`ts`)
-| (PARTITION p10 VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
-|  PARTITION p2 VALUES LESS THAN (20) ENGINE=InnoDB,
-|  PARTITION p1 VALUES LESS THAN (30) ENGINE=InnoDB) */
+| (PARTITION `p10` VALUES LESS THAN (10) ENGINE=InnoDB COMMENT 'first tenth',
+|  PARTITION `p2` VALUES LESS THAN (20) ENGINE=InnoDB,
+|  PARTITION `p1` VALUES LESS THAN (30) ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `nonclustered_ids` (
@@ -22917,7 +22917,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 < result
@@ -23306,7 +23306,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 > query
@@ -23637,7 +23637,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \\ note'
 < ok 0 0
@@ -26676,7 +26676,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 < result
@@ -27080,7 +27080,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 > query
@@ -27441,7 +27441,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \\ note'
 < ok 0 0
@@ -30480,7 +30480,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 < result
@@ -30884,7 +30884,7 @@
 |   `raw` varbinary(16) DEFAULT 'ab',
 |   `yr` year(4) DEFAULT '2020',
 |   `at` time(2) DEFAULT '10:00:00.00',
-|   `n` int(10) unsigned DEFAULT NULL,
+|   `n` int(10) unsigned zerofill DEFAULT NULL,
 |   PRIMARY KEY (`id`) /*T![clustered_index] CLUSTERED */
 | ) ENGINE=InnoDB DEFAULT CHARSET=latin1 COLLATE=latin1_bin COMMENT='it''s a \ note'
 > query
@@ -56371,15 +56371,15 @@
 < column "d" "DATE"
 < column "v" "INT"
 < row
-: int64 2
-: bytes
-| 2022-01-01
-: int64 2
-< row
 : int64 1
 : bytes
 | 2020-01-01
 : int64 1
+< row
+: int64 2
+: bytes
+| 2022-01-01
+: int64 2
 > exec
 | CREATE TABLE `omni50_backup`.`_1__0_b_parted` LIKE `omni50`.`b_parted`
 < ok 0 0
@@ -56402,15 +56402,15 @@
 < column "d" "DATE"
 < column "v" "INT"
 < row
-: int64 1
-: bytes
-| 2020-01-01
-: int64 1
-< row
 : int64 2
 : bytes
 | 2022-01-01
 : int64 2
+< row
+: int64 1
+: bytes
+| 2020-01-01
+: int64 1
 > exec
 | DROP DATABASE IF EXISTS omni50
 < ok 0 0

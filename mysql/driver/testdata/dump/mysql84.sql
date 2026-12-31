@@ -38,7 +38,7 @@ CREATE TABLE `accounts` (
   `flags` set('alpha','beta') DEFAULT 'alpha',
   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
   `raw_token` binary(8) NOT NULL DEFAULT 'ab',
-  `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x01,
+  `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100fe,
   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
   `meta` json,
   `coords` point NOT NULL /*!80003 SRID 4326 */,

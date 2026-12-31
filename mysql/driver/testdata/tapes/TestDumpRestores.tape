@@ -2363,7 +2363,7 @@
 |   `flags` set('alpha','beta') DEFAULT 'alpha',
 |   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
 |   `raw_token` binary(8) NOT NULL DEFAULT 'ab',
-|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x01,
+|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100fe,
 |   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
 |   `meta` json,
 |   `coords` point NOT NULL /*!80003 SRID 4326 */,
@@ -4733,7 +4733,35 @@
 : bytes
 | accounts
 : bytes
-|q "CREATE TABLE `accounts` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) NOT NULL,\n  `bio` text,\n  `status` enum('open','closed') NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01',\n  `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,\n  `meta` json DEFAULT NULL,\n  `coords` point NOT NULL /*!80003 SRID 4326 */,\n  `geom` geometry /*!80003 SRID 0 */ DEFAULT NULL,\n  `email_lower` varchar(190) GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,\n  `external_id` varchar(36) DEFAULT (uuid()),\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at` DESC) COMMENT 'newest first',\n  KEY `idx_invisible` (`status`) /*!80000 INVISIBLE */,\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_expr` ((lower(`status`))),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  CONSTRAINT `chk_balance` CHECK (((`balance` >= 0) and (`status` in (_utf8mb4'open',_utf8mb4'closed'))))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='customer''s accounts'"
+| CREATE TABLE `accounts` (
+|   `id` bigint NOT NULL AUTO_INCREMENT,
+|   `email` varchar(190) NOT NULL,
+|   `bio` text,
+|   `status` enum('open','closed') NOT NULL DEFAULT 'open',
+|   `flags` set('alpha','beta') DEFAULT 'alpha',
+|   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
+|   `raw_token` binary(8) NOT NULL DEFAULT 'ab\0\0\0\0\0\0',
+|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100FE,
+|   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
+|   `meta` json DEFAULT NULL,
+|   `coords` point NOT NULL /*!80003 SRID 4326 */,
+|   `geom` geometry /*!80003 SRID 0 */ DEFAULT NULL,
+|   `email_lower` varchar(190) GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,
+|   `display_tag` varchar(220) GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,
+|   `external_id` varchar(36) DEFAULT (uuid()),
+|   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+|   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+|   `note` varchar(100) DEFAULT NULL COMMENT 'owner''s note \\ path',
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `uk_email` (`email`),
+|   KEY `idx_bio_prefix` (`bio`(32)),
+|   KEY `idx_created_desc` (`created_at` DESC) COMMENT 'newest first',
+|   KEY `idx_invisible` (`status`) /*!80000 INVISIBLE */,
+|   SPATIAL KEY `sp_coords` (`coords`),
+|   KEY `idx_expr` ((lower(`status`))),
+|   FULLTEXT KEY `ft_bio` (`bio`),
+|   CONSTRAINT `chk_balance` CHECK (((`balance` >= 0) and (`status` in (_utf8mb4'open',_utf8mb4'closed'))))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='customer''s accounts'
 > query
 |
 | 		SELECT
@@ -7116,7 +7144,7 @@
 |   `flags` set('alpha','beta') DEFAULT 'alpha',
 |   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
 |   `raw_token` binary(8) NOT NULL DEFAULT 'ab',
-|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x01,
+|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100fe,
 |   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
 |   `meta` json,
 |   `coords` point NOT NULL /*!80003 SRID 4326 */,
@@ -9486,7 +9514,35 @@
 : bytes
 | accounts
 : bytes
-|q "CREATE TABLE `accounts` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) NOT NULL,\n  `bio` text,\n  `status` enum('open','closed') NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01',\n  `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,\n  `meta` json DEFAULT NULL,\n  `coords` point NOT NULL /*!80003 SRID 4326 */,\n  `geom` geometry /*!80003 SRID 0 */ DEFAULT NULL,\n  `email_lower` varchar(190) GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,\n  `external_id` varchar(36) DEFAULT (uuid()),\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at` DESC) COMMENT 'newest first',\n  KEY `idx_invisible` (`status`) /*!80000 INVISIBLE */,\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_expr` ((lower(`status`))),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  CONSTRAINT `chk_balance` CHECK (((`balance` >= 0) and (`status` in (_utf8mb4'open',_utf8mb4'closed'))))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='customer''s accounts'"
+| CREATE TABLE `accounts` (
+|   `id` bigint NOT NULL AUTO_INCREMENT,
+|   `email` varchar(190) NOT NULL,
+|   `bio` text,
+|   `status` enum('open','closed') NOT NULL DEFAULT 'open',
+|   `flags` set('alpha','beta') DEFAULT 'alpha',
+|   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
+|   `raw_token` binary(8) NOT NULL DEFAULT 'ab\0\0\0\0\0\0',
+|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100FE,
+|   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
+|   `meta` json DEFAULT NULL,
+|   `coords` point NOT NULL /*!80003 SRID 4326 */,
+|   `geom` geometry /*!80003 SRID 0 */ DEFAULT NULL,
+|   `email_lower` varchar(190) GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,
+|   `display_tag` varchar(220) GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,
+|   `external_id` varchar(36) DEFAULT (uuid()),
+|   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+|   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+|   `note` varchar(100) DEFAULT NULL COMMENT 'owner''s note \\ path',
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `uk_email` (`email`),
+|   KEY `idx_bio_prefix` (`bio`(32)),
+|   KEY `idx_created_desc` (`created_at` DESC) COMMENT 'newest first',
+|   KEY `idx_invisible` (`status`) /*!80000 INVISIBLE */,
+|   SPATIAL KEY `sp_coords` (`coords`),
+|   KEY `idx_expr` ((lower(`status`))),
+|   FULLTEXT KEY `ft_bio` (`bio`),
+|   CONSTRAINT `chk_balance` CHECK (((`balance` >= 0) and (`status` in (_utf8mb4'open',_utf8mb4'closed'))))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='customer''s accounts'
 > query
 |
 | 		SELECT
@@ -11869,7 +11925,7 @@
 |   `flags` set('alpha','beta') DEFAULT 'alpha',
 |   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
 |   `raw_token` binary(8) NOT NULL DEFAULT 'ab',
-|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x01,
+|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100fe,
 |   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
 |   `meta` json,
 |   `coords` point NOT NULL /*!80003 SRID 4326 */,
@@ -14239,7 +14295,35 @@
 : bytes
 | accounts
 : bytes
-|q "CREATE TABLE `accounts` (\n  `id` bigint NOT NULL AUTO_INCREMENT,\n  `email` varchar(190) NOT NULL,\n  `bio` text,\n  `status` enum('open','closed') NOT NULL DEFAULT 'open',\n  `flags` set('alpha','beta') DEFAULT 'alpha',\n  `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',\n  `raw_token` binary(8) NOT NULL DEFAULT 'ab\\0\\0\\0\\0\\0\\0',\n  `raw_bytes` varbinary(16) NOT NULL DEFAULT '\x01',\n  `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,\n  `meta` json DEFAULT NULL,\n  `coords` point NOT NULL /*!80003 SRID 4326 */,\n  `geom` geometry /*!80003 SRID 0 */ DEFAULT NULL,\n  `email_lower` varchar(190) GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,\n  `display_tag` varchar(220) GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,\n  `external_id` varchar(36) DEFAULT (uuid()),\n  `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,\n  `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),\n  `note` varchar(100) DEFAULT NULL COMMENT 'owner''s note \\\\ path',\n  PRIMARY KEY (`id`),\n  UNIQUE KEY `uk_email` (`email`),\n  KEY `idx_bio_prefix` (`bio`(32)),\n  KEY `idx_created_desc` (`created_at` DESC) COMMENT 'newest first',\n  KEY `idx_invisible` (`status`) /*!80000 INVISIBLE */,\n  SPATIAL KEY `sp_coords` (`coords`),\n  KEY `idx_expr` ((lower(`status`))),\n  FULLTEXT KEY `ft_bio` (`bio`),\n  CONSTRAINT `chk_balance` CHECK (((`balance` >= 0) and (`status` in (_utf8mb4'open',_utf8mb4'closed'))))\n) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='customer''s accounts'"
+| CREATE TABLE `accounts` (
+|   `id` bigint NOT NULL AUTO_INCREMENT,
+|   `email` varchar(190) NOT NULL,
+|   `bio` text,
+|   `status` enum('open','closed') NOT NULL DEFAULT 'open',
+|   `flags` set('alpha','beta') DEFAULT 'alpha',
+|   `balance` decimal(12,4) NOT NULL DEFAULT '0.0000',
+|   `raw_token` binary(8) NOT NULL DEFAULT 'ab\0\0\0\0\0\0',
+|   `raw_bytes` varbinary(16) NOT NULL DEFAULT 0x0100FE,
+|   `secret_code` varchar(32) DEFAULT 'hidden' /*!80023 INVISIBLE */,
+|   `meta` json DEFAULT NULL,
+|   `coords` point NOT NULL /*!80003 SRID 4326 */,
+|   `geom` geometry /*!80003 SRID 0 */ DEFAULT NULL,
+|   `email_lower` varchar(190) GENERATED ALWAYS AS (lower(`email`)) VIRTUAL,
+|   `display_tag` varchar(220) GENERATED ALWAYS AS (concat(`email`,_utf8mb4':',_utf8mb4'v1')) STORED,
+|   `external_id` varchar(36) DEFAULT (uuid()),
+|   `created_at` datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+|   `updated_at` datetime(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6) ON UPDATE CURRENT_TIMESTAMP(6),
+|   `note` varchar(100) DEFAULT NULL COMMENT 'owner''s note \\ path',
+|   PRIMARY KEY (`id`),
+|   UNIQUE KEY `uk_email` (`email`),
+|   KEY `idx_bio_prefix` (`bio`(32)),
+|   KEY `idx_created_desc` (`created_at` DESC) COMMENT 'newest first',
+|   KEY `idx_invisible` (`status`) /*!80000 INVISIBLE */,
+|   SPATIAL KEY `sp_coords` (`coords`),
+|   KEY `idx_expr` ((lower(`status`))),
+|   FULLTEXT KEY `ft_bio` (`bio`),
+|   CONSTRAINT `chk_balance` CHECK (((`balance` >= 0) and (`status` in (_utf8mb4'open',_utf8mb4'closed'))))
+| ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci COMMENT='customer''s accounts'
 > query
 |
 | 		SELECT

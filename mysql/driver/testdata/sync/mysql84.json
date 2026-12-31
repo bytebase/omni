@@ -60,7 +60,7 @@
             {
               "name": "raw_bytes",
               "position": 8,
-              "default": "0x01",
+              "default": "0x0100fe",
               "type": "varbinary(16)"
             },
             {

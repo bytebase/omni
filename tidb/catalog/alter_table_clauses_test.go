@@ -326,7 +326,7 @@ func TestCountedPartitionPlacement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(def, "PARTITION p0 ENGINE=InnoDB PLACEMENT POLICY=`x`") {
+	if !strings.Contains(def, "PARTITION `p0` ENGINE=InnoDB PLACEMENT POLICY=`x`") {
 		t.Errorf("the exported metadata renders without the policy:\n%s", def)
 	}
 	results, err := c.Exec("DROP PLACEMENT POLICY x;", nil)

@@ -1093,7 +1093,8 @@ message TablePartitionMetadata {
   // column that is not listed, the partition has its parent's.
   repeated NotNullConstraintMetadata not_null_constraints = 20;
 
-  // What follows the partition where a statement adds it: LOCATION '...' (Hive).
+  // What follows the partition where a statement adds it: LOCATION '...' (Hive),
+  // MAX_ROWS = n and MIN_ROWS = n (MariaDB and MySQL).
   repeated string clauses = 23;
 
   // How its files differ from its table's, such as SET SERDEPROPERTIES ('k'='v')
@@ -1554,7 +1555,7 @@ message IndexMetadata {
   // The columns it carries beside its keys: INCLUDE or STORING.
   repeated string storing_columns = 22;
 
-  // WITH of a vector index, each name=value (OceanBase).
+  // The options of a vector index, each name=value (MariaDB and OceanBase).
   repeated string vector_params = 23;
 
   // WITH PARSER (MySQL and OceanBase) and PARSER_PROPERTIES (OceanBase).

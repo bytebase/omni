@@ -541,8 +541,8 @@
 |   `c` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY KEY (`a,b`,`c`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `t_cache` (

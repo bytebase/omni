@@ -926,6 +926,14 @@ func metadataIndexConstraint(idx *metadata.IndexMetadata, t *metadata.TableMetad
 	if idx.GetComment() != "" {
 		c.IndexOptions = append(c.IndexOptions, &nodes.IndexOption{Name: "COMMENT", Value: &nodes.StringLit{Value: idx.GetComment()}})
 	}
+	if len(idx.GetVectorParams()) > 0 {
+		stmt, parseErr := parseFirstStatement[*nodes.CreateTableStmt]("CREATE TABLE `probe` (`c` VECTOR(1) NOT NULL, VECTOR KEY (`c`) " + strings.Join(idx.GetVectorParams(), " ") + ")")
+		if parseErr == nil && len(stmt.Constraints) == 1 {
+			c.IndexOptions = append(c.IndexOptions, stmt.Constraints[0].IndexOptions...)
+		} else if err == nil {
+			err = fmt.Errorf("vector index %q options: %w", idx.GetName(), parseErr)
+		}
+	}
 	return c, err
 }
 

@@ -746,7 +746,7 @@ func metadataPartitionClause(t *metadata.TableMetadata) (*nodes.PartitionClause,
 // AUTO_RANDOM, ON UPDATE, or generation expression that does not parse is left
 // out, and omitted is the first such error.
 func metadataColumnDef(col *metadata.ColumnMetadata) (def *nodes.ColumnDef, omitted error, err error) {
-	typeName, err := parseTypeName(col.GetType())
+	typeName, err := parseTypeName(columnTypeSQL(col.GetType()))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -832,13 +832,18 @@ func columnDefault(col *metadata.ColumnMetadata) (nodes.ExprNode, error) {
 	}
 	// information_schema reports a BIT default as its literal, b'101', which
 	// sync quotes like any other text.
-	if lit, ok := expr.(*nodes.StringLit); ok && strings.HasPrefix(strings.ToLower(strings.TrimSpace(col.GetType())), "bit") && bitLiteralText.MatchString(lit.Value) {
+	if lit, ok := expr.(*nodes.StringLit); ok && isBitLiteral(col.GetType(), lit.Value) {
 		return parseExpr(lit.Value)
 	}
 	return expr, nil
 }
 
 var bitLiteralText = regexp.MustCompile(`^[bB]'[01]*'$`)
+
+// isBitLiteral reports whether value is the text of a BIT column's literal.
+func isBitLiteral(columnType, value string) bool {
+	return strings.HasPrefix(strings.ToLower(strings.TrimSpace(columnType)), "bit") && bitLiteralText.MatchString(value)
+}
 
 // typeTakesDefault reports whether a column type shows a DEFAULT NULL clause,
 // which the BLOB, TEXT, and JSON types never do.
