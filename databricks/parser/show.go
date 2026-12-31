@@ -32,6 +32,7 @@ var showForms = []showForm{
 	{words: "PROVIDERS", like: true},
 	{words: "RECIPIENTS", like: true},
 	{words: "SHARES", like: true},
+	{words: "COLLATIONS", like: true},
 	{words: "USERS", like: true},
 	{words: "GROUPS", like: true},
 }
@@ -167,7 +168,10 @@ func (p *Parser) describeDatabricksForms(target *string) []func() error {
 				if form.path && p.atStringLit() {
 					err = p.parsePath()
 				} else if form.path {
-					*target, err = p.parseNamedTable()
+					first := p.pos
+					if *target, err = p.parseNamedTable(); err == nil {
+						err = p.checkTableOfCatalog(first)
+					}
 				} else {
 					*target, err = p.parseNameOf(form.name)
 				}
@@ -215,6 +219,11 @@ func (p *Parser) refreshDatabricksForms(target *string) []func() error {
 			}
 			p.matchWords("RESOLVE", "DBFS", "LOCATION")
 			return nil
+		}}
+	case p.atWords("FLOW"):
+		return []func() error{func() error {
+			p.advance()
+			return name(anyName)
 		}}
 	case p.atWords("TABLE"):
 		return []func() error{func() error {

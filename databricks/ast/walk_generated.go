@@ -65,6 +65,12 @@ func walkChildren(v Visitor, node Node) {
 		Walk(v, n.Else)
 	case *Cast:
 		Walk(v, n.Expr)
+	case *Drop:
+		for _, item := range n.Columns {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
 	case *Extend:
 		for _, item := range n.Items {
 			if item != nil {
@@ -81,6 +87,32 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+	case *GapFill:
+		Walk(v, n.Input)
+		for _, item := range n.PartitionBy {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.OrderBy != nil {
+			Walk(v, n.OrderBy)
+		}
+		for _, item := range n.Bins {
+			Walk(v, item)
+		}
+		for _, item := range n.Fill {
+			if item != nil {
+				Walk(v, item)
+			}
+		}
+		if n.Alias != nil {
+			Walk(v, n.Alias)
+		}
+	case *GapFillColumn:
+		if n.Column != nil {
+			Walk(v, n.Column)
+		}
+		Walk(v, n.Constant)
 	case *GroupingSet:
 		for _, item := range n.Sets {
 			Walk(v, item)

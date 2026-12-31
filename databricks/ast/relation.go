@@ -1,10 +1,10 @@
 package ast
 
 // Relation is an item of a FROM clause: *Table, *TableFunction, *Subquery,
-// *Values, *Join, *Alias, *LateralView, *Pivot, *Unpivot, *BinBy or
-// *MatchRecognize.
+// *Values, *Join, *Alias, *LateralView, *Pivot, *Unpivot, *BinBy,
+// *GapFill or *MatchRecognize.
 //
-// The Input of the last five, and the Left of a Join, is nil where the clause
+// The Input of the last six, and the Left of a Join, is nil where the clause
 // follows a FROM clause or a pipe it is no part of.
 type Relation interface {
 	Node
@@ -21,6 +21,7 @@ func (*LateralView) relation()    {}
 func (*Pivot) relation()          {}
 func (*Unpivot) relation()        {}
 func (*BinBy) relation()          {}
+func (*GapFill) relation()        {}
 func (*MatchRecognize) relation() {}
 
 // TableAlias names a relation, its columns, or both.
@@ -40,9 +41,17 @@ type Table struct {
 // TableFunction is a function that returns rows.
 type TableFunction struct {
 	Loc
-	Name  []string
-	Args  []Expr
-	Alias *TableAlias
+	Name []string
+	Args []Expr
+	// Columns are those that COLUMNS of JSON_TABLE makes.
+	Columns    []TypedName
+	Ordinality bool // WITH ORDINALITY
+	Alias      *TableAlias
+}
+
+// TypedName is a name with its type as written.
+type TypedName struct {
+	Name, Type string
 }
 
 // Subquery is a query in parentheses: a relation, or an expression that is its
@@ -134,6 +143,28 @@ type BinBy struct {
 	// The names given to the columns it adds, empty for the defaults.
 	BinStart, BinEnd, BinRatio string
 	Alias                      *TableAlias
+}
+
+// GapFill is GAP FILL, which adds the rows that a series of bins lacks.
+type GapFill struct {
+	Loc
+	Input       Relation
+	PartitionBy []*ColumnRef
+	OrderBy     *ColumnRef
+	// Bins are the values that lay out the bins: their width, and those of ALIGN
+	// TO, RANGE BETWEEN and MAX GAP.
+	Bins []Expr
+	Fill []*GapFillColumn
+	// The columns it adds, empty without the clause.
+	BinStart, IsGenerated string
+	Alias                 *TableAlias
+}
+
+// GapFillColumn is a column of FILL in GAP FILL.
+type GapFillColumn struct {
+	Loc
+	Column   *ColumnRef
+	Constant Expr // that fills it, or nil
 }
 
 // MatchRecognize is MATCH_RECOGNIZE.

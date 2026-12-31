@@ -122,6 +122,7 @@ func TestAccesses(t *testing.T) {
 		{"SELECT * FROM vector_search(query_text => 'q', index => 'other.s.i')", "other.s.i", "", "other.s.i"},
 		{"SELECT * FROM range(3), explode(array(1)), builtin.range(1)", "", "", ""},
 		{"SELECT * FROM t LATERAL VIEW explode(arr) x AS y", "t", "", ""},
+		{"SELECT * FROM t, LATERAL UNNEST(arr) WITH ORDINALITY u, LATERAL JSON_TABLE(b, '$' COLUMNS (c INT)) j", "t", "", ""},
 		{"SELECT * FROM TABLE(other.s.f(1))", "other.s.f", "", "other.s.f"},
 		{"SELECT * FROM omni_access.range(3)", "range", "", "range"},
 		{"SELECT f(a), other.s.g(a) FROM t", "t", "", ""},

@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 
@@ -18,9 +19,9 @@ func (p *Parser) parseQuery() (*ast.Query, error) {
 		return nil, err
 	}
 	defer p.leaveNesting()
-	prevWindowSeen := p.windowSpecSeen
-	p.windowSpecSeen = false
-	defer func() { p.windowSpecSeen = prevWindowSeen }()
+	prevSeen := p.seen
+	p.seen = seenCalls{}
+	defer func() { p.seen = prevSeen }()
 
 	p.queryDepth++
 	defer func() { p.queryDepth-- }()
@@ -267,15 +268,18 @@ func (p *Parser) parseCTEs() ([]*ast.CTE, bool, error) {
 // parseNamedQuery parses one CTE and returns its name as written, too.
 func (p *Parser) parseNamedQuery(isRecursive bool, scope map[string]struct{}) (string, *ast.CTE, error) {
 	isClause := p.cur().Kind == kwIDENTIFIER && p.peek(1).Kind == tokLParen
-	start, first := p.cur().Start, p.pos
-	name, err := p.parseErrorCapturingIdentifier()
+	start, name := p.cur().Start, ""
+	cteName, err := p.nameOf(func() (_ string, err error) {
+		name, err = p.parseErrorCapturingIdentifier()
+		return name, err
+	})
 	if err != nil {
 		return "", nil, err
 	}
 	if isClause && name != dynamicIdentifier {
 		return "", nil, p.errorf("IDENTIFIER needs a string here, got %q", p.peek(1).Text)
 	}
-	cte := &ast.CTE{Name: p.nameFrom(first)}
+	cte := &ast.CTE{Name: cteName}
 	if p.cur().Kind == tokLParen {
 		// Could be optional columnAliases=identifierList followed by AS? / MAX RECURSION LEVEL / (query), OR directly (query)!
 		cp := p.save()
@@ -288,6 +292,9 @@ func (p *Parser) parseNamedQuery(isRecursive bool, scope map[string]struct{}) (s
 	}
 	// Databricks Runtime 17.0+ MAX RECURSION LEVEL <n> clause.
 	if p.isMaxRecursionLevelStart() {
+		if !isRecursive {
+			return "", nil, p.errorf("MAX RECURSION LEVEL needs WITH RECURSIVE")
+		}
 		p.advance()
 		p.advance()
 		p.advance()
@@ -417,6 +424,9 @@ func (p *Parser) parsePipeStage() (ast.Stage, error) {
 	start := p.cur().Start
 	switch p.cur().Kind {
 	case kwSELECT:
+		prevSeen := p.seen
+		p.seen = seenCalls{}
+		defer func() { p.seen = prevSeen }()
 		sel, err := p.parseSelectClause()
 		if err != nil {
 			return nil, err
@@ -429,8 +439,14 @@ func (p *Parser) parsePipeStage() (ast.Stage, error) {
 			}
 		}
 		if p.cur().Kind == kwWINDOW {
+			used := p.seen.windows
 			if sel.Windows, err = p.parseWindowClause(); err != nil {
 				return nil, err
+			}
+			for _, name := range used {
+				if !slices.ContainsFunc(sel.Windows, func(w *ast.NamedWindow) bool { return w.Name == name }) {
+					return nil, p.errorf("window %q is not in the WINDOW clause", name)
+				}
 			}
 		}
 		sel.Loc = p.from(start)
@@ -451,7 +467,7 @@ func (p *Parser) parsePipeStage() (ast.Stage, error) {
 		return &ast.Set{Loc: p.from(start), Items: items}, nil
 	case kwDROP:
 		p.advance()
-		columns, err := p.parseIdentifierSeq()
+		columns, err := parseSeq(p, func() (*ast.ColumnRef, error) { return p.columnOf(p.parseMultipartIdentifier) })
 		if err != nil {
 			return nil, err
 		}
@@ -503,7 +519,14 @@ func (p *Parser) parsePipeStage() (ast.Stage, error) {
 		}
 		return join, nil
 	}
-	// sql-ref-syntax-qry-pipeline: the one stage whose word has no token.
+	// sql-ref-syntax-qry-pipeline: the stages whose words have no token.
+	if p.atWords("GAP", "FILL") {
+		gap, err := p.parseGapFill(start, nil)
+		if err != nil {
+			return nil, err
+		}
+		return gap, nil
+	}
 	if p.atWords("BIN", "BY") {
 		bin, err := p.parseBinBy(start, nil)
 		if err != nil {
@@ -542,19 +565,19 @@ func (p *Parser) parsePipeAssignment() (*ast.NamedExpr, error) {
 func (p *Parser) parsePipeAggregate() (ast.Stage, error) {
 	agg := &ast.Aggregate{}
 	start := p.advance().Start
-	prevWindowSeen := p.windowSpecSeen
-	defer func() { p.windowSpecSeen = prevWindowSeen }()
+	prevSeen := p.seen
+	defer func() { p.seen = prevSeen }()
 	var err error
 	// Spark v4.0.5 requires at least one aggregate expression or a GROUP BY
 	// clause after |> AGGREGATE, and rejects window expressions in both the
 	// aggregate and grouping lists whenever GROUP BY is present.
 	if p.cur().Kind == kwGROUP && p.peek(1).Kind == kwBY {
 		cpAgg := p.save()
-		p.windowSpecSeen = false
+		p.seen = seenCalls{}
 		agg.GroupBy, err = p.parseAggregationClause(true)
 		if err == nil && (p.isStatementEnd() || p.cur().Kind == tokRParen || p.cur().Kind == tokOperatorPipe || p.isQueryOrgStart()) {
-			if p.windowSpecSeen {
-				return nil, p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
+			if err := p.checkPipeGrouping(agg); err != nil {
+				return nil, err
 			}
 			agg.Loc = p.from(start)
 			return agg, nil
@@ -562,31 +585,42 @@ func (p *Parser) parsePipeAggregate() (ast.Stage, error) {
 		p.restore(cpAgg)
 		agg.GroupBy = nil
 	}
-	aggHasWindow := false
+	p.seen = seenCalls{}
 	if p.cur().Kind != tokEOF && p.cur().Kind != tokSemicolon &&
 		p.cur().Kind != tokRParen && p.cur().Kind != tokOperatorPipe && !p.isQueryOrgStart() {
-		p.windowSpecSeen = false
 		if agg.Items, err = p.parseNamedExpressionSeq(); err != nil {
 			return nil, err
 		}
-		aggHasWindow = p.windowSpecSeen
 	}
 	if p.cur().Kind == kwGROUP {
-		if aggHasWindow {
-			return nil, p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
-		}
-		p.windowSpecSeen = false
 		if agg.GroupBy, err = p.parseAggregationClause(true); err != nil {
 			return nil, err
 		}
-		if p.windowSpecSeen {
-			return nil, p.errorf("window expressions are not allowed in pipe AGGREGATE with GROUP BY")
+		if err := p.checkPipeGrouping(agg); err != nil {
+			return nil, err
 		}
 	} else if agg.Items == nil {
 		return nil, p.errorf("AGGREGATE pipe operator requires aggregate expressions or a GROUP BY clause")
 	}
 	agg.Loc = p.from(start)
 	return agg, nil
+}
+
+// checkPipeGrouping refuses what AGGREGATE of a pipeline does not take with GROUP
+// BY: a window, grouping(x), and an alias of a key that is the number of a column.
+func (p *Parser) checkPipeGrouping(agg *ast.Aggregate) error {
+	if p.seen.window || p.seen.grouping {
+		return p.errorf("window expressions and grouping functions are not allowed in pipe AGGREGATE with GROUP BY")
+	}
+	for _, key := range agg.GroupBy {
+		if named, ok := key.(*ast.NamedExpr); ok && named.Alias != "" {
+			loc := named.Expr.GetLoc()
+			if number := strings.Trim(p.src[loc.Start:loc.End], "()- \t\n"); number != "" && strings.Trim(number, "0123456789") == "" {
+				return p.errorf("the number of a column in GROUP BY cannot have an alias in pipe AGGREGATE")
+			}
+		}
+	}
+	return nil
 }
 
 func (p *Parser) isQueryOrgStart() bool {
@@ -698,10 +732,8 @@ func (p *Parser) parseFromStatementBody() (*ast.Select, error) {
 		if err := p.parseGrouping(sel); err != nil {
 			return nil, err
 		}
-		if p.cur().Kind == kwWINDOW {
-			if sel.Windows, err = p.parseWindowClause(); err != nil {
-				return nil, err
-			}
+		if err := p.parseQualifyAndWindow(sel); err != nil {
+			return nil, err
 		}
 	}
 	if sel.Tail, err = p.parseQueryOrganization(false, false); err != nil {
@@ -736,26 +768,33 @@ func (p *Parser) parseQuerySpecification() (*ast.Select, error) {
 	if err := p.parseGrouping(sel); err != nil {
 		return nil, err
 	}
-	// QUALIFY and WINDOW come in either order.
-	if p.atQualifyClause(0) {
-		p.advance()
-		if sel.Qualify, err = p.parseCondition(); err != nil {
-			return nil, err
-		}
-	}
-	if p.cur().Kind == kwWINDOW {
-		if sel.Windows, err = p.parseWindowClause(); err != nil {
-			return nil, err
-		}
-	}
-	if sel.Qualify == nil && p.atQualifyClause(0) {
-		p.advance()
-		if sel.Qualify, err = p.parseCondition(); err != nil {
-			return nil, err
-		}
+	if err := p.parseQualifyAndWindow(sel); err != nil {
+		return nil, err
 	}
 	sel.Loc = p.from(start)
 	return sel, nil
+}
+
+// parseQualifyAndWindow parses the QUALIFY and WINDOW clauses of sel, which come
+// in either order.
+func (p *Parser) parseQualifyAndWindow(sel *ast.Select) error {
+	qualify := func() (err error) {
+		if sel.Qualify == nil && p.atQualifyClause(0) {
+			p.advance()
+			sel.Qualify, err = p.parseCondition()
+		}
+		return err
+	}
+	if err := qualify(); err != nil {
+		return err
+	}
+	if p.cur().Kind == kwWINDOW {
+		var err error
+		if sel.Windows, err = p.parseWindowClause(); err != nil {
+			return err
+		}
+	}
+	return qualify()
 }
 
 // parseSelectList parses SELECT and its items, or a script that transforms the
@@ -978,9 +1017,10 @@ func (p *Parser) parseHint() error {
 }
 
 func (p *Parser) parseHintStatement() error {
-	if _, err := p.parseIdentifier(); err != nil {
-		return err
+	if !p.cur().Kind.isIdentifier() {
+		return p.errorf("expected the name of a hint, got %q", p.cur().Text)
 	}
+	p.advanceName() // IDENTIFIER, too, which computes no name here
 	if p.match(tokLParen) {
 		if _, err := parseSeq(p, p.parsePrimaryExpression); err != nil {
 			return err
@@ -1068,6 +1108,8 @@ func (p *Parser) parseRelation(start int, left ast.Relation, isJoinedOrComma boo
 			rel, err = p.parseMatchRecognize(start, rel)
 		case p.atWords("BIN", "BY"):
 			rel, err = p.parseBinBy(start, rel)
+		case p.atWords("GAP", "FILL"):
+			rel, err = p.parseGapFill(start, rel)
 		default:
 			return rel, nil
 		}
@@ -1384,7 +1426,7 @@ func (p *Parser) parseRelationPrimary() (ast.Relation, bool, error) {
 		p.advance()
 		// Commit directly to (query) once identified as a complete parenthesized query
 		// so nested malformed subqueries in FROM never reparse exponentially.
-		if p.startsWithCompleteParenQuery() {
+		if p.startsWithCompleteParenQuery() && !p.isJoinedValues() {
 			sub, err := p.parseSubqueryAfter(start)
 			if err != nil {
 				return nil, false, err
@@ -1475,6 +1517,27 @@ func (p *Parser) isValuesFollowedByRelationClause() bool {
 	return false
 }
 
+// isJoinedValues reports whether the VALUES here is the left side of a join that
+// goes on to the end of the parentheses, and no query of its own.
+func (p *Parser) isJoinedValues() bool {
+	if p.cur().Kind != kwVALUES {
+		return false
+	}
+	for i := 1; ; i++ {
+		switch p.peek(i).Kind {
+		case tokEOF, tokSemicolon, tokRParen, tokOperatorPipe:
+			return false
+		case tokLParen, tokLBracket:
+			if i = p.matchingCloseOffset(i); i < 0 {
+				return false
+			}
+		case kwJOIN:
+			next := p.peek(i + 1).Kind
+			return next.isIdentifier() || next == tokLParen
+		}
+	}
+}
+
 func (p *Parser) isValidRelationPrimaryEnd() bool {
 	k := p.cur().Kind
 	switch k {
@@ -1505,31 +1568,35 @@ func (p *Parser) isTemporalClauseStart() bool {
 func (p *Parser) parseTemporalClause() error {
 	p.match(kwFOR)
 	if p.match(kwSYSTEM_VERSION, kwVERSION) {
-		if _, err := p.expect(kwAS); err != nil {
+		if err := p.expectWords("AS", "OF"); err != nil {
 			return err
 		}
-		if _, err := p.expect(kwOF); err != nil {
-			return err
-		}
-		if p.match(tokInt) {
-			return nil
-		}
-		return p.parseStringLit()
+		return p.parseVersion()
 	}
 	if p.match(kwSYSTEM_TIME, kwTIMESTAMP) {
-		if _, err := p.expect(kwAS); err != nil {
+		if err := p.expectWords("AS", "OF"); err != nil {
 			return err
 		}
-		if _, err := p.expect(kwOF); err != nil {
-			return err
-		}
-		prevDisallow := p.disallowColumnRefs
-		p.disallowColumnRefs = true
-		_, err := p.parseValueExpression()
-		p.disallowColumnRefs = prevDisallow
-		return err
+		return p.parseVersionTime()
 	}
 	return p.errorf("expected temporal clause")
+}
+
+// parseVersion parses the number or the string that names a version of a table.
+func (p *Parser) parseVersion() error {
+	if p.match(tokInt) {
+		return nil
+	}
+	return p.parseStringLit()
+}
+
+// parseVersionTime parses the time of a version, which reads no column.
+func (p *Parser) parseVersionTime() error {
+	prevDisallow := p.disallowColumnRefs
+	p.disallowColumnRefs = true
+	_, err := p.parseValueExpression()
+	p.disallowColumnRefs = prevDisallow
+	return err
 }
 
 func (p *Parser) parseOptionsClause() error {
@@ -1552,7 +1619,7 @@ func (p *Parser) parseInlineTable() (*ast.Values, error) {
 		return nil, err
 	}
 	values.Loc = p.from(start.Start)
-	return values, nil
+	return values, p.checkInlineTable(values)
 }
 
 func (p *Parser) parseFunctionTable() (ast.Relation, bool, error) {
@@ -1580,7 +1647,7 @@ func (p *Parser) parseFunctionTable() (ast.Relation, bool, error) {
 		if singlePlainArg && p.cur().Kind == tokLParen {
 			p.recordRowsRef(parts, loc)
 			function := &ast.TableFunction{Name: parts}
-			return function, true, p.parseTableFunctionRest(start, function, false)
+			return function, true, p.parseTableFunctionRest(first, function, false)
 		}
 		p.recordTableRef(parts, loc)
 		if singlePlainArg {
@@ -1615,7 +1682,7 @@ func (p *Parser) parseFunctionTable() (ast.Relation, bool, error) {
 		p.recordRowsRef(parts, loc)
 	}
 	function := &ast.TableFunction{Name: parts}
-	if err := p.parseTableFunctionRest(start, function, wraps); err != nil {
+	if err := p.parseTableFunctionRest(first, function, wraps); err != nil {
 		return nil, false, err
 	}
 	if wraps {
@@ -1648,8 +1715,12 @@ func unwrapped(function *ast.TableFunction) ast.Relation {
 }
 
 // parseTableFunctionRest parses the arguments and the alias of a function, which
-// starts at start. It records what one that wraps reads.
-func (p *Parser) parseTableFunctionRest(start int, function *ast.TableFunction, wraps bool) error {
+// starts at the token first. It records what one that wraps reads.
+func (p *Parser) parseTableFunctionRest(first int, function *ast.TableFunction, wraps bool) error {
+	name := ""
+	if p.pos == first+1 {
+		name = strings.ToUpper(p.toks[first].Text)
+	}
 	if _, err := p.expect(tokLParen); err != nil {
 		return err
 	}
@@ -1659,6 +1730,11 @@ func (p *Parser) parseTableFunctionRest(start int, function *ast.TableFunction, 
 		if function.Args, err = parseSeq(p, p.parseFunctionTableArgument); err != nil {
 			return err
 		}
+		if name == "JSON_TABLE" && len(function.Args) == 2 && p.isStringLiteral(function.Args[1]) && p.matchWords("COLUMNS") {
+			if function.Columns, err = p.parseJSONTableColumns(); err != nil {
+				return err
+			}
+		}
 		if _, err := p.expect(tokRParen); err != nil {
 			return err
 		}
@@ -1667,10 +1743,57 @@ func (p *Parser) parseTableFunctionRest(start int, function *ast.TableFunction, 
 		}
 	}
 	p.condition(argPos)
+	isNamed := func(arg ast.Expr) bool { _, ok := arg.(*ast.NamedArg); return ok }
+	if name == "UNNEST" && len(function.Args) > 0 && !slices.ContainsFunc(function.Args, isNamed) && (first == 0 || !isWord(p.toks[first-1], "STREAM")) {
+		function.Ordinality = p.matchWords("WITH", "ORDINALITY")
+	}
+	if err := p.matchSourceName(first); err != nil {
+		return err
+	}
 	var err error
-	function.Alias, err = p.parseRelationAlias()
-	function.Loc = p.from(start)
+	if function.Ordinality || function.Columns != nil {
+		function.Alias, err = p.parseTableAlias()
+	} else {
+		function.Alias, err = p.parseRelationAlias()
+	}
+	function.Loc = p.from(p.toks[first].Start)
 	return err
+}
+
+// parseJSONTableColumns parses the columns of JSON_TABLE, and what it does with a
+// text that is no JSON, as Spark's jsonTable does.
+func (p *Parser) parseJSONTableColumns() ([]ast.TypedName, error) {
+	if _, err := p.expect(tokLParen); err != nil {
+		return nil, err
+	}
+	columns, err := parseSeq(p, func() (ast.TypedName, error) {
+		name, err := p.nameOf(p.parseErrorCapturingIdentifier)
+		if err != nil {
+			return ast.TypedName{}, err
+		}
+		if p.matchWords("FOR", "ORDINALITY") {
+			return ast.TypedName{Name: name, Type: "BIGINT"}, nil
+		}
+		typ, err := p.parseTypeText()
+		if err != nil {
+			return ast.TypedName{}, err
+		}
+		p.matchWords("EXISTS")
+		if p.matchWords("PATH") {
+			err = p.parseStringLit()
+		}
+		return ast.TypedName{Name: name, Type: typ}, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	if _, err := p.expect(tokRParen); err != nil {
+		return nil, err
+	}
+	if p.matchAnyWord("NULL", "ERROR") {
+		err = p.expectWords("ON", "ERROR")
+	}
+	return columns, err
 }
 
 func (p *Parser) parseFunctionTableArgument() (ast.Expr, error) {
@@ -2998,7 +3121,7 @@ func (p *Parser) parseWindowClause() ([]*ast.NamedWindow, error) {
 		return nil, err
 	}
 	// Map normalized window name -> true if defined with a concrete windowDef,
-	// false if defined as a reference to another named window (`WINDOW w2 AS (w1)`).
+	// false if defined as a reference to another named window (`WINDOW w2 AS w1`).
 	// Spark v4.0.5 AstBuilder.withWindows requires every window reference to
 	// target a concrete window specification (rejecting self-references, cycles,
 	// and reference chains).
@@ -3017,11 +3140,6 @@ func (p *Parser) parseWindowClause() ([]*ast.NamedWindow, error) {
 		}
 		if _, err := p.expect(kwAS); err != nil {
 			return nil, err
-		}
-		// Spark v4.0.5 AstBuilder.withWindows requires parenthesized windowSpec
-		// (`WINDOW w AS (...)`) and rejects bare window references (`WINDOW w AS w2`).
-		if p.cur().Kind != tokLParen {
-			return nil, p.errorf("window specification in WINDOW clause must be parenthesized")
 		}
 		spec, ref, err := p.parseWindowSpec()
 		if err != nil {
@@ -3045,17 +3163,17 @@ func (p *Parser) parseWindowClause() ([]*ast.NamedWindow, error) {
 	return windows, nil
 }
 
-// parseWindowSpec parses the name of a window or (...). It returns the name that
-// parentheses hold as written, too.
+// parseWindowSpec parses the name of a window or (...). It returns the name as
+// written, too.
 func (p *Parser) parseWindowSpec() (*ast.WindowSpec, string, error) {
 	spec, start, first := &ast.WindowSpec{}, p.cur().Start, p.pos
 	var err error
 	if !p.match(tokLParen) {
-		if _, err := p.parseErrorCapturingIdentifier(); err != nil {
+		if spec.Ref, err = p.nameOf(p.parseErrorCapturingIdentifier); err != nil {
 			return nil, "", err
 		}
-		spec.Loc, spec.Ref = p.from(start), p.nameFrom(first)
-		return spec, "", nil
+		spec.Loc = p.from(start)
+		return spec, p.toks[first].Text, nil
 	}
 	if p.match(tokRParen) {
 		spec.Loc = p.from(start)
@@ -3063,12 +3181,12 @@ func (p *Parser) parseWindowSpec() (*ast.WindowSpec, string, error) {
 	}
 	// Could be windowRef: (name) or windowDef: (CLUSTER BY ... | (PARTITION|DISTRIBUTE BY ...)? (ORDER|SORT BY ...)? windowFrame?)
 	cp := p.save()
-	if ref, err := p.parseErrorCapturingIdentifier(); err == nil && p.cur().Kind == tokRParen {
-		spec.Ref = p.nameFrom(cp.pos)
-		p.advance()
+	if spec.Ref, err = p.nameOf(p.parseErrorCapturingIdentifier); err == nil && p.match(tokRParen) {
 		spec.Loc = p.from(start)
-		return spec, ref, nil
+		return spec, p.toks[cp.pos].Text, nil
 	}
+	spec.Ref = ""
+
 	p.restore(cp)
 
 	if p.cur().Kind == kwCLUSTER && p.peek(1).Kind == kwBY {

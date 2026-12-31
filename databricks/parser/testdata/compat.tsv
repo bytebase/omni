@@ -20221,23 +20221,23 @@ reject	accept	engine	suite:databricks-probes	CREATE FUNCTION f() RETURN CAST('a'
 accept	accept	engine	suite:databricks-probes	CREATE FUNCTION f() RETURN position('a')
 accept	accept	engine	suite:databricks-probes	CREATE FUNCTION f() RETURN timestampdiff(foo, a, b)
 accept	accept	engine	suite:databricks-probes	CREATE FUNCTION f() RETURN (VALUES (1, 2), (1))
-accept	reject	engine	suite:databricks-probes	VALUES (1, 2), (1)
+reject	reject	engine	suite:databricks-probes	VALUES (1, 2), (1)
 accept	accept	engine	suite:databricks-probes	VALUES (1, 2), (a)
 accept	accept	engine	suite:databricks-probes	VALUES (a, 2), (1)
-accept	reject	engine	suite:databricks-probes	VALUES (1), ('a')
-accept	reject	engine	suite:databricks-probes	VALUES (1), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-probes	VALUES (1), ('a')
+reject	reject	engine	suite:databricks-probes	VALUES (1), (DATE'2020-01-01')
 accept	accept	engine	suite:databricks-probes	VALUES (1), (rand())
 accept	accept	engine	suite:databricks-probes	VALUES (1, 2), (rand())
-accept	reject	engine	suite:databricks-probes	SELECT * FROM VALUES (1, 2) AS t (a)
-accept	reject	engine	suite:databricks-probes	SELECT * FROM VALUES (1), (2) AS t (a, b)
-accept	reject	engine	suite:databricks-probes	SELECT * FROM VALUES 1, (2, 3)
+reject	reject	engine	suite:databricks-probes	SELECT * FROM VALUES (1, 2) AS t (a)
+reject	reject	engine	suite:databricks-probes	SELECT * FROM VALUES (1), (2) AS t (a, b)
+reject	reject	engine	suite:databricks-probes	SELECT * FROM VALUES 1, (2, 3)
 accept	accept	engine	suite:databricks-probes	SELECT * FROM VALUES struct(1, 2), (2, 3)
 accept	accept	engine	suite:databricks-probes	SELECT * FROM VALUES named_struct('a', 1), (2, 3)
 accept	accept	engine	suite:databricks-probes	SELECT * FROM VALUES (1, 2), ((3, 4))
-accept	reject	engine	suite:databricks-probes	INSERT INTO t VALUES (1, 2), (3)
+reject	reject	engine	suite:databricks-probes	INSERT INTO t VALUES (1, 2), (3)
 accept	accept	engine	suite:databricks-probes	INSERT INTO t VALUES (1, 2), (DEFAULT)
 accept	accept	engine	suite:databricks-probes	INSERT INTO t VALUES (1, DEFAULT), (3)
-accept	reject	engine	suite:databricks-probes	CREATE VIEW v AS VALUES (1, 2), (3)
+reject	reject	engine	suite:databricks-probes	CREATE VIEW v AS VALUES (1, 2), (3)
 reject	reject	engine	suite:databricks-probes	SELECT raw:['a' 'b']
 reject	reject	engine	suite:databricks-probes	SELECT raw:['a']['b' 'c']
 reject	reject	engine	suite:databricks-probes	SELECT raw:a['b' 'c']
@@ -22166,7 +22166,7 @@ reject	reject	engine	suite:databricks-near-misses	EXECUTE IMMEDIATE 'CREATE TABL
 reject	reject	engine	suite:databricks-near-misses	COMMENT ON CONNECTION  IS 'this is a mysql connection'
 reject	reject	engine	suite:databricks-near-misses	DESCRIBE QUERY TABLE TABLE person
 reject	reject	engine	suite:databricks-near-misses	SELECT c_age, COUNT(1) FROM person LATERAL VIEW (ARRAY(30, 60)) AS c_age LATERAL VIEW EXPLODE(ARRAY(40, 80)) AS d_age GROUP BY c_age
-accept	reject	engine	suite:databricks-near-misses	INSERT INTO person VALUES (100, 'John' , 30), (200, 'Mary' , NULL), (300, 'Mike' , 80), (400, 'Jerry' NULL), (500, 'Dan'  ,  50)
+reject	reject	engine	suite:databricks-near-misses	INSERT INTO person VALUES (100, 'John' , 30), (200, 'Mary' , NULL), (300, 'Mike' , 80), (400, 'Jerry' NULL), (500, 'Dan'  ,  50)
 reject	reject	engine	suite:databricks-near-misses	WITH RECURSIVE r(col) AS ( SELECT 'a' UNION ALL SELECT col || char(ascii(substr(col, -1)) + 1) FROM r WHERE LENGTH(col) < 10 ( ) SELECT * FROM r
 reject	reject	engine	suite:databricks-near-misses	ALTER SHARE some_share REMOVE VIEW shared_schema.
 reject	reject	engine	suite:databricks-near-misses	ALTER TABLE table_name SET TBLPROPERTIES ( = 'delta.feature.timestampNtz' = 'supported', 'delta.feature.timestampPrecision' = 'supported' )
@@ -23197,7 +23197,7 @@ reject	reject	engine	suite:databricks-near-misses	ALTER x PROVIDER cdc OWNER TO 
 reject	reject	engine	suite:databricks-near-misses	SELECT catalog_name, schema_name, , column_name, tag_name, tag_value FROM information_schema.column_tags
 reject	reject	engine	suite:databricks-near-misses	SELECT typeof(( castNULL AS VOID))
 reject	reject	engine	suite:databricks-near-misses	COMMENT ON SCHEMA my_schema IS ( 'This is my schema'
-accept	reject	engine	suite:databricks-near-misses	INSERT INTO new_students VALUES ('Peter' 'FR'), ('Jennie', 'UK'), ('Eva', NULL)
+reject	reject	engine	suite:databricks-near-misses	INSERT INTO new_students VALUES ('Peter' 'FR'), ('Jennie', 'UK'), ('Eva', NULL)
 accept	accept	engine	suite:databricks-near-misses	SELECT 'a'  'A'
 reject	reject	engine	suite:databricks-near-misses	SELECT = order_priority, measure(discounted_revenue) FROM discounted_sales_metrics GROUP BY ALL
 reject	reject	engine	suite:databricks-near-misses	SELECT substr('hello', 's' 3, 2)
@@ -23394,7 +23394,7 @@ accept	accept	engine	suite:databricks-near-misses	DECLARE VARIABLE DEFAULT RAND(
 accept	accept	engine	suite:databricks-near-misses	SELECT NOT * FROM inline(array(struct(1, 'a'), struct(2, 'b')))
 reject	accept	engine	suite:databricks-near-misses	SHOW STATISTICS FROM FOR COLUMNS cust_id, name AS JSON
 accept	accept	engine	suite:databricks-near-misses	REORG TABLE  WHERE date >= '2022-01-01' APPLY (PURGE)
-accept	reject	engine	suite:databricks-near-misses	SELECT c1 + c2 FROM VALUES('5' '7.6') AS T(c1, c2)
+reject	reject	engine	suite:databricks-near-misses	SELECT c1 + c2 FROM VALUES('5' '7.6') AS T(c1, c2)
 reject	reject	engine	suite:databricks-near-misses	REVOKE SELECT TABLE ON SHARE vaccines FROM RECIPIENT jab_me_now_corp
 reject	accept	engine	suite:databricks-near-misses	REVOKE SELECT ON ON TABLE t FROM aliens
 reject	accept	engine	suite:databricks-near-misses	SHOW GRANTS ON ON CONNECTION mysql_connection
@@ -23405,7 +23405,7 @@ accept	accept	engine	suite:databricks-near-misses	EXECUTE IMMEDIATE stmtStr USIN
 reject	accept	engine	suite:databricks-near-misses	CREATE FUNCTION non_eu_region (geo_region STRING) RETURNS BOOLEAN RETURN geo_region  'eu'
 reject	accept	engine	suite:databricks-near-misses	SELECT name, age FROM LIMIT -1
 reject	reject	engine	suite:databricks-near-misses	SELECT * FROM IDENTIFIER IDENTIFIER(view)
-accept	reject	engine	suite:databricks-near-misses	SELECT m['red'] FROM VALUES(('red', 1, 'green', 2)) AS T(m)
+reject	reject	engine	suite:databricks-near-misses	SELECT m['red'] FROM VALUES(('red', 1, 'green', 2)) AS T(m)
 reject	accept	engine	suite:databricks-near-misses	SHOW STATISTICS FROM FOR ALL COLUMNS AS JSON
 accept	accept	engine	suite:databricks-probes	SET DECFLOAT_ROUNDING_MODE = a
 accept	accept	engine	suite:databricks-probes	SET DECFLOAT_ROUNDING_MODE = ROUND_FLOOR
@@ -23437,3 +23437,1816 @@ accept	accept	engine	suite:databricks-probes	SELECT * FROM LATERAL(f(1))
 accept	accept	engine	suite:databricks-probes	SELECT * FROM LATERAL(cast(1 AS INT))
 accept	accept	engine	suite:databricks-probes	SELECT * FROM stream AS s
 accept	accept	engine	suite:databricks-probes	SELECT * FROM stream AS s JOIN a
+accept	accept	engine	suite:spark-sql-tests	select typeof(cast('2022-01-01 00:00:00.123456789' as timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	select typeof(cast('2022-01-01 00:00:00.123456789' as timestamp_ltz(7)))
+accept	accept	engine	suite:spark-sql-tests	select cast('a' as timestamp_ntz(9)) is null
+accept	accept	engine	suite:spark-sql-tests	select cast('a' as timestamp_ltz(9)) is null
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(9)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(8)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(7)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.000000000' as timestamp_ntz(9)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.000000999' as timestamp_ntz(9)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.000000001' as timestamp_ntz(8)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ltz(9)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ltz(7)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('1960-01-01 00:00:00.000000001' as timestamp_ntz(9)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('1960-01-01 00:00:00.123456789' as timestamp_ltz(7)) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(array(cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(9)), cast(null as timestamp_ntz(9))) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(map('k', cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(9))) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(named_struct('f', cast('2020-01-01 00:00:00.123456789' as timestamp_ltz(9))) as string)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast(null as timestamp_ntz(9)) as string)
+accept	accept	engine	suite:spark-sql-tests	select concat('ts=', cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(9)) as string))
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456' as timestamp_ntz) as timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ntz(9)) as timestamp_ntz)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast(cast('2020-01-01 00:00:00.123456' as timestamp_ntz) as timestamp_ntz(9)) as timestamp_ntz)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456' as timestamp) as timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	select cast(cast('2020-01-01 00:00:00.123456789' as timestamp_ltz(9)) as timestamp)
+accept	accept	engine	suite:spark-sql-tests	select cast(cast(cast('2020-01-01 00:00:00.123456' as timestamp) as timestamp_ltz(9)) as timestamp)
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ntz(7)
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ltz(8)
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ntz(7)::timestamp_ntz(9)
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ltz'1960-01-01 00:00:00.123456789'::timestamp_ltz(9)::timestamp_ltz(7)
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ntz(9))::timestamp_ntz(7)
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ltz(8))::timestamp_ltz(9)
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ntz(9)::timestamp_ltz(9)
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ltz(9)::timestamp_ntz(9)
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ntz(7)::timestamp_ltz(7)
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ntz'1960-01-01 00:00:00.123456789'::timestamp_ltz(7)::timestamp_ntz(7)
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ltz(9))::timestamp_ntz(7)
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ntz(8))::timestamp_ltz(9)
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp'2020-01-01 00:00:00.123456'::timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ntz'2020-01-01 00:00:00.123456'::timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ntz(6))
+accept	accept	engine	suite:spark-sql-tests	select typeof(timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ltz(6))
+accept	accept	engine	suite:spark-sql-tests	select timestamp'2020-01-01 00:00:00.123456'::timestamp_ntz(9)::timestamp
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ntz'2020-01-01 00:00:00.123456'::timestamp_ltz(9)::timestamp_ntz
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ltz'2020-01-01 00:00:00.123456789'::timestamp_ntz(6)::timestamp_ltz
+accept	accept	engine	suite:spark-sql-tests	select timestamp_ntz'2020-01-01 00:00:00.123456789'::timestamp_ltz(6)::timestamp_ntz
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp)::timestamp_ntz(9)
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ntz)::timestamp_ltz(9)
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ntz(9))::timestamp
+accept	accept	engine	suite:spark-sql-tests	select cast(null as timestamp_ltz(9))::timestamp_ntz
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ntz'2020-05-17 12:34:56.789012345'::timestamp_ntz(9) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ntz'2020-05-17 12:34:56.789012345'::timestamp_ntz(9) AS TIME(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ntz'2020-05-17 12:34:56.789012345'::timestamp_ntz(9) AS TIME(6))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ntz'2020-05-17 12:34:56.789012345'::timestamp_ntz(7) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(CAST(TIME'12:34:56' AS TIMESTAMP_NTZ(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345' AS TIMESTAMP_NTZ(9)) AS DATE) = current_date()
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345' AS TIMESTAMP_NTZ(9)) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345' AS TIMESTAMP_NTZ(7)) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345'::time(9) AS TIMESTAMP_NTZ(6)) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(NULL AS TIME) AS TIMESTAMP_NTZ(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(NULL AS TIMESTAMP_NTZ(9)) AS TIME(6))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(x AS TIME(9)) FROM VALUES (CAST(TIME'12:34:56.789012345' AS TIMESTAMP_NTZ(9))) t(x)
+accept	accept	engine	suite:spark-sql-tests	SELECT coalesce(time'12:34:56', timestamp_ntz'2020-05-17 12:34:56.789012345'::timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ltz'2020-05-17 12:34:56.789012345'::timestamp_ltz(9) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ltz'2020-05-17 12:34:56.789012345'::timestamp_ltz(9) AS TIME(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ltz'2020-05-17 12:34:56.789012345'::timestamp_ltz(9) AS TIME(6))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(timestamp_ltz'2020-05-17 12:34:56.789012345'::timestamp_ltz(7) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(CAST(TIME'12:34:56' AS TIMESTAMP_LTZ(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345' AS TIMESTAMP_LTZ(9)) AS DATE) = current_date()
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345' AS TIMESTAMP_LTZ(9)) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345' AS TIMESTAMP_LTZ(7)) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(TIME'12:34:56.789012345'::time(9) AS TIMESTAMP_LTZ(6)) AS TIME(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(NULL AS TIME) AS TIMESTAMP_LTZ(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(CAST(NULL AS TIMESTAMP_LTZ(9)) AS TIME(6))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(x AS TIME(9)) FROM VALUES (CAST(TIME'12:34:56.789012345' AS TIMESTAMP_LTZ(9))) t(x)
+accept	accept	engine	suite:spark-sql-tests	SELECT coalesce(time'12:34:56', timestamp_ltz'2020-05-17 12:34:56.789012345'::timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT coalesce( CAST('abcdef' AS VARCHAR(2) COLLATE UTF8_LCASE), CAST('x' AS VARCHAR(4) COLLATE UTF8_LCASE))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(concat( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast('b' AS CHAR(3) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT concat('<', concat( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast('b' AS CHAR(3) COLLATE UTF8_LCASE)), '>')
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(elt( 1, cast('ab' AS CHAR(5) COLLATE UTF8_LCASE), cast('x' AS CHAR(1) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT concat('<', elt( 1, cast('ab' AS CHAR(5) COLLATE UTF8_LCASE), cast('x' AS CHAR(1) COLLATE UTF8_LCASE)), '>')
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(cast('a' AS CHAR(2) COLLATE UTF8_LCASE))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(coalesce( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast('bb' AS CHAR(2) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(coalesce( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast('bb' AS CHAR(4) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT hex(coalesce( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast('bb' AS CHAR(4) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(coalesce( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast('bb' AS VARCHAR(4) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(coalesce( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast(1 AS CHAR(4) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT hex(coalesce( cast('a' AS CHAR(2) COLLATE UTF8_LCASE), cast(1 AS CHAR(4) COLLATE UTF8_LCASE)))
+accept	accept	engine	suite:spark-sql-tests	SELECT cast('a' AS CHAR(2) COLLATE UTF8_BINARY_RTRIM) = 'a'
+accept	accept	engine	suite:spark-sql-tests	SELECT cast('a' AS CHAR(2) COLLATE UTF8_BINARY_RTRIM) = cast('a' AS CHAR(4) COLLATE UTF8_BINARY_RTRIM)
+accept	accept	engine	suite:spark-sql-tests	SELECT cast('a' AS CHAR(2) COLLATE UTF8_LCASE) = cast('a' AS VARCHAR(2) COLLATE UTF8_LCASE)
+accept	accept	engine	suite:spark-sql-tests	SELECT cast('a' AS CHAR(2) COLLATE UTF8_LCASE) IN (cast('a' AS VARCHAR(2) COLLATE UTF8_LCASE))
+reject	reject	engine	suite:spark-sql-tests	WITH r(level) MAX RECURSION LEVEL 35 AS ( VALUES 0 UNION ALL SELECT level + 1 FROM r WHERE level < 30 ) SELECT * FROM r
+accept	accept	engine	suite:spark-sql-tests	select next_day(date'-5877641-06-23', 'MO'), next_day(date'-5877641-06-23', 'FR')
+accept	accept	engine	suite:spark-sql-tests	select next_day(date'+5881580-07-04', 'FR')
+accept	accept	engine	suite:spark-sql-tests	select next_day(date'+5881580-07-11', 'MO')
+accept	accept	engine	suite:spark-sql-tests	select last_day(date'-5877641-06-23'), last_day(date'+5881580-06-30')
+accept	accept	engine	suite:spark-sql-tests	select last_day(date'+5881580-07-11')
+accept	accept	engine	suite:spark-sql-tests	select trunc(date'-5877641-06-29', 'WEEK'), trunc(date'-5877641-07-01', 'WEEK'), trunc(date'-5877641-07-01', 'MM'), trunc(date'-5877641-07-01', 'QUARTER'), trunc(date'-5877640-06-23', 'YEAR')
+accept	accept	engine	suite:spark-sql-tests	select trunc(date'-5877641-06-28', 'WEEK')
+accept	accept	engine	suite:spark-sql-tests	select trunc(date'-5877641-06-30', 'MONTH')
+accept	accept	engine	suite:spark-sql-tests	select trunc(date'-5877641-06-23', 'QUARTER')
+accept	accept	engine	suite:spark-sql-tests	select trunc(date'-5877641-12-31', 'YEAR')
+accept	accept	engine	suite:spark-sql-tests	SELECT device_id, ts, battery_pct, is_gen FROM VALUES ('p1', TIMESTAMP_NTZ '2026-01-01 00:00:00', 90), ('p1', TIMESTAMP_NTZ '2026-01-01 00:45:00', 75), ('p2', TIMESTAMP_NTZ '2026-01-01 00:07:00', 60), ('p2', TIMESTAMP_NTZ '2026-01-01 00:30:00', 50) AS T(device_id, ts, battery_pct) GAP FILL ( PARTITION BY device_id ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES IS_GENERATED AS is_gen) ORDER BY device_id, ts
+accept	accept	engine	suite:spark-sql-tests	SELECT region, device_id, ts, battery_pct, is_gen FROM VALUES ('eu', 'p1', TIMESTAMP_NTZ '2026-01-01 00:00:00', 90), ('eu', 'p1', TIMESTAMP_NTZ '2026-01-01 00:45:00', 75), ('eu', 'p2', TIMESTAMP_NTZ '2026-01-01 00:00:00', 40), ('eu', 'p2', TIMESTAMP_NTZ '2026-01-01 00:30:00', 30), ('us', 'p1', TIMESTAMP_NTZ '2026-01-01 00:15:00', 60), ('us', 'p1', TIMESTAMP_NTZ '2026-01-01 00:45:00', 50) AS T(region, device_id, ts, battery_pct) GAP FILL ( PARTITION BY region, device_id ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES IS_GENERATED AS is_gen) ORDER BY region, device_id, ts
+accept	accept	engine	suite:spark-sql-tests	SELECT ts, ffill_pct, linear_pct FROM VALUES (TIMESTAMP_NTZ '2026-01-01 00:15:00', 60, 60), (TIMESTAMP_NTZ '2026-01-01 00:30:00', 55, 55) AS T(ts, ffill_pct, linear_pct) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES RANGE BETWEEN TIMESTAMP_NTZ '2026-01-01 00:00:00' AND TIMESTAMP_NTZ '2026-01-01 01:00:00' FILL (ffill_pct FFILL, linear_pct LINEAR)) ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	SELECT ts, ffill_pct, linear_pct FROM VALUES (TIMESTAMP_NTZ '2026-01-01 00:15:00', 60, 60), (TIMESTAMP_NTZ '2026-01-01 00:30:00', 55, 55) AS T(ts, ffill_pct, linear_pct) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES RANGE BETWEEN TIMESTAMP_NTZ '2026-01-01 00:00:00' AND TIMESTAMP_NTZ '2026-01-01 01:00:00' FILL (ffill_pct FFILL)) ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	SELECT ts, battery_pct FROM VALUES ('p4', TIMESTAMP_NTZ '2026-01-01 00:00:00', 90), ('p4', TIMESTAMP_NTZ '2026-01-01 00:30:00', 85), ('p4', TIMESTAMP_NTZ '2026-01-01 01:30:00', 60) AS T(device_id, ts, battery_pct) GAP FILL ( PARTITION BY device_id ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES MAX GAP INTERVAL 40 MINUTES FILL (battery_pct FORWARD FILL)) ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	WITH per_bucket AS ( SELECT device_id, TIME_BUCKET(INTERVAL 15 MINUTES, ts) AS ts, avg(battery_pct) AS battery_pct FROM VALUES ('p1', TIMESTAMP_NTZ '2026-01-01 00:02:00', 91), ('p1', TIMESTAMP_NTZ '2026-01-01 00:08:00', 89), ('p1', TIMESTAMP_NTZ '2026-01-01 00:50:00', 72) AS T(device_id, ts, battery_pct) GROUP BY ALL) SELECT device_id, ts, battery_pct, is_gen FROM per_bucket GAP FILL ( PARTITION BY device_id ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES FILL (battery_pct LINEAR) IS_GENERATED AS is_gen) ORDER BY device_id, ts
+accept	accept	engine	suite:spark-sql-tests	SELECT device_id, ts, bin_start, battery_pct, status, note, is_gen FROM VALUES ('p1', TIMESTAMP_NTZ '2026-01-01 00:05:00', 90, 'charging', 'start'), ('p1', TIMESTAMP_NTZ '2026-01-01 00:50:00', 75, 'idle', 'end'), ('p2', TIMESTAMP_NTZ '2026-01-01 00:12:00', 60, 'idle', 'only') AS T(device_id, ts, battery_pct, status, note) GAP FILL ( PARTITION BY device_id ORDER BY ts BIN WIDTH INTERVAL 5 MINUTES * 3 ALIGN TO TIMESTAMP_NTZ '1970-01-01 00:00:00' + INTERVAL 5 MINUTES FILL (battery_pct LINEAR, status CONSTANT upper('unknown')) BIN_START IS_GENERATED AS is_gen) ORDER BY device_id, ts
+accept	accept	engine	suite:spark-sql-tests	SELECT device_id, ts, bin_start, battery_pct, status, note, is_gen FROM VALUES ('p1', TIMESTAMP_NTZ '2026-01-01 00:05:00', 90, 'charging', 'start'), ('p1', TIMESTAMP_NTZ '2026-01-01 00:50:00', 75, 'idle', 'end'), ('p2', TIMESTAMP_NTZ '2026-01-01 00:12:00', 60, 'idle', 'only') AS T(device_id, ts, battery_pct, status, note) GAP FILL ( PARTITION BY device_id ORDER BY ts BIN WIDTH INTERVAL 5 MINUTES * 3 ALIGN TO TIMESTAMP_NTZ '1970-01-01 00:00:00' + INTERVAL 5 MINUTES FILL (battery_pct CONSTANT -1, status CONSTANT upper('unknown'), note NULL) BIN_START IS_GENERATED AS is_gen) ORDER BY device_id, ts
+accept	accept	engine	suite:spark-sql-tests	SELECT p, ts, v, bin_start, is_generated FROM VALUES ('p1', TIMESTAMP_NTZ '2026-01-01 00:15:00', 1), ('p1', CAST(NULL AS TIMESTAMP_NTZ), 2), ('p2', CAST(NULL AS TIMESTAMP_NTZ), 3), ('p2', CAST(NULL AS TIMESTAMP_NTZ), 4) AS T(p, ts, v) GAP FILL ( PARTITION BY p ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES RANGE BETWEEN TIMESTAMP_NTZ '2026-01-01 00:00:00' AND TIMESTAMP_NTZ '2026-01-01 01:00:00' FILL (v FFILL) BIN_START IS_GENERATED) ORDER BY p, ts, v
+accept	accept	engine	suite:spark-sql-tests	SELECT * FROM ( SELECT * FROM VALUES ('p1', TIMESTAMP_NTZ '2026-01-01 00:00:00', 1) AS T(p, ts, v) WHERE v > 1) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES RANGE BETWEEN TIMESTAMP_NTZ '2026-01-01 00:00:00' AND TIMESTAMP_NTZ '2026-01-01 01:00:00')
+accept	accept	engine	suite:spark-sql-tests	FROM VALUES (TIMESTAMP_NTZ '2026-01-01 00:00:00', '2026-01-01 00:00:00.123456789'), (TIMESTAMP_NTZ '2026-01-01 00:30:00', '2026-01-01 00:30:00.987654321') AS T(ts, s) |> SELECT ts, CAST(s AS TIMESTAMP_NTZ(9)) AS t9 |> GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES FILL (t9 FFILL) IS_GENERATED) |> SELECT ts, CAST(t9 AS STRING) AS t9, is_generated |> ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	SELECT ts, bin_start, is_generated FROM VALUES (TIMESTAMP '2026-03-07 00:00:00'), (TIMESTAMP '2026-03-10 00:00:00') AS T(ts) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 1 DAY BIN_START IS_GENERATED) ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	SELECT ts, v, is_generated FROM VALUES (TIMESTAMP_NTZ '2026-01-01 00:00:00', 1), (TIMESTAMP_NTZ '2026-01-01 00:30:00', NULL), (TIMESTAMP_NTZ '2026-01-01 01:00:00', 3) AS T(ts, v) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES FILL (v BFILL) IS_GENERATED) ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	SELECT ts, i, d, f, is_generated FROM VALUES (TIMESTAMP_NTZ '2026-01-01 00:00:00', 0, 0.00BD, 0.0D), (TIMESTAMP_NTZ '2026-01-01 00:20:00', NULL, NULL, NULL), (TIMESTAMP_NTZ '2026-01-01 01:00:00', 1, 1.01BD, 1.0D) AS T(ts, i, d, f) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES FILL (i LINEAR, d LINEAR, f LINEAR) IS_GENERATED) ORDER BY ts
+accept	accept	engine	suite:spark-sql-tests	SELECT k, ts, f, is_generated FROM VALUES ('a', TIMESTAMP_NTZ '2026-01-01 00:00:00', CAST('-0.0' AS FLOAT)), ('a', TIMESTAMP_NTZ '2026-01-01 00:45:00', CAST('-0.0' AS FLOAT)), ('b', TIMESTAMP_NTZ '2026-01-01 00:00:00', CAST('-0.0' AS FLOAT)), ('b', TIMESTAMP_NTZ '2026-01-01 00:45:00', CAST('-1.4E-45' AS FLOAT)) AS T(k, ts, f) GAP FILL ( PARTITION BY k ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES FILL (f LINEAR) IS_GENERATED) ORDER BY k, ts
+accept	accept	engine	suite:spark-sql-tests	SELECT d, v, bin_start, is_generated FROM VALUES (DATE '2026-01-01', 1), (DATE '2026-01-04', 4) AS T(d, v) GAP FILL ( ORDER BY d BIN WIDTH INTERVAL 1 DAY FILL (v FFILL) BIN_START IS_GENERATED) ORDER BY d
+accept	accept	engine	suite:spark-sql-tests	SELECT d, v, bin_start, is_generated FROM VALUES (DATE '2026-01-03', 1), (DATE '2026-01-05', 2), (DATE '2026-01-10', 3) AS T(d, v) GAP FILL ( ORDER BY d BIN WIDTH INTERVAL '48' HOUR RANGE BETWEEN DATE '2026-01-01' AND DATE '2026-01-12' MAX GAP INTERVAL 2 DAYS FILL (v CONSTANT 0) BIN_START IS_GENERATED) ORDER BY d
+accept	accept	engine	suite:spark-sql-tests	SELECT * FROM VALUES (TIMESTAMP_NTZ '9999-12-31 00:00:00'), (TIMESTAMP_NTZ '9999-12-31 00:00:00' + INTERVAL 2 DAYS) AS T(ts) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:spark-sql-tests	SELECT * FROM VALUES (TIMESTAMP_NTZ '2026-01-01 00:00:00') AS T(ts) GAP FILL ( ORDER BY ts BIN WIDTH INTERVAL 1 SECOND RANGE BETWEEN TIMESTAMP_NTZ '0001-01-01 00:00:00' AND TIMESTAMP_NTZ '9999-12-31 00:00:00')
+accept	reject	engine	suite:spark-sql-tests	SELECT IDENTIFIER((SELECT 'col1', 'col2')) FROM VALUES(1,2)
+reject	reject	engine	suite:spark-sql-tests	CREATE TEMPORARY VIEW IDENTIFIER('default.v')(c1) AS VALUES(1)
+reject	reject	engine	suite:spark-sql-tests	SELECT row_number() OVER IDENTIFIER('x.win') FROM VALUES(1) AS T(c1) WINDOW win AS (ORDER BY c1)
+reject	reject	engine	suite:spark-sql-tests	SELECT * FROM VALUES (1, 2) AS IDENTIFIER('schema.table')(c1, c2)
+reject	reject	engine	suite:spark-sql-tests	SELECT 1 AS IDENTIFIER('col1.col2')
+reject	reject	engine	suite:spark-sql-tests	SELECT /*+ IDENTIFIER('BROADCAST')(hint_test) */ * FROM hint_test
+reject	reject	engine	suite:spark-sql-tests	SELECT /*+ IDENTIFIER('MERGE')(hint_test) */ * FROM hint_test
+reject	reject	engine	suite:spark-sql-tests	select * from values ("one", 2.0), ("two") as data(a, b)
+reject	reject	engine	suite:spark-sql-tests	select * from values ("one"), ("two") as data(a, b)
+accept	accept	engine	suite:spark-sql-tests	select interval '-\t 1' day
+reject	accept	engine	suite:spark-sql-tests	CREATE OR REPLACE FUNCTION asof_match_count() RETURNS INT RETURN ( SELECT count(*) FROM asof_perm_trades t ASOF JOIN asof_perm_quotes q MATCH_CONDITION (t.trade_time >= q.quote_time) ON t.symbol = q.symbol )
+reject	accept	engine	suite:spark-sql-tests	CREATE OR REPLACE FUNCTION asof_matches() RETURNS TABLE (trade_time TIMESTAMP, bid_price DOUBLE) RETURN SELECT t.trade_time, q.bid_price FROM asof_perm_trades t ASOF JOIN asof_perm_quotes q MATCH_CONDITION (t.trade_time >= q.quote_time) ON t.symbol = q.symbol
+reject	accept	engine	suite:spark-sql-tests	BEGIN DECLARE fetched_time TIMESTAMP; DECLARE fetched_bid DOUBLE; DECLARE cur CURSOR FOR SELECT t.trade_time, q.bid_price FROM trades t ASOF JOIN quotes q MATCH_CONDITION (t.trade_time >= q.quote_time) ON t.symbol = q.symbol ORDER BY t.trade_time; OPEN cur; FETCH cur INTO fetched_time, fetched_bid; CLOSE cur; SELECT fetched_time, fetched_bid; END
+reject	reject	engine	suite:spark-sql-tests	SELECT u.user_id, p.product FROM users u JOIN products p APPROX NEAREST 0 BY SIMILARITY -abs(u.score - p.pscore)
+reject	reject	engine	suite:spark-sql-tests	SELECT u.user_id, p.product FROM users u JOIN products p APPROX NEAREST 100001 BY SIMILARITY -abs(u.score - p.pscore)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"id":7,"name":"Ada","tags":["x","y"],"addr":{"city":"NYC"},"score":null}', '$.id' RETURNING INT)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"id":7,"name":"Ada"}', '$.id' RETURNING INT) + 1
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"id":7}', '$.missing' DEFAULT '?' ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"id":7}', '$.missing' RETURNING INT DEFAULT 42 ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"id":7}', '$.missing' ERROR ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"addr":{"city":"NYC"}}', '$.addr' DEFAULT 'n/a' ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_value('not json', '$.a' DEFAULT 'bad' ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_value('not json', '$.a' ERROR ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"name":"Ada"}', '$.name' RETURNING INT)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"name":"Ada"}', '$.name' RETURNING INT ERROR ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"name":"Ada"}', '$.name' RETURNING INT DEFAULT -1 ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"a":"x"}', '$.b' DEFAULT 'e' ON EMPTY DEFAULT 'r' ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"v":"3.14"}', '$.v' RETURNING DOUBLE)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"v":"true"}', '$.v' RETURNING BOOLEAN)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"v":"2020-01-02"}', '$.v' RETURNING DATE)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{"a":1}', '$.a' RETURNING STRUCT<x:INT>)
+accept	accept	engine	suite:spark-sql-tests	select json_value('{}', '$.x' RETURNING INT DEFAULT array(1) ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_exists('not json', '$.a' TRUE ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_exists('not json', '$.a' FALSE ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_exists('not json', '$.a' UNKNOWN ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_exists('not json', '$.a' ERROR ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"tags":["x","y"]}', '$.tags[0]' WITH ARRAY WRAPPER)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"tags":["x","y"]}', '$.tags' WITH UNCONDITIONAL ARRAY WRAPPER)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"id":7}', '$.id' WITH ARRAY WRAPPER)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"id":7}', '$.id' WITH CONDITIONAL ARRAY WRAPPER)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"addr":{"city":"NYC"}}', '$.addr' WITH CONDITIONAL ARRAY WRAPPER)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"name":"Ada"}', '$.name' OMIT QUOTES)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"name":"Ada"}', '$.name' KEEP QUOTES)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"id":7}', '$.missing' EMPTY ARRAY ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"id":7}', '$.missing' EMPTY OBJECT ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"id":7}', '$.missing' ERROR ON EMPTY)
+accept	accept	engine	suite:spark-sql-tests	select json_query('not json', '$.a' EMPTY ARRAY ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_query('not json', '$.a' EMPTY OBJECT ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_query('not json', '$.a' ERROR ON ERROR)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"addr":{"city":"NYC"}}', '$.addr' RETURNING STRING)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"a":1}', '$.a' RETURNING INT)
+accept	accept	engine	suite:spark-sql-tests	select json_query('{"name":"Ada"}', '$.name' WITH ARRAY WRAPPER OMIT QUOTES)
+accept	accept	engine	suite:spark-sql-tests	select json_array(1, NULL, 3 NULL ON NULL)
+accept	accept	engine	suite:spark-sql-tests	select json_array('[1,2]' FORMAT JSON)
+accept	accept	engine	suite:spark-sql-tests	select json_array('{"a":1}' FORMAT JSON, 'x')
+accept	accept	engine	suite:spark-sql-tests	select json_array(123 FORMAT JSON)
+accept	accept	engine	suite:spark-sql-tests	select json_array('1,2' FORMAT JSON)
+accept	accept	engine	suite:spark-sql-tests	select json_array(NULL FORMAT JSON)
+accept	accept	engine	suite:spark-sql-tests	select json_array(NULL FORMAT JSON NULL ON NULL)
+accept	accept	engine	suite:spark-sql-tests	SELECT n_nationkey, sum(n_nationkey) OVER w1 AS s FROM nation WINDOW w1 AS w2, w2 AS (ORDER BY n_nationkey) ORDER BY n_nationkey
+accept	accept	engine	suite:spark-sql-tests	SELECT n_nationkey, sum(n_nationkey) OVER w2 AS s FROM nation WINDOW w1 AS (ORDER BY n_nationkey), w2 AS w1 ORDER BY n_nationkey
+accept	accept	engine	suite:spark-sql-tests	SELECT n_nationkey, sum(n_nationkey) OVER w2 AS s2, rank() OVER w3 AS r3 FROM nation WINDOW w1 AS (ORDER BY n_nationkey), w2 AS w1, w3 AS w1 ORDER BY n_nationkey
+reject	reject	engine	suite:spark-sql-tests	SELECT :x?
+accept	accept	engine	suite:spark-sql-tests	table st |> drop col.i1
+accept	accept	engine	suite:spark-sql-tests	table st |> drop col.i1, col.i2
+accept	accept	engine	suite:spark-sql-tests	table t |> as u |> drop u.x
+accept	accept	engine	suite:spark-sql-tests	select 1 as x, named_struct('x', 2, 'y', 3) as col |> as col |> drop col.x
+accept	accept	engine	suite:spark-sql-tests	select 1 as x, named_struct('middle', named_struct('inner', 2)) as outer |> drop outer.middle.inner
+accept	accept	engine	suite:spark-sql-tests	table st |> drop col.nonexistent
+reject	reject	engine	suite:spark-sql-tests	select 3 as x, 4 as y |> aggregate sum(y) group by 2 as grp
+reject	reject	engine	suite:spark-sql-tests	select 3 as x, 4 as y |> aggregate sum(y) group by x, 2 grp
+reject	reject	engine	suite:spark-sql-tests	select 3 as x, 4 as y |> aggregate sum(y) group by (2) as grp
+reject	reject	engine	suite:spark-sql-tests	select 3 as x, 4 as y |> aggregate sum(y) group by -1 as grp
+reject	reject	engine	suite:spark-sql-tests	table courseSales |> aggregate sum(earnings), grouping(course) + 1 group by course |> where course = 'dotNET' and `year` = '2013'
+reject	reject	engine	suite:spark-sql-tests	table courseSales |> aggregate sum(earnings), grouping_id(course) group by course |> where course = 'dotNET' and `year` = '2013'
+reject	reject	engine	suite:spark-sql-tests	table windowTestData |> select cate, val, sum(val) over w, first_value(val) over w window w1 as (partition by cate order by val)
+reject	reject	engine	suite:spark-sql-tests	table windowTestData |> select cate, val, sum(val) over w1, first_value(cate) over w2 window w1 as (partition by cate) window w2 as (order by val)
+accept	accept	engine	suite:spark-sql-tests	SELECT CASE 1 WHEN 0 THEN 1/0 WHEN 1 THEN 1 ELSE 2/0 END
+accept	accept	engine	suite:spark-sql-tests	SELECT CASE 'a' WHEN 'a' THEN 1 ELSE 2 END
+reject	reject	engine	suite:spark-sql-tests	SELECT date '1999 Jan 08'
+reject	reject	engine	suite:spark-sql-tests	SELECT date '1999 08 Jan'
+reject	reject	engine	suite:spark-sql-tests	SELECT date '1999 01 08'
+reject	reject	engine	suite:spark-sql-tests	SELECT date '1999 08 01'
+accept	accept	engine	suite:spark-sql-tests	SELECT date '5874898-01-01'
+accept	accept	engine	suite:spark-sql-tests	INSERT INTO TIMESTAMP_TBL VALUES (timestamp'tomorrow EST')
+accept	accept	engine	suite:spark-sql-tests	INSERT INTO TIMESTAMP_TBL VALUES (timestamp'tomorrow Zulu')
+accept	reject	engine	suite:spark-sql-tests	SELECT a, b, SUM(b) OVER(ORDER BY A ROWS BETWEEN 1 PRECEDING AND CURRENT ROW) FROM (VALUES(1,1),(2,2),(3,(cast('nan' as int))),(4,3),(5,4)) t(a,b)
+accept	accept	engine	suite:spark-sql-tests	SHOW COLLATIONS LIKE 'utf8_*'
+accept	accept	engine	suite:spark-sql-tests	SHOW COLLATIONS 'UTF8_BINARY'
+accept	accept	engine	suite:spark-sql-tests	SHOW COLLATIONS LIKE 'non_existing_collation_pattern'
+accept	accept	engine	suite:spark-sql-tests	REFRESH FLOW streaming_sql_golden_array_agg_flow
+accept	accept	engine	suite:spark-sql-tests	CREATE FLOW streaming_sql_golden_gap_fill_flow AS INSERT INTO streaming_sql_golden_gap_fill_sink BY NAME SELECT * FROM STREAM(streaming_sql_golden_gap_fill_source) GAP FILL (PARTITION BY p ORDER BY ts BIN WIDTH INTERVAL 15 MINUTES)
+reject	reject	engine	suite:spark-sql-tests	CREATE FLOW variant_colon_flow AS INSERT INTO variant_colon_sink BY NAME SELECT v:["a\"b"] FROM STREAM(variant_colon_source)
+accept	accept	engine	suite:spark-sql-tests	SELECT time_bucket(INTERVAL '1' SECOND, CAST('2024-06-20 10:00:00.123456789' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT time_bucket(INTERVAL '1' MONTH, CAST('2024-06-20 10:00:00.123456789' AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT time_bucket( INTERVAL '1' SECOND, CAST('2024-06-20 10:00:03.500000999' AS timestamp_ntz(9)), CAST('1970-01-01 00:00:00.000000500' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT time_bucket( INTERVAL '1' SECOND, CAST('2024-06-20 10:00:04.000000100' AS timestamp_ntz(9)), CAST('1970-01-01 00:00:00.000000500' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT time_bucket( INTERVAL '1' SECOND, CAST('2024-06-20 10:00:04.000000700' AS timestamp_ntz(9)), CAST('1970-01-01 00:00:00.000000500' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT time_bucket( INTERVAL '1' HOUR, CAST('2024-01-01 11:27:00.123456789' AS timestamp_ntz(9)), TIMESTAMP_NTZ '2024-01-01 00:00:00')
+accept	accept	engine	suite:spark-sql-tests	SELECT t, time_bucket(INTERVAL '1' HOUR, t) AS bucket FROM VALUES (CAST('2024-01-15 10:23:00.123456789' AS timestamp_ltz(9))), (CAST('2024-01-15 14:45:00.987654321' AS timestamp_ltz(9))) tab(t) ORDER BY t
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.123456789' AS timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.123456789' AS timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.123456789' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.999999000' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000999' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000001' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000001' AS timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000001' AS timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('1960-01-01 00:00:00.000000001' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('1960-01-01 00:00:00.123456789' AS timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT array(CAST('2020-01-01 00:00:00.123456789' AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT map('k', CAST('2020-01-01 00:00:00.123456789' AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT named_struct('f', CAST('2020-01-01 00:00:00.123456789' AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(NULL AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT array(CAST(NULL AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT map('k', CAST(NULL AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT named_struct('f', CAST(NULL AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT hour('2020-01-01 13:24:35.999999999' :: timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT second('2020-01-01 13:24:35.999999999' :: timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT hour(NULL :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT extract(SECOND FROM '2020-01-01 13:24:35.999999999' :: timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT extract(SECOND FROM '2020-01-01 13:24:35.999999999' :: timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT extract(SECOND FROM NULL :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT year(v), month(v), day(v), dayofyear(v) FROM VALUES ('2020-02-29 13:24:35.000000001' :: timestamp_ltz(7)) AS t(v)
+accept	accept	engine	suite:spark-sql-tests	SELECT year(v), month(v), day(v), dayofyear(v) FROM VALUES ('2020-02-29 13:24:35.999999999' :: timestamp_ltz(8)) AS t(v)
+accept	accept	engine	suite:spark-sql-tests	SELECT year(v), month(v), day(v), dayofyear(v) FROM VALUES ('2020-02-29 13:24:35.000000000' :: timestamp_ltz(9)) AS t(v)
+accept	accept	engine	suite:spark-sql-tests	SELECT year(NULL :: timestamp_ltz(9)), month(NULL :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT DATE '2020-01-01'::timestamp_ltz(9)
+accept	accept	engine	suite:spark-sql-tests	SELECT DATE '2020-01-01'::timestamp_ltz(7)
+accept	accept	engine	suite:spark-sql-tests	SELECT DATE '2020-01-01'::timestamp_ltz(9)::date
+accept	accept	engine	suite:spark-sql-tests	SELECT (NULL :: date) :: timestamp_ltz(9)
+accept	accept	engine	suite:spark-sql-tests	SELECT (NULL :: timestamp_ltz(9)) :: date
+accept	accept	engine	suite:spark-sql-tests	SELECT array(DATE '2020-01-01') :: array<timestamp_ltz(9)>
+accept	accept	engine	suite:spark-sql-tests	SELECT map(DATE '2020-01-01', 'v') :: map<timestamp_ltz(9), string>
+accept	accept	engine	suite:spark-sql-tests	SELECT named_struct('f', DATE '2020-01-01') :: struct<f: timestamp_ltz(9)>
+accept	accept	engine	suite:spark-sql-tests	SELECT dateadd('2020-01-31 12:00:00.1234567' :: timestamp_ltz(7), 30)
+accept	accept	engine	suite:spark-sql-tests	SELECT date_sub('2020-01-01 12:00:00.12345678' :: timestamp_ltz(8), -1)
+accept	accept	engine	suite:spark-sql-tests	SELECT date_add(NULL :: timestamp_ltz(9), 1), date_sub(NULL :: timestamp_ltz(9), 1)
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos(TIMESTAMP_LTZ '2020-01-02 03:04:05.123456789 UTC') - unix_nanos(CAST(TIMESTAMP_LTZ '2020-01-02 03:04:05 UTC' AS TIMESTAMP_LTZ(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT convert_timezone('Europe/Brussels', 'Europe/Moscow', '2022-03-27 03:00:00.123456789 UTC' :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof( to_utc_timestamp('2015-07-24 00:00:00.1234567 UTC' :: timestamp_ltz(7), 'Asia/Kolkata'))
+accept	accept	engine	suite:spark-sql-tests	SELECT from_utc_timestamp(CAST(NULL AS timestamp_ltz(9)), 'Asia/Kolkata')
+accept	accept	engine	suite:spark-sql-tests	SELECT max(c), min(c) FROM VALUES (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC'), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000999 UTC'), (CAST(NULL AS timestamp_ltz(9))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT k, count(*), sum(v) FROM VALUES (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC', 1), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC', 2), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000999 UTC', 3), (CAST(NULL AS timestamp_ltz(9)), 4), (CAST(NULL AS timestamp_ltz(9)), 5) AS t(k, v) GROUP BY k ORDER BY k
+accept	accept	engine	suite:spark-sql-tests	SELECT sort_array(collect_list(c)) FROM VALUES (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC'), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000999 UTC'), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC'), (CAST(NULL AS timestamp_ltz(9))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT to_unix_timestamp('2020-01-01 13:24:35.000000001 UTC' :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_timestamp('2020-01-01 13:24:35.999999999' :: timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_timestamp(NULL :: timestamp_ltz(9)), to_unix_timestamp(NULL :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT DISTINCT c FROM VALUES (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC'), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC'), (TIMESTAMP_LTZ '2020-01-01 00:00:00.000000999 UTC'), (CAST(NULL AS timestamp_ltz(9))) AS t(c) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos('2020-01-01 13:24:35.123456789 UTC' :: timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos('2020-01-01 13:24:35.123456789 UTC' :: timestamp_ltz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos(NULL :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( SELECT '1582-10-04 12:30:45.1234567' :: timestamp_ltz(7) AS c UNION ALL SELECT '1582-10-15 23:59:59.123456789' :: timestamp_ltz(9)) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( SELECT '2020-01-01 00:00:00.1234567' :: timestamp_ltz(7) AS c UNION ALL SELECT '2021-07-15 12:34:56.12345678' :: timestamp_ltz(8)) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( SELECT '2020-01-01 00:00:00.12345678' :: timestamp_ltz(8) AS c UNION ALL SELECT '2021-07-15 12:34:56.123456789' :: timestamp_ltz(9)) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT coalesce( '1969-12-31 23:59:59.0000001 Asia/Kolkata' :: timestamp_ltz(7), '1969-12-31 23:59:59.999999999 UTC' :: timestamp_ltz(9)) AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT CASE WHEN true THEN TIMESTAMP_LTZ '2026-06-21 10:16:30 Asia/Kathmandu' ELSE '2026-06-21 10:16:30.987654321 UTC' :: timestamp_ltz(9) END AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT coalesce( DATE '0001-01-01', '2020-01-01 00:00:00.12345678' :: timestamp_ltz(8)) AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(greatest(TIMESTAMP_LTZ '0001-01-01 00:00:00', '9999-12-31 23:59:59.999999999' :: timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT greatest(TIMESTAMP_LTZ '1500-03-01 12:00:00', '1582-10-15 00:00:00.123456789' :: timestamp_ltz(9), TIMESTAMP_LTZ '2026-06-21 10:16:30.5')
+accept	accept	engine	suite:spark-sql-tests	SELECT least('1970-01-01 00:00:00.0000001' :: timestamp_ltz(7), '1969-12-31 23:59:59.999999999' :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT array('0001-01-01 00:00:00.0000001' :: timestamp_ltz(7), TIMESTAMP_LTZ '2026-06-21 10:16:30 Asia/Kolkata', '9999-12-31 23:59:59.999999999' :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(array(TIMESTAMP_LTZ '9999-12-31 23:59:59', '0001-01-01 00:00:00.000000001' :: timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT map('min', '0001-01-01 00:00:00.000000001' :: timestamp_ltz(9), 'max', TIMESTAMP_LTZ '9999-12-31 23:59:59.999999')
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT coalesce( TIMESTAMP_NTZ '2026-06-21 10:16:30.123456789', '1970-01-01 00:00:00.000000001 UTC' :: timestamp_ltz(9)) AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c) FROM ( SELECT TIMESTAMP_NTZ '1582-10-15 00:00:00' AS c UNION ALL SELECT '9999-12-31 23:59:59.999999999' :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(coalesce('0001-01-01 00:00:00.0000001' :: timestamp_ntz(7), '2026-06-21 10:16:30.123456789 UTC' :: timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(CASE WHEN true THEN '1969-12-31 23:59:59.1234567' :: timestamp_ntz(7) ELSE '1970-01-01 00:00:00.123456789 UTC' :: timestamp_ltz(9) END)
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_micros('2020-01-01 13:24:35.999999999 UTC' :: timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_seconds(NULL :: timestamp_ltz(9)), unix_millis(NULL :: timestamp_ltz(9)), unix_micros(NULL :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT date_format('2020-01-01 13:24:35.123456789' :: timestamp_ltz(8), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT date_format('2020-01-01 13:24:35.123456789' :: timestamp_ltz(7), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT to_char('2020-01-01 13:24:35.123456789' :: timestamp_ltz(7), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT to_varchar('2020-01-01 13:24:35.123456789' :: timestamp_ltz(8), 'HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT date_format(NULL :: timestamp_ltz(9), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT date_trunc('HOUR', '2020-01-01 12:34:56.123456789 UTC' :: timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT date_trunc('DAY', '2020-01-01 04:00:00.000000123 UTC' :: timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( (SELECT '2020-01-01 00:00:00.0000009 UTC' :: timestamp_ltz(7) AS c) INTERSECT (SELECT '2020-01-01 00:00:00.000000900 UTC' :: timestamp_ltz(9))) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT '2020-01-01 00:00:00.000000500 UTC' :: timestamp_ltz(9) BETWEEN '2020-01-01 00:00:00.0000001 UTC' :: timestamp_ltz(7) AND TIMESTAMP_LTZ '2020-01-01 00:00:00.000001 UTC'
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT if(true, '2020-01-01 00:00:00.0000001 UTC' :: timestamp_ltz(7), TIMESTAMP_LTZ '2020-01-01 00:00:00.123456789 UTC') AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT nvl( CAST(NULL AS timestamp_ltz(9)), TIMESTAMP_LTZ '2020-01-01 00:00:00.000000999 UTC') AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT ifnull(TIMESTAMP_LTZ '2020-01-01 00:00:00.000000001 UTC', CAST(NULL AS timestamp_ltz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT try_to_timestamp('2020-01-01 13:24:35.12345678' :: timestamp_ltz(8), 'yyyy'), typeof(try_to_timestamp('2020-01-01 13:24:35.12345678' :: timestamp_ltz(8), 'yyyy'))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(median(c)), typeof(percentile(c, array(0.25, 0.75))), typeof(percentile_disc(0.5) WITHIN GROUP (ORDER BY c)) FROM VALUES (CAST('2020-01-01 12:00:00.0000001 UTC' AS timestamp_ltz(7))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT median(c), percentile(c, array(0.0, 1.0)) FROM VALUES (CAST('2020-01-01 12:00:00.0000001 UTC' AS timestamp_ltz(7))), (CAST('2020-01-01 12:00:00.0000004 UTC' AS timestamp_ltz(7))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(median(c)) FROM VALUES (CAST('2020-01-01 12:00:00.0000001 UTC' AS timestamp_ltz(7))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('epoch' AS timestamp_ltz(7)), CAST(' Epoch ' AS timestamp_ltz(8)), try_cast('EPOCH' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(CAST('now' AS timestamp_ltz(9))), CAST('now' AS timestamp_ltz(9)) IS NOT NULL
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('today' AS timestamp_ltz(9)) = CAST(current_date() AS timestamp_ltz(9)), CAST('tomorrow' AS timestamp_ltz(8)) = CAST(current_date() + 1 AS timestamp_ltz(8)), CAST('yesterday' AS timestamp_ltz(7)) = CAST(current_date() - 1 AS timestamp_ltz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('epochs' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('epoch' AS timestamp_ltz(9)), CAST('epochs' AS timestamp_ltz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.123456789' AS timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.123456789' AS timestamp_ntz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.123456789' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.999999000' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000999' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000001' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000001' AS timestamp_ntz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('2020-01-01 00:00:00.000000001' AS timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('1960-01-01 00:00:00.000000001' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('1960-01-01 00:00:00.123456789' AS timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT array(CAST('2020-01-01 00:00:00.123456789' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT map('k', CAST('2020-01-01 00:00:00.123456789' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT named_struct('f', CAST('2020-01-01 00:00:00.123456789' AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST(NULL AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT array(CAST(NULL AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT map('k', CAST(NULL AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT named_struct('f', CAST(NULL AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT hour('2020-01-01 13:24:35.999999999' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT second('2020-01-01 13:24:35.999999999' :: timestamp_ntz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT hour(NULL :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT extract(SECOND FROM '2020-01-01 13:24:35.999999999' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT extract(SECOND FROM '2020-01-01 13:24:35.999999999' :: timestamp_ntz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT extract(SECOND FROM NULL :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT year(v), month(v), day(v), dayofyear(v) FROM VALUES ('2020-02-29 13:24:35.000000001' :: timestamp_ntz(7)) AS t(v)
+accept	accept	engine	suite:spark-sql-tests	SELECT year(v), month(v), day(v), dayofyear(v) FROM VALUES ('2020-02-29 13:24:35.999999999' :: timestamp_ntz(8)) AS t(v)
+accept	accept	engine	suite:spark-sql-tests	SELECT year(v), month(v), day(v), dayofyear(v) FROM VALUES ('2020-02-29 13:24:35.000000000' :: timestamp_ntz(9)) AS t(v)
+accept	accept	engine	suite:spark-sql-tests	SELECT year(NULL :: timestamp_ntz(9)), month(NULL :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT DATE '2020-01-01'::timestamp_ntz(9)
+accept	accept	engine	suite:spark-sql-tests	SELECT DATE '2020-01-01'::timestamp_ntz(7)
+accept	accept	engine	suite:spark-sql-tests	SELECT DATE '2020-01-01'::timestamp_ntz(9)::date
+accept	accept	engine	suite:spark-sql-tests	SELECT (NULL :: date) :: timestamp_ntz(9)
+accept	accept	engine	suite:spark-sql-tests	SELECT (NULL :: timestamp_ntz(9)) :: date
+accept	accept	engine	suite:spark-sql-tests	SELECT array(DATE '2020-01-01') :: array<timestamp_ntz(9)>
+accept	accept	engine	suite:spark-sql-tests	SELECT map(DATE '2020-01-01', 'v') :: map<timestamp_ntz(9), string>
+accept	accept	engine	suite:spark-sql-tests	SELECT named_struct('f', DATE '2020-01-01') :: struct<f: timestamp_ntz(9)>
+accept	accept	engine	suite:spark-sql-tests	SELECT dateadd('2020-01-31 12:00:00.1234567' :: timestamp_ntz(7), 30)
+accept	accept	engine	suite:spark-sql-tests	SELECT date_sub('2020-01-01 12:00:00.12345678' :: timestamp_ntz(8), -1)
+accept	accept	engine	suite:spark-sql-tests	SELECT date_add(NULL :: timestamp_ntz(9), 1), date_sub(NULL :: timestamp_ntz(9), 1)
+accept	accept	engine	suite:spark-sql-tests	SELECT ('2020-01-02 03:04:05.1234567' :: timestamp_ntz(7)) - ('2020-01-01 03:04:05.000000009' :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos(TIMESTAMP_NTZ '2020-01-02 00:00:00.000000789') - unix_nanos(CAST(DATE '2020-01-01' AS TIMESTAMP_NTZ(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(convert_timezone('Europe/Brussels', 'Europe/Moscow', '2022-03-27 03:00:00.1234567' :: timestamp_ntz(7)))
+accept	accept	engine	suite:spark-sql-tests	SELECT convert_timezone('America/Los_Angeles', 'UTC', CAST(NULL AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof( to_utc_timestamp('2015-07-24 00:00:00.1234567' :: timestamp_ntz(7), 'America/Los_Angeles'))
+accept	accept	engine	suite:spark-sql-tests	SELECT from_utc_timestamp(CAST(NULL AS timestamp_ntz(9)), 'America/Los_Angeles')
+accept	accept	engine	suite:spark-sql-tests	SELECT max(c), min(c) FROM VALUES (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001'), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999'), (CAST(NULL AS timestamp_ntz(9))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT k, count(*), sum(v) FROM VALUES (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001', 1), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001', 2), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999', 3), (CAST(NULL AS timestamp_ntz(9)), 4), (CAST(NULL AS timestamp_ntz(9)), 5) AS t(k, v) GROUP BY k ORDER BY k
+accept	accept	engine	suite:spark-sql-tests	SELECT sort_array(collect_list(c)) FROM VALUES (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001'), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999'), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001'), (CAST(NULL AS timestamp_ntz(9))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_timestamp('2020-01-01 13:24:35.999999999' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT to_unix_timestamp('2020-01-01 13:24:35.000000001' :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_timestamp(NULL :: timestamp_ntz(9)), to_unix_timestamp(NULL :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT DISTINCT c FROM VALUES (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001'), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001'), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999'), (CAST(NULL AS timestamp_ntz(9))) AS t(c) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos('2020-01-01 13:24:35.123456789' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos('2020-01-01 13:24:35.123456789' :: timestamp_ntz(8))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_nanos(NULL :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( SELECT '1582-10-04 12:30:45.1234567' :: timestamp_ntz(7) AS c UNION ALL SELECT '1582-10-15 23:59:59.123456789' :: timestamp_ntz(9)) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( SELECT '2020-01-01 00:00:00.1234567' :: timestamp_ntz(7) AS c UNION ALL SELECT '2021-07-15 12:34:56.12345678' :: timestamp_ntz(8)) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( SELECT '2020-01-01 00:00:00.12345678' :: timestamp_ntz(8) AS c UNION ALL SELECT '2021-07-15 12:34:56.123456789' :: timestamp_ntz(9)) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT coalesce( '1969-12-31 23:59:59.0000001' :: timestamp_ntz(7), '1969-12-31 23:59:59.999999999' :: timestamp_ntz(9)) AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT CASE WHEN true THEN TIMESTAMP_NTZ '2026-06-21 10:16:30' ELSE '2026-06-21 10:16:30.987654321' :: timestamp_ntz(9) END AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT coalesce( DATE '0001-01-01', '2020-01-01 00:00:00.12345678' :: timestamp_ntz(8)) AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(greatest(TIMESTAMP_NTZ '0001-01-01 00:00:00', '9999-12-31 23:59:59.999999999' :: timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT greatest(TIMESTAMP_NTZ '1500-03-01 12:00:00', '1582-10-15 00:00:00.123456789' :: timestamp_ntz(9), TIMESTAMP_NTZ '2026-06-21 10:16:30.5')
+accept	accept	engine	suite:spark-sql-tests	SELECT least('1970-01-01 00:00:00.0000001' :: timestamp_ntz(7), '1969-12-31 23:59:59.999999999' :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT array('0001-01-01 00:00:00.0000001' :: timestamp_ntz(7), TIMESTAMP_NTZ '2026-06-21 10:16:30', '9999-12-31 23:59:59.999999999' :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(array(TIMESTAMP_NTZ '9999-12-31 23:59:59', '0001-01-01 00:00:00.000000001' :: timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT map('min', '0001-01-01 00:00:00.000000001' :: timestamp_ntz(9), 'max', TIMESTAMP_NTZ '9999-12-31 23:59:59.999999')
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_micros('2020-01-01 13:24:35.999999999' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT unix_seconds(NULL :: timestamp_ntz(9)), unix_millis(NULL :: timestamp_ntz(9)), unix_micros(NULL :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT date_format('2020-01-01 13:24:35.123456789' :: timestamp_ntz(8), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT date_format('2020-01-01 13:24:35.123456789' :: timestamp_ntz(7), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT to_char('2020-01-01 13:24:35.123456789' :: timestamp_ntz(7), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT to_varchar('2020-01-01 13:24:35.123456789' :: timestamp_ntz(8), 'HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT date_format(NULL :: timestamp_ntz(9), 'yyyy-MM-dd HH:mm:ss.SSSSSSSSS')
+accept	accept	engine	suite:spark-sql-tests	SELECT date_trunc('HOUR', '2020-01-01 12:34:56.123456789' :: timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT date_trunc('DAY', '2020-06-21 23:30:00.000000123' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(c), c FROM ( (SELECT '2020-01-01 00:00:00.0000009' :: timestamp_ntz(7) AS c) INTERSECT (SELECT '2020-01-01 00:00:00.000000900' :: timestamp_ntz(9))) ORDER BY c
+accept	accept	engine	suite:spark-sql-tests	SELECT '2020-01-01 00:00:00.000000500' :: timestamp_ntz(9) BETWEEN '2020-01-01 00:00:00.0000001' :: timestamp_ntz(7) AND TIMESTAMP_NTZ '2020-01-01 00:00:00.000001'
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT if(true, '2020-01-01 00:00:00.0000001' :: timestamp_ntz(7), TIMESTAMP_NTZ '2020-01-01 00:00:00.123456789') AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(v), v FROM (SELECT nvl( CAST(NULL AS timestamp_ntz(9)), TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999') AS v)
+accept	accept	engine	suite:spark-sql-tests	SELECT ifnull(TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001', CAST(NULL AS timestamp_ntz(9)))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof((SELECT CAST(NULL AS timestamp_ntz(9))))
+accept	accept	engine	suite:spark-sql-tests	SELECT k FROM VALUES ('2020-01-01 00:00:00.0000009' :: timestamp_ntz(7)) AS t(k) WHERE k NOT IN (SELECT TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999') ORDER BY k
+accept	accept	engine	suite:spark-sql-tests	SELECT k FROM VALUES (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000001'), (TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999') AS t(k) WHERE k NOT IN (SELECT TIMESTAMP_NTZ '2020-01-01 00:00:00.000000999' UNION ALL SELECT CAST(NULL AS timestamp_ntz(9))) ORDER BY k
+accept	accept	engine	suite:spark-sql-tests	SELECT timestampadd(NANOSECOND, 150, '2020-01-01 00:00:00.0000001' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT timestampadd(NANOSECOND, 50, '2020-01-01 00:00:00.0000001' :: timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT to_timestamp_ntz('2020-01-01 13:24:35.12345678' :: timestamp_ntz(8), 'yyyy'), typeof(to_timestamp_ntz('2020-01-01 13:24:35.12345678' :: timestamp_ntz(8), 'yyyy'))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(median(c)), typeof(percentile(c, array(0.25, 0.75))), typeof(percentile_disc(0.5) WITHIN GROUP (ORDER BY c)) FROM VALUES (CAST('2020-01-01 12:00:00.0000001' AS timestamp_ntz(7))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT median(c), percentile(c, array(0.0, 1.0)) FROM VALUES (CAST('2020-01-01 12:00:00.0000001' AS timestamp_ntz(7))), (CAST('2020-01-01 12:00:00.0000004' AS timestamp_ntz(7))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(median(c)) FROM VALUES (CAST('2020-01-01 12:00:00.0000001' AS timestamp_ntz(7))) AS t(c)
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('epoch' AS timestamp_ntz(7)), CAST(' Epoch ' AS timestamp_ntz(8)), try_cast('EPOCH' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT typeof(CAST('now' AS timestamp_ntz(9))), CAST('now' AS timestamp_ntz(9)) IS NOT NULL
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('today' AS timestamp_ntz(9)) = CAST(current_date() AS timestamp_ntz(9)), CAST('tomorrow' AS timestamp_ntz(8)) = CAST(current_date() + 1 AS timestamp_ntz(8)), CAST('yesterday' AS timestamp_ntz(7)) = CAST(current_date() - 1 AS timestamp_ntz(7))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('epochs' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CAST('epoch' AS timestamp_ntz(9)), CAST('epochs' AS timestamp_ntz(9))
+accept	accept	engine	suite:spark-sql-tests	SELECT CASE 1 WHEN 0 THEN 1/udf(0) WHEN 1 THEN 1 ELSE 2/0 END
+accept	accept	engine	suite:spark-sql-tests	SELECT CASE 'a' WHEN 'a' THEN udf(1) ELSE udf(2) END
+reject	reject	engine	suite:spark-sql-tests	select udf(a), udf(b) from values ("one", 2.0), ("two") as data(a, b)
+reject	reject	engine	suite:spark-sql-tests	select udf(a), udf(b) from values ("one"), ("two") as data(a, b)
+accept	accept	engine	suite:spark-sql-tests	SELECT * FROM UNNEST(array(10, 20, 30)) WITH ORDINALITY
+accept	accept	engine	suite:spark-sql-tests	SELECT val, pos FROM UNNEST(array('x', 'y')) WITH ORDINALITY AS t(val, pos)
+accept	accept	engine	suite:spark-sql-tests	SELECT * FROM UNNEST(array(1, 2), array(10, 20, 30)) WITH ORDINALITY AS t(a, b, ord)
+accept	accept	engine	suite:spark-sql-tests	SELECT id, x, y, ord FROM nested, LATERAL UNNEST(xs, ys) WITH ORDINALITY AS t(x, y, ord) ORDER BY id, ord
+accept	accept	engine	suite:spark-sql-tests	SELECT * FROM UNNEST(array(1, cast(null as int), 3)) WITH ORDINALITY
+reject	accept	engine	suite:spark-sql-tests	SELECT json_array(id, NULL) AS a, json_object('id': id) AS obj FROM VALUES (UUID 'ffffffffffffffffffffffffffffffff') AS t(id)
+accept	accept	engine	suite:databricks-forms	SHOW COLLATIONS
+accept	accept	engine	suite:databricks-forms	SHOW TABLES AS JSON
+reject	reject	engine	suite:databricks-forms	WITH a MAX RECURSION LEVEL 1(SELECT a) SELECT a
+accept	accept	engine	suite:databricks-forms	FROM a SELECT a QUALIFY a
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 zzz
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM VERSION 1
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 INCLUSIVE
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 INCLUSIVE zzz
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 INCREMENT
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 EXCLUSIVE
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 EXCLUSIVE zzz
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 EXECUTE
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 TO SYSTEM_VERSION 1
+accept	accept	engine	suite:databricks-forms	FROM a CHANGES FROM SYSTEM_VERSION 1 TO SYSTEM_VERSION 1 zzz
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a) zzz
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(PARTITION BY a ORDER BY a BIN WIDTH a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(PARTITION BY a, a ORDER BY a BIN WIDTH a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a BIN_START)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a ALIGN TO a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a RANGE BETWEEN a AND a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a BETWEEN a AND a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a LINEAR))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a MAX GAP a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a IS_GENERATED)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a BIN_START AS a)
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a) a
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a) AS a
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a LINEAR, a LINEAR))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a FFILL))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a FORWARD FILL))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a BFILL))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a BACKWARD FILL))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a CONSTANT a))
+accept	accept	engine	suite:databricks-forms	FROM a GAP FILL(ORDER BY a BIN WIDTH a FILL(a NULL))
+accept	accept	engine	suite:databricks-forms	FROM STREAM a IDENTIFIED BY a
+accept	accept	engine	suite:databricks-forms	FROM STREAM a IDENTIFIED BY a zzz
+accept	accept	engine	suite:databricks-forms	FROM UNNEST(a) WITH ORDINALITY
+accept	accept	engine	suite:databricks-forms	FROM UNNEST(a) WITH ORDINALITY zzz
+accept	accept	engine	suite:databricks-forms	FROM JSON_TABLE(a, 's' COLUMNS(a FOR ORDINALITY))
+accept	accept	engine	suite:databricks-forms	FROM a @V 1
+accept	accept	engine	suite:databricks-forms	FROM a @V 1 zzz
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' NULL ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' NULL ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 's' TRUE ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' WITHOUT WRAPPER)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' KEEP QUOTES)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' NULL ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' NULL ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(NULL ON NULL)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' ERROR ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' DEFAULT a ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 's' FALSE ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 's' UNKNOWN ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 's' ERROR ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' WITH WRAPPER)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' WITHOUT ARRAY WRAPPER)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' WITH CONDITIONAL WRAPPER)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' WITH UNCONDITIONAL WRAPPER)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' OMIT QUOTES)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' ERROR ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' EMPTY ARRAY ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' EMPTY OBJECT ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(ABSENT ON NULL)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(a FORMAT JSON)
+accept	accept	engine	suite:databricks-forms	SELECT a : [ ? ]
+accept	accept	engine	suite:databricks-forms	SELECT a |> GAP FILL(ORDER BY a BIN WIDTH a)
+accept	accept	engine	suite:databricks-forms	SELECT a |> GAP FILL(ORDER BY a BIN WIDTH a) zzz
+reject	reject	engine	suite:databricks-forms	VALUES (1), ('1')
+reject	reject	engine	suite:databricks-forms	VALUES (1), (true)
+reject	reject	engine	suite:databricks-forms	VALUES (1), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (1), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (1), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (1L), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES (1L), ('1')
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (true)
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (1L), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), ('1')
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (true)
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (1.5), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), ('1')
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (true)
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (true)
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES ('a'), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (true)
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES ('1'), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (true), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (true), (TIMESTAMP'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (true), (TIMESTAMP_NTZ'2020-01-01')
+reject	reject	engine	suite:databricks-forms	VALUES (true), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (true), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (true), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (true), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (true), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (true), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01'), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01'), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01'), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01'), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01'), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01'), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01'), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01'), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01'), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01'), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01'), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01'), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01'), (X'1F')
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01'), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01'), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01'), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01'), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01'), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F'), (INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F'), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F'), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F'), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F'), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY), (INTERVAL 1 MONTH)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 MONTH), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 MONTH), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 MONTH), (CAST('1' AS INT))
+reject	reject	engine	suite:databricks-forms	VALUES (1, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (1, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (1L, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1L, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (1L, 2), (1L, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (1.5, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1.5, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (1.5, 2), (1.5, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1e0D, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (1e0D, 2), (1e0D, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES ('a', 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES ('a', 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES ('a', 2), ('a', 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES ('1', 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES ('1', 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES ('1', 2), ('1', 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (true, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (true, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (true, 2), (true, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01', 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (DATE'2020-01-01', 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (DATE'2020-01-01', 2), (DATE'2020-01-01', 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01', 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (TIMESTAMP'2020-01-01', 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP'2020-01-01', 2), (TIMESTAMP'2020-01-01', 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01', 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (TIMESTAMP_NTZ'2020-01-01', 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (TIMESTAMP_NTZ'2020-01-01', 2), (TIMESTAMP_NTZ'2020-01-01', 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F', 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (X'1F', 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (X'1F', 2), (X'1F', 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (INTERVAL 1 DAY, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY, 2), (INTERVAL 1 DAY, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 MONTH, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (INTERVAL 1 MONTH, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (INTERVAL 1 MONTH, 2), (INTERVAL 1 MONTH, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (NULL, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (NULL, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (NULL, 2), (NULL, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (-1, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (-1, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (-1, 2), (-1, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (1 + 1, 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1 + 1, 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (1 + 1, 2), (1 + 1, 2, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (CAST('1' AS INT), 1), (2)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (CAST('1' AS INT), 1) AS t (a)
+reject	reject	engine	suite:databricks-forms	VALUES (CAST('1' AS INT), 2), (CAST('1' AS INT), 2, 3)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1), (2, 3) t(a)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM (VALUES (1), (2, 3)) t
+reject	reject	engine	suite:databricks-forms	MERGE INTO t USING (VALUES (1, 2), (3)) s ON true WHEN MATCHED THEN DELETE
+reject	reject	engine	suite:databricks-forms	CREATE TABLE a AS VALUES (1, 2), (3)
+reject	reject	engine	suite:databricks-forms	CREATE VIEW v AS SELECT * FROM VALUES (1) AS t (a, b)
+reject	reject	engine	suite:databricks-forms	ALTER VIEW v AS VALUES (1, 2), (3)
+reject	reject	engine	suite:databricks-forms	EXPLAIN VALUES (1, 2), (3)
+reject	reject	engine	suite:databricks-forms	SELECT (SELECT 1 FROM VALUES (1), (2, 3))
+reject	reject	engine	suite:databricks-forms	WITH a AS (VALUES (1, 2), (3)) SELECT 1
+reject	reject	engine	suite:databricks-forms	CREATE MATERIALIZED VIEW v AS VALUES (1, 2), (3)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (cast(1 as int))
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (1 + 1)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (-1)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (- 1)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (NOT true)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (1 = 1)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), (CASE WHEN true THEN 1 END)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 2), ('a' || 'b')
+reject	reject	engine	suite:databricks-forms	SELECT 1 FROM trades t ASOF JOIN quotes q MATCH_CONDITION (t.a >= q.a) ON t.s = q.s
+reject	reject	engine	suite:databricks-forms	SELECT 1 FROM trades t LEFT ASOF JOIN quotes q MATCH_CONDITION (t.a >= q.a) ON t.s = q.s
+reject	reject	engine	suite:databricks-forms	SELECT id?, name? FROM people
+reject	reject	engine	suite:databricks-forms	WITH r(level) MAX RECURSION LEVEL 35 AS (SELECT 1) SELECT * FROM r
+accept	accept	engine	suite:databricks-forms	WITH RECURSIVE r(level) MAX RECURSION LEVEL 35 AS (SELECT 1) SELECT * FROM r
+accept	accept	engine	suite:databricks-forms	CREATE TABLE products (x BIGINT GENERATED ALWAYS AS IDENTITY)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE products (x BIGINT GENERATED ALWAYS AS (a + 1))
+accept	accept	engine	suite:databricks-forms	CREATE TABLE products (x INT GENERATED ALWAYS AS (a + 1))
+reject	reject	engine	suite:databricks-forms	SELECT o FROM VALUES (CAST(NULL AS UUID)) t(o)
+reject	reject	engine	suite:databricks-forms	SELECT UUID 'ffffffffffffffffffffffffffffffff'
+reject	reject	engine	suite:databricks-forms	SELECT array_agg(page ORDER BY ts) FROM clicks
+reject	reject	engine	suite:databricks-forms	WITH v AS MATERIALIZED (SELECT 1) SELECT * FROM v
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP(10))
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP(5))
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP_NTZ(6))
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP_NTZ(5))
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP_NTZ(10))
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP_NTZ())
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP_NTZ(a))
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP_NTZ(7, 8))
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP(9) WITHOUT TIME ZONE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP WITHOUT TIME ZONE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP WITH LOCAL TIME ZONE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP(9) WITH LOCAL TIME ZONE)
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIMESTAMP(9) WITH TIME ZONE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIME(9))
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS TIME(10))
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIME(5) WITHOUT TIME ZONE)
+reject	reject	engine	suite:databricks-forms	SELECT CAST(x AS DATE(3))
+accept	accept	engine	suite:databricks-forms	SELECT CASE 1 WHEN 1 THEN 2 END
+accept	accept	engine	suite:databricks-forms	SELECT CASE 'a' WHEN 'a' THEN 2 END
+accept	accept	engine	suite:databricks-forms	SELECT CASE WHEN 1 THEN 2 END
+accept	accept	engine	suite:databricks-forms	SELECT CASE NULL WHEN 1 THEN 2 END
+reject	reject	engine	suite:databricks-forms	SELECT 1 | 2 |> aggregate sum(y) group by 2 as grp
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS VALUES (1), (DATE'2020-01-01')
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS VALUES ('a'), (1)
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS VALUES ('a'), (1, 2)
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS VALUES (1), (1, 2)
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS VALUES (1), (true)
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t AS VALUES (1), (DATE'2020-01-01')
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t AS VALUES ('a'), (1)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t AS VALUES ('a'), (1, 2)
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t AS VALUES (1), (1, 2)
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t AS VALUES (1), (true)
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURN (VALUES (1), (DATE'2020-01-01'))
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURN (VALUES ('a'), (1))
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURN (VALUES ('a'), (1, 2))
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURN (VALUES (1), (1, 2))
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURN (VALUES (1), (true))
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURNS TABLE RETURN VALUES (1), (DATE'2020-01-01')
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURNS TABLE RETURN VALUES ('a'), (1)
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURNS TABLE RETURN VALUES ('a'), (1, 2)
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURNS TABLE RETURN VALUES (1), (1, 2)
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURNS TABLE RETURN VALUES (1), (true)
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION f() RETURN (VALUES (1), (DATE'2020-01-01'))
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION f() RETURN (VALUES ('a'), (1))
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION f() RETURN (VALUES ('a'), (1, 2))
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION f() RETURN (VALUES (1), (1, 2))
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION f() RETURN (VALUES (1), (true))
+reject	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT c CHECK (a IN (SELECT * FROM VALUES (1), (DATE'2020-01-01')))
+reject	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT c CHECK (a IN (SELECT * FROM VALUES ('a'), (1)))
+reject	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT c CHECK (a IN (SELECT * FROM VALUES ('a'), (1, 2)))
+reject	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT c CHECK (a IN (SELECT * FROM VALUES (1), (1, 2)))
+reject	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT c CHECK (a IN (SELECT * FROM VALUES (1), (true)))
+reject	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT CHECK (a IN (SELECT * FROM VALUES (1), (DATE'2020-01-01'))))
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT CHECK (a IN (SELECT * FROM VALUES ('a'), (1))))
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT CHECK (a IN (SELECT * FROM VALUES ('a'), (1, 2))))
+reject	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT CHECK (a IN (SELECT * FROM VALUES (1), (1, 2))))
+reject	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT CHECK (a IN (SELECT * FROM VALUES (1), (true))))
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (a INT DEFAULT (SELECT 1 FROM VALUES (1), (DATE'2020-01-01')))
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT DEFAULT (SELECT 1 FROM VALUES ('a'), (1)))
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT DEFAULT (SELECT 1 FROM VALUES ('a'), (1, 2)))
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (a INT DEFAULT (SELECT 1 FROM VALUES (1), (1, 2)))
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (a INT DEFAULT (SELECT 1 FROM VALUES (1), (true)))
+reject	accept	engine	suite:databricks-forms	SET VAR x = (VALUES (1), (DATE'2020-01-01'))
+reject	accept	engine	suite:databricks-forms	SET VAR x = (VALUES ('a'), (1))
+reject	accept	engine	suite:databricks-forms	SET VAR x = (VALUES ('a'), (1, 2))
+reject	accept	engine	suite:databricks-forms	SET VAR x = (VALUES (1), (1, 2))
+reject	accept	engine	suite:databricks-forms	SET VAR x = (VALUES (1), (true))
+accept	accept	engine	suite:databricks-forms	SET x = (VALUES (1), (DATE'2020-01-01'))
+accept	accept	engine	suite:databricks-forms	SET x = (VALUES ('a'), (1))
+accept	accept	engine	suite:databricks-forms	SET x = (VALUES ('a'), (1, 2))
+accept	accept	engine	suite:databricks-forms	SET x = (VALUES (1), (1, 2))
+accept	accept	engine	suite:databricks-forms	SET x = (VALUES (1), (true))
+reject	reject	engine	suite:databricks-forms	SELECT (SELECT 1 FROM VALUES (1), (DATE'2020-01-01'))
+reject	reject	engine	suite:databricks-forms	SELECT (SELECT 1 FROM VALUES ('a'), (1))
+reject	reject	engine	suite:databricks-forms	SELECT (SELECT 1 FROM VALUES ('a'), (1, 2))
+reject	reject	engine	suite:databricks-forms	SELECT (SELECT 1 FROM VALUES (1), (1, 2))
+reject	reject	engine	suite:databricks-forms	SELECT (SELECT 1 FROM VALUES (1), (true))
+reject	reject	engine	suite:databricks-forms	DECLARE x INT DEFAULT (SELECT 1 FROM VALUES (1), (DATE'2020-01-01'))
+reject	reject	engine	suite:databricks-forms	DECLARE x INT DEFAULT (SELECT 1 FROM VALUES ('a'), (1))
+reject	reject	engine	suite:databricks-forms	DECLARE x INT DEFAULT (SELECT 1 FROM VALUES ('a'), (1, 2))
+reject	reject	engine	suite:databricks-forms	DECLARE x INT DEFAULT (SELECT 1 FROM VALUES (1), (1, 2))
+reject	reject	engine	suite:databricks-forms	DECLARE x INT DEFAULT (SELECT 1 FROM VALUES (1), (true))
+reject	reject	engine	suite:databricks-forms	ALTER VIEW v AS VALUES (1), (DATE'2020-01-01')
+reject	reject	engine	suite:databricks-forms	ALTER VIEW v AS VALUES ('a'), (1)
+reject	reject	engine	suite:databricks-forms	ALTER VIEW v AS VALUES ('a'), (1, 2)
+reject	reject	engine	suite:databricks-forms	ALTER VIEW v AS VALUES (1), (1, 2)
+reject	reject	engine	suite:databricks-forms	ALTER VIEW v AS VALUES (1), (true)
+reject	accept	engine	suite:databricks-forms	CREATE POLICY p ON TABLE t ROW FILTER f TO a FOR TABLES WHEN (SELECT 1 FROM VALUES (1), (DATE'2020-01-01'))
+accept	accept	engine	suite:databricks-forms	CREATE POLICY p ON TABLE t ROW FILTER f TO a FOR TABLES WHEN (SELECT 1 FROM VALUES ('a'), (1))
+accept	accept	engine	suite:databricks-forms	CREATE POLICY p ON TABLE t ROW FILTER f TO a FOR TABLES WHEN (SELECT 1 FROM VALUES ('a'), (1, 2))
+reject	accept	engine	suite:databricks-forms	CREATE POLICY p ON TABLE t ROW FILTER f TO a FOR TABLES WHEN (SELECT 1 FROM VALUES (1), (1, 2))
+reject	accept	engine	suite:databricks-forms	CREATE POLICY p ON TABLE t ROW FILTER f TO a FOR TABLES WHEN (SELECT 1 FROM VALUES (1), (true))
+reject	reject	engine	suite:databricks-forms	UPDATE t SET a = (SELECT 1 FROM VALUES (1), (DATE'2020-01-01'))
+reject	reject	engine	suite:databricks-forms	UPDATE t SET a = (SELECT 1 FROM VALUES ('a'), (1))
+reject	reject	engine	suite:databricks-forms	UPDATE t SET a = (SELECT 1 FROM VALUES ('a'), (1, 2))
+reject	reject	engine	suite:databricks-forms	UPDATE t SET a = (SELECT 1 FROM VALUES (1), (1, 2))
+reject	reject	engine	suite:databricks-forms	UPDATE t SET a = (SELECT 1 FROM VALUES (1), (true))
+reject	reject	engine	suite:databricks-forms	EXECUTE IMMEDIATE 'a' USING (SELECT 1 FROM VALUES (1), (DATE'2020-01-01'))
+reject	reject	engine	suite:databricks-forms	EXECUTE IMMEDIATE 'a' USING (SELECT 1 FROM VALUES ('a'), (1))
+reject	reject	engine	suite:databricks-forms	EXECUTE IMMEDIATE 'a' USING (SELECT 1 FROM VALUES ('a'), (1, 2))
+reject	reject	engine	suite:databricks-forms	EXECUTE IMMEDIATE 'a' USING (SELECT 1 FROM VALUES (1), (1, 2))
+reject	reject	engine	suite:databricks-forms	EXECUTE IMMEDIATE 'a' USING (SELECT 1 FROM VALUES (1), (true))
+reject	reject	engine	suite:databricks-forms	CREATE PROCEDURE p() LANGUAGE SQL AS BEGIN SELECT * FROM VALUES (1), (DATE'2020-01-01'); END
+reject	reject	engine	suite:databricks-forms	CREATE PROCEDURE p() LANGUAGE SQL AS BEGIN SELECT * FROM VALUES ('a'), (1); END
+reject	reject	engine	suite:databricks-forms	CREATE PROCEDURE p() LANGUAGE SQL AS BEGIN SELECT * FROM VALUES ('a'), (1, 2); END
+reject	reject	engine	suite:databricks-forms	CREATE PROCEDURE p() LANGUAGE SQL AS BEGIN SELECT * FROM VALUES (1), (1, 2); END
+reject	reject	engine	suite:databricks-forms	CREATE PROCEDURE p() LANGUAGE SQL AS BEGIN SELECT * FROM VALUES (1), (true); END
+reject	reject	engine	suite:databricks-forms	CREATE STREAMING TABLE t AS SELECT * FROM VALUES (1), (DATE'2020-01-01')
+accept	accept	engine	suite:databricks-forms	CREATE STREAMING TABLE t AS SELECT * FROM VALUES ('a'), (1)
+accept	accept	engine	suite:databricks-forms	CREATE STREAMING TABLE t AS SELECT * FROM VALUES ('a'), (1, 2)
+reject	reject	engine	suite:databricks-forms	CREATE STREAMING TABLE t AS SELECT * FROM VALUES (1), (1, 2)
+reject	reject	engine	suite:databricks-forms	CREATE STREAMING TABLE t AS SELECT * FROM VALUES (1), (true)
+reject	reject	engine	suite:databricks-forms	BEGIN CREATE VIEW v AS VALUES (1), (DATE'2020-01-01'); END
+accept	accept	engine	suite:databricks-forms	BEGIN CREATE VIEW v AS VALUES ('a'), (1); END
+accept	accept	engine	suite:databricks-forms	BEGIN CREATE VIEW v AS VALUES ('a'), (1, 2); END
+reject	reject	engine	suite:databricks-forms	BEGIN CREATE VIEW v AS VALUES (1), (1, 2); END
+reject	reject	engine	suite:databricks-forms	BEGIN CREATE VIEW v AS VALUES (1), (true); END
+reject	reject	engine	suite:databricks-forms	CALL p((SELECT 1 FROM VALUES (1), (DATE'2020-01-01')))
+reject	reject	engine	suite:databricks-forms	CALL p((SELECT 1 FROM VALUES ('a'), (1)))
+reject	reject	engine	suite:databricks-forms	CALL p((SELECT 1 FROM VALUES ('a'), (1, 2)))
+reject	reject	engine	suite:databricks-forms	CALL p((SELECT 1 FROM VALUES (1), (1, 2)))
+reject	reject	engine	suite:databricks-forms	CALL p((SELECT 1 FROM VALUES (1), (true)))
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS VARCHAR(2) COLLATE UTF8_LCASE)
+reject	reject	engine	suite:databricks-forms	SELECT CAST(a AS VARCHAR COLLATE UTF8_LCASE)
+reject	reject	engine	suite:databricks-forms	SELECT CAST(a AS CHAR COLLATE UTF8_LCASE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS CHARACTER(3) COLLATE UTF8_LCASE)
+reject	reject	engine	suite:databricks-forms	SELECT CAST(a AS CHAR(3) COLLATE nosuch)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a VARCHAR(3) COLLATE UTF8_LCASE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS TIMESTAMP(6) WITHOUT TIME ZONE)
+reject	reject	engine	suite:databricks-forms	SELECT CAST(a AS TIMESTAMP(5) WITHOUT TIME ZONE)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a TIMESTAMP_NTZ(9))
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS TIMESTAMP_LTZ(?))
+accept	accept	engine	suite:databricks-forms	SELECT a::TIMESTAMP(6)
+accept	accept	engine	suite:databricks-forms	REFRESH FLOW a
+accept	accept	engine	suite:databricks-forms	REFRESH FLOW a.b
+accept	accept	engine	suite:databricks-forms	REFRESH FLOW a.b.c
+accept	accept	engine	suite:databricks-forms	REFRESH FLOW `a b`
+reject	reject	engine	suite:databricks-forms	REFRESH FLOW a b
+accept	accept	engine	suite:databricks-forms	REFRESH FLOW
+reject	reject	engine	suite:databricks-forms	REFRESH FLOW a FULL
+accept	accept	engine	suite:databricks-forms	REFRESH FLOW IDENTIFIER('a')
+reject	reject	engine	suite:databricks-forms	REFRESH FLOW 'a'
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY ALIGN TO a ALIGN TO b)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY FILL (b LINEAR) FILL (c LINEAR))
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY FILL (b LINEAR, b FFILL))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY BIN_START BIN_START)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY IS_GENERATED IS_GENERATED)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY MAX GAP INTERVAL 1 DAY MAX GAP INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY RANGE BETWEEN a AND b RANGE BETWEEN a AND b)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY BETWEEN a AND b BETWEEN a AND b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY BETWEEN a AND b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a.b BIN WIDTH INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a, b BIN WIDTH INTERVAL 1 DAY)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a DESC BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a, b, c.d ORDER BY a BIN WIDTH INTERVAL 1 DAY) g
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY (a) ORDER BY a BIN WIDTH INTERVAL 1 DAY) g
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a ORDER BY a BIN WIDTH INTERVAL 1 DAY) g (x, y)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a ORDER BY a BIN WIDTH INTERVAL 1 DAY FILL (b.c LINEAR))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a ORDER BY a BIN WIDTH INTERVAL 1 DAY FILL ())
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a ORDER BY a BIN WIDTH INTERVAL 1 DAY FILL (b CONSTANT 1 + 1, c NULL))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (PARTITION BY a ORDER BY a BIN WIDTH INTERVAL 1 DAY FILL (b CONSTANT))
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY) JOIN u ON true
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY) GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t gap
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t AS gap
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t gap WHERE true
+accept	accept	engine	suite:databricks-forms	SELECT gap FROM t
+accept	accept	engine	suite:databricks-forms	SELECT gap fill FROM t
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t gap FILL
+accept	accept	engine	suite:databricks-forms	SELECT * FROM fill gap JOIN u
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t AS a GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t AS gap GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY) WHERE a = 1
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY) PIVOT (sum(a) FOR b IN (1))
+accept	accept	engine	suite:databricks-forms	SELECT * FROM (SELECT 1) GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t JOIN u ON true GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t TABLESAMPLE (10 PERCENT) GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	FROM t |> GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY BIN_START AS b) AS g |> SELECT 1
+accept	accept	engine	suite:databricks-forms	FROM t | GAP FILL (ORDER BY a BIN WIDTH INTERVAL 1 DAY)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST(array(1)) WITH ORDINALITY AS t(a, b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST(array(1)) WITH ORDINALITY t
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST(array(1)) t WITH ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST() WITH ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM explode(array(1)) WITH ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a.unnest(array(1)) WITH ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM `unnest`(array(1)) WITH ORDINALITY
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t, UNNEST(t.a) WITH ORDINALITY u
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t, LATERAL UNNEST(t.a) WITH ORDINALITY u
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST(array(1)) TABLESAMPLE (1 ROWS)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST(a => array(1))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST(a => array(1)) WITH ORDINALITY
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST(TABLE(t))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM UNNEST(array(1)) WITH ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST(array(1)) WITH ORDINALITY WATERMARK a DELAY OF INTERVAL 1 HOUR
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST(array(1)) WATERMARK a DELAY OF INTERVAL 1 HOUR
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST
+accept	accept	engine	suite:databricks-forms	SELECT UNNEST(array(1)) FROM t
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' RETURNING INT NULL ON EMPTY ERROR ON ERROR)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' ERROR ON ERROR NULL ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, b)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, b RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x', 'y')
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' RETURNING nosuch)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' RETURNING ARRAY<INT>)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' RETURNING STRUCT<a: INT>)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x') OVER ()
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(DISTINCT a, 'x')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x') FILTER (WHERE true)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a => 1, 'x')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a AND b, 'x')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a = b, 'x')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(*, 'x')
+reject	reject	engine	suite:databricks-forms	SELECT s.JSON_VALUE(a, 'x' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT `JSON_VALUE`(a, 'x' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT `JSON_VALUE`(a, 'x')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE FROM t
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE()
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, ?)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, :p)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' 'y')
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 'x' EMPTY ARRAY ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 'x')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, b)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 'x' NULL ON ERROR)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 'x' TRUE ON EMPTY)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 'x' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' RETURNING STRING WITH CONDITIONAL ARRAY WRAPPER EMPTY ARRAY ON EMPTY NULL ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' WITH ARRAY WRAPPER OMIT QUOTES)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' WITHOUT ARRAY WRAPPER OMIT QUOTES)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' WITH CONDITIONAL WRAPPER OMIT QUOTES)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' WITH WRAPPER KEEP QUOTES)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' OMIT QUOTES ON SCALAR STRING)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' DEFAULT 1 ON EMPTY)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 'x' TRUE ON ERROR)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY()
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(1, 2)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(1, a AND b)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(a FORMAT JSON, b ABSENT ON NULL RETURNING STRING)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(a RETURNING STRING)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(a RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(RETURNING STRING)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(a => 1)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(DISTINCT 1)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(1) OVER ()
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(*)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_ARRAY(a FORMAT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(FORMAT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_ARRAY(1 ERROR ON NULL)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_OBJECT('a' VALUE 1)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_OBJECT('a', 1)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_OBJECT('a' : 1)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_OBJECT()
+reject	reject	engine	suite:databricks-forms	SELECT JSON_OBJECT(KEY 'a' VALUE 1)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 'x' COLUMNS (b FOR ORDINALITY, c INT PATH 'x', d INT EXISTS PATH 'y', e INT) NULL ON ERROR) AS t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 'x' COLUMNS (b FOR ORDINALITY)) AS t (q)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 'x', 'y')
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 'x' COLUMNS (b INT) ERROR ON EMPTY)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 'x' COLUMNS ())
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, b COLUMNS (b INT))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM s.JSON_TABLE(a, 'x' COLUMNS (b INT))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 'x' COLUMNS (NESTED PATH 'x' COLUMNS (b INT)))
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t, JSON_TABLE(t.a, 'x' COLUMNS (b INT)) j
+accept	accept	engine	suite:databricks-forms	FROM t |> DROP a.b
+accept	accept	engine	suite:databricks-forms	FROM t |> DROP a.b, c.d.e
+reject	reject	engine	suite:databricks-forms	FROM t |> DROP a[0]
+reject	reject	engine	suite:databricks-forms	FROM t |> DROP (a)
+reject	reject	engine	suite:databricks-forms	FROM t |> SET a.b.c = 1, d = 2
+accept	accept	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS w2, w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS (w2), w2 AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS w3
+reject	reject	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS w1
+reject	reject	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS w2, w2 AS w1
+reject	reject	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS w2, w2 AS w3, w3 AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS (w2), w2 AS (w3), w3 AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT sum(a) OVER w1 FROM t WINDOW w1 AS (ORDER BY a), w1 AS (ORDER BY b)
+accept	accept	engine	suite:databricks-forms	FROM t SELECT a WINDOW w1 AS w2, w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	FROM t |> SELECT a WINDOW w AS (ORDER BY a) WINDOW v AS (ORDER BY b)
+accept	accept	engine	suite:databricks-forms	FROM t |> SELECT a WINDOW w AS (ORDER BY a), v AS (ORDER BY b)
+reject	reject	engine	suite:databricks-forms	FROM t |> SELECT sum(a) OVER w WINDOW v AS (ORDER BY b)
+accept	accept	engine	suite:databricks-forms	FROM t |> SELECT sum(a) OVER w
+accept	accept	engine	suite:databricks-forms	SELECT sum(a) OVER w FROM t
+accept	accept	engine	suite:databricks-forms	SELECT sum(a) OVER w FROM t WINDOW v AS (ORDER BY b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 TO VERSION 2 t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION '1' EXCLUSIVE TO VERSION 2 INCLUSIVE AS t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM TIMESTAMP '2020-01-01' TO TIMESTAMP '2020-01-02'
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM TIMESTAMP '2020-01-01' TO VERSION 2
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME current_date() EXCLUSIVE
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 WITH ('x' = 'y')
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 WITH ('x' = 'y') t
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION a
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION ?
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a t CHANGES FROM VERSION 1
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 TABLESAMPLE (1 ROWS)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM a CHANGES FROM VERSION 1 t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM a CHANGES
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM(a) CHANGES FROM VERSION 1
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM a CHANGES FROM VERSION 1 TO VERSION 2
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM a CHANGES FROM TIMESTAMP '2020-01-01' EXCLUSIVE
+accept	accept	engine	suite:databricks-forms	SELECT * FROM IDENTIFIER('a') CHANGES FROM VERSION 1
+reject	reject	engine	suite:databricks-forms	SELECT * FROM (SELECT 1) CHANGES FROM VERSION 1
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 JOIN b ON true
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM TIMESTAMP a.b
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 TO VERSION
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a @V 1
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a @v1
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a@v 1
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a @v '1'
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a @v x
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a @v -1
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a @ 20200101000000000
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a@20200101000000000
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM a IDENTIFIED BY b
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM a IDENTIFIED BY b AS t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM(a) IDENTIFIED BY b
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM f(1) IDENTIFIED BY b
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM(f(1)) IDENTIFIED BY b
+reject	reject	engine	suite:databricks-forms	SELECT * FROM a IDENTIFIED BY b
+reject	reject	engine	suite:databricks-forms	SELECT * FROM f(1) IDENTIFIED BY b
+accept	accept	engine	suite:databricks-forms	SELECT * FROM STREAM a IDENTIFIED BY b WATERMARK c DELAY OF INTERVAL 1 HOUR AS t
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM a WITH ('x' = 'y') IDENTIFIED BY b
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM a WATERMARK c DELAY OF INTERVAL 1 HOUR IDENTIFIED BY b
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM a IDENTIFIED BY 'b'
+accept	accept	engine	suite:databricks-forms	SHOW TABLES IN a LIKE 'x' AS JSON
+accept	accept	engine	suite:databricks-forms	SHOW TABLES IN a 'x' AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW TABLES AS
+reject	reject	engine	suite:databricks-forms	SHOW TABLES EXTENDED AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW VIEWS AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW SCHEMAS AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW TABLES DROPPED AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW COLUMNS IN t AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW FUNCTIONS AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW CATALOGS AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW VOLUMES AS JSON
+accept	accept	engine	suite:databricks-forms	SHOW TABLE EXTENDED LIKE 'x' AS JSON
+reject	reject	engine	suite:databricks-forms	SHOW TABLE EXTENDED IN a LIKE 'x' PARTITION (a = 1) AS JSON
+accept	accept	engine	suite:databricks-forms	SHOW PARTITIONS a AS JSON
+accept	accept	engine	suite:databricks-forms	SHOW PARTITIONS a PARTITION (a = 1) AS JSON
+accept	accept	engine	suite:databricks-forms	SHOW COLLATIONS LIKE 'x'
+accept	accept	engine	suite:databricks-forms	SHOW COLLATIONS "x"
+reject	reject	engine	suite:databricks-forms	SHOW COLLATIONS LIKE x
+reject	reject	engine	suite:databricks-forms	SHOW COLLATIONS IN a
+accept	accept	engine	suite:databricks-forms	SHOW COLLATIONS LIKE 'a' 'b'
+accept	accept	engine	suite:databricks-forms	FROM a SELECT a QUALIFY row_number() OVER (ORDER BY a) = 1
+accept	accept	engine	suite:databricks-forms	FROM a SELECT a WHERE b HAVING c QUALIFY d WINDOW w AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	FROM a SELECT a WINDOW w AS (ORDER BY a) QUALIFY d
+accept	accept	engine	suite:databricks-forms	FROM a SELECT a QUALIFY d ORDER BY a LIMIT 1
+accept	accept	engine	suite:databricks-forms	FROM a SELECT a QUALIFY d SELECT b QUALIFY e
+accept	accept	engine	suite:databricks-forms	FROM x INSERT INTO t SELECT v QUALIFY a INSERT INTO u SELECT w
+accept	accept	engine	suite:databricks-forms	SELECT * FROM (VALUES (1, 2) JOIN b)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM (VALUES (1, 2) v, b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM (VALUES (1, 2) v LEFT JOIN b ON true) x
+accept	accept	engine	suite:databricks-forms	SELECT * FROM ((SELECT 1) JOIN b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM ((SELECT 1) AS t JOIN b)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM (TABLE a JOIN b)
+accept	accept	engine	suite:databricks-forms	SELECT a:[?]
+accept	accept	engine	suite:databricks-forms	SELECT a:[:p]
+accept	accept	engine	suite:databricks-forms	SELECT a:b[?]
+accept	accept	engine	suite:databricks-forms	SELECT a:b[:p]
+reject	reject	engine	suite:databricks-forms	SELECT a:b[c]
+reject	reject	engine	suite:databricks-forms	SELECT v:["a\"b"]
+reject	reject	engine	suite:databricks-forms	SELECT v:['a\'b']
+accept	accept	engine	suite:databricks-forms	SELECT v:['a"b']
+accept	accept	engine	suite:databricks-forms	SELECT v:["ab"]
+accept	accept	engine	suite:databricks-forms	SELECT v:["a'b"]
+accept	accept	engine	suite:databricks-forms	SELECT v:['a\\b']
+accept	accept	engine	suite:databricks-forms	SELECT v:['a\nb']
+accept	accept	engine	suite:databricks-forms	SELECT v:['a]b']
+reject	reject	engine	suite:databricks-forms	SELECT v:['']
+accept	accept	engine	suite:databricks-forms	SELECT v:a['a"b']
+reject	reject	engine	suite:databricks-forms	WITH a MAX RECURSION LEVEL 1 AS (SELECT 1) SELECT 1
+accept	accept	engine	suite:databricks-forms	WITH RECURSIVE a MAX RECURSION LEVEL 1 AS (SELECT 1) SELECT 1
+accept	accept	engine	suite:databricks-forms	SELECT IDENTIFIER((SELECT 'col1'))
+accept	reject	engine	suite:databricks-forms	SELECT IDENTIFIER((SELECT 'col1', 'col2'))
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY VIEW IDENTIFIER('default.v') AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW IDENTIFIER('v') AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW IDENTIFIER('a' || '.b') AS SELECT 1
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY VIEW a.b AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW IDENTIFIER(:p) AS SELECT 1
+reject	reject	engine	suite:databricks-forms	SELECT sum(1) OVER IDENTIFIER('x.win') FROM t WINDOW win AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT sum(1) OVER IDENTIFIER('win') FROM t WINDOW win AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t AS IDENTIFIER('a.b')
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t AS IDENTIFIER('a')
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t AS IDENTIFIER('a' || 'b')
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t AS IDENTIFIER('`a.b`')
+reject	reject	engine	suite:databricks-forms	SELECT 1 AS IDENTIFIER('a.b')
+accept	accept	engine	suite:databricks-forms	SELECT 1 AS IDENTIFIER('`a.b`')
+reject	reject	engine	suite:databricks-forms	SELECT 1 AS IDENTIFIER('a b')
+reject	reject	engine	suite:databricks-forms	SELECT 1 AS IDENTIFIER('')
+reject	reject	engine	suite:databricks-forms	SELECT 1 AS IDENTIFIER('a..b')
+reject	reject	engine	suite:databricks-forms	SELECT 1 IDENTIFIER('a.b')
+reject	reject	engine	suite:databricks-forms	WITH IDENTIFIER('a.b') AS (SELECT 1) SELECT 1
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (IDENTIFIER('a.b') INT)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (IDENTIFIER('a') INT)
+accept	accept	engine	suite:databricks-forms	SELECT IDENTIFIER('a.b').c FROM t
+accept	accept	engine	suite:databricks-forms	SELECT t.IDENTIFIER('a.b') FROM t
+reject	reject	engine	suite:databricks-forms	SELECT /*+ IDENTIFIER('BROADCAST')(a) */ 1
+accept	accept	engine	suite:databricks-forms	SELECT /*+ IDENTIFIER(a) */ 1
+accept	accept	engine	suite:databricks-forms	SELECT /*+ BROADCAST(IDENTIFIER('a')) */ 1
+accept	accept	engine	suite:databricks-forms	SELECT /*+ nosuch(a) */ 1
+reject	reject	engine	suite:databricks-forms	SELECT 1 FROM t JOIN u APPROX NEAREST 0 BY SIMILARITY a
+accept	accept	engine	suite:databricks-forms	SELECT 1 FROM t JOIN u APPROX NEAREST 1 BY SIMILARITY a
+accept	accept	engine	suite:databricks-forms	SELECT 1 FROM t JOIN u APPROX NEAREST 100000 BY SIMILARITY a
+reject	reject	engine	suite:databricks-forms	SELECT 1 FROM t JOIN u APPROX NEAREST 100001 BY SIMILARITY a
+reject	reject	engine	suite:databricks-forms	SELECT 1 FROM t JOIN u EXACT NEAREST 100001 BY DISTANCE a
+reject	reject	engine	suite:databricks-forms	SELECT ?, :a
+accept	accept	engine	suite:databricks-forms	SELECT :a, :b
+reject	reject	engine	suite:databricks-forms	SELECT ? LIMIT :a
+reject	reject	engine	suite:databricks-forms	SELECT ?::INT, a:b
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 2 AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 2
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 1, 2 AS b
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY (2) AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY (2)
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY -1 AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY -1
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 1 + 1 AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 1.5 AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 'a' AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 2L AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY 2S AS grp
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY +2 AS grp
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE GROUP BY 2 AS grp
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y), grouping(a) GROUP BY a
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y), grouping_id(a) GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y), grouping_id() GROUP BY a
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE grouping(a) + 1 GROUP BY a
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(y) GROUP BY grouping(a)
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(grouping(a)) GROUP BY a
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE `grouping`(a) GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE s.grouping(a) GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE builtin.grouping(a) GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> SELECT grouping(a)
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-8-1'
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-08-01 12'
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-08-01T'
+accept	accept	engine	suite:databricks-forms	SELECT date '1999 '
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-08 '
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-08-01 x'
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-08-01Tx'
+reject	reject	engine	suite:databricks-forms	SELECT date '1999T'
+reject	reject	engine	suite:databricks-forms	SELECT date '1999-08T'
+reject	reject	engine	suite:databricks-forms	SELECT date '19990801'
+accept	accept	engine	suite:databricks-forms	SELECT date '+1999-08-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '-1999-08-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '0000-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '-0001-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '10000-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '5881580-07-11'
+reject	reject	engine	suite:databricks-forms	SELECT date '5881580-07-12'
+reject	reject	engine	suite:databricks-forms	SELECT date '5881581-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '-5877641-06-23'
+reject	reject	engine	suite:databricks-forms	SELECT date '-5877641-06-22'
+reject	reject	engine	suite:databricks-forms	SELECT date '99999999-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT date '05881580-07-11'
+reject	reject	engine	suite:databricks-forms	SELECT date '1999-2-30'
+accept	accept	engine	suite:databricks-forms	SELECT date '1999-2'
+reject	reject	engine	suite:databricks-forms	SELECT date '999-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date ' 1999-01-01 '
+accept	accept	engine	suite:databricks-forms	SELECT date 'today'
+accept	accept	engine	suite:databricks-forms	SELECT date 'today CET'
+accept	accept	engine	suite:databricks-forms	SELECT date 'epoch'
+accept	accept	engine	suite:databricks-forms	SELECT date 'now'
+accept	accept	engine	suite:databricks-forms	SELECT date 'Tomorrow UTC'
+reject	reject	engine	suite:databricks-forms	SELECT date 'today x'
+accept	accept	engine	suite:databricks-forms	SELECT date 'today  UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'tomorrow EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'tomorrow Zulu'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'tomorrow Zulux'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'tomorrow PST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'tomorrow America/New_York'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'tomorrow +01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'now EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'now'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'epoch UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'today'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'tomorrow EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '1:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '25:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'T11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 BST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00.123'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '11:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '-290308-12-21 19:59:06'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '294247-01-10 04:00:54.775807'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '294248-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '99999-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 1:2:3'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T'
+accept	accept	engine	suite:databricks-forms	SELECT interval '-\t 1' day
+accept	accept	engine	suite:databricks-forms	SELECT interval '- 1' day
+accept	accept	engine	suite:databricks-forms	SELECT interval '+ 1' day
+reject	reject	engine	suite:databricks-forms	SELECT interval '-  -1' day
+accept	accept	engine	suite:databricks-forms	SELECT interval '-1 ' day
+accept	accept	engine	suite:databricks-forms	SELECT interval ' -1' day
+accept	accept	engine	suite:databricks-forms	SELECT interval '-\n1' month
+accept	accept	engine	suite:databricks-forms	SELECT interval '- 1.5' second
+reject	reject	engine	suite:databricks-forms	SELECT interval '- 1-2' year to month
+reject	reject	engine	suite:databricks-forms	SELECT interval '-\t1 2' day to hour
+reject	reject	engine	suite:databricks-forms	VACUUM a.b.c.d
+accept	accept	engine	suite:databricks-forms	REORG TABLE a.b.c.d APPLY (PURGE)
+accept	accept	engine	suite:databricks-forms	OPTIMIZE a.b.c
+accept	accept	engine	suite:databricks-forms	OPTIMIZE delta.`/x`
+reject	reject	engine	suite:databricks-forms	OPTIMIZE IDENTIFIER('a.b.c.d')
+reject	reject	engine	suite:databricks-forms	DESCRIBE HISTORY a.b.c.d
+reject	reject	engine	suite:databricks-forms	DESCRIBE DETAIL a.b.c.d
+accept	accept	engine	suite:databricks-forms	RESTORE TABLE a.b.c.d TO VERSION AS OF 1
+reject	reject	engine	suite:databricks-forms	FSCK REPAIR TABLE a.b.c.d
+reject	reject	engine	suite:databricks-forms	CONVERT TO DELTA a.b.c.d
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a.b.c.d
+accept	accept	engine	suite:databricks-forms	ANALYZE TABLE a.b.c.d COMPUTE STATISTICS
+accept	accept	engine	suite:databricks-forms	CREATE TABLE products (x LONG GENERATED ALWAYS AS IDENTITY)
+reject	reject	engine	suite:databricks-forms	CREATE TABLE products (x INTEGER GENERATED ALWAYS AS IDENTITY)
+reject	reject	engine	suite:databricks-forms	SELECT date '2020 10:00'
+reject	reject	engine	suite:databricks-forms	SELECT date '2020-01 10:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020 10:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01 10:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01t10:00'
+reject	reject	engine	suite:databricks-forms	SELECT date '2020-01-01t10:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today+01:00'
+reject	reject	engine	suite:databricks-forms	SELECT date 'now CET'
+reject	reject	engine	suite:databricks-forms	SELECT date 'yesterday nosuch'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '24:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:60'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:0'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 't11:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp ' 11:00 '
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00Z'
+accept	accept	engine	suite:databricks-forms	SELECT interval '- 1 day'
+accept	accept	engine	suite:databricks-forms	SELECT interval '-1 day'
+accept	accept	engine	suite:databricks-forms	SELECT interval '-  1 day + 2 hours'
+accept	accept	engine	suite:databricks-forms	SELECT interval '1 day - 2 hours'
+accept	accept	engine	suite:databricks-forms	SELECT interval '- 1' day '- 2' hour
+reject	reject	engine	suite:databricks-forms	SELECT interval '1day'
+reject	reject	engine	suite:databricks-forms	SELECT a:b['']
+reject	reject	engine	suite:databricks-forms	SELECT a:b["x\"y"]
+reject	reject	engine	suite:databricks-forms	SELECT a:b['x\'y']
+reject	reject	engine	suite:databricks-forms	SELECT a:['x''y']
+reject	reject	engine	suite:databricks-forms	SELECT a:['x' 'y']
+reject	reject	engine	suite:databricks-forms	SELECT a:[r'x"y']
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS VARCHAR(3) COLLATE UTF8_LCASE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS CHAR(3) COLLATE unicode_ci)
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (a VARCHAR(3) COLLATE nosuch)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a VARCHAR(3) COLLATE UNICODE)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(a AS VARCHAR(?) COLLATE UTF8_LCASE)
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a CHARACTER(3) COLLATE UNICODE NOT NULL)
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (a VARCHAR(3) COLLATE UNICODE COLLATE UNICODE)
+accept	accept	engine	suite:databricks-forms	SELECT a::VARCHAR(3) COLLATE UNICODE
+accept	accept	engine	suite:databricks-forms	SELECT a::VARCHAR(3) COLLATE UNICODE COLLATE UTF8_LCASE
+reject	reject	engine	suite:databricks-forms	SELECT a::STRING COLLATE nosuch
+accept	accept	engine	suite:databricks-forms	FROM t |> SELECT sum(v) OVER w WINDOW w AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	FROM t |> SELECT sum(v) OVER w WINDOW w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	FROM t |> SELECT sum(v) OVER w
+reject	reject	engine	suite:databricks-forms	FROM t |> SELECT sum(v) OVER (w) WINDOW w2 AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	FROM t |> SELECT sum(v) OVER W WINDOW w AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT sum(v) OVER w FROM t WINDOW w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT sum(v) OVER W FROM t WINDOW w AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT sum(v) OVER w FROM t
+accept	accept	engine	suite:databricks-forms	SELECT sum(v) OVER w
+accept	accept	engine	suite:databricks-forms	SELECT sum(v) OVER w WINDOW w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT a FROM t ORDER BY sum(v) OVER w WINDOW w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT a FROM t QUALIFY sum(v) OVER w > 1 WINDOW w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT (SELECT sum(v) OVER w FROM u) FROM t WINDOW w2 AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	SELECT (SELECT sum(v) OVER w FROM u) FROM t WINDOW w AS (ORDER BY a)
+accept	accept	engine	suite:databricks-forms	FROM t SELECT sum(v) OVER w WINDOW w2 AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT ? ; SELECT :a
+reject	reject	engine	suite:databricks-forms	SELECT IDENTIFIER(:a), ?
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t LIMIT ? OFFSET :a
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW IDENTIFIER('session.v') AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW IDENTIFIER('system.session.v') AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW session.v AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW system.session.v AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION session.f() RETURN 1
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION a.f() RETURN 1
+reject	reject	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION IDENTIFIER('a.f')() RETURN 1
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE grouping() GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE grouping(a, b) GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE sum(a)
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE grouping(a)
+accept	accept	engine	suite:databricks-forms	FROM t |> AGGREGATE (SELECT grouping(a) FROM u GROUP BY a) GROUP BY a
+reject	reject	engine	suite:databricks-forms	FROM t |> AGGREGATE GROUPING(a) FILTER (WHERE a) GROUP BY a
+accept	accept	engine	suite:databricks-forms	FROM t |> DROP t.a, t.b
+accept	accept	engine	suite:databricks-forms	WITH t(a, b, s) AS (VALUES (1, 2, struct(3 AS x))) FROM t |> DROP t.a
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 PST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00PST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 PST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00PST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 PST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today PST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00EST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 EST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today EST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 CST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00CST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 CST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00CST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 CST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today CST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 BST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00BST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 BST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00BST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today BST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 MST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00MST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 MST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00MST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 MST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today MST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 HST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00HST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 HST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00HST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 HST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today HST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 CET'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00CET'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 CET'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00CET'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 CET'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today CET'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 Zulu'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00Zulu'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 Zulu'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00Zulu'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 Zulu'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today Zulu'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 GMT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00GMT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 GMT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00GMT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 GMT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today GMT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 UT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00UT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 UT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00UT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 UT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today UT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 Z'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00Z'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 Z'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00:00z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'today z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 +01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 +01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00+01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 +01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today +01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 +1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00+1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 +1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00+1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 +1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today +1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 -0130'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00-0130'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 -0130'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00-0130'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 -0130'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today -0130'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 America/Los_Angeles'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00America/Los_Angeles'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 America/Los_Angeles'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00America/Los_Angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 America/Los_Angeles'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today America/Los_Angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 ACT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00ACT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 ACT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00ACT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 ACT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today ACT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 JST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00JST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 JST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00JST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 JST'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today JST'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 UTC+1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00UTC+1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 UTC+1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00UTC+1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 UTC+1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today UTC+1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 GMT+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00GMT+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 GMT+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00GMT+01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 GMT+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today GMT+01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 UTC+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00UTC+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 UTC+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00UTC+01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 UTC+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today UTC+01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 EST5EDT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00EST5EDT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 EST5EDT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00EST5EDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 EST5EDT'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'today EST5EDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 utc'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00utc'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 utc'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00:00utc'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 utc'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'today utc'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 America/los_angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00America/los_angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 America/los_angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00:00America/los_angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 America/los_angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'today America/los_angeles'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 Local'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00Local'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 Local'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00:00Local'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 Local'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'today Local'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 +19:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00+19:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 +19:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00:00+19:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 +19:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'today +19:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00 PDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00PDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T11:00:00.5 PDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00:00PDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00 PDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'today PDT'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT date '11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp 'T11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'T11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz 'T11:00Z'
+reject	reject	engine	suite:databricks-forms	SELECT date 'T11:00Z'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'T11:00:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'T11:00:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz 'T11:00:00'
+reject	reject	engine	suite:databricks-forms	SELECT date 'T11:00:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp 'T1:2:3'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'T1:2:3'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz 'T1:2:3'
+reject	reject	engine	suite:databricks-forms	SELECT date 'T1:2:3'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '11'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '11'
+reject	reject	engine	suite:databricks-forms	SELECT date '11'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '11:'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '11:'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '11:'
+reject	reject	engine	suite:databricks-forms	SELECT date '11:'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:0:0.'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '11:0:0.'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '11:0:0.'
+reject	reject	engine	suite:databricks-forms	SELECT date '11:0:0.'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '11:00:00.1234567891'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '11:00:00.1234567891'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '11:00:00.1234567891'
+reject	reject	engine	suite:databricks-forms	SELECT date '11:00:00.1234567891'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:00:00.1234567891'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11:00:00.1234567891'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 11:00:00.1234567891'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 11:00:00.1234567891'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 11'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 11'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11:'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11:'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 11:'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 11:'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 11 UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11 UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 11 UTC'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 11 UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 1:2'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 1:2'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 1:2'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 1:2'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 1:2:3.'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 1:2:3.'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 1:2:3.'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 1:2:3.'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01  11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01  11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01  11:00'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01  11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01T 11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01T 11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01T 11:00'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01T 11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 T11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 T11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 T11:00'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 T11:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-1-1 1:1:1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-1-1 1:1:1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-1-1 1:1:1'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-1-1 1:1:1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '99999-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '99999-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT date '99999-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '294247-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '294247-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '294247-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT date '294247-01-10'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '294248-01-10'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '294248-01-10'
+accept	accept	engine	suite:databricks-forms	SELECT date '294248-01-10'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '-290308-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '-290308-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '-290308-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '-290308-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '+2020-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '+2020-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '+2020-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '+2020-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '+2020-01-01 11:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '+2020-01-01 11:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '+2020-01-01 11:00'
+accept	accept	engine	suite:databricks-forms	SELECT date '+2020-01-01 11:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 UTC'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 UTC'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01Z'
+reject	reject	engine	suite:databricks-forms	SELECT date '2020-01-01Z'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 +01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 +01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 +01:00'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 +01:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-01 foo'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 foo'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-01 foo'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-01-01 foo'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-0111:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-0111:00'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-0111:00'
+reject	reject	engine	suite:databricks-forms	SELECT date '2020-01-0111:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '2020-1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-1'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-1'
+accept	accept	engine	suite:databricks-forms	SELECT date '2020-1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-'
+reject	reject	engine	suite:databricks-forms	SELECT date '2020-'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '2020-01-'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '2020-01-'
+reject	reject	engine	suite:databricks-forms	SELECT date '2020-01-'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '1'
+reject	reject	engine	suite:databricks-forms	SELECT date '1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '12345678-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '12345678-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '12345678-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT date '12345678-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '1234567-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '1234567-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '1234567-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT date '1234567-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp '0000-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '0000-01-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ltz '0000-01-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp '0000-00-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz '0000-00-01'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ltz '0000-00-01'
+reject	reject	engine	suite:databricks-forms	SELECT date '0000-00-01'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'epoch'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'EPOCH'
+accept	accept	engine	suite:databricks-forms	SELECT date 'EPOCH'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'Today'
+accept	accept	engine	suite:databricks-forms	SELECT date 'Today'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'today UTC'
+accept	accept	engine	suite:databricks-forms	SELECT date 'today UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'now '
+accept	accept	engine	suite:databricks-forms	SELECT date 'now '
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'now UTC'
+reject	reject	engine	suite:databricks-forms	SELECT date 'now UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'epoch  CET'
+accept	accept	engine	suite:databricks-forms	SELECT date 'epoch  CET'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'tomorrowUTC'
+reject	reject	engine	suite:databricks-forms	SELECT date 'tomorrowUTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz 'tomorrow+1'
+accept	accept	engine	suite:databricks-forms	SELECT date 'tomorrow+1'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'yesterday foo'
+reject	reject	engine	suite:databricks-forms	SELECT date 'yesterday foo'
+reject	reject	engine	suite:databricks-forms	SELECT timestamp_ntz 'today 11:00'
+reject	reject	engine	suite:databricks-forms	SELECT date 'today 11:00'
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '- 1' DAY
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '- 1' SECOND
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '- 1' MONTH
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '+ 1' DAY
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '+ 1' SECOND
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '+ 1' MONTH
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '-\t1' DAY
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '-\t1' SECOND
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '-\t1' MONTH
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '- 1.5' DAY
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '- 1.5' SECOND
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '- 1.5' MONTH
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '-' DAY
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '-' SECOND
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '-' MONTH
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '+' DAY
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '+' SECOND
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '+' MONTH
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '- ' DAY
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '- ' SECOND
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '- ' MONTH
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '1 2' DAY
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '1 2' SECOND
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '1 2' MONTH
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '-  - 1' DAY
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '-  - 1' SECOND
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '-  - 1' MONTH
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL ' - 1 ' DAY
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL ' - 1 ' SECOND
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL ' - 1 ' MONTH
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '- 1 day'
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '1 - day'
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '-1 day - 2 hours'
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '- 1 day -  2 hours'
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL '+ 1 month'
+accept	accept	engine	suite:databricks-forms	SELECT INTERVAL 'interval - 1 day'
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '- interval 1 day'
+reject	reject	engine	suite:databricks-forms	SELECT INTERVAL '1 day -'
+reject	reject	engine	suite:databricks-forms	SELECT a:[r'xy']
+reject	reject	engine	suite:databricks-forms	SELECT a:b[R"xy"]
+reject	reject	engine	suite:databricks-forms	SELECT a:b['x' "y"]
+accept	accept	engine	suite:databricks-forms	DROP INDEX a
+accept	accept	engine	suite:databricks-forms	DROP INDEX a.b
+accept	accept	engine	suite:databricks-forms	DROP INDEX a.b.c.d
+accept	accept	engine	suite:databricks-forms	DROP INDEX IF EXISTS a.b.c
+accept	accept	engine	suite:databricks-forms	DROP INDEX a ON t
+reject	reject	engine	suite:databricks-forms	DROP INDEX a.b ON t
+accept	accept	engine	suite:databricks-forms	DROP INDEX a ON TABLE b.t
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11:00:00 UTC'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11:00:00+01:00'
+accept	accept	engine	suite:databricks-forms	SELECT timestamp_ntz '2020-01-01 11:00:00Z'
+accept	accept	engine	suite:databricks-forms	SELECT row_number() OVER IDENTIFIER('win') FROM t WINDOW win AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT row_number() OVER (IDENTIFIER('x.win')) FROM t WINDOW win AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT row_number() OVER a FROM t WINDOW IDENTIFIER('x.win') AS (ORDER BY a)
+reject	reject	engine	suite:databricks-forms	SELECT row_number() OVER a FROM t WINDOW w AS IDENTIFIER('x.win')
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(RETURNING, 1)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(RETURNING.a)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(NULL)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(ABSENT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' DEFAULT 1)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' NULL)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' ERROR ON ERROR NULL ON EMPTY)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's') OVER ()
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' RETURNING INT) FILTER (WHERE a)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' RETURNING INT) OVER ()
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' || 't' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a = 1, 's' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a AND b, 's' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(x => a, 's' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(DISTINCT a, 's' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE('s' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's', 't' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, r's' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' 't' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' RETURNING nosuch)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, 's' RETURNING ARRAY<INT>)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_VALUE(a, :p RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(a = 1 FORMAT JSON, b AND c)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_ARRAY(DISTINCT a FORMAT JSON)
+accept	accept	engine	suite:databricks-forms	SELECT JSON_ARRAY(DISTINCT a)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' KEEP QUOTES WITH WRAPPER)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_QUERY(a, 's' EMPTY ON EMPTY)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 's' TRUE ON EMPTY)
+reject	reject	engine	suite:databricks-forms	SELECT JSON_EXISTS(a, 's' RETURNING BOOLEAN)
+reject	reject	engine	suite:databricks-forms	SELECT `JSON_VALUE`(a, 's' RETURNING INT)
+reject	reject	engine	suite:databricks-forms	SELECT builtin.JSON_VALUE(a, 's' RETURNING INT)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS (a INT, b FOR ORDINALITY, c INT EXISTS, d INT EXISTS PATH 's', e INT PATH 's') ERROR ON ERROR) t
+accept	accept	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS (a INT) NULL ON ERROR)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS (a INT) NULL ON EMPTY)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS ())
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS a INT)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, b COLUMNS (a INT))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's', COLUMNS (a INT))
+accept	accept	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's')
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS (a INT PATH b))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS (`a b` INT, c nosuch))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM JSON_TABLE(a, 's' COLUMNS (a INT PATH 's' NULL ON EMPTY))
+reject	reject	engine	suite:databricks-forms	SELECT * FROM `JSON_TABLE`(a, 's' COLUMNS (a INT))
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t, LATERAL JSON_TABLE(t.a, 's' COLUMNS (a INT)) AS j(x)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t JOIN JSON_TABLE(t.a, 's' COLUMNS (a INT)) AS j ON true
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t JOIN LATERAL UNNEST(t.a) WITH ORDINALITY AS j ON true
+reject	reject	engine	suite:databricks-forms	SELECT * FROM STREAM UNNEST(a) WITH ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST(x => a) WITH ORDINALITY
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST()
+reject	reject	engine	suite:databricks-forms	SELECT * FROM UNNEST(a) WITH ORDINALITY WATERMARK a DELAY OF INTERVAL 1 DAY
+accept	accept	engine	suite:databricks-forms	SELECT * FROM UNNEST(a) ORDINALITY
+reject	reject	engine	suite:databricks-forms	SELECT * FROM `UNNEST`(a) WITH ORDINALITY
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t LATERAL VIEW UNNEST(a) WITH ORDINALITY
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t AS GAP
+accept	accept	engine	suite:databricks-forms	SELECT a | gap
+accept	accept	engine	suite:databricks-forms	FROM t |> GAP FILL (ORDER BY a BIN WIDTH 1) x
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH 1 BIN_START BIN_START)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH 1 FILL (a LINEAR, b CONSTANT 1 + 1, c NULL, d FORWARD FILL) MAX GAP 2) AS x JOIN u
+reject	reject	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH 1) AS x(a)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH 1) GAP FILL (ORDER BY a BIN WIDTH 1)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t x GAP FILL (ORDER BY a BIN WIDTH 1)
+accept	accept	engine	suite:databricks-forms	SELECT * FROM t GAP FILL (ORDER BY a BIN WIDTH 1), u
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM VERSION 1 TO VERSION 2 GAP FILL (ORDER BY a BIN WIDTH 1)
+accept	accept	engine	suite:databricks-forms	FROM t |> DROP IDENTIFIER('a.b')
+reject	reject	engine	suite:databricks-forms	FROM t |> DROP a.*
+accept	accept	engine	suite:databricks-forms	CREATE TEMP VIEW Session.v AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMP VIEW `session`.v AS SELECT 1
+reject	reject	engine	suite:databricks-forms	CREATE TEMP VIEW builtin.v AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMP VIEW IDENTIFIER('a' || '.b') AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE GLOBAL TEMP VIEW session.v AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE GLOBAL TEMP VIEW a.v AS SELECT 1
+accept	accept	engine	suite:databricks-forms	CREATE TEMP VIEW session.v USING csv
+reject	reject	engine	suite:databricks-forms	CREATE TEMP VIEW a.v USING csv
+reject	reject	engine	suite:databricks-forms	CREATE TEMP VIEW IDENTIFIER('a.v') USING csv
+accept	accept	engine	suite:databricks-forms	DECLARE VARIABLE session.v INT
+reject	accept	engine	suite:databricks-forms	VALUES (1), (2, 3) LIMIT ?
+reject	reject	engine	suite:databricks-forms	SELECT * FROM (VALUES (1, 2), ('a', 3)) t(a, b)
+reject	reject	engine	suite:databricks-forms	VALUES (1, 'a'), (NULL, NULL), (2, true)
+accept	accept	engine	suite:databricks-forms	VALUES (ARRAY(1), 1), (2)
+reject	reject	engine	suite:databricks-forms	VALUES (STRUCT(1, 2)), (1)
+reject	reject	engine	suite:databricks-forms	VALUES (1), ((1, 2), 3)
+reject	reject	engine	suite:databricks-forms	VALUES ((1, 2), 3), (1, 3)
+reject	reject	engine	suite:databricks-forms	VALUES (1 IN (1, 2)), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES ('a' LIKE 'b'), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (DATE'2020-01-01' + INTERVAL 1 DAY), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (INTERVAL 1 DAY * 2), (1)
+accept	accept	engine	suite:databricks-forms	VALUES ('a' COLLATE UTF8_LCASE), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (CASE 1 WHEN 1 THEN 'a' ELSE NULL END), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (CAST(1 AS DATE)), (1)
+reject	reject	engine	suite:databricks-forms	VALUES (CAST(NULL AS ARRAY<INT>)), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (1 / 0), (1)
+reject	reject	engine	suite:databricks-forms	VALUES (1::STRING), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (CURRENT_DATE), (1, 2)
+reject	reject	engine	suite:databricks-forms	VALUES (r'a'), (1)
+reject	reject	engine	suite:databricks-forms	VALUES (TIME'10:00'), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (DEFAULT), (1, 2)
+accept	accept	engine	suite:databricks-forms	INSERT INTO t VALUES (DEFAULT), (1, 2)
+reject	reject	engine	suite:databricks-forms	INSERT INTO t VALUES (1), (1, 2)
+reject	reject	engine	suite:databricks-forms	INSERT INTO t VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	VALUES (1 BETWEEN 0 AND 2), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (-'a'), (1)
+accept	accept	engine	suite:databricks-forms	VALUES ('1' + 1), ('a')
+accept	accept	engine	suite:databricks-forms	VALUES ('1' + '1'), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES (1 IS NULL), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (true AND NULL), (1)
+accept	accept	engine	suite:databricks-forms	VALUES (array(1)[0]), (1, 2)
+accept	accept	engine	suite:databricks-forms	VALUES (*), (1, 2)
+accept	accept	engine	suite:databricks-forms	VALUES (1), (1, 2), (?)
+reject	reject	engine	suite:databricks-forms	VALUES ('2025-01-01 00:00:00' TIMESTAMP, 1), (TIMESTAMP'2025-01-01 00:05:00', 1)
+reject	reject	engine	suite:databricks-forms	VALUES ('2025-01-01 00:00:00' AS x, 1), (TIMESTAMP'2025-01-01 00:05:00', 1)
+reject	reject	engine	suite:databricks-forms	VALUES ('2025-01-01 00:00:00', 1), (TIMESTAMP'2025-01-01 00:05:00', 1)
+reject	reject	engine	suite:databricks-forms	VALUES (1 AS x, 1), ('a', 1)
+reject	reject	engine	suite:databricks-forms	VALUES (1 AS x, 1), (1)
+reject	reject	engine	suite:databricks-forms	VALUES (1 AS x), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES (1 AS x, 1), (2, 1, 3)
+reject	reject	engine	suite:databricks-forms	SELECT * FROM VALUES (1 AS x, 1) AS t(a)
+reject	reject	engine	suite:databricks-forms	VALUES 1 AS x, 'a'
+reject	reject	engine	suite:databricks-forms	VALUES 1 AS x, (1, 2)
+reject	reject	engine	suite:databricks-forms	VALUES (STRUCT(1 AS x, 2)), (1)
+reject	reject	engine	suite:databricks-forms	VALUES (STRUCT(1 AS x)), ('a')
+reject	reject	engine	suite:databricks-forms	VALUES (STRUCT(1 AS x, 'a')), (STRUCT('b', 1))
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v AS SELECT * FROM VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	CREATE VIEW v AS VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY VIEW v(a) AS VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t AS VALUES (1), ('a')
+reject	reject	engine	suite:databricks-forms	INSERT INTO t SELECT * FROM VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURN (VALUES (1), ('a'))
+accept	accept	engine	suite:databricks-forms	CREATE FUNCTION f() RETURNS TABLE RETURN VALUES (1), ('a')
+accept	accept	engine	suite:databricks-forms	CREATE TEMPORARY FUNCTION f() RETURN (VALUES (1), ('a'))
+accept	accept	engine	suite:databricks-forms	CREATE TABLE t (a INT CHECK (a IN (SELECT * FROM VALUES (1), ('a'))))
+reject	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT c CHECK (a IN (SELECT * FROM VALUES (1), ('a')))
+accept	accept	engine	suite:databricks-forms	CREATE MATERIALIZED VIEW v AS VALUES (1), ('a')
+reject	reject	engine	suite:databricks-forms	CACHE TABLE c AS VALUES (1), ('a')
+reject	reject	engine	suite:databricks-forms	EXPLAIN VALUES (1), ('a')
+reject	accept	engine	suite:databricks-forms	SET VAR x = (VALUES (1), ('a'))
+reject	reject	engine	suite:databricks-forms	MERGE INTO t USING (VALUES (1), ('a')) s ON true WHEN MATCHED THEN DELETE
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME current_date()
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME current_timestamp() EXCLUSIVE
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM TIMESTAMP current_date()
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a FOR SYSTEM_TIME AS OF current_date()
+accept	accept	engine	suite:databricks-forms	SELECT * FROM a TIMESTAMP AS OF current_date()
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME (SELECT 1)
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME '2020-01-01' TO SYSTEM_TIME current_date()
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME '2020-01-01' || 'a'
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME now()
+accept	reject	engine	suite:databricks-forms	SELECT * FROM a CHANGES FROM SYSTEM_TIME f(1)
+accept	accept	engine	suite:databricks-forms	SELECT CAST(x AS TIME(0))
+reject	reject	engine	suite:databricks-forms	CREATE TABLE t (a TIME(12))
+reject	reject	engine	suite:databricks-forms	CREATE VIEW v (IDENTIFIER('a.b')) AS SELECT 1
+reject	reject	engine	suite:databricks-forms	WITH a(IDENTIFIER('a.b')) AS (SELECT 1) SELECT 1
+accept	accept	engine	suite:databricks-forms	ALTER TABLE t ADD COLUMN IDENTIFIER('a.b') INT
+accept	accept	engine	suite:databricks-forms	ALTER TABLE t ADD CONSTRAINT IDENTIFIER('a.b') CHECK (a > 1)
+accept	reject	engine	suite:databricks-forms	CREATE FUNCTION f(IDENTIFIER('a.b') INT) RETURN 1
+reject	reject	engine	suite:databricks-forms	DESCRIBE HISTORY IDENTIFIER('a.b.c.d')
+reject	reject	engine	suite:databricks-forms	DESCRIBE HISTORY a.b.c.d LIMIT 1
+accept	accept	engine	suite:databricks-forms	DESCRIBE TABLE HISTORY a.b.c.d
+reject	reject	engine	suite:databricks-forms	DESCRIBE HISTORY a.b.c.d.e
+accept	reject	engine	suite:databricks-forms	DESCRIBE VOLUME a.b.c.d
+accept	accept	engine	suite:databricks-forms	SELECT a | gap fill FROM t
+accept	accept	engine	suite:databricks-forms	SELECT a | gap fill
+accept	accept	engine	suite:databricks-forms	SELECT gap | gap(1) FROM t

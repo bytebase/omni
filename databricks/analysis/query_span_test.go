@@ -107,6 +107,16 @@ func TestQuerySpans(t *testing.T) {
 		{"SELECT a, e FROM (t CROSS JOIN u) AS j(a, b, c, d, e)", "a=t.id e=u.phone", ""},
 		{"SELECT a, b FROM (read_files('/Volumes/a/b/c') CROSS JOIN t) AS j(a, b)", "a~t.id t.name t.phone b~t.id t.name t.phone", ""},
 		{"SELECT py(name, id) FROM t", "workspace.s.py(name, id)~t.id t.name", ""},
+		// The forms Databricks adds to the grammar of Spark.
+		{"SELECT json_value(phone, '$.a' RETURNING INT) FROM t", "JSON_VALUE(phone, '$.a' RETURNING INT)~t.phone", ""},
+		{"SELECT json_query(phone, '$.a' WITH WRAPPER) AS a, json_array(id, name NULL ON NULL) AS b FROM t", "a~t.phone b~t.id t.name", ""},
+		{"SELECT j.* FROM t, LATERAL JSON_TABLE(phone, '$[*]' COLUMNS (n FOR ORDINALITY, a INT PATH '$.a')) j", "n~t.phone a~t.phone", ""},
+		{"SELECT u.* FROM t, LATERAL UNNEST(array(phone), array(name)) WITH ORDINALITY u", "col0~t.phone col1~t.name ordinality~t.name t.phone", ""},
+		{"SELECT u.x FROM t, LATERAL UNNEST(array(phone)) u(x)", "x~t.phone", ""},
+		{"SELECT * FROM t CHANGES FROM VERSION 1 TO VERSION 2", "id=t.id name=t.name phone=t.phone", ""},
+		{"FROM t |> DROP t.phone, name", "id=t.id", ""},
+		{"FROM t AS a |> JOIN u ON a.id = u.id |> DROP u.phone", "id=t.id name=t.name phone=t.phone id=u.id", "t.id u.id"},
+		{"FROM t |> GAP FILL (PARTITION BY name ORDER BY id BIN WIDTH 1 BIN_START AS s FILL (phone CONSTANT (SELECT max(phone) FROM u)))", "id=t.id name=t.name phone~t.id t.phone u.phone s~t.id", ""},
 		{"SELECT * FROM t UNPIVOT (v FOR n IN (name, phone))", "id=t.id n~ v=t.name t.phone", ""},
 		{"FROM t |> WHERE phone = 'x' |> AGGREGATE count(*) AS n GROUP BY name", "name=t.name n~", "t.phone"},
 		// A CTE that nothing reads decides nothing, even one that fails.

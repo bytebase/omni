@@ -70,7 +70,7 @@ func TestTreesOfTheCorpus(t *testing.T) {
 		walk(nil, stmt.Query)
 		for _, ref := range result.Names {
 			if before := strings.ToUpper(row.Statement[:ref.Loc.Start]); ref.Parts == nil ||
-				strings.Contains(before, " AS OF ") || strings.Contains(before, " WATERMARK ") || strings.HasSuffix(before, "IDENTIFIER(") {
+				strings.Contains(before, " AS OF ") || strings.Contains(before, " CHANGES FROM ") || strings.Contains(before, " WATERMARK ") || strings.HasSuffix(before, "IDENTIFIER(") {
 				continue // a name that is computed, or part of what the tree leaves out
 			}
 			kind := "table "
@@ -115,6 +115,11 @@ func TestTreeShapes(t *testing.T) {
 		// and pivots apply (AstBuilder.visitFromClause).
 		"SELECT * FROM a, b JOIN c PIVOT (f(v) FOR k IN (1 AS one))": from(`{Pivot :Input {Join :Kind "INNER" :Left {Join :Kind "CROSS" :Left {Table :Name ("a")} :Right {Table :Name ("b")}} :Right {Table :Name ("c")}} ` +
 			`:Aggregates ({NamedExpr :Expr {Call :Name ("f") :Args ({ColumnRef :Parts ("v")})}}) :For ({ColumnRef :Parts ("k")}) :In ({NamedExpr :Expr {Literal} :Alias "one"})}`),
+		"SELECT * FROM a GAP FILL (ORDER BY t BIN WIDTH 1 MAX GAP 2 FILL (b NULL, c CONSTANT f()) IS_GENERATED) AS g": from(`{GapFill :Input {Table :Name ("a")} :OrderBy {ColumnRef :Parts ("t")} :Bins ({Literal} {Literal}) ` +
+			`:Fill ({GapFillColumn :Column {ColumnRef :Parts ("b")}} {GapFillColumn :Column {ColumnRef :Parts ("c")} :Constant {Call :Name ("f")}}) :IsGenerated "is_generated" :Alias {TableAlias :Name "g"}}`),
+		"SELECT * FROM JSON_TABLE(a, '$' COLUMNS (n FOR ORDINALITY, b INT))": from(`{TableFunction :Name ("JSON_TABLE") :Args ({ColumnRef :Parts ("a")} {Literal}) :Columns ({TypedName :Name "n" :Type "BIGINT"} {TypedName :Name "b" :Type "INT"})}`),
+		"SELECT JSON_VALUE(a, '$' RETURNING INT DEFAULT 1 ON EMPTY NULL ON ERROR)": expr(`{Call :Name ("JSON_VALUE") :Args ({ColumnRef :Parts ("a")} {Literal} {Keyword :Word "RETURNING INT"} ` +
+			`{Keyword :Word "DEFAULT"} {Literal} {Keyword :Word "ON EMPTY"})}`),
 		"SELECT * FROM (a JOIN b USING (`x y`)) AS d(e)": from(`{Alias :Input {Join :Kind "INNER" :Left {Table :Name ("a")} :Right {Table :Name ("b")} :Using ("x y")} :Alias {TableAlias :Name "d" :Columns ("e")}}`),
 		// TABLE and STREAM wrap what they read.
 		"SELECT * FROM STREAM(a.b) s, TABLE(f(1))": from(`{Join :Kind "CROSS" :Left {Table :Name ("a" "b") :Alias {TableAlias :Name "s"}} :Right {TableFunction :Name ("f") :Args ({Literal})}}`),

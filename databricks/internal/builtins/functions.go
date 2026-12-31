@@ -43,9 +43,12 @@ var Functions = sync.OnceValue(func() []Function {
 })
 
 var names = sync.OnceValue(func() map[string]bool {
-	// The grammar has these three, which the warehouse does not list
-	// (SqlBaseParser.g4, timestampadd and timestampdiff of primaryExpression).
-	set := map[string]bool{"timestampadd": true, "timestampdiff": true, "timediff": true}
+	// The grammar has these, which the warehouse does not list (SqlBaseParser.g4,
+	// primaryExpression and relationPrimary).
+	set := map[string]bool{
+		"timestampadd": true, "timestampdiff": true, "timediff": true, "json_value": true, "json_exists": true,
+		"json_query": true, "json_array": true, "json_table": true, "unnest": true,
+	}
 	for _, f := range Functions() {
 		if f.Scalar || f.Table { // the warehouse lists some that no query can call
 			set[f.Name] = true

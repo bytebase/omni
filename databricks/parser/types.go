@@ -136,8 +136,24 @@ func (p *Parser) parseMultipartIdentifier() (string, error) {
 }
 
 // nameOf returns the name parse reads, unquoted, and an empty one where an
-// IDENTIFIER clause computes it.
+// IDENTIFIER clause computes it. A clause that states the name states just one.
 func (p *Parser) nameOf(parse func() (string, error)) (string, error) {
+	first := p.pos
+	name, err := p.partOf(parse)
+	if err != nil || name != "" || p.toks[first].Kind != kwIDENTIFIER || p.pos < first+4 {
+		return name, err
+	}
+	for _, tok := range p.toks[first+2 : p.pos-1] {
+		if tok.Kind != tokString && tok.Kind != tokDoubleQuoted {
+			return name, nil
+		}
+	}
+	return "", p.errorAt(p.toks[first], "IDENTIFIER does not state one name here")
+}
+
+// partOf is nameOf for a part of a longer name, which IDENTIFIER may state more
+// of.
+func (p *Parser) partOf(parse func() (string, error)) (string, error) {
 	first := p.pos
 	if _, err := parse(); err != nil {
 		return "", err
@@ -313,7 +329,7 @@ func (p *Parser) parseIdentifierCommentList() error {
 		return err
 	}
 	for {
-		if _, err := p.parseIdentifier(); err != nil {
+		if _, err := p.nameOf(p.parseIdentifier); err != nil {
 			return err
 		}
 		if p.cur().Kind == kwCOMMENT {
@@ -562,18 +578,20 @@ func (p *Parser) parseDataTypeWithKind() (TokenKind, error) {
 // with the words for its time zone. It reports false when none comes next.
 func (p *Parser) parseDatabricksType() (bool, error) {
 	switch {
-	case p.matchWords("TIMESTAMP", "WITH", "LOCAL", "TIME", "ZONE"),
-		p.matchWords("TIMESTAMP", "WITHOUT", "TIME", "ZONE"),
-		p.matchWords("BLOB"):
+	case p.atWords("TIMESTAMP"), p.atWords("TIMESTAMP_NTZ"), p.atWords("TIMESTAMP_LTZ"):
+		zoned := p.advance().Kind != kwTIMESTAMP
+		if err := p.parsePrecision(6); err != nil {
+			return true, err
+		}
+		if !zoned && !p.matchWords("WITH", "LOCAL", "TIME", "ZONE") {
+			p.matchWords("WITHOUT", "TIME", "ZONE")
+		}
+		return true, nil
+	case p.matchWords("BLOB"):
 		return true, nil
 	case p.matchWords("TIME"):
-		if p.match(tokLParen) {
-			if err := p.parseIntegerLit(); err != nil {
-				return true, err
-			}
-			if _, err := p.expect(tokRParen); err != nil {
-				return true, err
-			}
+		if err := p.parsePrecision(0); err != nil {
+			return true, err
 		}
 		p.matchWords("WITHOUT", "TIME", "ZONE")
 		return true, nil
@@ -591,6 +609,23 @@ func (p *Parser) parseDatabricksType() (bool, error) {
 		return true, err
 	}
 	return false, nil
+}
+
+// parsePrecision parses, in parentheses, the digits of fraction that a time
+// keeps, 9 at most.
+func (p *Parser) parsePrecision(least int) error {
+	if p.cur().Kind != tokLParen || p.peek(1).Kind != tokInt && !p.atParameterMarker(1) {
+		return nil
+	}
+	p.advance()
+	if digits, err := strconv.Atoi(p.cur().Text); err == nil && (digits < least || digits > 9) {
+		return p.errorf("expected %d to 9 digits of fraction, got %d", least, digits)
+	}
+	if err := p.parseIntegerLit(); err != nil {
+		return err
+	}
+	_, err := p.expect(tokRParen)
+	return err
 }
 
 func dayTimeIntervalRank(k TokenKind) (int, bool) {
@@ -626,8 +661,7 @@ func (p *Parser) parsePrimitiveTypeName() (TokenKind, int, bool, string, error) 
 		return tok.Kind, 2, false, tok.Text, nil
 	case kwBOOLEAN, kwTINYINT, kwBYTE, kwSMALLINT, kwSHORT,
 		kwINT, kwINTEGER, kwBIGINT, kwLONG, kwFLOAT, kwREAL, kwDOUBLE,
-		kwDATE, kwTIMESTAMP, kwTIMESTAMP_NTZ, kwTIMESTAMP_LTZ,
-		kwBINARY, kwVOID, kwINTERVAL, kwVARIANT:
+		kwDATE, kwBINARY, kwVOID, kwINTERVAL, kwVARIANT:
 		p.advance()
 		return tok.Kind, 0, false, tok.Text, nil
 	default:
@@ -673,6 +707,9 @@ func (p *Parser) parseOptionalTypeParams(kind TokenKind, maxParams int, requireP
 	}
 	if _, err := p.expect(tokRParen); err != nil {
 		return err
+	}
+	if requireParams && p.cur().Kind == kwCOLLATE { // CHAR and VARCHAR
+		return p.parseCollateClause(true)
 	}
 	if kind == kwDECIMAL || kind == kwDEC || kind == kwNUMERIC {
 		prec, err := strconv.Atoi(params[0])
@@ -765,7 +802,7 @@ func (p *Parser) parseDefaultExpression() error {
 
 func isIdentityColumnType(k TokenKind) bool {
 	switch k {
-	case kwINT, kwINTEGER, kwBIGINT, kwLONG:
+	case kwBIGINT, kwLONG:
 		return true
 	}
 	return false
@@ -781,7 +818,7 @@ func (p *Parser) parseGenerationExpression(colType TokenKind) error {
 		}
 		if p.match(kwIDENTITY) {
 			if !isIdentityColumnType(colType) {
-				return p.errorf("IDENTITY column requires INT or BIGINT data type")
+				return p.errorf("IDENTITY column requires BIGINT data type")
 			}
 			return p.parseOptionalIdentityColSpec()
 		}
@@ -807,7 +844,7 @@ func (p *Parser) parseGenerationExpression(colType TokenKind) error {
 		return err
 	}
 	if !isIdentityColumnType(colType) {
-		return p.errorf("IDENTITY column requires INT or BIGINT data type")
+		return p.errorf("IDENTITY column requires BIGINT data type")
 	}
 	return p.parseOptionalIdentityColSpec()
 }

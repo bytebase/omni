@@ -18,6 +18,12 @@ network.
 - **`suite:databricks-examples`**: the examples printed in the reference that
   the workspace accepts, on one line each.
 - **`suite:databricks-near-misses`**: those examples with one token changed.
+- **`suite:spark-sql-tests`**: statements that omni and the workspace once
+  disagreed on, from the SQL tests of Apache Spark's main branch (Apache-2.0),
+  which the workspace follows more closely than `v4.0.5`.
+- **`suite:databricks-forms`**: probes of what that branch adds, such as
+  `JSON_VALUE`, `JSON_TABLE`, `UNNEST`, `GAP FILL` and `CHANGES`, and of the
+  checks the workspace makes while it parses.
 - **Other `suite:databricks-*`** rows: probes for one area each.
 - **`suite:unit-tests`**: the statements of `../parser_test.go`.
 - **`suite:spark-astbuilder`, `suite:keywords`, `suite:keyword-choices`,
@@ -43,11 +49,13 @@ reaches.
 | `suite:databricks-scripts` | 61 | 61 | 0 | 0 |
 | `suite:databricks-queries` | 126 | 126 | 0 | 0 |
 | `suite:databricks-show` | 96 | 96 | 0 | 0 |
-| `suite:databricks-probes` | 1,820 | 1,777 | 34 | 9 |
+| `suite:databricks-probes` | 1,820 | 1,785 | 34 | 1 |
+| `suite:databricks-forms` | 1,391 | 1,360 | 19 | 12 |
+| `suite:spark-sql-tests` | 422 | 416 | 4 | 2 |
 | `suite:unit-tests` | 836 | 835 | 0 | 1 |
 | `suite:databricks-examples` | 1,573 | 1,573 | 0 | 0 |
-| `suite:databricks-near-misses` | 1,494 | 1,480 | 10 | 4 |
-| **All** | **23,437** | **23,372** | **51** | **14** |
+| `suite:databricks-near-misses` | 1,494 | 1,484 | 10 | 0 |
+| **All** | **25,250** | **25,160** | **74** | **16** |
 
 ## The judge
 
@@ -90,10 +98,17 @@ go test ./databricks/parser/ -run '^TestCompatibility$' -update-compat
 
 **The workspace accepts, omni refuses:**
 
-- **Function bodies and CHECK constraints.** Databricks parses the body of
-  `CREATE FUNCTION ... RETURN`, and `ADD CONSTRAINT ... CHECK`, without the checks it makes everywhere else, so
-  `RETURN DATE'x'` or `RETURN CAST(1 AS foo)` parses. Omni makes the checks and
-  reports the mistake at once.
+- **Function bodies, conditions and `SET VAR`.** Databricks parses the body of
+  `CREATE FUNCTION ... RETURN`, a `CHECK`, the `WHEN` of a policy and the value of
+  `SET VAR` without the checks it makes everywhere else, so `RETURN DATE'x'` or
+  `RETURN CAST(1 AS foo)` parses, and the statement fails when it runs. Omni makes
+  the checks and reports the mistake at once, but for the rows of a `VALUES` in a
+  function body.
+- **`ASOF JOIN`.** The workspace has it switched off, and reports that only for a
+  query that is no part of a function or a script.
+- **A literal of a type this parser lacks**, as `UUID 'ff...'`.
+- **`VALUES (1), (2, 3) LIMIT ?`.** The workspace leaves a query with an unbound
+  marker unevaluated.
 - **`SKEWED BY (a) ON (?)`.** The workspace stops at the unbound marker. With a
   value in its place it refuses the clause, as omni does.
 - **Extra words before a securable** (`GRANT SELECT ON ON TABLE a TO b`,
@@ -108,9 +123,16 @@ go test ./databricks/parser/ -run '^TestCompatibility$' -update-compat
 
 **Omni accepts, the workspace refuses:**
 
-- **Inline tables whose rows disagree** (`VALUES (1, 2), (1)`). Databricks
-  evaluates a constant inline table while it parses, and reports the column
-  counts and types there. Omni does not evaluate expressions.
+- **An inline table whose constants fail to evaluate**
+  (`VALUES (CAST('nan' AS INT))`). Databricks evaluates a `VALUES` of constants
+  while it parses. Omni checks the number and the types of its columns, and
+  computes nothing.
+- **The time of `CHANGES FROM TIMESTAMP`** where it is a function, on which the
+  workspace fails with `assertion failed`, or fails to evaluate.
+- **`IDENTIFIER((SELECT 'a', 'b'))`** and **`DESCRIBE VOLUME a.b.c.d`**, whose
+  names the workspace looks up, and a parameter of a function named by
+  `IDENTIFIER('a.b')`.
+- **`SET x = ';'`**, which a script cuts at the semicolon.
 - **`REMOVE 's' '/Volumes/a/b/c/d'`** (no row). The workspace checks the path
   while it parses.
 - **`SET PATH = IDENTIFIER('a')`.** The workspace evaluates the name.

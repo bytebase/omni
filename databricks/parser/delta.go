@@ -15,7 +15,26 @@ func (p *Parser) parseDeltaTarget() (string, error) {
 	if p.atStringLit() {
 		return "", p.parseStringLit()
 	}
-	return p.parseMultipartIdentifier()
+	return p.parseTableOfCatalog()
+}
+
+// parseTableOfCatalog parses the name of a table, which has at most a catalog and
+// a schema before it.
+func (p *Parser) parseTableOfCatalog() (string, error) {
+	first := p.pos
+	name, err := p.parseMultipartIdentifier()
+	if err != nil {
+		return "", err
+	}
+	return name, p.checkTableOfCatalog(first)
+}
+
+// checkTableOfCatalog is that check of a name from the token first on.
+func (p *Parser) checkTableOfCatalog(first int) error {
+	if len(p.literalName(first, p.pos)) > 3 {
+		return p.errorAt(p.toks[first], "the name of a table has at most 3 parts")
+	}
+	return nil
 }
 
 // parseOptimize parses OPTIMIZE table [FULL] [WHERE predicate] [ZORDER BY
@@ -159,7 +178,7 @@ func (p *Parser) parseConvert() (Statement, error) {
 	if err := p.expectWords("CONVERT", "TO", "DELTA"); err != nil {
 		return nil, err
 	}
-	target, err := p.parseMultipartIdentifier()
+	target, err := p.parseTableOfCatalog()
 	if err != nil {
 		return nil, err
 	}

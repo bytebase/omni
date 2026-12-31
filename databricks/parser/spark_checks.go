@@ -3,6 +3,8 @@ package parser
 import (
 	"math"
 	"math/big"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -423,7 +425,7 @@ func validateTypedLiteral(kind TokenKind, rawLit string) bool {
 	case kwTIME:
 		return isValidTime(val)
 	case kwTIMESTAMP, kwTIMESTAMP_LTZ, kwTIMESTAMP_NTZ:
-		return isValidSparkTimestamp(val)
+		return isValidSparkTimestamp(val, kind == kwTIMESTAMP_NTZ)
 	case kwINTERVAL:
 		return isValidSparkIntervalString(val)
 	}
@@ -484,10 +486,17 @@ func isValidSparkConditionName(raw string) bool {
 	return true
 }
 
+// isSpecialSparkDateTime reports whether s is a word for a time, after which a
+// time zone may follow, but for now.
 func isSpecialSparkDateTime(s string) bool {
-	switch strings.ToLower(s) {
-	case "epoch", "now", "today", "tomorrow", "yesterday":
-		return true
+	zone := strings.TrimLeft(s, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ")
+	word := strings.ToLower(s[:len(s)-len(zone)])
+	switch word {
+	case "now":
+		return zone == ""
+	case "epoch", "today", "tomorrow", "yesterday":
+		_, ok := parseSparkTimezoneOffset(strings.TrimSpace(zone), 2000, 1, 1, 0, 0, 0)
+		return ok || zone == ""
 	}
 	return false
 }
@@ -500,16 +509,30 @@ func isValidSparkDate(s string) bool {
 	if isSpecialSparkDateTime(s) {
 		return true
 	}
-	// Strip optional time suffix starting with ' ' or 'T'.
-	if idx := strings.IndexAny(s, " Tt"); idx >= 0 {
-		s = s[:idx]
+	// Anything may follow a whole date.
+	if date, _, ok := cutSparkDate(s); ok {
+		s = date
 	}
 	return isValidSparkNumericDate(s)
 }
 
+// cutSparkDate cuts the date, of a year, a month and a day, from what a blank or
+// a T separates from it.
+func cutSparkDate(s string) (date, rest string, ok bool) {
+	at := strings.IndexAny(s, " T")
+	if at < 0 || strings.Count(strings.TrimPrefix(s[:at], "-"), "-") != 2 {
+		return s, "", false
+	}
+	return s[:at], s[at+1:], true
+}
+
 func isValidSparkNumericDate(s string) bool {
-	_, _, _, ok := parseSparkNumericDate(s)
-	return ok
+	year, month, day, ok := parseSparkNumericDate(s)
+	if !ok {
+		return false
+	}
+	days := daysFromCivil(year, int64(month), int64(day))
+	return days >= math.MinInt32 && days <= math.MaxInt32
 }
 
 func parseSparkNumericDate(s string) (year int64, month, day int, ok bool) {
@@ -525,7 +548,7 @@ func parseSparkNumericDate(s string) (year int64, month, day int, ok bool) {
 	if len(parts) < 1 || len(parts) > 3 {
 		return 0, 0, 0, false
 	}
-	y, ok := parseDigits(parts[0], 4, 6)
+	y, ok := parseDigits(parts[0], 4, 7)
 	if !ok {
 		return 0, 0, 0, false
 	}
@@ -568,85 +591,46 @@ func daysFromCivil(y, m, d int64) int64 {
 	return era*146097 + doe - 719468
 }
 
-func isValidSparkTimestamp(s string) bool {
+// sparkClock is the time of a timestamp literal: a zone can follow the seconds
+// alone, and a fraction can have any number of digits, or none.
+var sparkClock = regexp.MustCompile(`^(\d{1,2})(?::(\d{1,2})(?::(\d{1,2})(?:\.(\d*))?(.*))?)?$`)
+
+// isValidSparkTimestamp checks a TIMESTAMP literal, or with isNTZ one of
+// TIMESTAMP_NTZ, which needs a date.
+func isValidSparkTimestamp(s string, isNTZ bool) bool {
 	s = strings.TrimSpace(s)
-	if s == "" {
-		return false
-	}
 	if isSpecialSparkDateTime(s) {
 		return true
 	}
-	datePart := s
-	timePart := ""
-	if idx := strings.IndexAny(s, " Tt"); idx >= 0 {
-		datePart = s[:idx]
-		timePart = strings.TrimSpace(s[idx+1:])
-	}
-	year, month, day, ok := parseSparkNumericDate(datePart)
-	if !ok {
-		return false
+	date, clock, hasClock := cutSparkDate(s)
+	year, month, day := int64(1970), 1, 1
+	if at := strings.IndexByte(s, ':'); !hasClock && !isNTZ && (at == 1 || at == 2 || at > 0 && s[0] == 'T') {
+		clock, hasClock = strings.TrimPrefix(s, "T"), true // of today
+	} else {
+		var ok bool
+		if year, month, day, ok = parseSparkNumericDate(date); !ok {
+			return false
+		}
 	}
 	var h, m, sec int
-	var fracMicros int64
-	var tzPart string
-	if timePart != "" {
-		// Separate the clock prefix (digits, ':', '.') from any trailing timezone
-		// suffix (e.g. `Z`, `+08:00`, `UTC+08:00`, ` America/Los_Angeles`, ` PST`).
-		clockEnd := 0
-		for clockEnd < len(timePart) {
-			c := timePart[clockEnd]
-			if (c >= '0' && c <= '9') || c == ':' || c == '.' {
-				clockEnd++
-			} else {
-				break
-			}
-		}
-		clockPart := timePart[:clockEnd]
-		tzPart = strings.TrimSpace(timePart[clockEnd:])
-		if clockPart == "" {
+	var fracMicros, offsetSec int64
+	if hasClock {
+		parts := sparkClock.FindStringSubmatch(clock)
+		if parts == nil {
 			return false
 		}
-		// Optional fractional seconds.
-		if idx := strings.IndexByte(clockPart, '.'); idx >= 0 {
-			frac := clockPart[idx+1:]
-			if len(frac) == 0 || len(frac) > 9 {
+		h, _ = strconv.Atoi(parts[1])
+		m, _ = strconv.Atoi(parts[2])
+		sec, _ = strconv.Atoi(parts[3])
+		if h > 23 || m > 59 || sec > 59 {
+			return false
+		}
+		fracMicros = parseFracToMicros(parts[4])
+		if zone := strings.TrimSpace(parts[5]); zone != "" {
+			var ok bool
+			if offsetSec, ok = parseSparkTimezoneOffset(zone, year, month, day, h, m, sec); !ok {
 				return false
 			}
-			for i := 0; i < len(frac); i++ {
-				if frac[i] < '0' || frac[i] > '9' {
-					return false
-				}
-			}
-			fracMicros = parseFracToMicros(frac)
-			clockPart = clockPart[:idx]
-		}
-		tparts := strings.Split(clockPart, ":")
-		if len(tparts) < 1 || len(tparts) > 3 {
-			return false
-		}
-		h, ok = parseDigits(tparts[0], 1, 2)
-		if !ok || h < 0 || h > 23 {
-			return false
-		}
-		if len(tparts) >= 2 {
-			m, ok = parseDigits(tparts[1], 1, 2)
-			if !ok || m < 0 || m > 59 {
-				return false
-			}
-		}
-		if len(tparts) == 3 {
-			sec, ok = parseDigits(tparts[2], 1, 2)
-			if !ok || sec < 0 || sec > 59 {
-				return false
-			}
-		}
-	}
-	var offsetSec int64
-	if tzPart != "" {
-		var tzOK bool
-		offsetSec, tzOK = parseSparkTimezoneOffset(tzPart, year, month, day, h, m, sec)
-		if !tzOK {
-			return false
 		}
 	}
 	days := daysFromCivil(year, int64(month), int64(day))
@@ -695,7 +679,7 @@ func parseSparkTimezoneOffset(tz string, year int64, month, day, h, m, sec int) 
 	if tz == "" {
 		return 0, false
 	}
-	if tz == "Z" || tz == "z" {
+	if tz == "Z" {
 		return 0, true
 	}
 	// Prefix UTC / GMT / UT with optional offset (e.g. `UTC`, `UTC+08:00`, `GMT-5`).
@@ -955,6 +939,12 @@ func isValidSparkIntervalString(s string) bool {
 	fields := strings.Fields(s)
 	if len(fields) > 0 && strings.EqualFold(fields[0], "interval") {
 		fields = fields[1:]
+	}
+	// Blanks may follow a sign.
+	for i := 0; i+1 < len(fields); i++ {
+		if fields[i] == "-" || fields[i] == "+" {
+			fields = slices.Replace(fields, i, i+2, fields[i]+fields[i+1])
+		}
 	}
 	if len(fields) == 0 || len(fields)%2 != 0 {
 		return false

@@ -362,7 +362,10 @@ func (w *nameWriter) call(n *ast.Call) {
 		return
 	}
 	s, args := w.s, n.Args
-	if builtin {
+	if builtin && jsonFunctions[name] {
+		w.jsonCall(strings.ToUpper(name), args)
+		return
+	} else if builtin {
 		// below
 	} else if f := s.u.functionOf(n.Name, s.u.in); f != nil {
 		ordered := make([]ast.Expr, 0, len(args))
@@ -423,6 +426,33 @@ func (w *nameWriter) call(n *ast.Call) {
 	if n.Filter != nil {
 		w.all(" FILTER (WHERE ", []ast.Expr{n.Filter}, "", ")")
 	}
+}
+
+// jsonFunctions have clauses among their arguments, each a Keyword.
+var jsonFunctions = wordSet("json_value json_exists json_query json_array")
+
+// jsonCall writes a call of one of jsonFunctions, with its path in quotes.
+func (w *nameWriter) jsonCall(name string, args []ast.Expr) {
+	w.b.WriteString(name + "(")
+	clause := false
+	for i, arg := range args {
+		_, isClause := arg.(*ast.Keyword)
+		switch {
+		case i == 0:
+		case clause || isClause:
+			w.b.WriteString(" ")
+		default:
+			w.b.WriteString(", ")
+		}
+		if path, ok := w.s.u.literal(arg); ok && i == 1 && name != "JSON_ARRAY" {
+			w.b.WriteString("'" + path + "'")
+		} else {
+			w.write(arg)
+		}
+		// A value of JSON_ARRAY follows FORMAT JSON as it does another value.
+		clause = isClause && name != "JSON_ARRAY"
+	}
+	w.b.WriteString(")")
 }
 
 func isStar(e ast.Expr) bool {

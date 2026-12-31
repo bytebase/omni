@@ -231,7 +231,7 @@ func (p *Parser) parseParenthesizedCondition() error {
 // parseTableColumn parses one column of a column list. A materialized view's
 // column may leave its type out.
 func (p *Parser) parseTableColumn(kind columnListKind) error {
-	if _, err := p.parseIdentifier(); err != nil {
+	if _, err := p.nameOf(p.parseIdentifier); err != nil {
 		return err
 	}
 	typeKind := tokEOF
@@ -431,14 +431,16 @@ func (p *Parser) parseDollarQuoted() error {
 	return err
 }
 
-// matchTableVersion consumes the @v1 or @20200101000000000 after a table name
+// matchTableVersion consumes the @v1, @v 1 or @20200101000000000 after a table name
 // (delta-history).
 func (p *Parser) matchTableVersion() bool {
 	if p.cur().Text != "@" {
 		return false
 	}
 	next := p.peek(1)
-	if next.Kind != tokInt {
+	if isWord(next, "V") && p.peek(2).Kind == tokInt {
+		p.advance()
+	} else if next.Kind != tokInt {
 		if next.Kind != tokIdent || len(next.Text) < 2 || (next.Text[0] != 'v' && next.Text[0] != 'V') {
 			return false
 		}

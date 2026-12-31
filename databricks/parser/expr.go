@@ -784,7 +784,7 @@ func (p *Parser) parsePrimaryExpressionNeg(negated bool) (ast.Expr, error) {
 				e, name = star, nil
 				continue
 			}
-			field, err := p.nameOf(p.parseIdentifier)
+			field, err := p.partOf(p.parseIdentifier)
 			if err != nil {
 				return nil, err
 			}
@@ -829,9 +829,12 @@ func (p *Parser) parseColonPath() (string, error) {
 		case p.cur().Kind == tokLBracket:
 			cp := p.save()
 			p.advance()
-			literal := p.match(tokAsterisk, tokInt)
+			literal := p.match(tokAsterisk, tokInt) || p.matchParameterMarker()
 			if !literal && p.isStringLit() {
-				p.advance()
+				key := p.advance().Text
+				if quote := key[:1]; len(key) == 2 || strings.EqualFold(quote, "r") || strings.Contains(key, `\`+quote) {
+					return "", p.errorf("a key of a JSON path is not empty, raw or with its quote in it, got %s", key)
+				}
 				if p.isStringLit() {
 					return "", p.errorf("a key of a JSON path is one string")
 				}
@@ -847,11 +850,11 @@ func (p *Parser) parseColonPath() (string, error) {
 			}
 			last = ""
 		case first:
-			last, err = p.nameOf(p.parseIdentifier)
+			last, err = p.partOf(p.parseIdentifier)
 		case p.cur().Kind == tokColon && p.peek(1).Kind == tokLBracket:
 			p.advance()
 		case p.match(tokDot, tokColon):
-			last, err = p.nameOf(p.parseIdentifier)
+			last, err = p.partOf(p.parseIdentifier)
 		default:
 			return last, nil
 		}
@@ -957,6 +960,11 @@ func (p *Parser) parsePrimaryAtom(negated bool) (ast.Expr, *ast.ColumnRef, error
 			return nil, nil, p.errorf("function %q is not allowed in window frame bounds", p.cur().Text)
 		}
 		e, err := p.parseSpecialKeywordCall(k)
+		return e, nil, err
+	}
+
+	if k == tokIdent && p.peek(1).Kind == tokLParen && jsonFunctions[strings.ToUpper(p.cur().Text)] {
+		e, err := p.parseJSONCall()
 		return e, nil, err
 	}
 
@@ -1472,7 +1480,7 @@ func (p *Parser) isCaseColumnReference() bool {
 	after := p.peek(2).Kind
 	if after == kwWHEN {
 		// `CASE <keyword> WHEN ...` uses the non-reserved keyword as the operand.
-		return !next.isIdentifier()
+		return !next.isIdentifier() && isCaseColumnNext(next)
 	}
 	if next.isIdentifier() {
 		// Compound expressions beginning with an operator-like non-reserved
@@ -1983,6 +1991,9 @@ func (p *Parser) parseFunctionCall() (ast.Expr, error) {
 	if err := p.parseFunctionCallArgList(call); err != nil {
 		return nil, err
 	}
+	if len(call.Name) == 1 && (strings.EqualFold(call.Name[0], "grouping") && len(call.Args) == 1 || strings.EqualFold(call.Name[0], "grouping_id") && len(call.Args) > 0) {
+		p.seen.grouping = true
+	}
 	return p.finishCall(start, call)
 }
 
@@ -2117,7 +2128,10 @@ func (p *Parser) parseFunctionCallSuffixes(call *ast.Call) error {
 				return err
 			}
 			call.Over = spec
-			p.windowSpecSeen = true
+			p.seen.window = true
+			if spec.Ref != "" {
+				p.seen.windows = append(slices.Clip(p.seen.windows), spec.Ref)
+			}
 		}
 	}
 	return nil
@@ -2362,6 +2376,9 @@ func (p *Parser) parseMultiUnitsInterval() (int64, int64, error) {
 		numStr := rawVal
 		if isStr {
 			numStr = strings.TrimSpace(unquoteStringLit(rawVal))
+			if numStr != "" && (numStr[0] == '-' || numStr[0] == '+') {
+				numStr = numStr[:1] + strings.TrimSpace(numStr[1:])
+			}
 		}
 		if !isValidMultiUnitNumber(numStr, unitTok.Kind) {
 			return 0, 0, p.errorf("invalid interval value %q for unit %q", rawVal, unitTok.Text)

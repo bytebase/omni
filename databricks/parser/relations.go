@@ -32,7 +32,7 @@ func (p *Parser) atQualifyClause(offset int) bool {
 // atRelationClause reports whether a clause of this file starts here, where a
 // name would be the relation's alias.
 func (p *Parser) atRelationClause() bool {
-	return p.atMatchRecognize() || p.atWords("BIN", "BY") || p.atNearest() || p.atWatermark()
+	return p.atMatchRecognize() || p.atWords("BIN", "BY") || p.atWords("GAP", "FILL") || p.atNearest() || p.atWatermark()
 }
 
 // parseRelationAlias parses the alias of a relation, before which a WATERMARK
@@ -114,7 +114,12 @@ func (p *Parser) parseWatermark() error {
 // options, a sample, a watermark and an alias (sql-ref-names-table-name,
 // delta-history).
 func (p *Parser) parseTableSuffix(table *ast.Table) error {
-	if !p.matchTableVersion() && p.isTemporalClauseStart() {
+	changes := p.atWords("CHANGES", "FROM")
+	if changes {
+		if err := p.parseChanges(); err != nil {
+			return err
+		}
+	} else if !p.matchTableVersion() && p.isTemporalClauseStart() {
 		if err := p.parseTemporalClause(); err != nil {
 			return err
 		}
@@ -125,8 +130,47 @@ func (p *Parser) parseTableSuffix(table *ast.Table) error {
 		}
 	}
 	var err error
-	table.Alias, err = p.parseSampleAndAlias()
+	if changes {
+		table.Alias, err = p.parseTableAlias()
+	} else {
+		table.Alias, err = p.parseSampleAndAlias()
+	}
 	table.Loc.End = p.prevEnd()
+	return err
+}
+
+// parseChanges parses CHANGES FROM VERSION v [INCLUSIVE | EXCLUSIVE] [TO VERSION
+// v [INCLUSIVE | EXCLUSIVE]], or the same with TIMESTAMP and expressions, as
+// Spark's changesClause does.
+func (p *Parser) parseChanges() error {
+	p.matchWords("CHANGES", "FROM")
+	byTime := p.cur().Kind == kwSYSTEM_TIME || p.cur().Kind == kwTIMESTAMP
+	bound := func() error {
+		var err error
+		switch {
+		case byTime && p.match(kwSYSTEM_TIME, kwTIMESTAMP):
+			err = p.parseVersionTime()
+		case !byTime && p.match(kwSYSTEM_VERSION, kwVERSION):
+			err = p.parseVersion()
+		default:
+			err = p.errorf("expected VERSION or TIMESTAMP, got %q", p.cur().Text)
+		}
+		p.matchAnyWord("INCLUSIVE", "EXCLUSIVE")
+		return err
+	}
+	if err := bound(); err != nil || !p.match(kwTO) {
+		return err
+	}
+	return bound()
+}
+
+// matchSourceName consumes the IDENTIFIED BY name that may follow a stream,
+// which starts at the token first or at the STREAM before it.
+func (p *Parser) matchSourceName(first int) error {
+	if !isWord(p.toks[first], "STREAM") && (first == 0 || !isWord(p.toks[first-1], "STREAM")) || !p.matchWords("IDENTIFIED", "BY") {
+		return nil
+	}
+	_, err := p.parseErrorCapturingIdentifier()
 	return err
 }
 
@@ -152,10 +196,10 @@ func (p *Parser) atStream() bool {
 	return p.cur().Kind == kwAS || p.canBeImplicitTableAlias()
 }
 
-// parseStream parses STREAM table [WITH (option)] or STREAM function(...)
-// (sql-ref-streaming). It reports whether the relation is a function.
+// parseStream parses STREAM table [WITH (option)] or STREAM function(...), each
+// with IDENTIFIED BY name after it (sql-ref-streaming). It reports whether the relation is a function.
 func (p *Parser) parseStream() (ast.Relation, bool, error) {
-	start := p.advance().Start
+	start, first := p.advance().Start, p.pos
 	if p.canStartFunctionCall() {
 		return p.parseFunctionTable()
 	}
@@ -169,6 +213,9 @@ func (p *Parser) parseStream() (ast.Relation, bool, error) {
 		if err := p.parseStreamOptions(); err != nil {
 			return nil, false, err
 		}
+	}
+	if err := p.matchSourceName(first); err != nil {
+		return nil, false, err
 	}
 	if table.Alias, err = p.parseRelationAlias(); err != nil {
 		return nil, false, err
@@ -230,7 +277,11 @@ func (p *Parser) parseNearest(kind ast.JoinKind, lateral bool) (ast.Expr, error)
 	}
 	p.advance()
 	p.advance()
-	p.match(tokInt)
+	if count := p.cur(); p.match(tokInt) {
+		if n, err := strconv.Atoi(count.Text); err != nil || n < 1 || n > 100000 {
+			return nil, p.errorAt(count, "the count of NEAREST is 1 to 100000, got %s", count.Text)
+		}
+	}
 	if err := p.expectWords("BY"); err != nil {
 		return nil, err
 	}
@@ -297,6 +348,103 @@ func (p *Parser) parseBinBy(start int, input ast.Relation) (*ast.BinBy, error) {
 	}
 	bin.Loc = p.from(start)
 	return bin, nil
+}
+
+// parseGapFill parses GAP FILL (...), which adds the rows that a series of bins
+// lacks, as Spark's gapFillClause does. A warehouse reads it and does not run it
+// yet (UNSUPPORTED_FEATURE.GAP_FILL).
+func (p *Parser) parseGapFill(start int, input ast.Relation) (*ast.GapFill, error) {
+	gap := &ast.GapFill{Input: input}
+	column := func() (*ast.ColumnRef, error) { return p.columnOf(p.parseMultipartIdentifier) }
+	var err error
+	if err := p.expectWords("GAP", "FILL", "("); err != nil {
+		return nil, err
+	}
+	if p.matchWords("PARTITION", "BY") {
+		if gap.PartitionBy, err = parseSeq(p, column); err != nil {
+			return nil, err
+		}
+	}
+	if err := p.expectWords("ORDER", "BY"); err != nil {
+		return nil, err
+	}
+	if gap.OrderBy, err = column(); err != nil {
+		return nil, err
+	}
+	if err := p.expectWords("BIN", "WIDTH"); err != nil {
+		return nil, err
+	}
+	bin := func(parse func() (ast.Expr, error)) error {
+		value, err := parse()
+		gap.Bins = append(gap.Bins, value)
+		return err
+	}
+	if err := bin(p.parseExpression); err != nil {
+		return nil, err
+	}
+	seen := clauseSet{}
+	for !p.match(tokRParen) {
+		if err := p.once(seen, strings.ToUpper(p.cur().Text)); err != nil {
+			return nil, err
+		}
+		switch {
+		case p.matchWords("ALIGN", "TO"), p.matchWords("MAX", "GAP"):
+			err = bin(p.parseExpression)
+		case p.matchWords("RANGE", "BETWEEN"):
+			if err = bin(p.parseValueExpression); err == nil {
+				if err = p.expectWords("AND"); err == nil {
+					err = bin(p.parseValueExpression)
+				}
+			}
+		case p.matchWords("FILL", "("):
+			if gap.Fill, err = parseSeq(p, p.parseGapFillColumn); err == nil {
+				_, err = p.expect(tokRParen)
+			}
+		case p.matchWords("BIN_START"):
+			gap.BinStart, err = p.parseGapFillName("bin_start")
+		case p.matchWords("IS_GENERATED"):
+			gap.IsGenerated, err = p.parseGapFillName("is_generated")
+		default:
+			err = p.errorf("unexpected token %q in GAP FILL", p.cur().Text)
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
+	if gap.Alias, err = p.parseDMLTableAlias(); err != nil {
+		return nil, err
+	}
+	gap.Loc = p.from(start)
+	return gap, nil
+}
+
+// parseGapFillColumn parses a column of GAP FILL and what fills it.
+func (p *Parser) parseGapFillColumn() (*ast.GapFillColumn, error) {
+	start := p.cur().Start
+	ref, err := p.columnOf(p.parseMultipartIdentifier)
+	if err != nil {
+		return nil, err
+	}
+	fill := &ast.GapFillColumn{Column: ref}
+	switch {
+	case p.matchAnyWord("LINEAR", "FFILL", "BFILL", "NULL"), p.matchWords("FORWARD", "FILL"), p.matchWords("BACKWARD", "FILL"):
+	case p.matchWords("CONSTANT"):
+		if fill.Constant, err = p.parseExpression(); err != nil {
+			return nil, err
+		}
+	default:
+		return nil, p.errorf("expected how to fill a column, got %q", p.cur().Text)
+	}
+	fill.Loc = p.from(start)
+	return fill, nil
+}
+
+// parseGapFillName parses the AS name that may name a column GAP FILL adds.
+func (p *Parser) parseGapFillName(usual string) (string, error) {
+	if !p.matchWords("AS") {
+		return usual, nil
+	}
+	return p.nameOf(p.parseErrorCapturingIdentifier)
 }
 
 // matchRecognizeWords are the words a MATCH_RECOGNIZE body can start with.
