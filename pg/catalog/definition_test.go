@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -1723,6 +1724,24 @@ func TestSchemaDefinitionOrdersFunctionRanges(t *testing.T) {
 		if function < 0 || function > rangeType || rangeType > table {
 			t.Errorf("%s: want the function, the range, then the table:\n%s", column, got)
 		}
+	}
+}
+
+// TestCallEdgesGiveWayToCycles holds that a call by name does not order an object
+// after a function that needs the object, however far.
+func TestCallEdgesGiveWayToCycles(t *testing.T) {
+	graph := newDefinitionGraph()
+	graph.AddNode("f(int)")
+	graph.AddEdge("b", "c")
+	graph.AddEdge("c", "f(c)")
+	graph.AddCallEdge("f(c)", "b")
+	graph.AddCallEdge("f(int)", "b")
+	got, err := graph.TopologicalSort()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"f(int)", "b", "c", "f(c)"}; !slices.Equal(got, want) {
+		t.Errorf("got %v, want %v", got, want)
 	}
 }
 

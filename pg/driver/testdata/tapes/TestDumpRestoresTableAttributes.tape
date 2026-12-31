@@ -3293,17 +3293,6 @@
 | AS $function$SELECT 1::float8$function$
 | ;
 |
-| CREATE FOREIGN TABLE "public"."a_far" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-| ) SERVER "s";
-|
-| CREATE TABLE "public"."a_checked" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
-|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-| );
-|
-| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
-|
 | CREATE TABLE "public"."t" (
 |     "a" numeric(20,-2) NOT NULL,
 |     "b" numeric(10,2)[],
@@ -3318,6 +3307,17 @@
 | ALTER TABLE ONLY "public"."t" ADD CONSTRAINT "t_pkey" PRIMARY KEY (a);
 |
 | CREATE INDEX "t_c" ON "public"."t" (c);
+|
+| CREATE FOREIGN TABLE "public"."a_far" (
+|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
+| ) SERVER "s";
+|
+| CREATE TABLE "public"."a_checked" (
+|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
+|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+| );
+|
+| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
 |
 | CREATE VIEW "public"."a_view" AS 
 |  SELECT NULL::public.timerange AS r,
@@ -9948,17 +9948,6 @@
 | AS $function$SELECT 1::float8$function$
 | ;
 |
-| CREATE FOREIGN TABLE "public"."a_far" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
-| ) SERVER "s";
-|
-| CREATE TABLE "public"."a_checked" (
-|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
-|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
-| );
-|
-| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
-|
 | CREATE TABLE "public"."t" (
 |     "a" numeric(20,-2) NOT NULL,
 |     "b" numeric(10,2)[],
@@ -9973,6 +9962,17 @@
 | ALTER TABLE ONLY "public"."t" ADD CONSTRAINT "t_pkey" PRIMARY KEY (a);
 |
 | CREATE INDEX "t_c" ON "public"."t" (c);
+|
+| CREATE FOREIGN TABLE "public"."a_far" (
+|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone))
+| ) SERVER "s";
+|
+| CREATE TABLE "public"."a_checked" (
+|     "x" time without time zone DEFAULT lower(public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone)),
+|     CONSTRAINT "a_checked_x_check" CHECK (public.timerange('09:00:00'::time without time zone, '17:00:00'::time without time zone) @> x)
+| );
+|
+| ALTER TABLE "public"."a_checked" OWNER TO "postgres";
 |
 | CREATE VIEW "public"."a_view" AS 
 |  SELECT NULL::public.timerange AS r,

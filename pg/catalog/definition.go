@@ -2868,9 +2868,8 @@ func addExprRelationTypeEdges(graph *definitionGraph, id, expression string, rel
 	for _, typeRef := range typeRefs {
 		addTypeRefEdge(graph, id, typeRef, relationIDs, partitionParents)
 	}
-	// A range's constructor has its name.
 	for _, ref := range funcRefs {
-		addTypeRefEdge(graph, id, ref, graph.deferred, partitionParents)
+		addConstructorEdge(graph, id, ref)
 	}
 }
 
@@ -2942,43 +2941,21 @@ func addCheckFunctionEdgesTo(graph *definitionGraph, functionMap map[string]*met
 }
 
 // addViewEdges orders each view after the functions it calls and the deferred
-// types it names. A call can be to any function of its name, but not to one that
-// needs the view itself.
+// types it names.
 func addViewEdges(graph *definitionGraph, functionIDsByName map[string][]string, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata) {
-	after := make(map[string][]string)
-	for _, edge := range graph.edges {
-		after[edge[0]] = append(after[edge[0]], edge[1])
-	}
-	needs := func(id, view string) bool {
-		seen := map[string]bool{view: true}
-		for queue := []string{view}; len(queue) > 0; queue = queue[1:] {
-			for _, next := range after[queue[0]] {
-				if next == id {
-					return true
-				}
-				if !seen[next] {
-					seen[next] = true
-					queue = append(queue, next)
-				}
-			}
-		}
-		return false
-	}
 	addEdges := func(id, query string) {
 		stmt, err := parseSelect(query)
 		if err != nil {
 			return
 		}
 		funcRefs, _, typeRefs := collectExprDeps(stmt)
-		for _, ref := range append(funcRefs, typeRefs...) {
+		for _, ref := range typeRefs {
 			addTypeRefEdge(graph, id, ref, graph.deferred, nil)
 		}
 		for _, ref := range funcRefs {
+			addConstructorEdge(graph, id, ref)
 			for _, funcID := range functionIDsByName[ref] {
-				if !needs(funcID, id) {
-					graph.AddEdge(funcID, id)
-					after[funcID] = append(after[funcID], id)
-				}
+				graph.AddCallEdge(funcID, id)
 			}
 		}
 	}
@@ -2987,6 +2964,14 @@ func addViewEdges(graph *definitionGraph, functionIDsByName map[string][]string,
 	}
 	for _, id := range sortedMapIDs(materializedViews) {
 		addEdges(id, materializedViews[id].Definition)
+	}
+}
+
+// addConstructorEdge orders id after the deferred range whose constructor, which
+// has the range's name, it calls.
+func addConstructorEdge(graph *definitionGraph, id, function string) {
+	if schema, name, ok := parseQualifiedTypeIdent(function); ok && graph.deferred[getObjectID(schema, name)] {
+		graph.AddCallEdge(getObjectID(schema, name), id)
 	}
 }
 
@@ -5682,6 +5667,7 @@ type definitionGraph struct {
 	edges [][2]string
 	// deferred holds the IDs of the types addDeferredType added.
 	deferred map[string]bool
+	calls    [][2]string
 }
 
 func newDefinitionGraph() *definitionGraph {
@@ -5698,14 +5684,37 @@ func (g *definitionGraph) AddEdge(start, end string) {
 	g.edges = append(g.edges, [2]string{start, end})
 }
 
+// AddCallEdge adds an edge from what a call in end may be to. A call has only a
+// name, which other functions can have, so the edge gives way to a cycle.
+func (g *definitionGraph) AddCallEdge(start, end string) {
+	g.calls = append(g.calls, [2]string{start, end})
+}
+
 // TopologicalSort returns the IDs in dependency order, or an error when the
 // graph has a cycle.
 func (g *definitionGraph) TopologicalSort() ([]string, error) {
 	inDegree := make(map[string]int)
 	outEdges := make(map[string][]string)
-	for _, edge := range g.edges {
+	add := func(edge [2]string) {
 		inDegree[edge[1]]++
 		outEdges[edge[0]] = append(outEdges[edge[0]], edge[1])
+	}
+	for _, edge := range g.edges {
+		add(edge)
+	}
+	for _, call := range g.calls {
+		reached := map[string]bool{call[1]: true}
+		for queue := []string{call[1]}; len(queue) > 0; queue = queue[1:] {
+			for _, end := range outEdges[queue[0]] {
+				if !reached[end] {
+					reached[end] = true
+					queue = append(queue, end)
+				}
+			}
+		}
+		if !reached[call[0]] {
+			add(call)
+		}
 	}
 
 	var queue []string
