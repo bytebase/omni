@@ -438,7 +438,7 @@ func unpartitioned(index *metadataIndex) *metadataIndex {
 	}
 	parsed.PartitionByIndex = nil
 	bare = proto.CloneOf(bare)
-	bare.Clauses = clausesText(parsed)
+	setClauses(bare, parsed)
 	return bare
 }
 

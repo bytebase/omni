@@ -9122,7 +9122,12 @@ type IndexMetadata struct {
 	// The table the index is interleaved in (Spanner), which is in the same
 	// schema.
 	InterleaveIn string `protobuf:"bytes,34,opt,name=interleave_in,json=interleaveIn,proto3" json:"interleave_in,omitempty"`
-	// Spanner's index options, each "name=value" with the value a SQL literal.
+	// The index's settings, each "name=value", in the order the engine states them:
+	// PostgreSQL's and CockroachDB's WITH, Spanner's OPTIONS, what an index type
+	// takes in StarRocks, Doris and Cassandra, and MongoDB's options other than
+	// unique. PostgreSQL's value is unquoted, as in storage_parameters, and so is
+	// StarRocks', Doris' and Cassandra's. Spanner's and CockroachDB's is SQL, and
+	// MongoDB's Extended JSON.
 	Options []string `protobuf:"bytes,35,rep,name=options,proto3" json:"options,omitempty"`
 	// The PARTITION BY and ORDER BY columns of a Spanner search index. An ORDER BY
 	// column is as the clause writes it, quoted where it needs to be and with DESC
@@ -9131,22 +9136,18 @@ type IndexMetadata struct {
 	SearchOrderBy     []string `protobuf:"bytes,37,rep,name=search_order_by,json=searchOrderBy,proto3" json:"search_order_by,omitempty"`
 	// Whether Snowflake's optimizer relies on the key the index backs (RELY).
 	Rely bool `protobuf:"varint,38,opt,name=rely,proto3" json:"rely,omitempty"`
-	// What the index type takes, by name, such as gram_num of an NGRAMBF index
-	// (StarRocks and Doris) or class_name of a custom one (Cassandra). MongoDB's
-	// are an index's options other than unique, each value as Extended JSON.
-	Properties map[string]string `protobuf:"bytes,39,rep,name=properties,proto3" json:"properties,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The collation of each key, as SQL, and empty for a key that has its
 	// column's (PostgreSQL). The list is empty when every key has.
 	Collations []string `protobuf:"bytes,40,rep,name=collations,proto3" json:"collations,omitempty"`
 	// Whether each key sorts nulls first (PostgreSQL). The list is empty when
 	// every key has its direction's default: last ascending, first descending.
 	NullsFirst []bool `protobuf:"varint,41,rep,packed,name=nulls_first,json=nullsFirst,proto3" json:"nulls_first,omitempty"`
-	// The rarer clauses of the index, as SQL and in the order the engine states
-	// them: PostgreSQL's NULLS NOT DISTINCT and WITH (...), CockroachDB's USING
-	// HASH, PARTITION BY, WITH (...) and visibility, a SQL Server XML index's
-	// USING XML INDEX ... FOR ... or, of a selective one, its namespaces and paths,
-	// and AS and the query of a Doris synchronous materialized view.
-	Clauses       string `protobuf:"bytes,42,opt,name=clauses,proto3" json:"clauses,omitempty"`
+	// The index's other clauses, as SQL, each one entry and in the order the engine
+	// states them: PostgreSQL's NULLS NOT DISTINCT, CockroachDB's USING HASH,
+	// PARTITION BY and visibility, SQL Server's USING XML INDEX ... FOR ... of an
+	// XML index and WITH XMLNAMESPACES and FOR of a selective one, and AS and the
+	// query of a Doris synchronous materialized view.
+	Clauses       []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -9448,13 +9449,6 @@ func (x *IndexMetadata) GetRely() bool {
 	return false
 }
 
-func (x *IndexMetadata) GetProperties() map[string]string {
-	if x != nil {
-		return x.Properties
-	}
-	return nil
-}
-
 func (x *IndexMetadata) GetCollations() []string {
 	if x != nil {
 		return x.Collations
@@ -9469,11 +9463,11 @@ func (x *IndexMetadata) GetNullsFirst() []bool {
 	return nil
 }
 
-func (x *IndexMetadata) GetClauses() string {
+func (x *IndexMetadata) GetClauses() []string {
 	if x != nil {
 		return x.Clauses
 	}
-	return ""
+	return nil
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -11382,7 +11376,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x120\n" +
 	"\x14character_set_client\x18\x02 \x01(\tR\x12characterSetClient\x121\n" +
 	"\x14collation_connection\x18\x03 \x01(\tR\x13collationConnection\x12\x19\n" +
-	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xd5\r\n" +
+	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xce\f\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +
@@ -11429,22 +11423,16 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\aoptions\x18# \x03(\tR\aoptions\x12.\n" +
 	"\x13search_partition_by\x18$ \x03(\tR\x11searchPartitionBy\x12&\n" +
 	"\x0fsearch_order_by\x18% \x03(\tR\rsearchOrderBy\x12\x12\n" +
-	"\x04rely\x18& \x01(\bR\x04rely\x12L\n" +
-	"\n" +
-	"properties\x18' \x03(\v2,.omni.metadata.IndexMetadata.PropertiesEntryR\n" +
-	"properties\x12\x1e\n" +
+	"\x04rely\x18& \x01(\bR\x04rely\x12\x1e\n" +
 	"\n" +
 	"collations\x18( \x03(\tR\n" +
 	"collations\x12\x1f\n" +
 	"\vnulls_first\x18) \x03(\bR\n" +
 	"nullsFirst\x12\x18\n" +
-	"\aclauses\x18* \x01(\tR\aclauses\x1aC\n" +
+	"\aclauses\x18* \x03(\tR\aclauses\x1aC\n" +
 	"\x15ParserPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a=\n" +
-	"\x0fPropertiesEntry\x12\x10\n" +
-	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"a\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b'\x10(\"a\n" +
 	"\x17IndexConstraintMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
 	"\acolumns\x18\x02 \x03(\tR\acolumns\x12\x18\n" +
@@ -11554,7 +11542,7 @@ func file_omni_metadata_database_proto_rawDescGZIP() []byte {
 }
 
 var file_omni_metadata_database_proto_enumTypes = make([]protoimpl.EnumInfo, 8)
-var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 96)
+var file_omni_metadata_database_proto_msgTypes = make([]protoimpl.MessageInfo, 95)
 var file_omni_metadata_database_proto_goTypes = []any{
 	(SnowflakeMetadata_Missing)(0),             // 0: omni.metadata.SnowflakeMetadata.Missing
 	(EventMetadata_Status)(0),                  // 1: omni.metadata.EventMetadata.Status
@@ -11658,8 +11646,7 @@ var file_omni_metadata_database_proto_goTypes = []any{
 	nil,                                        // 99: omni.metadata.HiveTableMetadata.PropertiesEntry
 	nil,                                        // 100: omni.metadata.HivePartitionMetadata.SerdePropertiesEntry
 	nil,                                        // 101: omni.metadata.IndexMetadata.ParserPropertiesEntry
-	nil,                                        // 102: omni.metadata.IndexMetadata.PropertiesEntry
-	nil,                                        // 103: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	nil,                                        // 102: omni.metadata.SpatialIndexConfig.EngineSpecificEntry
 }
 var file_omni_metadata_database_proto_depIdxs = []int32{
 	16,  // 0: omni.metadata.DatabaseSchemaMetadata.schemas:type_name -> omni.metadata.SchemaMetadata
@@ -11807,18 +11794,17 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	83,  // 142: omni.metadata.IndexMetadata.constraints:type_name -> omni.metadata.IndexConstraintMetadata
 	84,  // 143: omni.metadata.IndexMetadata.spatial_config:type_name -> omni.metadata.SpatialIndexConfig
 	101, // 144: omni.metadata.IndexMetadata.parser_properties:type_name -> omni.metadata.IndexMetadata.ParserPropertiesEntry
-	102, // 145: omni.metadata.IndexMetadata.properties:type_name -> omni.metadata.IndexMetadata.PropertiesEntry
-	85,  // 146: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
-	88,  // 147: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
-	89,  // 148: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
-	103, // 149: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
-	86,  // 150: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
-	87,  // 151: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
-	152, // [152:152] is the sub-list for method output_type
-	152, // [152:152] is the sub-list for method input_type
-	152, // [152:152] is the sub-list for extension type_name
-	152, // [152:152] is the sub-list for extension extendee
-	0,   // [0:152] is the sub-list for field type_name
+	85,  // 145: omni.metadata.SpatialIndexConfig.tessellation:type_name -> omni.metadata.TessellationConfig
+	88,  // 146: omni.metadata.SpatialIndexConfig.storage:type_name -> omni.metadata.StorageConfig
+	89,  // 147: omni.metadata.SpatialIndexConfig.dimensional:type_name -> omni.metadata.DimensionalConfig
+	102, // 148: omni.metadata.SpatialIndexConfig.engine_specific:type_name -> omni.metadata.SpatialIndexConfig.EngineSpecificEntry
+	86,  // 149: omni.metadata.TessellationConfig.bounding_box:type_name -> omni.metadata.BoundingBox
+	87,  // 150: omni.metadata.TessellationConfig.grid_levels:type_name -> omni.metadata.GridLevel
+	151, // [151:151] is the sub-list for method output_type
+	151, // [151:151] is the sub-list for method input_type
+	151, // [151:151] is the sub-list for extension type_name
+	151, // [151:151] is the sub-list for extension extendee
+	0,   // [0:151] is the sub-list for field type_name
 }
 
 func init() { file_omni_metadata_database_proto_init() }
@@ -11837,7 +11823,7 @@ func file_omni_metadata_database_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_omni_metadata_database_proto_rawDesc), len(file_omni_metadata_database_proto_rawDesc)),
 			NumEnums:      8,
-			NumMessages:   96,
+			NumMessages:   95,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

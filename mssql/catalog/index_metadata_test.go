@@ -34,16 +34,16 @@ func TestOldSyncedIndexes(t *testing.T) {
 		{"PRIMARY", "CREATE PRIMARY XML INDEX [i]", &metadata.IndexMetadata{Type: "XML"}},
 		{
 			"USING XML INDEX p x FOR VALUE", "USING XML INDEX [p x] FOR VALUE",
-			&metadata.IndexMetadata{Type: "XML", Clauses: "USING XML INDEX [p x] FOR VALUE"},
+			&metadata.IndexMetadata{Type: "XML", Clauses: []string{"USING XML INDEX [p x] FOR VALUE"}},
 		},
 		{
 			"SELECTIVE FOR (p1 = '/a')", "CREATE SELECTIVE XML INDEX [i] ON [dbo].[t] ([a])\nFOR (p1 = '/a')",
-			&metadata.IndexMetadata{Type: "XML", Clauses: "FOR (p1 = '/a')"},
+			&metadata.IndexMetadata{Type: "XML", Clauses: []string{"FOR (p1 = '/a')"}},
 		},
 	} {
 		tt.new.Name, tt.new.Expressions, tt.new.Descending = "i", []string{"a"}, []bool{false}
 		old := proto.CloneOf(tt.new)
-		old.StoringColumns, old.Predicate, old.Clauses, old.Definition = nil, "", "", tt.old
+		old.StoringColumns, old.Predicate, old.Clauses, old.Definition = nil, "", nil, tt.old
 
 		want, err := DatabaseDefinition(database(tt.new), DefinitionOptions{})
 		require.NoError(t, err)

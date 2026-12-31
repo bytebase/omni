@@ -61,10 +61,10 @@
                 "beta"
               ],
               "type":  "CUSTOM",
-              "properties":  {
-                "case_sensitive":  "false",
-                "class_name":  "StorageAttachedIndex"
-              }
+              "options":  [
+                "case_sensitive=false",
+                "class_name=StorageAttachedIndex"
+              ]
             },
             {
               "name":  "readings_tags",

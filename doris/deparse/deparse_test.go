@@ -218,7 +218,7 @@ func TestGlobalFunctionIfNotExists(t *testing.T) {
 func TestOldSyncedSyncMaterializedView(t *testing.T) {
 	const want = "CREATE MATERIALIZED VIEW `mv` AS SELECT k FROM t"
 	for _, index := range []*metadatapb.IndexMetadata{
-		{Name: "mv", Clauses: "AS SELECT k FROM t"},
+		{Name: "mv", Clauses: []string{"AS SELECT k FROM t"}},
 		{Name: "mv", Definition: "SELECT k FROM t"},
 	} {
 		if got := syncMaterializedViewStatement(index); got != want {

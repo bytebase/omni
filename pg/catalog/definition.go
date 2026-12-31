@@ -4516,13 +4516,13 @@ func notEnforcedClause(notEnforced bool) string {
 // DEFERRABLE.
 func keyConstraintTail(index *metadatapb.IndexMetadata) string {
 	index = upgradedIndex(index)
-	return includeClause(index) + indexWithClause(index) + deferrableClause(index.GetDeferrable(), index.GetInitiallyDeferred())
+	return includeClause(index) + formatWithClause(index.GetOptions()) + deferrableClause(index.GetDeferrable(), index.GetInitiallyDeferred())
 }
 
 // uniqueKeyword renders a unique constraint's UNIQUE, with its NULLS NOT
 // DISTINCT.
 func uniqueKeyword(index *metadatapb.IndexMetadata) string {
-	if strings.HasPrefix(upgradedIndex(index).GetClauses(), nullsNotDistinct) {
+	if slices.Contains(upgradedIndex(index).GetClauses(), nullsNotDistinct) {
 		return "UNIQUE NULLS NOT DISTINCT"
 	}
 	return "UNIQUE"

@@ -2491,7 +2491,12 @@ message IndexMetadata {
   // schema.
   string interleave_in = 34;
 
-  // Spanner's index options, each "name=value" with the value a SQL literal.
+  // The index's settings, each "name=value", in the order the engine states them:
+  // PostgreSQL's and CockroachDB's WITH, Spanner's OPTIONS, what an index type
+  // takes in StarRocks, Doris and Cassandra, and MongoDB's options other than
+  // unique. PostgreSQL's value is unquoted, as in storage_parameters, and so is
+  // StarRocks', Doris' and Cassandra's. Spanner's and CockroachDB's is SQL, and
+  // MongoDB's Extended JSON.
   repeated string options = 35;
 
   // The PARTITION BY and ORDER BY columns of a Spanner search index. An ORDER BY
@@ -2503,10 +2508,7 @@ message IndexMetadata {
   // Whether Snowflake's optimizer relies on the key the index backs (RELY).
   bool rely = 38;
 
-  // What the index type takes, by name, such as gram_num of an NGRAMBF index
-  // (StarRocks and Doris) or class_name of a custom one (Cassandra). MongoDB's
-  // are an index's options other than unique, each value as Extended JSON.
-  map<string, string> properties = 39;
+  reserved 39;
 
   // The collation of each key, as SQL, and empty for a key that has its
   // column's (PostgreSQL). The list is empty when every key has.
@@ -2516,12 +2518,12 @@ message IndexMetadata {
   // every key has its direction's default: last ascending, first descending.
   repeated bool nulls_first = 41;
 
-  // The rarer clauses of the index, as SQL and in the order the engine states
-  // them: PostgreSQL's NULLS NOT DISTINCT and WITH (...), CockroachDB's USING
-  // HASH, PARTITION BY, WITH (...) and visibility, a SQL Server XML index's
-  // USING XML INDEX ... FOR ... or, of a selective one, its namespaces and paths,
-  // and AS and the query of a Doris synchronous materialized view.
-  string clauses = 42;
+  // The index's other clauses, as SQL, each one entry and in the order the engine
+  // states them: PostgreSQL's NULLS NOT DISTINCT, CockroachDB's USING HASH,
+  // PARTITION BY and visibility, SQL Server's USING XML INDEX ... FOR ... of an
+  // XML index and WITH XMLNAMESPACES and FOR of a selective one, and AS and the
+  // query of a Doris synchronous materialized view.
+  repeated string clauses = 42;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.

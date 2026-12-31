@@ -31,19 +31,19 @@ func TestIndexStatement(t *testing.T) {
 		},
 		{
 			`CREATE VECTOR INDEX "I x" ON s.t (a ASC, b vector_cosine_ops) WITH ('build_beam_size' = 16)`,
-			&metadatapb.IndexMetadata{Type: "cspann", Expressions: []string{"a", "b"}, Descending: []bool{false, false}, OpclassNames: []string{"", "vector_cosine_ops"}, OpclassDefaults: []bool{true, false}, Clauses: "WITH ('build_beam_size' = 16)"},
+			&metadatapb.IndexMetadata{Type: "cspann", Expressions: []string{"a", "b"}, Descending: []bool{false, false}, OpclassNames: []string{"", "vector_cosine_ops"}, OpclassDefaults: []bool{true, false}, Options: []string{"build_beam_size=16"}},
 		},
 		{
 			`CREATE INDEX "I x" ON s.t (a ASC) USING HASH WITH ('bucket_count' = 8) NOT VISIBLE`,
-			&metadatapb.IndexMetadata{Type: "btree", Expressions: []string{"a"}, Descending: []bool{false}, Clauses: "USING HASH WITH ('bucket_count' = 8) NOT VISIBLE"},
+			&metadatapb.IndexMetadata{Type: "btree", Expressions: []string{"a"}, Descending: []bool{false}, Options: []string{"bucket_count=8"}, Clauses: []string{"USING HASH", "NOT VISIBLE"}},
 		},
 		{
 			`CREATE INDEX "I x" ON s.t (a ASC) USING HASH STORING (b) WITH ('bucket_count' = 4) WHERE b > 0 VISIBILITY 0.50`,
-			&metadatapb.IndexMetadata{Type: "btree", Expressions: []string{"a"}, Descending: []bool{false}, StoringColumns: []string{"b"}, Predicate: "b > 0", Clauses: "USING HASH WITH ('bucket_count' = 4) VISIBILITY 0.50"},
+			&metadatapb.IndexMetadata{Type: "btree", Expressions: []string{"a"}, Descending: []bool{false}, StoringColumns: []string{"b"}, Predicate: "b > 0", Options: []string{"bucket_count=4"}, Clauses: []string{"USING HASH", "VISIBILITY 0.50"}},
 		},
 		{
 			`CREATE INDEX "I x" ON s.t (a ASC) PARTITION BY LIST (a) (PARTITION one VALUES IN (1)) VISIBILITY 0.25`,
-			&metadatapb.IndexMetadata{Type: "btree", Expressions: []string{"a"}, Descending: []bool{false}, Clauses: "PARTITION BY LIST (a) (PARTITION one VALUES IN (1)) VISIBILITY 0.25"},
+			&metadatapb.IndexMetadata{Type: "btree", Expressions: []string{"a"}, Descending: []bool{false}, Clauses: []string{"PARTITION BY LIST (a) (PARTITION one VALUES IN (1))", "VISIBILITY 0.25"}},
 		},
 	} {
 		stmt, err := parseOne(tt.statement)

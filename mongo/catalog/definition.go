@@ -3,8 +3,6 @@ package catalog
 import (
 	"encoding/json"
 	"fmt"
-	"maps"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -19,7 +17,7 @@ import (
 // A collection is created with the options its metadata holds, which a synced
 // time-series collection and a capped or validated collection need. A view is
 // created from the collection it reads, its pipeline and its other options. An index
-// is created from its key plus its properties, the options listIndexes reports
+// is created from its key plus its options, the ones listIndexes reports
 // beyond the key and the name and uniqueness the metadata also carries.
 func DatabaseDefinition(meta *metadata.DatabaseSchemaMetadata) (string, error) {
 	var b strings.Builder
@@ -142,12 +140,13 @@ func writeIndex(b *strings.Builder, collection string, index *metadata.IndexMeta
 // indexOptions returns the options of an index as one Extended JSON document,
 // which is how an older sync stored them, or "" when it has none.
 func indexOptions(index *metadata.IndexMetadata) string {
-	if index.GetDefinition() != "" || len(index.GetProperties()) == 0 {
+	if index.GetDefinition() != "" || len(index.GetOptions()) == 0 {
 		return index.GetDefinition()
 	}
-	var options []string
-	for _, name := range slices.Sorted(maps.Keys(index.GetProperties())) {
-		options = append(options, strconv.Quote(name)+":"+index.GetProperties()[name])
+	options := make([]string, len(index.GetOptions()))
+	for i, option := range index.GetOptions() {
+		name, value, _ := strings.Cut(option, "=")
+		options[i] = strconv.Quote(name) + ":" + value
 	}
 	return "{" + strings.Join(options, ",") + "}"
 }

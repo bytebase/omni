@@ -40,7 +40,9 @@
               ],
               "deferrable":  true,
               "initiallyDeferred":  true,
-              "clauses":  "WITH (fillfactor='90')"
+              "options":  [
+                "fillfactor=90"
+              ]
             }
           ],
           "dataSize":  "8192",
@@ -246,7 +248,9 @@
                 true,
                 true
               ],
-              "clauses":  "WITH (fillfactor='60')"
+              "options":  [
+                "fillfactor=60"
+              ]
             }
           ],
           "dataSize":  "8192",
@@ -693,7 +697,9 @@
               "opclassDefaults":  [
                 true
               ],
-              "clauses":  "WITH (pages_per_range='16')"
+              "options":  [
+                "pages_per_range=16"
+              ]
             },
             {
               "name":  "customer_email_key",
@@ -714,7 +720,9 @@
                 true
               ],
               "deferrable":  true,
-              "clauses":  "WITH (fillfactor='70')"
+              "options":  [
+                "fillfactor=70"
+              ]
             },
             {
               "name":  "customer_include",
@@ -1692,6 +1700,9 @@
                 "waited"
               ],
               "predicate":  "(note <> ' WHERE '::text)",
+              "options":  [
+                "fillfactor=70"
+              ],
               "collations":  [
                 "\"C\"",
                 "\"POSIX\"",
@@ -1701,8 +1712,7 @@
                 false,
                 false,
                 true
-              ],
-              "clauses":  "WITH (fillfactor='70')"
+              ]
             },
             {
               "name":  "ticket_note_trgm",

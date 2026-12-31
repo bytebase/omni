@@ -40,7 +40,7 @@ func TestIndexStatement(t *testing.T) {
 				NullsFirst:     []bool{false, false, true},
 				OpclassNames:   []string{"text_pattern_ops", "text_ops", "text_ops"},
 				StoringColumns: []string{"c", "last WHERE seen"},
-				Clauses:        "WITH (fillfactor='70', deduplicate_items=off)",
+				Options:        []string{"fillfactor=70", "deduplicate_items=off"},
 				Predicate:      `(a <> ' WHERE ('::text)`,
 			},
 		},
@@ -57,7 +57,7 @@ func TestIndexStatement(t *testing.T) {
 		{
 			`CREATE UNIQUE INDEX i ON "S".t USING btree (a) NULLS NOT DISTINCT WHERE active`,
 			&metadatapb.IndexMetadata{Name: "i", Type: "btree", Unique: true, Expressions: []string{"a"}, Descending: []bool{false}},
-			&metadatapb.IndexMetadata{Clauses: "NULLS NOT DISTINCT", Predicate: "active"},
+			&metadatapb.IndexMetadata{Clauses: []string{"NULLS NOT DISTINCT"}, Predicate: "active"},
 		},
 	} {
 		old := &metadatapb.IndexMetadata{Definition: tt.statement + ";"}
@@ -68,6 +68,7 @@ func TestIndexStatement(t *testing.T) {
 		require.Equal(t, tt.want.NullsFirst, tt.index.NullsFirst)
 		require.Equal(t, tt.want.OpclassNames, tt.index.OpclassNames)
 		require.Equal(t, tt.want.StoringColumns, tt.index.StoringColumns)
+		require.Equal(t, tt.want.Options, tt.index.Options)
 		require.Equal(t, tt.want.Clauses, tt.index.Clauses)
 		require.Equal(t, tt.want.Predicate, tt.index.Predicate)
 		require.Equal(t, tt.statement, IndexStatement("S", "t", tt.index))
@@ -96,7 +97,7 @@ func TestOldSyncedIndexes(t *testing.T) {
 			}
 			index.Definition = statement + ";"
 			index.Collations, index.NullsFirst, index.StoringColumns = nil, nil, nil
-			index.Clauses, index.Predicate = "", ""
+			index.Options, index.Clauses, index.Predicate = nil, nil, ""
 		}
 	}
 	for _, schema := range old.Schemas {

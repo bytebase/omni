@@ -1187,10 +1187,7 @@ func (c *Catalog) installAttachedIndex(o *metadataObject) error {
 	}
 	for _, idx := range c.IndexesOf(rel.OID) {
 		if idx.ParentIndexOID == parent.OID {
-			idx.Options = nil
-			if stmt := metadataIndexClauses(upgradedIndex(o.index)); stmt != nil {
-				idx.Options = relOptionStrings(stmt.Options)
-			}
+			idx.Options = slices.Clone(upgradedIndex(o.index).GetOptions())
 			return c.renameAttachedIndex(schema, idx, o.name)
 		}
 	}
@@ -1839,24 +1836,13 @@ func metadataKeyConstraint(idx *metadata.IndexMetadata) ConstraintDef {
 	}
 	idx = upgradedIndex(idx)
 	def.IncludeColumns = idx.GetStoringColumns()
-	if stmt := metadataIndexClauses(idx); stmt != nil {
-		def.NullsNotDistinct = stmt.Nulls_not_distinct && !idx.GetPrimary()
-		def.Options = stmt.Options
+	def.NullsNotDistinct = slices.Contains(idx.GetClauses(), nullsNotDistinct) && !idx.GetPrimary()
+	if len(idx.GetOptions()) > 0 {
+		if stmt, err := parseStatement[*nodes.IndexStmt]("CREATE INDEX ON t (c)" + formatWithClause(idx.GetOptions())); err == nil {
+			def.Options = stmt.Options
+		}
 	}
 	return def
-}
-
-// metadataIndexClauses parses the clauses of an index held by its parts, and
-// returns nil when it states none.
-func metadataIndexClauses(idx *metadata.IndexMetadata) *nodes.IndexStmt {
-	if idx.GetClauses() == "" {
-		return nil
-	}
-	stmt, err := parseStatement[*nodes.IndexStmt]("CREATE INDEX ON t (c) " + idx.GetClauses())
-	if err != nil {
-		return nil
-	}
-	return stmt
 }
 
 // metadataIndexStmt parses the index's CREATE INDEX. When that does not parse,

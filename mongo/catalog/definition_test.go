@@ -18,8 +18,8 @@ func TestDatabaseDefinition(t *testing.T) {
 					Indexes: []*metadata.IndexMetadata{
 						// As an older sync stored it.
 						{Name: "_id_", Expressions: []string{`{"_id":1}`}, Definition: `{"v":{"$numberInt":"2"}}`},
-						{Name: "name_1", Unique: true, Expressions: []string{`{"name":1}`}, Properties: map[string]string{
-							"v": `{"$numberInt":"2"}`, "partialFilterExpression": `{"age":{"$gt":{"$numberInt":"18"}}}`,
+						{Name: "name_1", Unique: true, Expressions: []string{`{"name":1}`}, Options: []string{
+							`partialFilterExpression={"age":{"$gt":{"$numberInt":"18"}}}`, `v={"$numberInt":"2"}`,
 						}},
 					},
 				},

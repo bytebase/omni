@@ -1665,7 +1665,7 @@ func (c *Catalog) execCreateXMLIndex(n *ast.CreateXmlIndexStmt) error {
 		IsConstraint: false,
 	}
 	if !n.Primary {
-		index.Clauses = XMLIndexClauses(n.UsingIndex, n.SecondaryFor)
+		index.Clauses = []string{XMLIndexClause(n.UsingIndex, n.SecondaryFor)}
 	}
 	table.Indexes = append(table.Indexes, index)
 	return nil
@@ -1706,7 +1706,7 @@ func (c *Catalog) execCreateSelectiveXMLIndex(n *ast.CreateSelectiveXmlIndexStmt
 	return nil
 }
 
-func selectiveXMLIndexClauses(n *ast.CreateSelectiveXmlIndexStmt) string {
+func selectiveXMLIndexClauses(n *ast.CreateSelectiveXmlIndexStmt) []string {
 	var parts []string
 	if n.Namespaces != nil && len(n.Namespaces.Items) > 0 {
 		var ns []string
@@ -1737,7 +1737,7 @@ func selectiveXMLIndexClauses(n *ast.CreateSelectiveXmlIndexStmt) string {
 			parts = append(parts, "FOR ("+strings.Join(paths, ", ")+")")
 		}
 	}
-	return strings.Join(parts, " ")
+	return parts
 }
 
 func (c *Catalog) execCreateSpatialIndex(n *ast.CreateSpatialIndexStmt) error {

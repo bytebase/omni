@@ -2,6 +2,7 @@ package driver
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -18,25 +19,25 @@ func collectionOptions(info bson.M) (string, error) {
 	return canonicalDocument(options)
 }
 
-// indexProperties returns the options a listIndexes answer reports for an
-// index beyond its key, name and uniqueness, each value as canonical Extended
-// JSON. The key is an expression, and the name and uniqueness have fields of
+// indexOptions returns the options a listIndexes answer reports for an
+// index beyond its key, name and uniqueness, each name=value with the value as
+// canonical Extended JSON. The key is an expression, and the name and uniqueness have fields of
 // their own.
-func indexProperties(info bson.M) (map[string]string, error) {
-	properties := make(map[string]string, len(info))
-	for key, value := range info {
+func indexOptions(info bson.M) ([]string, error) {
+	var options []string
+	for _, key := range slices.Sorted(maps.Keys(info)) {
 		switch key {
 		case "key", "name", "unique":
 			continue
 		}
 		// Only a document encodes on its own.
-		text, err := canonicalDocument(bson.D{{Key: "v", Value: value}})
+		text, err := canonicalDocument(bson.D{{Key: "v", Value: info[key]}})
 		if err != nil {
 			return nil, fmt.Errorf("option %s: %w", key, err)
 		}
-		properties[key] = strings.TrimSuffix(strings.TrimPrefix(text, `{"v":`), "}")
+		options = append(options, key+"="+strings.TrimSuffix(strings.TrimPrefix(text, `{"v":`), "}"))
 	}
-	return properties, nil
+	return options, nil
 }
 
 // canonicalDocument encodes value as canonical Extended JSON, which keeps

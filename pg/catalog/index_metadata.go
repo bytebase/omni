@@ -112,11 +112,19 @@ func SetIndexClauses(index *metadatapb.IndexMetadata, statement string) {
 			index.StoringColumns = append(index.StoringColumns, unquoteIdent(text(from, to)))
 		})
 	}
+	index.Options, index.Clauses = nil, nil
 	from := i
-	for i < len(tokens) && !is(i, pgparser.WHERE) {
+	for i < len(tokens) && !is(i, pgparser.WHERE, pgparser.WITH) {
 		i++
 	}
-	index.Clauses = text(from, i)
+	if from < i {
+		index.Clauses = []string{text(from, i)}
+	}
+	if is(i, pgparser.WITH) {
+		i = items(i+1, func(from, to int) {
+			index.Options = append(index.Options, tokens[from].Str+"="+tokens[to-1].Str)
+		})
+	}
 	if is(i, pgparser.WHERE) {
 		index.Predicate = text(i+1, len(tokens))
 	}
@@ -218,21 +226,13 @@ func indexKeyList(index *metadatapb.IndexMetadata) string {
 // and its predicate.
 func indexClauses(index *metadatapb.IndexMetadata) string {
 	clauses := includeClause(index)
-	if index.GetClauses() != "" {
-		clauses += " " + index.GetClauses()
+	for _, clause := range index.GetClauses() {
+		clauses += " " + clause
 	}
-	return clauses
+	return clauses + formatWithClause(index.GetOptions())
 }
 
 const nullsNotDistinct = "NULLS NOT DISTINCT"
-
-// indexWithClause returns the WITH clause of an index held by its parts, or "".
-func indexWithClause(index *metadatapb.IndexMetadata) string {
-	if with := strings.TrimSpace(strings.TrimPrefix(index.GetClauses(), nullsNotDistinct)); with != "" {
-		return " " + with
-	}
-	return ""
-}
 
 func includeClause(index *metadatapb.IndexMetadata) string {
 	if len(index.GetStoringColumns()) == 0 {

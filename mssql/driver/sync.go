@@ -1144,7 +1144,7 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 					index.Predicate = strings.TrimSpace(filterDefinition.String)
 				}
 				if typeDesc.String == "XML" && usingIndexName.Valid {
-					index.Clauses = catalog.XMLIndexClauses(usingIndexName.String, secondaryTypeDesc.String)
+					index.Clauses = []string{catalog.XMLIndexClause(usingIndexName.String, secondaryTypeDesc.String)}
 				}
 				// If this is a spatial index, populate basic spatial config
 				if typeDesc.String == "SPATIAL" {

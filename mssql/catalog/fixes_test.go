@@ -635,7 +635,7 @@ CREATE XML INDEX [sxml] ON [dbo].[t] ([doc]) USING XML INDEX [pxml] FOR PATH;
 	indexes := c.GetTable("dbo", "t").Indexes
 	require.Len(t, indexes, 2)
 	require.Empty(t, indexes[0].Clauses)
-	require.Equal(t, "USING XML INDEX [pxml] FOR PATH", indexes[1].Clauses)
+	require.Equal(t, []string{"USING XML INDEX [pxml] FOR PATH"}, indexes[1].Clauses)
 }
 
 func TestSynonymDiffAndMigration(t *testing.T) {

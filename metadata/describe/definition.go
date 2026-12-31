@@ -412,7 +412,7 @@ func plainIndexes(indexes []*metadata.IndexMetadata, columns []*metadata.ColumnM
 	}
 	return list(indexes, "\n", func(index *metadata.IndexMetadata) string {
 		// DynamoDB syncs an empty range index for a table with no range key.
-		if index.GetDefinition() == "" && index.GetClauses() == "" && len(index.GetExpressions()) == 0 {
+		if index.GetDefinition() == "" && len(index.GetClauses()) == 0 && len(index.GetExpressions()) == 0 {
 			return ""
 		}
 		return plainIndex(index, columnNames)
@@ -923,7 +923,7 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 	if granularity := index.GetGranularity(); granularity > 0 {
 		definition += fmt.Sprintf(" GRANULARITY %d", granularity)
 	}
-	if facts := fieldFacts(index, ", ", "storing_columns", "clauses", "properties", "predicate"); facts != "" {
+	if facts := fieldFacts(index, ", ", "storing_columns", "clauses", "options", "predicate"); facts != "" {
 		definition += " " + facts
 	}
 	return definition

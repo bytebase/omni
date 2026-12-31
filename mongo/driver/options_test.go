@@ -24,11 +24,11 @@ func TestCollectionOptionsAreEmptyWhenThereAreNone(t *testing.T) {
 	require.Empty(t, got)
 }
 
-// TestIndexPropertiesLeaveTheKeyNameAndUniquenessToTheirFields holds the
+// TestIndexOptionsLeaveTheKeyNameAndUniquenessToTheirFields holds the
 // split: Expressions carries the key, Name and Unique have their own fields,
-// and Properties carries the other options listIndexes reports.
-func TestIndexPropertiesLeaveTheKeyNameAndUniquenessToTheirFields(t *testing.T) {
-	got, err := indexProperties(bson.M{
+// and Options carries the other options listIndexes reports.
+func TestIndexOptionsLeaveTheKeyNameAndUniquenessToTheirFields(t *testing.T) {
+	got, err := indexOptions(bson.M{
 		"key":                     bson.D{{Key: "a", Value: int32(1)}},
 		"name":                    "a_1",
 		"unique":                  true,
@@ -37,9 +37,9 @@ func TestIndexPropertiesLeaveTheKeyNameAndUniquenessToTheirFields(t *testing.T) 
 		"partialFilterExpression": bson.D{{Key: "a", Value: bson.D{{Key: "$gt", Value: "}"}}}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, map[string]string{
-		"expireAfterSeconds":      `{"$numberInt":"3600"}`,
-		"partialFilterExpression": `{"a":{"$gt":"}"}}`,
-		"v":                       `{"$numberInt":"2"}`,
+	require.Equal(t, []string{
+		`expireAfterSeconds={"$numberInt":"3600"}`,
+		`partialFilterExpression={"a":{"$gt":"}"}}`,
+		`v={"$numberInt":"2"}`,
 	}, got)
 }

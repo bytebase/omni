@@ -46,9 +46,9 @@ func indexPredicate(index *metadata.IndexMetadata) string {
 	return ""
 }
 
-// XMLIndexClauses returns the clauses of a secondary XML index on primary, of
+// XMLIndexClause returns the clause of a secondary XML index on primary, of
 // kind PATH when it states none.
-func XMLIndexClauses(primary, kind string) string {
+func XMLIndexClause(primary, kind string) string {
 	if kind == "" {
 		kind = "PATH"
 	}
@@ -56,24 +56,24 @@ func XMLIndexClauses(primary, kind string) string {
 }
 
 // xmlIndexClauses returns the clauses of an XML index: none of a primary one,
-// XMLIndexClauses of a secondary one, and the namespaces and paths of a
+// XMLIndexClause of a secondary one, and the namespaces and paths of a
 // selective one.
-func xmlIndexClauses(index *metadata.IndexMetadata) string {
+func xmlIndexClauses(index *metadata.IndexMetadata) []string {
 	definition := index.GetDefinition()
 	if definition == "" {
 		return index.GetClauses()
 	}
 	if primary, ok := strings.CutPrefix(definition, "USING XML INDEX "); ok {
 		primary, kind, _ := strings.Cut(primary, " FOR ")
-		return XMLIndexClauses(primary, kind)
+		return []string{XMLIndexClause(primary, kind)}
 	}
 	if clauses, ok := strings.CutPrefix(definition, "SELECTIVE"); ok {
-		return strings.TrimSpace(clauses)
+		return []string{strings.TrimSpace(clauses)}
 	}
-	return ""
+	return nil
 }
 
-// xmlIndexStatement returns the CREATE of an XML index, with its clauses after
+// xmlIndexStatement returns the CREATE of an XML index, with each clause after
 // separator.
 func xmlIndexStatement(schemaName, tableName string, index *metadata.IndexMetadata, separator string) string {
 	column := ""
@@ -83,15 +83,13 @@ func xmlIndexStatement(schemaName, tableName string, index *metadata.IndexMetada
 	clauses := xmlIndexClauses(index)
 	kind := "SELECTIVE "
 	switch {
-	case clauses == "":
+	case len(clauses) == 0:
 		kind = "PRIMARY "
 	case isSecondaryXMLIndex(index):
 		kind = ""
 	}
-	if clauses != "" {
-		clauses = separator + clauses
-	}
-	return "CREATE " + kind + "XML INDEX " + quote(index.Name) + " ON " + quote(schemaName) + "." + quote(tableName) + " (" + column + ")" + clauses
+	statement := "CREATE " + kind + "XML INDEX " + quote(index.Name) + " ON " + quote(schemaName) + "." + quote(tableName) + " (" + column + ")"
+	return strings.Join(append([]string{statement}, clauses...), separator)
 }
 
 func isXMLIndex(index *metadata.IndexMetadata) bool {
@@ -103,14 +101,18 @@ func isPrimaryXMLIndex(index *metadata.IndexMetadata) bool {
 }
 
 func isSecondaryXMLIndex(index *metadata.IndexMetadata) bool {
-	return isXMLIndex(index) && strings.HasPrefix(xmlIndexClauses(index), "USING XML INDEX ")
+	clauses := xmlIndexClauses(index)
+	return isXMLIndex(index) && len(clauses) > 0 && strings.HasPrefix(clauses[0], "USING XML INDEX ")
 }
 
 // isSecondaryXMLIndexOf reports whether index is a secondary XML index on the
 // one named primary.
 func isSecondaryXMLIndexOf(index *metadata.IndexMetadata, primary string) bool {
-	clauses, prefix := xmlIndexClauses(index), "USING XML INDEX "+quote(primary)+" FOR "
-	return isXMLIndex(index) && len(clauses) > len(prefix) && strings.EqualFold(clauses[:len(prefix)], prefix)
+	if !isSecondaryXMLIndex(index) {
+		return false
+	}
+	clause, prefix := xmlIndexClauses(index)[0], "USING XML INDEX "+quote(primary)+" FOR "
+	return len(clause) > len(prefix) && strings.EqualFold(clause[:len(prefix)], prefix)
 }
 
 // setIndexClauses sets the INCLUDE and WHERE clauses of an index.

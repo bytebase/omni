@@ -11,9 +11,9 @@
               "expressions":  [
                 "{\"_id\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "indexSize":  "4096"
@@ -26,18 +26,18 @@
               "expressions":  [
                 "{\"_id\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             },
             {
               "name":  "kind_1__id_-1",
               "expressions":  [
                 "{\"kind\":1,\"_id\":-1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "rowCount":  "2",
@@ -52,9 +52,9 @@
               "expressions":  [
                 "{\"_id\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "rowCount":  "1",
@@ -69,18 +69,18 @@
               "expressions":  [
                 "{\"_id\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             },
             {
               "name":  "customer_id_1_created_at_-1",
               "expressions":  [
                 "{\"customer_id\":1,\"created_at\":-1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "rowCount":  "1",
@@ -95,19 +95,19 @@
               "expressions":  [
                 "{\"_id\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             },
             {
               "name":  "created_at_1",
               "expressions":  [
                 "{\"created_at\":1}"
               ],
-              "properties":  {
-                "expireAfterSeconds":  "{\"$numberInt\":\"3600\"}",
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "expireAfterSeconds={\"$numberInt\":\"3600\"}",
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "indexSize":  "8192"
@@ -120,9 +120,9 @@
               "expressions":  [
                 "{\"sensor\":1,\"at\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "indexSize":  "4096",
@@ -136,18 +136,18 @@
               "expressions":  [
                 "{\"_id\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             },
             {
               "name":  "age_-1_name_1",
               "expressions":  [
                 "{\"age\":-1,\"name\":1}"
               ],
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             },
             {
               "name":  "name_1",
@@ -155,9 +155,9 @@
                 "{\"name\":1}"
               ],
               "unique":  true,
-              "properties":  {
-                "v":  "{\"$numberInt\":\"2\"}"
-              }
+              "options":  [
+                "v={\"$numberInt\":\"2\"}"
+              ]
             }
           ],
           "rowCount":  "3",

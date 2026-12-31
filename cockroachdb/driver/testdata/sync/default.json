@@ -105,7 +105,12 @@
               "storingColumns": [
                 "ratio"
               ],
-              "clauses": "USING HASH WITH ('bucket_count' = 4)"
+              "options": [
+                "bucket_count=4"
+              ],
+              "clauses": [
+                "USING HASH"
+              ]
             },
             {
               "name": "customer_alt_id_key",

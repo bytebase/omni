@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -237,8 +238,8 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			index.Expressions = []string{target}
 			delete(options, "target")
 		}
-		if len(options) > 0 {
-			index.Properties = options
+		for _, name := range slices.Sorted(maps.Keys(options)) {
+			index.Options = append(index.Options, name+"="+options[name])
 		}
 		indexMap[tableName] = append(indexMap[tableName], index)
 	}

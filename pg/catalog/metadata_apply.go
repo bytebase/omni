@@ -2450,11 +2450,10 @@ func indexToProto(cat *Catalog, rel *Relation, idx *Index) *metadatapb.IndexMeta
 	for _, attnum := range idx.Columns[nKey:] {
 		im.StoringColumns = append(im.StoringColumns, resolveAttNum(rel, attnum))
 	}
-	im.Clauses = formatWithClause(idx.Options)
+	im.Options = slices.Clone(idx.Options)
 	if idx.NullsNotDistinct {
-		im.Clauses = nullsNotDistinct + im.Clauses
+		im.Clauses = []string{nullsNotDistinct}
 	}
-	im.Clauses = strings.TrimSpace(im.Clauses)
 	if idx.ConstraintOID == 0 {
 		im.Predicate = idx.WhereClause
 	}

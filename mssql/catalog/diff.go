@@ -839,7 +839,7 @@ func indexesEqual(a, b *metadata.IndexMetadata) bool {
 	if a.Visible != b.Visible {
 		return false
 	}
-	if isXMLIndex(a) && xmlIndexClauses(a) != xmlIndexClauses(b) {
+	if isXMLIndex(a) && strings.Join(xmlIndexClauses(a), " ") != strings.Join(xmlIndexClauses(b), " ") {
 		return false
 	}
 	if !slices.Equal(includedColumns(a), includedColumns(b)) {

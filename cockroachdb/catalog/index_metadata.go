@@ -47,7 +47,7 @@ func SetIndexParts(index *metadatapb.IndexMetadata, n *tree.CreateIndex) {
 	for _, column := range n.Storing {
 		index.StoringColumns = append(index.StoringColumns, string(column))
 	}
-	index.Clauses = clausesText(n)
+	setClauses(index, n)
 	index.Predicate = ""
 	if n.Predicate != nil {
 		index.Predicate = tree.AsString(n.Predicate)
@@ -66,34 +66,67 @@ func SetIndexStorage(index *metadatapb.IndexMetadata, params tree.StorageParams,
 		n.StorageParams = params
 	}
 	n.PartitionByIndex = partition
-	index.Clauses = clausesText(n)
+	setClauses(index, n)
 }
 
-// noClauses is the statement of an index with no clauses, which parseClauses
-// reads clauses after and clausesText writes them after.
-const noClauses = "CREATE INDEX i ON t (c)"
-
-// clausesText returns what the CREATE INDEX of an index states beside its keys,
+// setClauses sets what the CREATE INDEX of an index states beside its keys,
 // stored columns and predicate.
-func clausesText(n *tree.CreateIndex) string {
-	params := n.StorageParams
-	if n.Sharded != nil && (n.Sharded.ShardBuckets == nil || n.Sharded.ShardBuckets == tree.DefaultVal{}) &&
-		!slices.ContainsFunc(params, func(p tree.StorageParam) bool { return p.Key == "bucket_count" }) {
-		// CockroachDB stores a hash-sharded index's default bucket count.
-		params = append(slices.Clone(params), tree.StorageParam{Key: "bucket_count", Value: tree.NewDInt(16)})
+func setClauses(index *metadatapb.IndexMetadata, n *tree.CreateIndex) {
+	index.Options, index.Clauses = nil, nil
+	if n.Sharded != nil {
+		index.Clauses = append(index.Clauses, "USING HASH")
+		if n.Sharded.ShardBuckets != nil && n.Sharded.ShardBuckets != (tree.DefaultVal{}) {
+			index.Options = append(index.Options, "bucket_count="+tree.AsString(n.Sharded.ShardBuckets))
+		}
 	}
-	return strings.TrimSpace(strings.TrimPrefix(tree.AsString(&tree.CreateIndex{
-		Name:    "i",
-		Table:   tree.MakeUnqualifiedTableName("t"),
-		Columns: tree.IndexElemList{{Column: "c"}},
-		Sharded: n.Sharded, PartitionByIndex: n.PartitionByIndex, StorageParams: params, Invisibility: n.Invisibility,
-	}), noClauses))
+	for _, param := range n.StorageParams {
+		index.Options = append(index.Options, param.Key+"="+tree.AsString(param.Value))
+	}
+	if n.Sharded != nil && !slices.ContainsFunc(index.Options, func(option string) bool { return strings.HasPrefix(option, "bucket_count=") }) {
+		// CockroachDB stores a hash-sharded index's default bucket count.
+		index.Options = append(index.Options, "bucket_count=16")
+	}
+	if n.PartitionByIndex.ContainsPartitions() {
+		index.Clauses = append(index.Clauses, strings.TrimSpace(tree.AsString(n.PartitionByIndex)))
+	}
+	switch {
+	case n.Invisibility.Value == 1:
+		index.Clauses = append(index.Clauses, "NOT VISIBLE")
+	case n.Invisibility.Value > 0:
+		index.Clauses = append(index.Clauses, fmt.Sprintf("VISIBILITY %.2f", 1-n.Invisibility.Value))
+	}
 }
 
-// parseClauses parses the clauses of an index held by its parts, and returns
-// nil when they do not parse.
+// clausesText writes the options and clauses of an index held by its parts. A
+// statement has its options after its other clauses but for its visibility.
+func clausesText(index *metadatapb.IndexMetadata) string {
+	var clauses, visibility []string
+	for _, clause := range index.Clauses {
+		if clause == "NOT VISIBLE" || strings.HasPrefix(clause, "VISIBILITY ") {
+			visibility = append(visibility, clause)
+		} else {
+			clauses = append(clauses, clause)
+		}
+	}
+	if len(index.Options) > 0 {
+		options := make([]string, len(index.Options))
+		for i, option := range index.Options {
+			name, value, _ := strings.Cut(option, "=")
+			options[i] = tree.AsString(tree.NewDString(name)) + " = " + value
+		}
+		clauses = append(clauses, "WITH ("+strings.Join(options, ", ")+")")
+	}
+	text := ""
+	for _, clause := range append(clauses, visibility...) {
+		text += " " + clause
+	}
+	return text
+}
+
+// parseClauses parses the options and clauses of an index held by its parts,
+// and returns nil when they do not parse.
 func parseClauses(index *metadatapb.IndexMetadata) *tree.CreateIndex {
-	stmt, err := parseOne(noClauses + " " + index.Clauses)
+	stmt, err := parseOne("CREATE INDEX i ON t (c)" + clausesText(index))
 	if err != nil {
 		return nil
 	}
@@ -174,9 +207,7 @@ func indexText(index *metadatapb.IndexMetadata) string {
 		keys[i] = key
 	}
 	fmt.Fprintf(&b, "INDEX %s ON t USING %s (%s)", quoteIdent(index.Name), method, strings.Join(keys, ", "))
-	if index.Clauses != "" {
-		b.WriteString(" " + index.Clauses)
-	}
+	b.WriteString(clausesText(index))
 	return b.String()
 }
 
