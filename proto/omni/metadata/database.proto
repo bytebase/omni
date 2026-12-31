@@ -2509,6 +2509,7 @@ message IndexMetadata {
   bool rely = 38;
 
   reserved 39;
+  reserved "properties";
 
   // The collation of each key, as SQL, and empty for a key that has its
   // column's (PostgreSQL). The list is empty when every key has.
