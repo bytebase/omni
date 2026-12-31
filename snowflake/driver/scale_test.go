@@ -249,3 +249,60 @@ func TestReadCatalogBySchema(t *testing.T) {
 	}))
 	require.Equal(t, []string{"'A'", "'B'"}, read)
 }
+
+// TestReadTagsPastAsked reads the tags of more tables than a sync asks about. It
+// takes those of the tables it asks from their own answers, columns included, and
+// not from ACCOUNT_USAGE, which can hold an old value, and the others' from there.
+func TestReadTagsPastAsked(t *testing.T) {
+	const tables = maxAsked + 1
+	call := regexp.MustCompile(`SELECT (\d+) AS N, \* FROM TABLE\("D"\.INFORMATION_SCHEMA\.TAG_REFERENCES_ALL_COLUMNS\('"D"\."S"\."(\w+)"'`)
+	for _, tc := range []struct {
+		name    string
+		refused bool
+		last    []string
+	}{
+		{"ACCOUNT_USAGE is readable", false, []string{`SET TAG D.S.TG='usage'`}},
+		{"ACCOUNT_USAGE is refused", true, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			account := &bigAccount{answer: func(query string) ([]string, [][]string, error) {
+				switch {
+				case query == "SHOW TAGS IN ACCOUNT":
+					return []string{"database_name"}, [][]string{{"D"}}, nil
+				case strings.Contains(query, "ACCOUNT_USAGE"):
+					if tc.refused {
+						return nil, nil, &gosnowflake.SnowflakeError{Number: 2003, SQLState: "02000"}
+					}
+					return []string{"tag_database", "tag_schema", "tag_name", "tag_value", "object_schema", "object_name", "column_name"}, [][]string{
+						{"D", "S", "TG", "old", "S", "T00000", ""},
+						{"D", "S", "TG", "usage", "S", fmt.Sprintf("T%05d", tables-1), ""},
+					}, nil
+				}
+				var rows [][]string
+				for _, m := range call.FindAllStringSubmatch(query, -1) {
+					rows = append(rows,
+						[]string{m[1], "D", "S", "TG", "table", "TABLE", "A"},
+						[]string{m[1], "D", "S", "TG", "column", "COLUMN", "B"})
+				}
+				return []string{"n", "tag_database", "tag_schema", "tag_name", "tag_value", "level", "column_name"}, rows, nil
+			}}
+			s := openBig(t, account, "S")
+			s.db.Snowflake = &metadatapb.SnowflakeMetadata{}
+			schema := s.schemas["S"]
+			schema.Snowflake = &metadatapb.SnowflakeMetadata{}
+			for i := range tables {
+				schema.Tables = append(schema.Tables, &metadatapb.TableMetadata{
+					Name:      fmt.Sprintf("T%05d", i),
+					Columns:   []*metadatapb.ColumnMetadata{{Name: "A"}, {Name: "B"}},
+					Snowflake: &metadatapb.SnowflakeMetadata{},
+				})
+			}
+			require.NoError(t, s.readTags(t.Context()))
+			for _, table := range schema.Tables[:maxAsked] {
+				require.Equal(t, []string{`SET TAG D.S.TG='table'`}, table.Snowflake.Attachments, table.Name)
+				require.Equal(t, []string{`SET TAG D.S.TG='column'`}, table.Columns[1].GetSnowflake().GetAttachments(), table.Name)
+			}
+			require.Equal(t, tc.last, schema.Tables[maxAsked].Snowflake.Attachments)
+		})
+	}
+}

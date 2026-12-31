@@ -40,8 +40,9 @@
 //
 // A sync asks for tags only in an account that has a tag of its own, so a tag
 // Snowflake defines (SNOWFLAKE.CORE) is missed in an account with no other. In a
-// database of more than 10,000 tables it reads those of tables and columns from
-// ACCOUNT_USAGE, which can be two hours behind, where the role may read it.
+// database of more than 10,000 tables and views it reads the tags of the others from
+// ACCOUNT_USAGE, where the role may read it. That can be two hours behind, and it has
+// been seen to list no tag of a column, so those of the others may be missing.
 //
 // # What a restore loses
 //
