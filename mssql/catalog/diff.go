@@ -900,19 +900,7 @@ func spatialConfigsEqual(a, b *metadata.SpatialIndexConfig) bool {
 	if !tessellationConfigsEqual(a.Tessellation, b.Tessellation) || !storageConfigsEqual(a.Storage, b.Storage) {
 		return false
 	}
-	if !dimensionalConfigsEqual(a.Dimensional, b.Dimensional) {
-		return false
-	}
-	if len(a.EngineSpecific) != len(b.EngineSpecific) {
-		return false
-	}
-	for key, value := range a.EngineSpecific {
-		other, ok := b.EngineSpecific[key]
-		if !ok || value != other {
-			return false
-		}
-	}
-	return true
+	return dimensionalConfigsEqual(a.Dimensional, b.Dimensional)
 }
 
 func tessellationConfigsEqual(a, b *metadata.TessellationConfig) bool {
@@ -953,14 +941,8 @@ func storageConfigsEqual(a, b *metadata.StorageConfig) bool {
 		return false
 	}
 	return a.Fillfactor == b.Fillfactor &&
-		a.Buffering == b.Buffering &&
-		a.Tablespace == b.Tablespace &&
-		a.WorkTablespace == b.WorkTablespace &&
-		a.SdoLevel == b.SdoLevel &&
-		a.CommitInterval == b.CommitInterval &&
 		a.PadIndex == b.PadIndex &&
 		a.SortInTempdb == b.SortInTempdb &&
-		a.DropExisting == b.DropExisting &&
 		a.Online == b.Online &&
 		a.AllowRowLocks == b.AllowRowLocks &&
 		a.AllowPageLocks == b.AllowPageLocks &&
@@ -976,10 +958,7 @@ func dimensionalConfigsEqual(a, b *metadata.DimensionalConfig) bool {
 		return false
 	}
 	return a.Dimensions == b.Dimensions &&
-		a.DataType == b.DataType &&
-		a.OperatorClass == b.OperatorClass &&
-		a.LayerGtype == b.LayerGtype &&
-		a.ParallelBuild == b.ParallelBuild
+		a.DataType == b.DataType
 }
 
 func compareForeignKeys(oldFKs, newFKs []*metadata.ForeignKeyMetadata) []*ForeignKeyDiffEntry {

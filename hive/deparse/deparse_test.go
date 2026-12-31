@@ -74,7 +74,7 @@ func TestDatabaseDefinition(t *testing.T) {
 func TestDatabaseDefinitionNotStated(t *testing.T) {
 	for want, schema := range map[string]*metadatapb.SchemaMetadata{
 		`table "t"`:              {Tables: []*metadatapb.TableMetadata{{Name: "t", CreateOptions: "CREATE TABLE t"}}},
-		`table "e"`:              {ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "e", CreateOptions: "CREATE EXTERNAL TABLE e"}}},
+		`table "e"`:              {ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "e"}}},
 		`view "v"`:               {Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW v"}}},
 		`materialized view "mv"`: {MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv", Definition: "CREATE MATERIALIZED VIEW mv"}}},
 		`partition "dt=1" of table "t"`: {Tables: []*metadatapb.TableMetadata{{

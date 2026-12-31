@@ -751,9 +751,6 @@ func plainExternalTable(e engine.Kind, schemaName string, table *metadata.Extern
 		fmt.Fprintf(&b, " DATABASE %s", ident(database))
 	}
 	fmt.Fprintf(&b, " (%s)", plainColumns(e, table.GetColumns()))
-	if options := table.GetCreateOptions(); options != "" {
-		b.WriteString(" " + options)
-	}
 	return join(b.String(), engineFacts(table, "\n"))
 }
 
