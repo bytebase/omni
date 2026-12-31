@@ -154,7 +154,7 @@ func Split(script string) []Segment {
 		p.inFromStatement = false
 		p.disallowColumnRefs = false
 		p.inWindowFrameBound = false
-		p.windowSpecSeen = false
+		p.seen = seenCalls{}
 		p.scriptScopes = p.scriptScopes[:0]
 		p.queryDepth = 0
 		p.hasTransform = false

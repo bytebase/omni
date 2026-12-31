@@ -11,24 +11,25 @@ import (
 
 // checkpoint stores parser cursor state for LL(k) backtracking.
 type checkpoint struct {
-	pos            int
-	gtPending      int
-	gtStart        int
-	gtEnd          int
-	parenDepth     int
-	windowSpecSeen bool
-	queryDepth     int
-	hasTransform   bool
-	hasConditions  bool
-	hasEmptyPipe   bool
-	hasPipe        bool
-	limitLoc       ast.Loc
-	limitAll       bool
-	offsetLoc      ast.Loc
-	tableRefCount  int
-	nameCount      int
-	bodyCount      int
-	cteScopeCount  int
+	pos           int
+	gtPending     int
+	gtStart       int
+	gtEnd         int
+	parenDepth    int
+	seen          seenCalls
+	markers       markers
+	queryDepth    int
+	hasTransform  bool
+	hasConditions bool
+	hasEmptyPipe  bool
+	hasPipe       bool
+	limitLoc      ast.Loc
+	limitAll      bool
+	offsetLoc     ast.Loc
+	tableRefCount int
+	nameCount     int
+	bodyCount     int
+	cteScopeCount int
 }
 
 // Parser is a hand-written recursive-descent parser for Databricks / Spark SQL.
@@ -43,6 +44,18 @@ type openCaseRun struct {
 	parenDepth int
 	count      int
 }
+
+// seenCalls is what the calls read so far hold, outside a subquery, that a
+// pipeline refuses.
+type seenCalls struct {
+	window   bool
+	grouping bool     // grouping(x) or grouping_id(x)
+	windows  []string // the windows that OVER names
+}
+
+// markers are the first tokens of the statement that are markers of each kind,
+// counted from 1.
+type markers struct{ positional, named int }
 
 type scriptScope struct {
 	label      string              // normalized label name (empty for unlabeled compound block)
@@ -73,7 +86,10 @@ type Parser struct {
 	disallowColumnRefs    bool
 	inWindowFrameBound    bool
 	inHandler             bool // inside the BEGIN ... END block of a handler
-	windowSpecSeen        bool
+	inCreate              bool // inside a CREATE statement
+	inFunctionBody        bool
+	seen                  seenCalls
+	markers               markers
 	scriptScopes          []scriptScope
 	conditionalDepth      int // branches, loops and handlers of a script around the token
 	queryDepth            int
@@ -141,6 +157,10 @@ func parse(sql string) (*ParseResult, *ParseError, error) {
 		if err != nil {
 			return nil, p.furthest, err
 		}
+		if m := p.markers; m.positional > 0 && m.named > 0 {
+			return nil, p.furthest, p.errorAt(p.toks[max(m.positional, m.named)-1], "a statement cannot have both ? and named parameters")
+		}
+		p.markers = markers{}
 		stmts = append(stmts, stmt)
 		if p.cur().Kind == tokEOF {
 			break
@@ -160,24 +180,25 @@ func parse(sql string) (*ParseResult, *ParseError, error) {
 
 func (p *Parser) save() checkpoint {
 	return checkpoint{
-		pos:            p.pos,
-		gtPending:      p.gtPending,
-		gtStart:        p.gtStart,
-		gtEnd:          p.gtEnd,
-		parenDepth:     p.parenDepth,
-		windowSpecSeen: p.windowSpecSeen,
-		queryDepth:     p.queryDepth,
-		hasTransform:   p.hasTransform,
-		hasEmptyPipe:   p.hasEmptyPipe,
-		hasConditions:  p.hasConditions,
-		hasPipe:        p.hasPipe,
-		limitLoc:       p.limitLoc,
-		limitAll:       p.limitAll,
-		offsetLoc:      p.offsetLoc,
-		tableRefCount:  len(p.tableRefs),
-		nameCount:      len(p.names),
-		bodyCount:      len(p.body),
-		cteScopeCount:  len(p.cteScopes),
+		pos:           p.pos,
+		gtPending:     p.gtPending,
+		gtStart:       p.gtStart,
+		gtEnd:         p.gtEnd,
+		parenDepth:    p.parenDepth,
+		seen:          p.seen,
+		markers:       p.markers,
+		queryDepth:    p.queryDepth,
+		hasTransform:  p.hasTransform,
+		hasEmptyPipe:  p.hasEmptyPipe,
+		hasConditions: p.hasConditions,
+		hasPipe:       p.hasPipe,
+		limitLoc:      p.limitLoc,
+		limitAll:      p.limitAll,
+		offsetLoc:     p.offsetLoc,
+		tableRefCount: len(p.tableRefs),
+		nameCount:     len(p.names),
+		bodyCount:     len(p.body),
+		cteScopeCount: len(p.cteScopes),
 	}
 }
 
@@ -187,7 +208,8 @@ func (p *Parser) restore(cp checkpoint) {
 	p.gtStart = cp.gtStart
 	p.gtEnd = cp.gtEnd
 	p.parenDepth = cp.parenDepth
-	p.windowSpecSeen = cp.windowSpecSeen
+	p.seen = cp.seen
+	p.markers = cp.markers
 	p.queryDepth = cp.queryDepth
 	p.hasTransform = cp.hasTransform
 	p.hasEmptyPipe = cp.hasEmptyPipe
@@ -1396,6 +1418,7 @@ func (p *Parser) parseStatement() (Statement, error) {
 	}
 	defer p.leaveNesting()
 	p.schemaEvolution = false
+	p.inCreate = p.cur().Kind == kwCREATE
 
 	switch p.cur().Kind {
 	case kwSELECT, kwVALUES, kwTABLE, tokLParen, kwMAP, kwREDUCE:

@@ -101,8 +101,8 @@ type Pipe struct {
 }
 
 // Stage is what a pipe does to its input: a *Select, *Extend, *Set, *Drop, *As,
-// *Where, *Aggregate or *Tail, or a *Join, *Pivot, *Unpivot or *BinBy whose
-// input is nil.
+// *Where, *Aggregate or *Tail, or a *Join, *Pivot, *Unpivot, *BinBy or *GapFill
+// whose input is nil.
 type Stage interface {
 	Node
 	stage()
@@ -120,6 +120,7 @@ func (*Join) stage()      {}
 func (*Pivot) stage()     {}
 func (*Unpivot) stage()   {}
 func (*BinBy) stage()     {}
+func (*GapFill) stage()   {}
 
 // Extend is the stage that adds columns.
 type Extend struct {
@@ -136,7 +137,7 @@ type Set struct {
 // Drop is the stage that leaves columns out.
 type Drop struct {
 	Loc
-	Columns []string
+	Columns []*ColumnRef // or fields of one
 }
 
 // As is the stage that names the rows.

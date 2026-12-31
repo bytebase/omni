@@ -213,8 +213,8 @@ var (
 	// rowlessFunctions return no rows of their own: they read their arguments,
 	// and a table among those is named as TABLE(name).
 	rowlessFunctions = wordSet(`ai_causal_inference ai_detect_anomalies ai_forecast ai_predict_class ai_predict_value
-		ai_top_drivers collations explode explode_outer inline inline_outer json_tuple posexplode posexplode_outer range
-		sql_keywords stack variant_explode variant_explode_outer`)
+		ai_top_drivers collations explode explode_outer inline inline_outer json_table json_tuple posexplode posexplode_outer range
+		sql_keywords stack unnest variant_explode variant_explode_outer`)
 	// tableFunctions name what they read in a string, their first argument or
 	// the one of this name.
 	tableFunctions = map[string]string{"table_changes": "table_str", "vector_search": "index"}

@@ -628,14 +628,10 @@ func (p *Parser) parseCreateView() (Statement, error) {
 		}
 		isReplace = true
 	}
-	isTemp := false
-	if p.match(kwGLOBAL) {
-		if _, err := p.expect(kwTEMPORARY); err != nil {
-			return nil, err
-		}
-		isTemp = true
-	} else if p.match(kwTEMPORARY) {
-		isTemp = true
+	isGlobal := p.match(kwGLOBAL)
+	isTemp := p.match(kwTEMPORARY)
+	if isGlobal && !isTemp {
+		return nil, p.errorf("expected TEMPORARY, got %q", p.cur().Text)
 	}
 	if _, err := p.expect(kwVIEW); err != nil {
 		return nil, err
@@ -647,12 +643,15 @@ func (p *Parser) parseCreateView() (Statement, error) {
 	if isTemp && ifNotExists {
 		return nil, p.errorf("CREATE TEMPORARY VIEW cannot specify IF NOT EXISTS")
 	}
+	first := p.pos
 	target, _, targetLoc, _, err := p.parseIdentifierReferenceParts()
 	if err != nil {
 		return nil, err
 	}
-	if isTemp && isQualifiedIdent(target) {
-		return nil, p.errorf("temporary view name %q cannot be qualified", target)
+	if isTemp && !isGlobal {
+		if err := p.checkTemporaryName(first); err != nil {
+			return nil, err
+		}
 	}
 	if p.cur().Kind == tokLParen {
 		if p.peek(1).Kind == tokRParen {
@@ -767,19 +766,22 @@ func (p *Parser) parseCreateTempViewUsing() (Statement, error) {
 			return nil, err
 		}
 	}
-	p.match(kwGLOBAL)
+	isGlobal := p.match(kwGLOBAL)
 	if _, err := p.expect(kwTEMPORARY); err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(kwVIEW); err != nil {
 		return nil, err
 	}
+	first := p.pos
 	target, err := p.parseTableIdentifier()
 	if err != nil {
 		return nil, err
 	}
-	if isQualifiedIdent(target) {
-		return nil, p.errorf("temporary view name %q cannot be qualified", target)
+	if !isGlobal {
+		if err := p.checkTemporaryName(first); err != nil {
+			return nil, err
+		}
 	}
 	if p.match(tokLParen) {
 		if _, err := p.parseColTypeList(); err != nil {
@@ -823,12 +825,15 @@ func (p *Parser) parseCreateFunction() (Statement, error) {
 	if isTemp && ifNotExists {
 		return nil, p.errorf("CREATE TEMPORARY FUNCTION cannot specify IF NOT EXISTS")
 	}
+	first := p.pos
 	target, err := p.parseIdentifierReference()
 	if err != nil {
 		return nil, err
 	}
-	if isTemp && isQualifiedIdent(target) {
-		return nil, p.errorf("temporary function name %q cannot be qualified", target)
+	if isTemp {
+		if err := p.checkTemporaryName(first); err != nil {
+			return nil, err
+		}
 	}
 
 	// A function with parameters is written in SQL, or in another language with
@@ -905,6 +910,8 @@ func (p *Parser) parseSQLFunctionTail() error {
 	if _, err := p.expect(kwRETURN); err != nil {
 		return err
 	}
+	p.inFunctionBody = true
+	defer func() { p.inFunctionBody = false }()
 	return p.firstComplete(func() error {
 		_, err := p.parseQuery()
 		return err
@@ -1671,6 +1678,21 @@ func (p *Parser) parseDropStatement() (Statement, error) {
 	return nil, p.errorf("unexpected token %q after DROP", p.cur().Text)
 }
 
+// checkTemporaryName refuses the name, from the token first on, of a temporary
+// view or function in a schema other than SESSION or SYSTEM.SESSION
+// (INVALID_TEMP_OBJ_QUALIFIER).
+func (p *Parser) checkTemporaryName(first int) error {
+	parts := p.literalName(first, p.pos)
+	if len(parts) < 2 {
+		return nil
+	}
+	switch strings.ToUpper(strings.Join(parts[:len(parts)-1], ".")) {
+	case "SESSION", "SYSTEM.SESSION":
+		return nil
+	}
+	return p.errorAt(p.toks[first], "the name of a temporary object can only be qualified with SESSION")
+}
+
 // parseDropIndex parses DROP INDEX [IF EXISTS] name [ON [TABLE] table]. The
 // workspace takes the statement without its ON.
 func (p *Parser) parseDropIndex(start int) (Statement, error) {
@@ -1678,11 +1700,11 @@ func (p *Parser) parseDropIndex(start int) (Statement, error) {
 		return nil, err
 	}
 	p.matchIfExists()
-	target, err := p.parseIdentifier()
+	target, err := p.parseMultipartIdentifier()
 	if err != nil {
 		return nil, err
 	}
-	if p.match(kwON) {
+	if !isQualifiedIdent(target) && p.match(kwON) {
 		if p.cur().Kind == kwTABLE && p.peek(1).Kind != tokDot && p.peek(1).Kind != tokEOF && p.peek(1).Kind != tokSemicolon {
 			p.advance()
 		}

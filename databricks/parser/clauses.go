@@ -130,8 +130,12 @@ func (p *Parser) matchParameterMarker() bool {
 	if !p.atParameterMarker(0) {
 		return false
 	}
+	at := p.pos + 1
 	if p.advance().Kind == tokColon {
 		p.advance()
+		p.markers.named = at
+	} else {
+		p.markers.positional = at
 	}
 	return true
 }

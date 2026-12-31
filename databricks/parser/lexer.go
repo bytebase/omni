@@ -44,7 +44,12 @@ func lex(src string) ([]Token, error) {
 		if l.err != nil {
 			return nil, l.err
 		}
-		if n := len(toks); n > 0 && toks[n-1].Kind == tokPipe && startsPipeStage(tok) {
+		n := len(toks)
+		isGapFill := tok.Kind == tokLParen && n > 2 && isWord(toks[n-1], "FILL") && isWord(toks[n-2], "GAP")
+		if isGapFill {
+			n -= 2
+		}
+		if n > 0 && toks[n-1].Kind == tokPipe && (isGapFill || startsPipeStage(tok)) {
 			toks[n-1].Kind = tokOperatorPipe
 		}
 		toks = append(toks, tok)

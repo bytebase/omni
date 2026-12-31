@@ -26,7 +26,7 @@ func (u *unit) from(rel ast.Relation, before *relation, at place) *relation {
 		return u.table(n.Name, at).named(n.Alias)
 	case *ast.TableFunction:
 		s := &scope{u: u, place: at}
-		return s.function(n.Name, n.Args).named(n.Alias)
+		return s.rows(n).named(n.Alias)
 	case *ast.Subquery:
 		out := &relation{}
 		for _, c := range u.query(n.Query, at).shown() {
@@ -51,6 +51,8 @@ func (u *unit) from(rel ast.Relation, before *relation, at place) *relation {
 		return u.unpivot(n, u.from(n.Input, before, at)).named(n.Alias)
 	case *ast.BinBy:
 		return u.binBy(n, u.from(n.Input, before, at)).named(n.Alias)
+	case *ast.GapFill:
+		return u.gapFill(n, u.from(n.Input, before, at)).named(n.Alias)
 	case *ast.MatchRecognize:
 		return u.matchRecognize(n, u.from(n.Input, before, at), at).named(n.Alias)
 	default:
@@ -260,6 +262,35 @@ func (u *unit) binBy(b *ast.BinBy, input *relation) *relation {
 	}
 	added := computed(bounds, "", cmp.Or(b.BinStart, "bin_start"), cmp.Or(b.BinEnd, "bin_end"), cmp.Or(b.BinRatio, "bin_distribute_ratio"))
 	out.columns = append(out.columns, added.columns...)
+	return out
+}
+
+// gapFill returns the rows of a GAP FILL. Every column can be filled with one of
+// another row, which the order picks.
+func (u *unit) gapFill(g *ast.GapFill, input *relation) *relation {
+	s := &scope{u: u, from: input}
+	order := analysis.ColumnSet{}
+	s.collect(g.OrderBy, order)
+	for _, bin := range g.Bins {
+		s.collect(bin, order)
+	}
+	out := &relation{columns: slices.Clone(input.columns)}
+	for _, fill := range g.Fill {
+		at, _ := input.match(fill.Column.Parts)
+		if len(at) == 0 {
+			u.fail(u.columnNotFound(fill.Column.Parts))
+			continue
+		}
+		constant := analysis.ColumnSet{}
+		s.collect(fill.Constant, constant)
+		c := &out.columns[at[0]]
+		c.sources, c.plain = union(c.sources, order, constant), false
+	}
+	for _, name := range []string{g.BinStart, g.IsGenerated} {
+		if name != "" {
+			out.columns = append(out.columns, computed(order, "", name).columns...)
+		}
+	}
 	return out
 }
 
@@ -490,6 +521,38 @@ func isBuiltin(parts []string) (string, bool) {
 func isGenerator(parts []string) bool {
 	name, ok := isBuiltin(parts)
 	return ok && generators[name]
+}
+
+// rows returns the rows of a call of a table function in FROM.
+func (s *scope) rows(call *ast.TableFunction) *relation {
+	out := s.function(call.Name, call.Args)
+	if name, ok := isBuiltin(call.Name); !ok || name != "unnest" && call.Columns == nil {
+		return out
+	}
+	sources := analysis.ColumnSet{}
+	for _, arg := range call.Args {
+		s.collect(arg, sources)
+	}
+	out = &relation{}
+	for _, c := range call.Columns { // of JSON_TABLE
+		out.columns = append(out.columns, column{name: c.Name, value: value{sources: sources, typ: readType(c.Type)}})
+	}
+	if call.Columns != nil {
+		return out
+	}
+	for i, arg := range call.Args {
+		name := "col"
+		if len(call.Args) > 1 {
+			name += strconv.Itoa(i)
+		}
+		v := value{sources: analysis.ColumnSet{}, typ: s.typeOf(arg).element("")}
+		s.collect(arg, v.sources)
+		out.columns = append(out.columns, column{name: name, value: v})
+	}
+	if call.Ordinality {
+		out.columns = append(out.columns, column{name: "ordinality", value: value{sources: sources}})
+	}
+	return out
 }
 
 // function returns the rows of a table function.

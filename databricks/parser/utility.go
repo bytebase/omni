@@ -476,6 +476,7 @@ func (p *Parser) parseShow() (Statement, error) {
 		if err := p.parseLikePattern(); err != nil {
 			return nil, err
 		}
+		p.matchWords("AS", "JSON")
 
 	case kwTABLE:
 		p.advance()
@@ -497,6 +498,8 @@ func (p *Parser) parseShow() (Statement, error) {
 			if err := p.parsePartitionSpec(true); err != nil {
 				return nil, err
 			}
+		} else {
+			p.matchWords("AS", "JSON")
 		}
 
 	case kwTBLPROPERTIES:
@@ -556,6 +559,7 @@ func (p *Parser) parseShow() (Statement, error) {
 				return nil, err
 			}
 		}
+		p.matchWords("AS", "JSON")
 
 	case kwCREATE:
 		p.advance()
@@ -673,7 +677,7 @@ func (p *Parser) parseDescribe() (Statement, error) {
 			return p.stmtFrom(start, StmtDescribe, "", target), nil
 		}
 		// DESCRIBE CATALOG a.b is refused, not read as a table and its column.
-		if p.restore(cp); p.atWords("CATALOG") && p.peek(1).Kind.isIdentifier() && p.peek(2).Kind == tokDot {
+		if p.restore(cp); p.matchAnyWord("CATALOG", "DETAIL", "HISTORY") && p.cur().Kind.isIdentifier() && (p.peek(1).Kind == tokDot || p.peek(1).Kind == tokLParen) {
 			return nil, err
 		}
 		p.restore(cp)
@@ -813,7 +817,7 @@ func (p *Parser) parseRefresh() (Statement, error) {
 	var target string
 	if forms := p.refreshDatabricksForms(&target); len(forms) > 0 {
 		object := strings.ToUpper(p.cur().Text)
-		if object != "TABLE" {
+		if object != "TABLE" && object != "FLOW" {
 			object += " " + strings.ToUpper(p.peek(1).Text)
 		}
 		cp := p.save()

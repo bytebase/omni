@@ -363,8 +363,13 @@ func (s *scope) star(star *ast.Star) []column {
 		}
 		from.columns = fieldsOf(hit.value)
 	}
+	return s.except(&from, star.Except).columns
+}
+
+// except returns from, which it may change, without the columns names name.
+func (s *scope) except(from *relation, names []*ast.ColumnRef) *relation {
 	drop := map[int]bool{}
-	for _, name := range star.Except {
+	for _, name := range names {
 		at, fields := from.match(name.Parts)
 		if len(at) == 0 {
 			s.u.fail(s.u.columnNotFound(name.Parts))
@@ -387,7 +392,7 @@ func (s *scope) star(star *ast.Star) []column {
 			out = append(out, c)
 		}
 	}
-	return out
+	return &relation{columns: out}
 }
 
 // fieldsOf returns the fields of a struct as columns.
@@ -444,13 +449,7 @@ func (u *unit) stage(stage ast.Stage, input *relation, at place) *relation {
 	case *ast.Set:
 		return s.set(st)
 	case *ast.Drop:
-		out := &relation{}
-		for _, c := range input.columns {
-			if !slices.ContainsFunc(st.Columns, func(name string) bool { return strings.EqualFold(name, c.name) }) {
-				out.columns = append(out.columns, c)
-			}
-		}
-		return out
+		return s.except(&relation{columns: slices.Clone(input.columns)}, st.Columns)
 	case *ast.As:
 		return input.named(&ast.TableAlias{Name: st.Alias})
 	case *ast.Where:
