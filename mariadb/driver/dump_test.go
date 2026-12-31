@@ -76,6 +76,51 @@ func TestDumpRestores(t *testing.T) {
 	}
 }
 
+// TestDumpRestoresExactDefinitions pins definitions that read as valid once a
+// part is lost, by what the restored database dumps rather than by comparing
+// two syncs that would both lose it.
+func TestDumpRestoresExactDefinitions(t *testing.T) {
+	const setup = `CREATE TABLE gen (a INT, c VARCHAR(50) GENERATED ALWAYS AS (CONCAT('x;', a, '''')) STORED, d VARCHAR(50) GENERATED ALWAYS AS (REPLACE(a, '\\''', 'n\n')) VIRTUAL);
+
+CREATE TABLE p_key (a INT) PARTITION BY LINEAR KEY ALGORITHM=1 (a) PARTITIONS 3;
+
+CREATE TABLE p_subkey (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY KEY ALGORITHM=1 (b) SUBPARTITIONS 2 (PARTITION p0 VALUES LESS THAN (10));
+
+CREATE TABLE p_rows (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) MAX_ROWS=5 MIN_ROWS=2 COMMENT='c', PARTITION p1 VALUES LESS THAN (20));
+
+CREATE TABLE p_sub (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY HASH (b) (PARTITION p0 VALUES LESS THAN (10) (SUBPARTITION s0 MAX_ROWS=7, SUBPARTITION s1));`
+	want := []string{
+		"concat('x;',`a`,'\\'')",
+		"replace(`a`,'\\\\\\'','n\\n')",
+		"PARTITION BY LINEAR KEY ALGORITHM = 1 (`a`)",
+		"SUBPARTITION BY KEY ALGORITHM = 1 (`b`)",
+		"MAX_ROWS = 5 MIN_ROWS = 2",
+		"SUBPARTITION `s0` MAX_ROWS = 7",
+	}
+	for _, role := range roles {
+		t.Run(role, func(t *testing.T) {
+			setup, want := setup, want
+			if role == "default" {
+				setup += "\n\nCREATE TABLE vec (v VECTOR(3) NOT NULL, VECTOR INDEX i (v) M=8 DISTANCE=cosine COMMENT 'c');"
+				want = append(slices.Clone(want), "VECTOR KEY `i` (`v`) COMMENT 'c' `M`=8 `DISTANCE`=cosine")
+			}
+			_, restored, err := dumpAndRestore(t, role, "omni_dump_exact", setup)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			var dump strings.Builder
+			if err := (&Driver{}).Dump(context.Background(), &dump, restored); err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range want {
+				if !strings.Contains(dump.String(), want) {
+					t.Errorf("restored on %s, no %s in:\n%s", role, want, dump.String())
+				}
+			}
+		})
+	}
+}
+
 // TestDumpRestoresQuotedBodiesAndCharsets pins what information_schema reports
 // differently from SHOW CREATE: escaped CHECK clauses and trigger bodies, a
 // function's RETURNS character set, subpartition comments, and a view whose

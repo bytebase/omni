@@ -1041,7 +1041,7 @@
 |   `id` int DEFAULT NULL,
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
-| PARTITION BY KEY (`id`)
+| PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
 < ok 0 0
 > exec
@@ -1863,7 +1863,7 @@
 |   `id` int(11) DEFAULT NULL,
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
-|  PARTITION BY KEY (`id`)
+|  PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
 < result
 < column "Table" "VARCHAR" "string"
@@ -3153,7 +3153,7 @@
 |   `id` int DEFAULT NULL,
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB COLLATE=utf8mb4_uca1400_ai_ci
-| PARTITION BY KEY (`id`)
+| PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
 < ok 0 0
 > exec
@@ -3975,7 +3975,7 @@
 |   `id` int(11) DEFAULT NULL,
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_uca1400_ai_ci
-|  PARTITION BY KEY (`id`)
+|  PARTITION BY KEY ALGORITHM = 1 (`id`)
 | PARTITIONS 2
 < result
 < column "Table" "VARCHAR" "string"

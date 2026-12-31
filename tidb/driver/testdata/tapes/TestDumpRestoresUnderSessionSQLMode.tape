@@ -811,8 +811,8 @@
 |   KEY `id` (`id`)
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50100 PARTITION BY KEY (`id`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `rc` (
@@ -820,7 +820,7 @@
 |   `b` int DEFAULT NULL
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin
 | /*!50500 PARTITION BY RANGE COLUMNS (`a`,`b`)
-| (PARTITION p0 VALUES LESS THAN (1,2) ENGINE=InnoDB) */
+| (PARTITION `p0` VALUES LESS THAN (1,2) ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | CREATE TABLE `t` (

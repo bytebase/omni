@@ -1028,3 +1028,19 @@ func TestLoadMetadataKeepsTheSnapshot(t *testing.T) {
 		t.Errorf("the snapshot changed:\n%v\nwant\n%v", snapshot, want)
 	}
 }
+
+func TestLoadMetadataKeepsVectorOptionsAndKeyAlgorithm(t *testing.T) {
+	from := New()
+	if _, err := from.Exec("CREATE DATABASE "+snapshotDB+"; USE "+snapshotDB+"; "+
+		"CREATE TABLE v (v VECTOR(3) NOT NULL, VECTOR INDEX i (v) COMMENT 'c' M=8 DISTANCE=cosine); "+
+		"CREATE TABLE k (a INT) PARTITION BY LINEAR KEY ALGORITHM=1 (a) PARTITIONS 3;", nil); err != nil {
+		t.Fatal(err)
+	}
+	to, report := loadMySQLSnapshot(t, from.DatabaseMetadata(snapshotDB))
+	requireReport(t, report, nil, nil)
+	for table, want := range map[string]string{"v": "`M`=8 `DISTANCE`=cosine", "k": "LINEAR KEY ALGORITHM = 1 (`a`)"} {
+		if got := to.ShowCreateTable(snapshotDB, table); !strings.Contains(got, want) {
+			t.Errorf("no %s in %s", want, got)
+		}
+	}
+}

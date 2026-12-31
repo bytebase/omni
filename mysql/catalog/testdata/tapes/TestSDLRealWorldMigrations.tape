@@ -6503,37 +6503,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_1
+| sakila/fts_00000000000004d1_0000000000000214_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_2
+| sakila/fts_00000000000004d1_0000000000000214_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_3
+| sakila/fts_00000000000004d1_0000000000000214_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_4
+| sakila/fts_00000000000004d1_0000000000000214_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_5
+| sakila/fts_00000000000004d1_0000000000000214_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_6
+| sakila/fts_00000000000004d1_0000000000000214_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fe1_being_deleted
+| sakila/fts_00000000000004d1_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe1_being_deleted_cache
+| sakila/fts_00000000000004d1_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fe1_config
+| sakila/fts_00000000000004d1_config
 < row
 : bytes
-| sakila/fts_0000000000000fe1_deleted
+| sakila/fts_00000000000004d1_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe1_deleted_cache
+| sakila/fts_00000000000004d1_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -12372,37 +12372,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_1
+| sakila/fts_0000000000000507_000000000000027e_index_1
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_2
+| sakila/fts_0000000000000507_000000000000027e_index_2
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_3
+| sakila/fts_0000000000000507_000000000000027e_index_3
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_4
+| sakila/fts_0000000000000507_000000000000027e_index_4
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_5
+| sakila/fts_0000000000000507_000000000000027e_index_5
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_6
+| sakila/fts_0000000000000507_000000000000027e_index_6
 < row
 : bytes
-| sakila/fts_0000000000001017_being_deleted
+| sakila/fts_0000000000000507_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001017_being_deleted_cache
+| sakila/fts_0000000000000507_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001017_config
+| sakila/fts_0000000000000507_config
 < row
 : bytes
-| sakila/fts_0000000000001017_deleted
+| sakila/fts_0000000000000507_deleted
 < row
 : bytes
-| sakila/fts_0000000000001017_deleted_cache
+| sakila/fts_0000000000000507_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -18141,37 +18141,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_1
+| sakila/fts_0000000000000507_000000000000027e_index_1
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_2
+| sakila/fts_0000000000000507_000000000000027e_index_2
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_3
+| sakila/fts_0000000000000507_000000000000027e_index_3
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_4
+| sakila/fts_0000000000000507_000000000000027e_index_4
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_5
+| sakila/fts_0000000000000507_000000000000027e_index_5
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_6
+| sakila/fts_0000000000000507_000000000000027e_index_6
 < row
 : bytes
-| sakila/fts_0000000000001017_being_deleted
+| sakila/fts_0000000000000507_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001017_being_deleted_cache
+| sakila/fts_0000000000000507_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001017_config
+| sakila/fts_0000000000000507_config
 < row
 : bytes
-| sakila/fts_0000000000001017_deleted
+| sakila/fts_0000000000000507_deleted
 < row
 : bytes
-| sakila/fts_0000000000001017_deleted_cache
+| sakila/fts_0000000000000507_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -24730,37 +24730,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_1
+| sakila/fts_0000000000000522_00000000000002b3_index_1
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_2
+| sakila/fts_0000000000000522_00000000000002b3_index_2
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_3
+| sakila/fts_0000000000000522_00000000000002b3_index_3
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_4
+| sakila/fts_0000000000000522_00000000000002b3_index_4
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_5
+| sakila/fts_0000000000000522_00000000000002b3_index_5
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_6
+| sakila/fts_0000000000000522_00000000000002b3_index_6
 < row
 : bytes
-| sakila/fts_0000000000001032_being_deleted
+| sakila/fts_0000000000000522_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001032_being_deleted_cache
+| sakila/fts_0000000000000522_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001032_config
+| sakila/fts_0000000000000522_config
 < row
 : bytes
-| sakila/fts_0000000000001032_deleted
+| sakila/fts_0000000000000522_deleted
 < row
 : bytes
-| sakila/fts_0000000000001032_deleted_cache
+| sakila/fts_0000000000000522_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -30599,37 +30599,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_1
+| sakila/fts_0000000000000522_00000000000002b3_index_1
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_2
+| sakila/fts_0000000000000522_00000000000002b3_index_2
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_3
+| sakila/fts_0000000000000522_00000000000002b3_index_3
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_4
+| sakila/fts_0000000000000522_00000000000002b3_index_4
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_5
+| sakila/fts_0000000000000522_00000000000002b3_index_5
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_6
+| sakila/fts_0000000000000522_00000000000002b3_index_6
 < row
 : bytes
-| sakila/fts_0000000000001032_being_deleted
+| sakila/fts_0000000000000522_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001032_being_deleted_cache
+| sakila/fts_0000000000000522_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001032_config
+| sakila/fts_0000000000000522_config
 < row
 : bytes
-| sakila/fts_0000000000001032_deleted
+| sakila/fts_0000000000000522_deleted
 < row
 : bytes
-| sakila/fts_0000000000001032_deleted_cache
+| sakila/fts_0000000000000522_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -36517,37 +36517,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_1
+| sakila/fts_0000000000000522_00000000000002b3_index_1
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_2
+| sakila/fts_0000000000000522_00000000000002b3_index_2
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_3
+| sakila/fts_0000000000000522_00000000000002b3_index_3
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_4
+| sakila/fts_0000000000000522_00000000000002b3_index_4
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_5
+| sakila/fts_0000000000000522_00000000000002b3_index_5
 < row
 : bytes
-| sakila/fts_0000000000001032_00000000000025fe_index_6
+| sakila/fts_0000000000000522_00000000000002b3_index_6
 < row
 : bytes
-| sakila/fts_0000000000001032_being_deleted
+| sakila/fts_0000000000000522_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001032_being_deleted_cache
+| sakila/fts_0000000000000522_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001032_config
+| sakila/fts_0000000000000522_config
 < row
 : bytes
-| sakila/fts_0000000000001032_deleted
+| sakila/fts_0000000000000522_deleted
 < row
 : bytes
-| sakila/fts_0000000000001032_deleted_cache
+| sakila/fts_0000000000000522_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -43106,37 +43106,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_1
+| sakila/fts_000000000000053d_00000000000002e8_index_1
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_2
+| sakila/fts_000000000000053d_00000000000002e8_index_2
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_3
+| sakila/fts_000000000000053d_00000000000002e8_index_3
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_4
+| sakila/fts_000000000000053d_00000000000002e8_index_4
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_5
+| sakila/fts_000000000000053d_00000000000002e8_index_5
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_6
+| sakila/fts_000000000000053d_00000000000002e8_index_6
 < row
 : bytes
-| sakila/fts_000000000000104d_being_deleted
+| sakila/fts_000000000000053d_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000104d_being_deleted_cache
+| sakila/fts_000000000000053d_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000104d_config
+| sakila/fts_000000000000053d_config
 < row
 : bytes
-| sakila/fts_000000000000104d_deleted
+| sakila/fts_000000000000053d_deleted
 < row
 : bytes
-| sakila/fts_000000000000104d_deleted_cache
+| sakila/fts_000000000000053d_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -48975,37 +48975,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_1
+| sakila/fts_000000000000053d_00000000000002e8_index_1
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_2
+| sakila/fts_000000000000053d_00000000000002e8_index_2
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_3
+| sakila/fts_000000000000053d_00000000000002e8_index_3
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_4
+| sakila/fts_000000000000053d_00000000000002e8_index_4
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_5
+| sakila/fts_000000000000053d_00000000000002e8_index_5
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_6
+| sakila/fts_000000000000053d_00000000000002e8_index_6
 < row
 : bytes
-| sakila/fts_000000000000104d_being_deleted
+| sakila/fts_000000000000053d_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000104d_being_deleted_cache
+| sakila/fts_000000000000053d_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000104d_config
+| sakila/fts_000000000000053d_config
 < row
 : bytes
-| sakila/fts_000000000000104d_deleted
+| sakila/fts_000000000000053d_deleted
 < row
 : bytes
-| sakila/fts_000000000000104d_deleted_cache
+| sakila/fts_000000000000053d_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -54853,37 +54853,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_1
+| sakila/fts_00000000000004d1_0000000000000214_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_2
+| sakila/fts_00000000000004d1_0000000000000214_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_3
+| sakila/fts_00000000000004d1_0000000000000214_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_4
+| sakila/fts_00000000000004d1_0000000000000214_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_5
+| sakila/fts_00000000000004d1_0000000000000214_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_6
+| sakila/fts_00000000000004d1_0000000000000214_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fe1_being_deleted
+| sakila/fts_00000000000004d1_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe1_being_deleted_cache
+| sakila/fts_00000000000004d1_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fe1_config
+| sakila/fts_00000000000004d1_config
 < row
 : bytes
-| sakila/fts_0000000000000fe1_deleted
+| sakila/fts_00000000000004d1_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe1_deleted_cache
+| sakila/fts_00000000000004d1_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -60674,37 +60674,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_1
+| sakila/fts_000000000000053d_00000000000002e8_index_1
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_2
+| sakila/fts_000000000000053d_00000000000002e8_index_2
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_3
+| sakila/fts_000000000000053d_00000000000002e8_index_3
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_4
+| sakila/fts_000000000000053d_00000000000002e8_index_4
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_5
+| sakila/fts_000000000000053d_00000000000002e8_index_5
 < row
 : bytes
-| sakila/fts_000000000000104d_0000000000002633_index_6
+| sakila/fts_000000000000053d_00000000000002e8_index_6
 < row
 : bytes
-| sakila/fts_000000000000104d_being_deleted
+| sakila/fts_000000000000053d_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000104d_being_deleted_cache
+| sakila/fts_000000000000053d_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000104d_config
+| sakila/fts_000000000000053d_config
 < row
 : bytes
-| sakila/fts_000000000000104d_deleted
+| sakila/fts_000000000000053d_deleted
 < row
 : bytes
-| sakila/fts_000000000000104d_deleted_cache
+| sakila/fts_000000000000053d_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -67263,37 +67263,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_1
+| sakila/fts_0000000000000558_000000000000031d_index_1
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_2
+| sakila/fts_0000000000000558_000000000000031d_index_2
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_3
+| sakila/fts_0000000000000558_000000000000031d_index_3
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_4
+| sakila/fts_0000000000000558_000000000000031d_index_4
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_5
+| sakila/fts_0000000000000558_000000000000031d_index_5
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_6
+| sakila/fts_0000000000000558_000000000000031d_index_6
 < row
 : bytes
-| sakila/fts_0000000000001068_being_deleted
+| sakila/fts_0000000000000558_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001068_being_deleted_cache
+| sakila/fts_0000000000000558_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001068_config
+| sakila/fts_0000000000000558_config
 < row
 : bytes
-| sakila/fts_0000000000001068_deleted
+| sakila/fts_0000000000000558_deleted
 < row
 : bytes
-| sakila/fts_0000000000001068_deleted_cache
+| sakila/fts_0000000000000558_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -73132,37 +73132,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_1
+| sakila/fts_0000000000000558_000000000000031d_index_1
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_2
+| sakila/fts_0000000000000558_000000000000031d_index_2
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_3
+| sakila/fts_0000000000000558_000000000000031d_index_3
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_4
+| sakila/fts_0000000000000558_000000000000031d_index_4
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_5
+| sakila/fts_0000000000000558_000000000000031d_index_5
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_6
+| sakila/fts_0000000000000558_000000000000031d_index_6
 < row
 : bytes
-| sakila/fts_0000000000001068_being_deleted
+| sakila/fts_0000000000000558_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001068_being_deleted_cache
+| sakila/fts_0000000000000558_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001068_config
+| sakila/fts_0000000000000558_config
 < row
 : bytes
-| sakila/fts_0000000000001068_deleted
+| sakila/fts_0000000000000558_deleted
 < row
 : bytes
-| sakila/fts_0000000000001068_deleted_cache
+| sakila/fts_0000000000000558_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -79048,37 +79048,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_1
+| sakila/fts_0000000000000558_000000000000031d_index_1
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_2
+| sakila/fts_0000000000000558_000000000000031d_index_2
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_3
+| sakila/fts_0000000000000558_000000000000031d_index_3
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_4
+| sakila/fts_0000000000000558_000000000000031d_index_4
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_5
+| sakila/fts_0000000000000558_000000000000031d_index_5
 < row
 : bytes
-| sakila/fts_0000000000001068_0000000000002668_index_6
+| sakila/fts_0000000000000558_000000000000031d_index_6
 < row
 : bytes
-| sakila/fts_0000000000001068_being_deleted
+| sakila/fts_0000000000000558_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001068_being_deleted_cache
+| sakila/fts_0000000000000558_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001068_config
+| sakila/fts_0000000000000558_config
 < row
 : bytes
-| sakila/fts_0000000000001068_deleted
+| sakila/fts_0000000000000558_deleted
 < row
 : bytes
-| sakila/fts_0000000000001068_deleted_cache
+| sakila/fts_0000000000000558_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -85637,37 +85637,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_1
+| sakila/fts_0000000000000573_0000000000000352_index_1
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_2
+| sakila/fts_0000000000000573_0000000000000352_index_2
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_3
+| sakila/fts_0000000000000573_0000000000000352_index_3
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_4
+| sakila/fts_0000000000000573_0000000000000352_index_4
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_5
+| sakila/fts_0000000000000573_0000000000000352_index_5
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_6
+| sakila/fts_0000000000000573_0000000000000352_index_6
 < row
 : bytes
-| sakila/fts_0000000000001083_being_deleted
+| sakila/fts_0000000000000573_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001083_being_deleted_cache
+| sakila/fts_0000000000000573_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001083_config
+| sakila/fts_0000000000000573_config
 < row
 : bytes
-| sakila/fts_0000000000001083_deleted
+| sakila/fts_0000000000000573_deleted
 < row
 : bytes
-| sakila/fts_0000000000001083_deleted_cache
+| sakila/fts_0000000000000573_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -91506,37 +91506,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_1
+| sakila/fts_0000000000000573_0000000000000352_index_1
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_2
+| sakila/fts_0000000000000573_0000000000000352_index_2
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_3
+| sakila/fts_0000000000000573_0000000000000352_index_3
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_4
+| sakila/fts_0000000000000573_0000000000000352_index_4
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_5
+| sakila/fts_0000000000000573_0000000000000352_index_5
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_6
+| sakila/fts_0000000000000573_0000000000000352_index_6
 < row
 : bytes
-| sakila/fts_0000000000001083_being_deleted
+| sakila/fts_0000000000000573_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001083_being_deleted_cache
+| sakila/fts_0000000000000573_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001083_config
+| sakila/fts_0000000000000573_config
 < row
 : bytes
-| sakila/fts_0000000000001083_deleted
+| sakila/fts_0000000000000573_deleted
 < row
 : bytes
-| sakila/fts_0000000000001083_deleted_cache
+| sakila/fts_0000000000000573_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -97338,37 +97338,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_1
+| sakila/fts_0000000000000573_0000000000000352_index_1
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_2
+| sakila/fts_0000000000000573_0000000000000352_index_2
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_3
+| sakila/fts_0000000000000573_0000000000000352_index_3
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_4
+| sakila/fts_0000000000000573_0000000000000352_index_4
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_5
+| sakila/fts_0000000000000573_0000000000000352_index_5
 < row
 : bytes
-| sakila/fts_0000000000001083_000000000000269d_index_6
+| sakila/fts_0000000000000573_0000000000000352_index_6
 < row
 : bytes
-| sakila/fts_0000000000001083_being_deleted
+| sakila/fts_0000000000000573_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001083_being_deleted_cache
+| sakila/fts_0000000000000573_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001083_config
+| sakila/fts_0000000000000573_config
 < row
 : bytes
-| sakila/fts_0000000000001083_deleted
+| sakila/fts_0000000000000573_deleted
 < row
 : bytes
-| sakila/fts_0000000000001083_deleted_cache
+| sakila/fts_0000000000000573_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -103927,37 +103927,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_1
+| sakila/fts_000000000000058e_0000000000000387_index_1
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_2
+| sakila/fts_000000000000058e_0000000000000387_index_2
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_3
+| sakila/fts_000000000000058e_0000000000000387_index_3
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_4
+| sakila/fts_000000000000058e_0000000000000387_index_4
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_5
+| sakila/fts_000000000000058e_0000000000000387_index_5
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_6
+| sakila/fts_000000000000058e_0000000000000387_index_6
 < row
 : bytes
-| sakila/fts_000000000000109e_being_deleted
+| sakila/fts_000000000000058e_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000109e_being_deleted_cache
+| sakila/fts_000000000000058e_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000109e_config
+| sakila/fts_000000000000058e_config
 < row
 : bytes
-| sakila/fts_000000000000109e_deleted
+| sakila/fts_000000000000058e_deleted
 < row
 : bytes
-| sakila/fts_000000000000109e_deleted_cache
+| sakila/fts_000000000000058e_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -109805,37 +109805,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_1
+| sakila/fts_000000000000058e_0000000000000387_index_1
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_2
+| sakila/fts_000000000000058e_0000000000000387_index_2
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_3
+| sakila/fts_000000000000058e_0000000000000387_index_3
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_4
+| sakila/fts_000000000000058e_0000000000000387_index_4
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_5
+| sakila/fts_000000000000058e_0000000000000387_index_5
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_6
+| sakila/fts_000000000000058e_0000000000000387_index_6
 < row
 : bytes
-| sakila/fts_000000000000109e_being_deleted
+| sakila/fts_000000000000058e_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000109e_being_deleted_cache
+| sakila/fts_000000000000058e_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000109e_config
+| sakila/fts_000000000000058e_config
 < row
 : bytes
-| sakila/fts_000000000000109e_deleted
+| sakila/fts_000000000000058e_deleted
 < row
 : bytes
-| sakila/fts_000000000000109e_deleted_cache
+| sakila/fts_000000000000058e_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -115700,37 +115700,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_1
+| sakila/fts_000000000000058e_0000000000000387_index_1
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_2
+| sakila/fts_000000000000058e_0000000000000387_index_2
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_3
+| sakila/fts_000000000000058e_0000000000000387_index_3
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_4
+| sakila/fts_000000000000058e_0000000000000387_index_4
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_5
+| sakila/fts_000000000000058e_0000000000000387_index_5
 < row
 : bytes
-| sakila/fts_000000000000109e_00000000000026d2_index_6
+| sakila/fts_000000000000058e_0000000000000387_index_6
 < row
 : bytes
-| sakila/fts_000000000000109e_being_deleted
+| sakila/fts_000000000000058e_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000109e_being_deleted_cache
+| sakila/fts_000000000000058e_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000109e_config
+| sakila/fts_000000000000058e_config
 < row
 : bytes
-| sakila/fts_000000000000109e_deleted
+| sakila/fts_000000000000058e_deleted
 < row
 : bytes
-| sakila/fts_000000000000109e_deleted_cache
+| sakila/fts_000000000000058e_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -122289,37 +122289,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_1
+| sakila/fts_00000000000005a9_00000000000003bc_index_1
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_2
+| sakila/fts_00000000000005a9_00000000000003bc_index_2
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_3
+| sakila/fts_00000000000005a9_00000000000003bc_index_3
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_4
+| sakila/fts_00000000000005a9_00000000000003bc_index_4
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_5
+| sakila/fts_00000000000005a9_00000000000003bc_index_5
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_6
+| sakila/fts_00000000000005a9_00000000000003bc_index_6
 < row
 : bytes
-| sakila/fts_00000000000010b9_being_deleted
+| sakila/fts_00000000000005a9_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010b9_being_deleted_cache
+| sakila/fts_00000000000005a9_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010b9_config
+| sakila/fts_00000000000005a9_config
 < row
 : bytes
-| sakila/fts_00000000000010b9_deleted
+| sakila/fts_00000000000005a9_deleted
 < row
 : bytes
-| sakila/fts_00000000000010b9_deleted_cache
+| sakila/fts_00000000000005a9_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -128158,37 +128158,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_1
+| sakila/fts_00000000000005a9_00000000000003bc_index_1
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_2
+| sakila/fts_00000000000005a9_00000000000003bc_index_2
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_3
+| sakila/fts_00000000000005a9_00000000000003bc_index_3
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_4
+| sakila/fts_00000000000005a9_00000000000003bc_index_4
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_5
+| sakila/fts_00000000000005a9_00000000000003bc_index_5
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_6
+| sakila/fts_00000000000005a9_00000000000003bc_index_6
 < row
 : bytes
-| sakila/fts_00000000000010b9_being_deleted
+| sakila/fts_00000000000005a9_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010b9_being_deleted_cache
+| sakila/fts_00000000000005a9_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010b9_config
+| sakila/fts_00000000000005a9_config
 < row
 : bytes
-| sakila/fts_00000000000010b9_deleted
+| sakila/fts_00000000000005a9_deleted
 < row
 : bytes
-| sakila/fts_00000000000010b9_deleted_cache
+| sakila/fts_00000000000005a9_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -134016,37 +134016,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_1
+| sakila/fts_00000000000005a9_00000000000003bc_index_1
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_2
+| sakila/fts_00000000000005a9_00000000000003bc_index_2
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_3
+| sakila/fts_00000000000005a9_00000000000003bc_index_3
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_4
+| sakila/fts_00000000000005a9_00000000000003bc_index_4
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_5
+| sakila/fts_00000000000005a9_00000000000003bc_index_5
 < row
 : bytes
-| sakila/fts_00000000000010b9_0000000000002707_index_6
+| sakila/fts_00000000000005a9_00000000000003bc_index_6
 < row
 : bytes
-| sakila/fts_00000000000010b9_being_deleted
+| sakila/fts_00000000000005a9_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010b9_being_deleted_cache
+| sakila/fts_00000000000005a9_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010b9_config
+| sakila/fts_00000000000005a9_config
 < row
 : bytes
-| sakila/fts_00000000000010b9_deleted
+| sakila/fts_00000000000005a9_deleted
 < row
 : bytes
-| sakila/fts_00000000000010b9_deleted_cache
+| sakila/fts_00000000000005a9_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -140605,37 +140605,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_1
+| sakila/fts_00000000000005c4_00000000000003f1_index_1
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_2
+| sakila/fts_00000000000005c4_00000000000003f1_index_2
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_3
+| sakila/fts_00000000000005c4_00000000000003f1_index_3
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_4
+| sakila/fts_00000000000005c4_00000000000003f1_index_4
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_5
+| sakila/fts_00000000000005c4_00000000000003f1_index_5
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_6
+| sakila/fts_00000000000005c4_00000000000003f1_index_6
 < row
 : bytes
-| sakila/fts_00000000000010d4_being_deleted
+| sakila/fts_00000000000005c4_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d4_being_deleted_cache
+| sakila/fts_00000000000005c4_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010d4_config
+| sakila/fts_00000000000005c4_config
 < row
 : bytes
-| sakila/fts_00000000000010d4_deleted
+| sakila/fts_00000000000005c4_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d4_deleted_cache
+| sakila/fts_00000000000005c4_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -146474,37 +146474,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_1
+| sakila/fts_00000000000005c4_00000000000003f1_index_1
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_2
+| sakila/fts_00000000000005c4_00000000000003f1_index_2
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_3
+| sakila/fts_00000000000005c4_00000000000003f1_index_3
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_4
+| sakila/fts_00000000000005c4_00000000000003f1_index_4
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_5
+| sakila/fts_00000000000005c4_00000000000003f1_index_5
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_6
+| sakila/fts_00000000000005c4_00000000000003f1_index_6
 < row
 : bytes
-| sakila/fts_00000000000010d4_being_deleted
+| sakila/fts_00000000000005c4_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d4_being_deleted_cache
+| sakila/fts_00000000000005c4_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010d4_config
+| sakila/fts_00000000000005c4_config
 < row
 : bytes
-| sakila/fts_00000000000010d4_deleted
+| sakila/fts_00000000000005c4_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d4_deleted_cache
+| sakila/fts_00000000000005c4_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -152379,37 +152379,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_1
+| sakila/fts_00000000000004d1_0000000000000214_index_1
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_2
+| sakila/fts_00000000000004d1_0000000000000214_index_2
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_3
+| sakila/fts_00000000000004d1_0000000000000214_index_3
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_4
+| sakila/fts_00000000000004d1_0000000000000214_index_4
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_5
+| sakila/fts_00000000000004d1_0000000000000214_index_5
 < row
 : bytes
-| sakila/fts_0000000000000fe1_000000000000255f_index_6
+| sakila/fts_00000000000004d1_0000000000000214_index_6
 < row
 : bytes
-| sakila/fts_0000000000000fe1_being_deleted
+| sakila/fts_00000000000004d1_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe1_being_deleted_cache
+| sakila/fts_00000000000004d1_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000fe1_config
+| sakila/fts_00000000000004d1_config
 < row
 : bytes
-| sakila/fts_0000000000000fe1_deleted
+| sakila/fts_00000000000004d1_deleted
 < row
 : bytes
-| sakila/fts_0000000000000fe1_deleted_cache
+| sakila/fts_00000000000004d1_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -158289,37 +158289,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_1
+| sakila/fts_00000000000005c4_00000000000003f1_index_1
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_2
+| sakila/fts_00000000000005c4_00000000000003f1_index_2
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_3
+| sakila/fts_00000000000005c4_00000000000003f1_index_3
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_4
+| sakila/fts_00000000000005c4_00000000000003f1_index_4
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_5
+| sakila/fts_00000000000005c4_00000000000003f1_index_5
 < row
 : bytes
-| sakila/fts_00000000000010d4_000000000000273c_index_6
+| sakila/fts_00000000000005c4_00000000000003f1_index_6
 < row
 : bytes
-| sakila/fts_00000000000010d4_being_deleted
+| sakila/fts_00000000000005c4_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d4_being_deleted_cache
+| sakila/fts_00000000000005c4_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010d4_config
+| sakila/fts_00000000000005c4_config
 < row
 : bytes
-| sakila/fts_00000000000010d4_deleted
+| sakila/fts_00000000000005c4_deleted
 < row
 : bytes
-| sakila/fts_00000000000010d4_deleted_cache
+| sakila/fts_00000000000005c4_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -164878,37 +164878,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_1
+| sakila/fts_00000000000005e0_0000000000000428_index_1
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_2
+| sakila/fts_00000000000005e0_0000000000000428_index_2
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_3
+| sakila/fts_00000000000005e0_0000000000000428_index_3
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_4
+| sakila/fts_00000000000005e0_0000000000000428_index_4
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_5
+| sakila/fts_00000000000005e0_0000000000000428_index_5
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_6
+| sakila/fts_00000000000005e0_0000000000000428_index_6
 < row
 : bytes
-| sakila/fts_00000000000010f0_being_deleted
+| sakila/fts_00000000000005e0_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010f0_being_deleted_cache
+| sakila/fts_00000000000005e0_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010f0_config
+| sakila/fts_00000000000005e0_config
 < row
 : bytes
-| sakila/fts_00000000000010f0_deleted
+| sakila/fts_00000000000005e0_deleted
 < row
 : bytes
-| sakila/fts_00000000000010f0_deleted_cache
+| sakila/fts_00000000000005e0_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -170747,37 +170747,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_1
+| sakila/fts_00000000000005e0_0000000000000428_index_1
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_2
+| sakila/fts_00000000000005e0_0000000000000428_index_2
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_3
+| sakila/fts_00000000000005e0_0000000000000428_index_3
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_4
+| sakila/fts_00000000000005e0_0000000000000428_index_4
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_5
+| sakila/fts_00000000000005e0_0000000000000428_index_5
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_6
+| sakila/fts_00000000000005e0_0000000000000428_index_6
 < row
 : bytes
-| sakila/fts_00000000000010f0_being_deleted
+| sakila/fts_00000000000005e0_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010f0_being_deleted_cache
+| sakila/fts_00000000000005e0_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010f0_config
+| sakila/fts_00000000000005e0_config
 < row
 : bytes
-| sakila/fts_00000000000010f0_deleted
+| sakila/fts_00000000000005e0_deleted
 < row
 : bytes
-| sakila/fts_00000000000010f0_deleted_cache
+| sakila/fts_00000000000005e0_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -176625,37 +176625,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_1
+| sakila/fts_00000000000005e0_0000000000000428_index_1
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_2
+| sakila/fts_00000000000005e0_0000000000000428_index_2
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_3
+| sakila/fts_00000000000005e0_0000000000000428_index_3
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_4
+| sakila/fts_00000000000005e0_0000000000000428_index_4
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_5
+| sakila/fts_00000000000005e0_0000000000000428_index_5
 < row
 : bytes
-| sakila/fts_00000000000010f0_0000000000002773_index_6
+| sakila/fts_00000000000005e0_0000000000000428_index_6
 < row
 : bytes
-| sakila/fts_00000000000010f0_being_deleted
+| sakila/fts_00000000000005e0_being_deleted
 < row
 : bytes
-| sakila/fts_00000000000010f0_being_deleted_cache
+| sakila/fts_00000000000005e0_being_deleted_cache
 < row
 : bytes
-| sakila/fts_00000000000010f0_config
+| sakila/fts_00000000000005e0_config
 < row
 : bytes
-| sakila/fts_00000000000010f0_deleted
+| sakila/fts_00000000000005e0_deleted
 < row
 : bytes
-| sakila/fts_00000000000010f0_deleted_cache
+| sakila/fts_00000000000005e0_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -183214,37 +183214,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_1
+| sakila/fts_00000000000005fb_000000000000045d_index_1
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_2
+| sakila/fts_00000000000005fb_000000000000045d_index_2
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_3
+| sakila/fts_00000000000005fb_000000000000045d_index_3
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_4
+| sakila/fts_00000000000005fb_000000000000045d_index_4
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_5
+| sakila/fts_00000000000005fb_000000000000045d_index_5
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_6
+| sakila/fts_00000000000005fb_000000000000045d_index_6
 < row
 : bytes
-| sakila/fts_000000000000110b_being_deleted
+| sakila/fts_00000000000005fb_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000110b_being_deleted_cache
+| sakila/fts_00000000000005fb_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000110b_config
+| sakila/fts_00000000000005fb_config
 < row
 : bytes
-| sakila/fts_000000000000110b_deleted
+| sakila/fts_00000000000005fb_deleted
 < row
 : bytes
-| sakila/fts_000000000000110b_deleted_cache
+| sakila/fts_00000000000005fb_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -189083,37 +189083,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_1
+| sakila/fts_00000000000005fb_000000000000045d_index_1
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_2
+| sakila/fts_00000000000005fb_000000000000045d_index_2
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_3
+| sakila/fts_00000000000005fb_000000000000045d_index_3
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_4
+| sakila/fts_00000000000005fb_000000000000045d_index_4
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_5
+| sakila/fts_00000000000005fb_000000000000045d_index_5
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_6
+| sakila/fts_00000000000005fb_000000000000045d_index_6
 < row
 : bytes
-| sakila/fts_000000000000110b_being_deleted
+| sakila/fts_00000000000005fb_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000110b_being_deleted_cache
+| sakila/fts_00000000000005fb_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000110b_config
+| sakila/fts_00000000000005fb_config
 < row
 : bytes
-| sakila/fts_000000000000110b_deleted
+| sakila/fts_00000000000005fb_deleted
 < row
 : bytes
-| sakila/fts_000000000000110b_deleted_cache
+| sakila/fts_00000000000005fb_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -195143,37 +195143,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_1
+| sakila/fts_00000000000005fb_000000000000045d_index_1
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_2
+| sakila/fts_00000000000005fb_000000000000045d_index_2
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_3
+| sakila/fts_00000000000005fb_000000000000045d_index_3
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_4
+| sakila/fts_00000000000005fb_000000000000045d_index_4
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_5
+| sakila/fts_00000000000005fb_000000000000045d_index_5
 < row
 : bytes
-| sakila/fts_000000000000110b_00000000000027a8_index_6
+| sakila/fts_00000000000005fb_000000000000045d_index_6
 < row
 : bytes
-| sakila/fts_000000000000110b_being_deleted
+| sakila/fts_00000000000005fb_being_deleted
 < row
 : bytes
-| sakila/fts_000000000000110b_being_deleted_cache
+| sakila/fts_00000000000005fb_being_deleted_cache
 < row
 : bytes
-| sakila/fts_000000000000110b_config
+| sakila/fts_00000000000005fb_config
 < row
 : bytes
-| sakila/fts_000000000000110b_deleted
+| sakila/fts_00000000000005fb_deleted
 < row
 : bytes
-| sakila/fts_000000000000110b_deleted_cache
+| sakila/fts_00000000000005fb_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -204322,37 +204322,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_1
+| sakila/fts_00000000000004ec_0000000000000249_index_1
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_2
+| sakila/fts_00000000000004ec_0000000000000249_index_2
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_3
+| sakila/fts_00000000000004ec_0000000000000249_index_3
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_4
+| sakila/fts_00000000000004ec_0000000000000249_index_4
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_5
+| sakila/fts_00000000000004ec_0000000000000249_index_5
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_6
+| sakila/fts_00000000000004ec_0000000000000249_index_6
 < row
 : bytes
-| sakila/fts_0000000000000ffc_being_deleted
+| sakila/fts_00000000000004ec_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000ffc_being_deleted_cache
+| sakila/fts_00000000000004ec_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000ffc_config
+| sakila/fts_00000000000004ec_config
 < row
 : bytes
-| sakila/fts_0000000000000ffc_deleted
+| sakila/fts_00000000000004ec_deleted
 < row
 : bytes
-| sakila/fts_0000000000000ffc_deleted_cache
+| sakila/fts_00000000000004ec_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -237521,37 +237521,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_1
+| sakila/fts_00000000000004ec_0000000000000249_index_1
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_2
+| sakila/fts_00000000000004ec_0000000000000249_index_2
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_3
+| sakila/fts_00000000000004ec_0000000000000249_index_3
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_4
+| sakila/fts_00000000000004ec_0000000000000249_index_4
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_5
+| sakila/fts_00000000000004ec_0000000000000249_index_5
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_6
+| sakila/fts_00000000000004ec_0000000000000249_index_6
 < row
 : bytes
-| sakila/fts_0000000000000ffc_being_deleted
+| sakila/fts_00000000000004ec_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000ffc_being_deleted_cache
+| sakila/fts_00000000000004ec_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000ffc_config
+| sakila/fts_00000000000004ec_config
 < row
 : bytes
-| sakila/fts_0000000000000ffc_deleted
+| sakila/fts_00000000000004ec_deleted
 < row
 : bytes
-| sakila/fts_0000000000000ffc_deleted_cache
+| sakila/fts_00000000000004ec_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -258842,7 +258842,347 @@
 : bytes
 | sdl_rw_mediawiki_4/watchlist
 > query
-| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`searchindex`
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`archive`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`bot_passwords`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`filearchive`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`image`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`ip_changes`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`ipblocks`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`logging`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`oldimage`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`page`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`querycache_info`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`revision`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`revision_actor_temp`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`searchindex`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`user`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| archive
+: bytes
+| CREATE TABLE `archive` (
+|   `ar_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `ar_namespace` int NOT NULL DEFAULT '0',
+|   `ar_title` varbinary(255) NOT NULL DEFAULT '',
+|   `ar_comment` varbinary(767) NOT NULL DEFAULT '',
+|   `ar_comment_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `ar_user` int unsigned NOT NULL DEFAULT '0',
+|   `ar_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `ar_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `ar_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `ar_minor_edit` tinyint NOT NULL DEFAULT '0',
+|   `ar_rev_id` int unsigned NOT NULL,
+|   `ar_text_id` int unsigned NOT NULL DEFAULT '0',
+|   `ar_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `ar_len` int unsigned DEFAULT NULL,
+|   `ar_page_id` int unsigned DEFAULT NULL,
+|   `ar_parent_id` int unsigned DEFAULT NULL,
+|   `ar_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   `ar_content_model` varbinary(32) DEFAULT NULL,
+|   `ar_content_format` varbinary(64) DEFAULT NULL,
+|   PRIMARY KEY (`ar_id`),
+|   KEY `name_title_timestamp` (`ar_namespace`,`ar_title`,`ar_timestamp`),
+|   KEY `ar_usertext_timestamp` (`ar_user_text`,`ar_timestamp`),
+|   KEY `ar_actor_timestamp` (`ar_actor`,`ar_timestamp`),
+|   KEY `ar_revid` (`ar_rev_id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| bot_passwords
+: bytes
+| CREATE TABLE `bot_passwords` (
+|   `bp_user` int unsigned NOT NULL,
+|   `bp_app_id` varbinary(32) NOT NULL,
+|   `bp_password` tinyblob NOT NULL,
+|   `bp_token` binary(32) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `bp_restrictions` blob NOT NULL,
+|   `bp_grants` blob NOT NULL,
+|   PRIMARY KEY (`bp_user`,`bp_app_id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| filearchive
+: bytes
+| CREATE TABLE `filearchive` (
+|   `fa_id` int NOT NULL AUTO_INCREMENT,
+|   `fa_name` varbinary(255) NOT NULL DEFAULT '',
+|   `fa_archive_name` varbinary(255) DEFAULT '',
+|   `fa_storage_group` varbinary(16) DEFAULT NULL,
+|   `fa_storage_key` varbinary(64) DEFAULT '',
+|   `fa_deleted_user` int DEFAULT NULL,
+|   `fa_deleted_timestamp` binary(14) DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `fa_deleted_reason` varbinary(767) DEFAULT '',
+|   `fa_deleted_reason_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `fa_size` int unsigned DEFAULT '0',
+|   `fa_width` int DEFAULT '0',
+|   `fa_height` int DEFAULT '0',
+|   `fa_metadata` mediumblob,
+|   `fa_bits` int DEFAULT '0',
+|   `fa_media_type` enum('UNKNOWN','BITMAP','DRAWING','AUDIO','VIDEO','MULTIMEDIA','OFFICE','TEXT','EXECUTABLE','ARCHIVE','3D') DEFAULT NULL,
+|   `fa_major_mime` enum('unknown','application','audio','image','text','video','message','model','multipart','chemical') DEFAULT 'unknown',
+|   `fa_minor_mime` varbinary(100) DEFAULT 'unknown',
+|   `fa_description` varbinary(767) DEFAULT '',
+|   `fa_description_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `fa_user` int unsigned DEFAULT '0',
+|   `fa_user_text` varbinary(255) DEFAULT '',
+|   `fa_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `fa_timestamp` binary(14) DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `fa_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `fa_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   PRIMARY KEY (`fa_id`),
+|   KEY `fa_name` (`fa_name`,`fa_timestamp`),
+|   KEY `fa_storage_group` (`fa_storage_group`,`fa_storage_key`),
+|   KEY `fa_deleted_timestamp` (`fa_deleted_timestamp`),
+|   KEY `fa_user_timestamp` (`fa_user_text`,`fa_timestamp`),
+|   KEY `fa_actor_timestamp` (`fa_actor`,`fa_timestamp`),
+|   KEY `fa_sha1` (`fa_sha1`(10))
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| image
+: bytes
+| CREATE TABLE `image` (
+|   `img_name` varbinary(255) NOT NULL DEFAULT '',
+|   `img_size` int unsigned NOT NULL DEFAULT '0',
+|   `img_width` int NOT NULL DEFAULT '0',
+|   `img_height` int NOT NULL DEFAULT '0',
+|   `img_metadata` mediumblob NOT NULL,
+|   `img_bits` int NOT NULL DEFAULT '0',
+|   `img_media_type` enum('UNKNOWN','BITMAP','DRAWING','AUDIO','VIDEO','MULTIMEDIA','OFFICE','TEXT','EXECUTABLE','ARCHIVE','3D') DEFAULT NULL,
+|   `img_major_mime` enum('unknown','application','audio','image','text','video','message','model','multipart','chemical') NOT NULL DEFAULT 'unknown',
+|   `img_minor_mime` varbinary(100) NOT NULL DEFAULT 'unknown',
+|   `img_description` varbinary(767) NOT NULL DEFAULT '',
+|   `img_description_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `img_user` int unsigned NOT NULL DEFAULT '0',
+|   `img_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `img_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `img_timestamp` varbinary(14) NOT NULL DEFAULT '',
+|   `img_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   PRIMARY KEY (`img_name`),
+|   KEY `img_user_timestamp` (`img_user`,`img_timestamp`),
+|   KEY `img_usertext_timestamp` (`img_user_text`,`img_timestamp`),
+|   KEY `img_actor_timestamp` (`img_actor`,`img_timestamp`),
+|   KEY `img_size` (`img_size`),
+|   KEY `img_timestamp` (`img_timestamp`),
+|   KEY `img_sha1` (`img_sha1`(10)),
+|   KEY `img_media_mime` (`img_media_type`,`img_major_mime`,`img_minor_mime`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ip_changes
+: bytes
+| CREATE TABLE `ip_changes` (
+|   `ipc_rev_id` int unsigned NOT NULL DEFAULT '0',
+|   `ipc_rev_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `ipc_hex` varbinary(35) NOT NULL DEFAULT '',
+|   PRIMARY KEY (`ipc_rev_id`),
+|   KEY `ipc_rev_timestamp` (`ipc_rev_timestamp`),
+|   KEY `ipc_hex_time` (`ipc_hex`,`ipc_rev_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ipblocks
+: bytes
+| CREATE TABLE `ipblocks` (
+|   `ipb_id` int NOT NULL AUTO_INCREMENT,
+|   `ipb_address` tinyblob NOT NULL,
+|   `ipb_user` int unsigned NOT NULL DEFAULT '0',
+|   `ipb_by` int unsigned NOT NULL DEFAULT '0',
+|   `ipb_by_text` varbinary(255) NOT NULL DEFAULT '',
+|   `ipb_by_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `ipb_reason` varbinary(767) NOT NULL DEFAULT '',
+|   `ipb_reason_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `ipb_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `ipb_auto` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_anon_only` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_create_account` tinyint(1) NOT NULL DEFAULT '1',
+|   `ipb_enable_autoblock` tinyint(1) NOT NULL DEFAULT '1',
+|   `ipb_expiry` varbinary(14) NOT NULL DEFAULT '',
+|   `ipb_range_start` tinyblob NOT NULL,
+|   `ipb_range_end` tinyblob NOT NULL,
+|   `ipb_deleted` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_block_email` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_allow_usertalk` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_parent_block_id` int DEFAULT NULL,
+|   PRIMARY KEY (`ipb_id`),
+|   UNIQUE KEY `ipb_address` (`ipb_address`(255),`ipb_user`,`ipb_auto`,`ipb_anon_only`),
+|   KEY `ipb_user` (`ipb_user`),
+|   KEY `ipb_range` (`ipb_range_start`(8),`ipb_range_end`(8)),
+|   KEY `ipb_timestamp` (`ipb_timestamp`),
+|   KEY `ipb_expiry` (`ipb_expiry`),
+|   KEY `ipb_parent_block_id` (`ipb_parent_block_id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| logging
+: bytes
+| CREATE TABLE `logging` (
+|   `log_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `log_type` varbinary(32) NOT NULL DEFAULT '',
+|   `log_action` varbinary(32) NOT NULL DEFAULT '',
+|   `log_timestamp` binary(14) NOT NULL DEFAULT '19700101000000',
+|   `log_user` int unsigned NOT NULL DEFAULT '0',
+|   `log_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `log_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `log_namespace` int NOT NULL DEFAULT '0',
+|   `log_title` varbinary(255) NOT NULL DEFAULT '',
+|   `log_page` int unsigned DEFAULT NULL,
+|   `log_comment` varbinary(767) NOT NULL DEFAULT '',
+|   `log_comment_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `log_params` blob NOT NULL,
+|   `log_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`log_id`),
+|   KEY `type_time` (`log_type`,`log_timestamp`),
+|   KEY `user_time` (`log_user`,`log_timestamp`),
+|   KEY `actor_time` (`log_actor`,`log_timestamp`),
+|   KEY `page_time` (`log_namespace`,`log_title`,`log_timestamp`),
+|   KEY `times` (`log_timestamp`),
+|   KEY `log_user_type_time` (`log_user`,`log_type`,`log_timestamp`),
+|   KEY `log_actor_type_time` (`log_actor`,`log_type`,`log_timestamp`),
+|   KEY `log_page_id_time` (`log_page`,`log_timestamp`),
+|   KEY `type_action` (`log_type`,`log_action`,`log_timestamp`),
+|   KEY `log_user_text_type_time` (`log_user_text`,`log_type`,`log_timestamp`),
+|   KEY `log_user_text_time` (`log_user_text`,`log_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| oldimage
+: bytes
+| CREATE TABLE `oldimage` (
+|   `oi_name` varbinary(255) NOT NULL DEFAULT '',
+|   `oi_archive_name` varbinary(255) NOT NULL DEFAULT '',
+|   `oi_size` int unsigned NOT NULL DEFAULT '0',
+|   `oi_width` int NOT NULL DEFAULT '0',
+|   `oi_height` int NOT NULL DEFAULT '0',
+|   `oi_bits` int NOT NULL DEFAULT '0',
+|   `oi_description` varbinary(767) NOT NULL DEFAULT '',
+|   `oi_description_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `oi_user` int unsigned NOT NULL DEFAULT '0',
+|   `oi_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `oi_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `oi_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `oi_metadata` mediumblob NOT NULL,
+|   `oi_media_type` enum('UNKNOWN','BITMAP','DRAWING','AUDIO','VIDEO','MULTIMEDIA','OFFICE','TEXT','EXECUTABLE','ARCHIVE','3D') DEFAULT NULL,
+|   `oi_major_mime` enum('unknown','application','audio','image','text','video','message','model','multipart','chemical') NOT NULL DEFAULT 'unknown',
+|   `oi_minor_mime` varbinary(100) NOT NULL DEFAULT 'unknown',
+|   `oi_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `oi_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   KEY `oi_usertext_timestamp` (`oi_user_text`,`oi_timestamp`),
+|   KEY `oi_actor_timestamp` (`oi_actor`,`oi_timestamp`),
+|   KEY `oi_name_timestamp` (`oi_name`,`oi_timestamp`),
+|   KEY `oi_name_archive_name` (`oi_name`,`oi_archive_name`(14)),
+|   KEY `oi_sha1` (`oi_sha1`(10))
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| page
+: bytes
+| CREATE TABLE `page` (
+|   `page_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `page_namespace` int NOT NULL,
+|   `page_title` varbinary(255) NOT NULL,
+|   `page_restrictions` tinyblob NOT NULL,
+|   `page_is_redirect` tinyint unsigned NOT NULL DEFAULT '0',
+|   `page_is_new` tinyint unsigned NOT NULL DEFAULT '0',
+|   `page_random` double unsigned NOT NULL,
+|   `page_touched` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `page_links_updated` varbinary(14) DEFAULT NULL,
+|   `page_latest` int unsigned NOT NULL,
+|   `page_len` int unsigned NOT NULL,
+|   `page_content_model` varbinary(32) DEFAULT NULL,
+|   `page_lang` varbinary(35) DEFAULT NULL,
+|   PRIMARY KEY (`page_id`),
+|   UNIQUE KEY `name_title` (`page_namespace`,`page_title`),
+|   KEY `page_random` (`page_random`),
+|   KEY `page_len` (`page_len`),
+|   KEY `page_redirect_namespace_len` (`page_is_redirect`,`page_namespace`,`page_len`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| querycache_info
+: bytes
+| CREATE TABLE `querycache_info` (
+|   `qci_type` varbinary(32) NOT NULL DEFAULT '',
+|   `qci_timestamp` binary(14) NOT NULL DEFAULT '19700101000000',
+|   PRIMARY KEY (`qci_type`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| revision
+: bytes
+| CREATE TABLE `revision` (
+|   `rev_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `rev_page` int unsigned NOT NULL,
+|   `rev_text_id` int unsigned NOT NULL DEFAULT '0',
+|   `rev_comment` varbinary(767) NOT NULL DEFAULT '',
+|   `rev_user` int unsigned NOT NULL DEFAULT '0',
+|   `rev_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `rev_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `rev_minor_edit` tinyint unsigned NOT NULL DEFAULT '0',
+|   `rev_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `rev_len` int unsigned DEFAULT NULL,
+|   `rev_parent_id` int unsigned DEFAULT NULL,
+|   `rev_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   `rev_content_model` varbinary(32) DEFAULT NULL,
+|   `rev_content_format` varbinary(64) DEFAULT NULL,
+|   PRIMARY KEY (`rev_id`),
+|   KEY `rev_page_id` (`rev_page`,`rev_id`),
+|   KEY `rev_timestamp` (`rev_timestamp`),
+|   KEY `page_timestamp` (`rev_page`,`rev_timestamp`),
+|   KEY `user_timestamp` (`rev_user`,`rev_timestamp`),
+|   KEY `usertext_timestamp` (`rev_user_text`,`rev_timestamp`),
+|   KEY `page_user_timestamp` (`rev_page`,`rev_user`,`rev_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary MAX_ROWS=10000000 AVG_ROW_LENGTH=1024
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| revision_actor_temp
+: bytes
+| CREATE TABLE `revision_actor_temp` (
+|   `revactor_rev` int unsigned NOT NULL,
+|   `revactor_actor` bigint unsigned NOT NULL,
+|   `revactor_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `revactor_page` int unsigned NOT NULL,
+|   PRIMARY KEY (`revactor_rev`,`revactor_actor`),
+|   UNIQUE KEY `revactor_rev` (`revactor_rev`),
+|   KEY `actor_timestamp` (`revactor_actor`,`revactor_timestamp`),
+|   KEY `page_actor_timestamp` (`revactor_page`,`revactor_actor`,`revactor_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -258858,6 +259198,34 @@
 |   FULLTEXT KEY `si_title` (`si_title`),
 |   FULLTEXT KEY `si_text` (`si_text`)
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| user
+: bytes
+| CREATE TABLE `user` (
+|   `user_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `user_name` varbinary(255) NOT NULL DEFAULT '',
+|   `user_real_name` varbinary(255) NOT NULL DEFAULT '',
+|   `user_password` tinyblob NOT NULL,
+|   `user_newpassword` tinyblob NOT NULL,
+|   `user_newpass_time` binary(14) DEFAULT NULL,
+|   `user_email` tinyblob NOT NULL,
+|   `user_touched` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `user_token` binary(32) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `user_email_authenticated` binary(14) DEFAULT NULL,
+|   `user_email_token` binary(32) DEFAULT NULL,
+|   `user_email_token_expires` binary(14) DEFAULT NULL,
+|   `user_registration` binary(14) DEFAULT NULL,
+|   `user_editcount` int DEFAULT NULL,
+|   `user_password_expires` varbinary(14) DEFAULT NULL,
+|   PRIMARY KEY (`user_id`),
+|   UNIQUE KEY `user_name` (`user_name`),
+|   KEY `user_email_token` (`user_email_token`),
+|   KEY `user_email` (`user_email`(50))
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
 > query
 |
 | 		SELECT
@@ -275705,7 +276073,347 @@
 : bytes
 | sdl_rw_mediawiki_4/watchlist
 > query
-| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`searchindex`
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`archive`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`bot_passwords`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`filearchive`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`image`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`ip_changes`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`ipblocks`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`logging`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`oldimage`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`page`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`querycache_info`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`revision`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`revision_actor_temp`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`searchindex`;
+| SHOW CREATE TABLE `sdl_rw_mediawiki_4`.`user`
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| archive
+: bytes
+| CREATE TABLE `archive` (
+|   `ar_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `ar_namespace` int NOT NULL DEFAULT '0',
+|   `ar_title` varbinary(255) NOT NULL DEFAULT '',
+|   `ar_comment` varbinary(767) NOT NULL DEFAULT '',
+|   `ar_comment_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `ar_user` int unsigned NOT NULL DEFAULT '0',
+|   `ar_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `ar_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `ar_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `ar_minor_edit` tinyint NOT NULL DEFAULT '0',
+|   `ar_rev_id` int unsigned NOT NULL,
+|   `ar_text_id` int unsigned NOT NULL DEFAULT '0',
+|   `ar_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `ar_len` int unsigned DEFAULT NULL,
+|   `ar_page_id` int unsigned DEFAULT NULL,
+|   `ar_parent_id` int unsigned DEFAULT NULL,
+|   `ar_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   `ar_content_model` varbinary(32) DEFAULT NULL,
+|   `ar_content_format` varbinary(64) DEFAULT NULL,
+|   PRIMARY KEY (`ar_id`),
+|   KEY `name_title_timestamp` (`ar_namespace`,`ar_title`,`ar_timestamp`),
+|   KEY `ar_usertext_timestamp` (`ar_user_text`,`ar_timestamp`),
+|   KEY `ar_actor_timestamp` (`ar_actor`,`ar_timestamp`),
+|   KEY `ar_revid` (`ar_rev_id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| bot_passwords
+: bytes
+| CREATE TABLE `bot_passwords` (
+|   `bp_user` int unsigned NOT NULL,
+|   `bp_app_id` varbinary(32) NOT NULL,
+|   `bp_password` tinyblob NOT NULL,
+|   `bp_token` binary(32) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `bp_restrictions` blob NOT NULL,
+|   `bp_grants` blob NOT NULL,
+|   PRIMARY KEY (`bp_user`,`bp_app_id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| filearchive
+: bytes
+| CREATE TABLE `filearchive` (
+|   `fa_id` int NOT NULL AUTO_INCREMENT,
+|   `fa_name` varbinary(255) NOT NULL DEFAULT '',
+|   `fa_archive_name` varbinary(255) DEFAULT '',
+|   `fa_storage_group` varbinary(16) DEFAULT NULL,
+|   `fa_storage_key` varbinary(64) DEFAULT '',
+|   `fa_deleted_user` int DEFAULT NULL,
+|   `fa_deleted_timestamp` binary(14) DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `fa_deleted_reason` varbinary(767) DEFAULT '',
+|   `fa_deleted_reason_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `fa_size` int unsigned DEFAULT '0',
+|   `fa_width` int DEFAULT '0',
+|   `fa_height` int DEFAULT '0',
+|   `fa_metadata` mediumblob,
+|   `fa_bits` int DEFAULT '0',
+|   `fa_media_type` enum('UNKNOWN','BITMAP','DRAWING','AUDIO','VIDEO','MULTIMEDIA','OFFICE','TEXT','EXECUTABLE','ARCHIVE','3D') DEFAULT NULL,
+|   `fa_major_mime` enum('unknown','application','audio','image','text','video','message','model','multipart','chemical') DEFAULT 'unknown',
+|   `fa_minor_mime` varbinary(100) DEFAULT 'unknown',
+|   `fa_description` varbinary(767) DEFAULT '',
+|   `fa_description_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `fa_user` int unsigned DEFAULT '0',
+|   `fa_user_text` varbinary(255) DEFAULT '',
+|   `fa_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `fa_timestamp` binary(14) DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `fa_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `fa_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   PRIMARY KEY (`fa_id`),
+|   KEY `fa_name` (`fa_name`,`fa_timestamp`),
+|   KEY `fa_storage_group` (`fa_storage_group`,`fa_storage_key`),
+|   KEY `fa_deleted_timestamp` (`fa_deleted_timestamp`),
+|   KEY `fa_user_timestamp` (`fa_user_text`,`fa_timestamp`),
+|   KEY `fa_actor_timestamp` (`fa_actor`,`fa_timestamp`),
+|   KEY `fa_sha1` (`fa_sha1`(10))
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| image
+: bytes
+| CREATE TABLE `image` (
+|   `img_name` varbinary(255) NOT NULL DEFAULT '',
+|   `img_size` int unsigned NOT NULL DEFAULT '0',
+|   `img_width` int NOT NULL DEFAULT '0',
+|   `img_height` int NOT NULL DEFAULT '0',
+|   `img_metadata` mediumblob NOT NULL,
+|   `img_bits` int NOT NULL DEFAULT '0',
+|   `img_media_type` enum('UNKNOWN','BITMAP','DRAWING','AUDIO','VIDEO','MULTIMEDIA','OFFICE','TEXT','EXECUTABLE','ARCHIVE','3D') DEFAULT NULL,
+|   `img_major_mime` enum('unknown','application','audio','image','text','video','message','model','multipart','chemical') NOT NULL DEFAULT 'unknown',
+|   `img_minor_mime` varbinary(100) NOT NULL DEFAULT 'unknown',
+|   `img_description` varbinary(767) NOT NULL DEFAULT '',
+|   `img_description_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `img_user` int unsigned NOT NULL DEFAULT '0',
+|   `img_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `img_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `img_timestamp` varbinary(14) NOT NULL DEFAULT '',
+|   `img_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   PRIMARY KEY (`img_name`),
+|   KEY `img_user_timestamp` (`img_user`,`img_timestamp`),
+|   KEY `img_usertext_timestamp` (`img_user_text`,`img_timestamp`),
+|   KEY `img_actor_timestamp` (`img_actor`,`img_timestamp`),
+|   KEY `img_size` (`img_size`),
+|   KEY `img_timestamp` (`img_timestamp`),
+|   KEY `img_sha1` (`img_sha1`(10)),
+|   KEY `img_media_mime` (`img_media_type`,`img_major_mime`,`img_minor_mime`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ip_changes
+: bytes
+| CREATE TABLE `ip_changes` (
+|   `ipc_rev_id` int unsigned NOT NULL DEFAULT '0',
+|   `ipc_rev_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `ipc_hex` varbinary(35) NOT NULL DEFAULT '',
+|   PRIMARY KEY (`ipc_rev_id`),
+|   KEY `ipc_rev_timestamp` (`ipc_rev_timestamp`),
+|   KEY `ipc_hex_time` (`ipc_hex`,`ipc_rev_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| ipblocks
+: bytes
+| CREATE TABLE `ipblocks` (
+|   `ipb_id` int NOT NULL AUTO_INCREMENT,
+|   `ipb_address` tinyblob NOT NULL,
+|   `ipb_user` int unsigned NOT NULL DEFAULT '0',
+|   `ipb_by` int unsigned NOT NULL DEFAULT '0',
+|   `ipb_by_text` varbinary(255) NOT NULL DEFAULT '',
+|   `ipb_by_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `ipb_reason` varbinary(767) NOT NULL DEFAULT '',
+|   `ipb_reason_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `ipb_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `ipb_auto` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_anon_only` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_create_account` tinyint(1) NOT NULL DEFAULT '1',
+|   `ipb_enable_autoblock` tinyint(1) NOT NULL DEFAULT '1',
+|   `ipb_expiry` varbinary(14) NOT NULL DEFAULT '',
+|   `ipb_range_start` tinyblob NOT NULL,
+|   `ipb_range_end` tinyblob NOT NULL,
+|   `ipb_deleted` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_block_email` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_allow_usertalk` tinyint(1) NOT NULL DEFAULT '0',
+|   `ipb_parent_block_id` int DEFAULT NULL,
+|   PRIMARY KEY (`ipb_id`),
+|   UNIQUE KEY `ipb_address` (`ipb_address`(255),`ipb_user`,`ipb_auto`,`ipb_anon_only`),
+|   KEY `ipb_user` (`ipb_user`),
+|   KEY `ipb_range` (`ipb_range_start`(8),`ipb_range_end`(8)),
+|   KEY `ipb_timestamp` (`ipb_timestamp`),
+|   KEY `ipb_expiry` (`ipb_expiry`),
+|   KEY `ipb_parent_block_id` (`ipb_parent_block_id`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| logging
+: bytes
+| CREATE TABLE `logging` (
+|   `log_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `log_type` varbinary(32) NOT NULL DEFAULT '',
+|   `log_action` varbinary(32) NOT NULL DEFAULT '',
+|   `log_timestamp` binary(14) NOT NULL DEFAULT '19700101000000',
+|   `log_user` int unsigned NOT NULL DEFAULT '0',
+|   `log_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `log_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `log_namespace` int NOT NULL DEFAULT '0',
+|   `log_title` varbinary(255) NOT NULL DEFAULT '',
+|   `log_page` int unsigned DEFAULT NULL,
+|   `log_comment` varbinary(767) NOT NULL DEFAULT '',
+|   `log_comment_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `log_params` blob NOT NULL,
+|   `log_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   PRIMARY KEY (`log_id`),
+|   KEY `type_time` (`log_type`,`log_timestamp`),
+|   KEY `user_time` (`log_user`,`log_timestamp`),
+|   KEY `actor_time` (`log_actor`,`log_timestamp`),
+|   KEY `page_time` (`log_namespace`,`log_title`,`log_timestamp`),
+|   KEY `times` (`log_timestamp`),
+|   KEY `log_user_type_time` (`log_user`,`log_type`,`log_timestamp`),
+|   KEY `log_actor_type_time` (`log_actor`,`log_type`,`log_timestamp`),
+|   KEY `log_page_id_time` (`log_page`,`log_timestamp`),
+|   KEY `type_action` (`log_type`,`log_action`,`log_timestamp`),
+|   KEY `log_user_text_type_time` (`log_user_text`,`log_type`,`log_timestamp`),
+|   KEY `log_user_text_time` (`log_user_text`,`log_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| oldimage
+: bytes
+| CREATE TABLE `oldimage` (
+|   `oi_name` varbinary(255) NOT NULL DEFAULT '',
+|   `oi_archive_name` varbinary(255) NOT NULL DEFAULT '',
+|   `oi_size` int unsigned NOT NULL DEFAULT '0',
+|   `oi_width` int NOT NULL DEFAULT '0',
+|   `oi_height` int NOT NULL DEFAULT '0',
+|   `oi_bits` int NOT NULL DEFAULT '0',
+|   `oi_description` varbinary(767) NOT NULL DEFAULT '',
+|   `oi_description_id` bigint unsigned NOT NULL DEFAULT '0',
+|   `oi_user` int unsigned NOT NULL DEFAULT '0',
+|   `oi_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `oi_actor` bigint unsigned NOT NULL DEFAULT '0',
+|   `oi_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `oi_metadata` mediumblob NOT NULL,
+|   `oi_media_type` enum('UNKNOWN','BITMAP','DRAWING','AUDIO','VIDEO','MULTIMEDIA','OFFICE','TEXT','EXECUTABLE','ARCHIVE','3D') DEFAULT NULL,
+|   `oi_major_mime` enum('unknown','application','audio','image','text','video','message','model','multipart','chemical') NOT NULL DEFAULT 'unknown',
+|   `oi_minor_mime` varbinary(100) NOT NULL DEFAULT 'unknown',
+|   `oi_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `oi_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   KEY `oi_usertext_timestamp` (`oi_user_text`,`oi_timestamp`),
+|   KEY `oi_actor_timestamp` (`oi_actor`,`oi_timestamp`),
+|   KEY `oi_name_timestamp` (`oi_name`,`oi_timestamp`),
+|   KEY `oi_name_archive_name` (`oi_name`,`oi_archive_name`(14)),
+|   KEY `oi_sha1` (`oi_sha1`(10))
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| page
+: bytes
+| CREATE TABLE `page` (
+|   `page_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `page_namespace` int NOT NULL,
+|   `page_title` varbinary(255) NOT NULL,
+|   `page_restrictions` tinyblob NOT NULL,
+|   `page_is_redirect` tinyint unsigned NOT NULL DEFAULT '0',
+|   `page_is_new` tinyint unsigned NOT NULL DEFAULT '0',
+|   `page_random` double unsigned NOT NULL,
+|   `page_touched` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `page_links_updated` varbinary(14) DEFAULT NULL,
+|   `page_latest` int unsigned NOT NULL,
+|   `page_len` int unsigned NOT NULL,
+|   `page_content_model` varbinary(32) DEFAULT NULL,
+|   `page_lang` varbinary(35) DEFAULT NULL,
+|   PRIMARY KEY (`page_id`),
+|   UNIQUE KEY `name_title` (`page_namespace`,`page_title`),
+|   KEY `page_random` (`page_random`),
+|   KEY `page_len` (`page_len`),
+|   KEY `page_redirect_namespace_len` (`page_is_redirect`,`page_namespace`,`page_len`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| querycache_info
+: bytes
+| CREATE TABLE `querycache_info` (
+|   `qci_type` varbinary(32) NOT NULL DEFAULT '',
+|   `qci_timestamp` binary(14) NOT NULL DEFAULT '19700101000000',
+|   PRIMARY KEY (`qci_type`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| revision
+: bytes
+| CREATE TABLE `revision` (
+|   `rev_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `rev_page` int unsigned NOT NULL,
+|   `rev_text_id` int unsigned NOT NULL DEFAULT '0',
+|   `rev_comment` varbinary(767) NOT NULL DEFAULT '',
+|   `rev_user` int unsigned NOT NULL DEFAULT '0',
+|   `rev_user_text` varbinary(255) NOT NULL DEFAULT '',
+|   `rev_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `rev_minor_edit` tinyint unsigned NOT NULL DEFAULT '0',
+|   `rev_deleted` tinyint unsigned NOT NULL DEFAULT '0',
+|   `rev_len` int unsigned DEFAULT NULL,
+|   `rev_parent_id` int unsigned DEFAULT NULL,
+|   `rev_sha1` varbinary(32) NOT NULL DEFAULT '',
+|   `rev_content_model` varbinary(32) DEFAULT NULL,
+|   `rev_content_format` varbinary(64) DEFAULT NULL,
+|   PRIMARY KEY (`rev_id`),
+|   KEY `rev_page_id` (`rev_page`,`rev_id`),
+|   KEY `rev_timestamp` (`rev_timestamp`),
+|   KEY `page_timestamp` (`rev_page`,`rev_timestamp`),
+|   KEY `user_timestamp` (`rev_user`,`rev_timestamp`),
+|   KEY `usertext_timestamp` (`rev_user_text`,`rev_timestamp`),
+|   KEY `page_user_timestamp` (`rev_page`,`rev_user`,`rev_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary MAX_ROWS=10000000 AVG_ROW_LENGTH=1024
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| revision_actor_temp
+: bytes
+| CREATE TABLE `revision_actor_temp` (
+|   `revactor_rev` int unsigned NOT NULL,
+|   `revactor_actor` bigint unsigned NOT NULL,
+|   `revactor_timestamp` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `revactor_page` int unsigned NOT NULL,
+|   PRIMARY KEY (`revactor_rev`,`revactor_actor`),
+|   UNIQUE KEY `revactor_rev` (`revactor_rev`),
+|   KEY `actor_timestamp` (`revactor_actor`,`revactor_timestamp`),
+|   KEY `page_actor_timestamp` (`revactor_page`,`revactor_actor`,`revactor_timestamp`)
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
 < result
 < column "Table" "VARCHAR" "string"
 < column "Create Table" "VARCHAR" "string"
@@ -275721,6 +276429,34 @@
 |   FULLTEXT KEY `si_title` (`si_title`),
 |   FULLTEXT KEY `si_text` (`si_text`)
 | ) ENGINE=MyISAM DEFAULT CHARSET=utf8mb3
+< result
+< column "Table" "VARCHAR" "string"
+< column "Create Table" "VARCHAR" "string"
+< row
+: bytes
+| user
+: bytes
+| CREATE TABLE `user` (
+|   `user_id` int unsigned NOT NULL AUTO_INCREMENT,
+|   `user_name` varbinary(255) NOT NULL DEFAULT '',
+|   `user_real_name` varbinary(255) NOT NULL DEFAULT '',
+|   `user_password` tinyblob NOT NULL,
+|   `user_newpassword` tinyblob NOT NULL,
+|   `user_newpass_time` binary(14) DEFAULT NULL,
+|   `user_email` tinyblob NOT NULL,
+|   `user_touched` binary(14) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `user_token` binary(32) NOT NULL DEFAULT '\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0',
+|   `user_email_authenticated` binary(14) DEFAULT NULL,
+|   `user_email_token` binary(32) DEFAULT NULL,
+|   `user_email_token_expires` binary(14) DEFAULT NULL,
+|   `user_registration` binary(14) DEFAULT NULL,
+|   `user_editcount` int DEFAULT NULL,
+|   `user_password_expires` varbinary(14) DEFAULT NULL,
+|   PRIMARY KEY (`user_id`),
+|   UNIQUE KEY `user_name` (`user_name`),
+|   KEY `user_email_token` (`user_email_token`),
+|   KEY `user_email` (`user_email`(50))
+| ) ENGINE=InnoDB DEFAULT CHARSET=binary
 > query
 |
 | 		SELECT
@@ -281692,37 +282428,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_1
+| sakila/fts_00000000000004ec_0000000000000249_index_1
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_2
+| sakila/fts_00000000000004ec_0000000000000249_index_2
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_3
+| sakila/fts_00000000000004ec_0000000000000249_index_3
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_4
+| sakila/fts_00000000000004ec_0000000000000249_index_4
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_5
+| sakila/fts_00000000000004ec_0000000000000249_index_5
 < row
 : bytes
-| sakila/fts_0000000000000ffc_0000000000002594_index_6
+| sakila/fts_00000000000004ec_0000000000000249_index_6
 < row
 : bytes
-| sakila/fts_0000000000000ffc_being_deleted
+| sakila/fts_00000000000004ec_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000000ffc_being_deleted_cache
+| sakila/fts_00000000000004ec_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000000ffc_config
+| sakila/fts_00000000000004ec_config
 < row
 : bytes
-| sakila/fts_0000000000000ffc_deleted
+| sakila/fts_00000000000004ec_deleted
 < row
 : bytes
-| sakila/fts_0000000000000ffc_deleted_cache
+| sakila/fts_00000000000004ec_deleted_cache
 < row
 : bytes
 | sakila/inventory
@@ -288281,37 +289017,37 @@
 | sakila/film_text
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_1
+| sakila/fts_0000000000000507_000000000000027e_index_1
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_2
+| sakila/fts_0000000000000507_000000000000027e_index_2
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_3
+| sakila/fts_0000000000000507_000000000000027e_index_3
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_4
+| sakila/fts_0000000000000507_000000000000027e_index_4
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_5
+| sakila/fts_0000000000000507_000000000000027e_index_5
 < row
 : bytes
-| sakila/fts_0000000000001017_00000000000025c9_index_6
+| sakila/fts_0000000000000507_000000000000027e_index_6
 < row
 : bytes
-| sakila/fts_0000000000001017_being_deleted
+| sakila/fts_0000000000000507_being_deleted
 < row
 : bytes
-| sakila/fts_0000000000001017_being_deleted_cache
+| sakila/fts_0000000000000507_being_deleted_cache
 < row
 : bytes
-| sakila/fts_0000000000001017_config
+| sakila/fts_0000000000000507_config
 < row
 : bytes
-| sakila/fts_0000000000001017_deleted
+| sakila/fts_0000000000000507_deleted
 < row
 : bytes
-| sakila/fts_0000000000001017_deleted_cache
+| sakila/fts_0000000000000507_deleted_cache
 < row
 : bytes
 | sakila/inventory
