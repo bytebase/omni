@@ -143,7 +143,7 @@ func TestDatabaseDefinitionOfSystemCatalog(t *testing.T) {
 // TestDatabaseDefinitionRefusesWhatIsNotStated holds that an object the metadata
 // does not state whole fails the script rather than going missing from it or
 // being written as another. That is one the sync could not read, and any that an
-// earlier omni synced, whose whole statement it kept.
+// earlier omni synced, which kept a whole statement or did not mark a metric view.
 func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
 	const notStated = "its definition is not in the metadata, sync the catalog again"
 	stated := []string{"USING DELTA"}
@@ -158,6 +158,7 @@ func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
 		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o"}}}},
 		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o", Clauses: stated}}}},
 		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "CREATE VIEW cat.s.o AS SELECT 1"}}}},
+		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "\nversion: 0.1\nsource: cat.s.t\n"}}}},
 		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Clauses: stated}}}},
 		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Definition: "CREATE MATERIALIZED VIEW cat.s.o AS SELECT 1"}}}},
 		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Clauses: stated}}}},

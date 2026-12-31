@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -63,7 +64,8 @@ func tableStatement(name string, r relation) (stmt string, foreignKeys []string,
 // viewStatement writes the statement that creates a view, whose columns take
 // their types from its query.
 func viewStatement(name string, r relation) (string, error) {
-	if r.query == "" || isStatement(r.query) {
+	metric := slices.Contains(r.clauses, MetricView)
+	if r.query == "" || !metric && notQuery.MatchString(r.query) {
 		return "", errNotStated
 	}
 	elements := make([]string, len(r.columns))
@@ -77,7 +79,7 @@ func viewStatement(name string, r relation) (string, error) {
 	fmt.Fprintf(&b, "%s %s", r.create, name)
 	writeElements(&b, elements)
 	writeClauses(&b, r)
-	if slices.Contains(r.clauses, MetricView) {
+	if metric {
 		// Whole, where SHOW CREATE TABLE adds a line at each end.
 		quote := DollarQuote(r.query)
 		fmt.Fprintf(&b, "\nAS %s%s%s", quote, r.query, quote)
@@ -90,15 +92,16 @@ func viewStatement(name string, r relation) (string, error) {
 // MetricView is the clause of a view whose definition is YAML.
 const MetricView = "WITH METRICS\nLANGUAGE YAML"
 
-// isStatement reports whether a view's definition is its whole statement, as an
-// earlier omni synced it.
-func isStatement(definition string) bool { return strings.HasPrefix(definition, "CREATE ") }
+// notQuery matches a definition that an older sync stored and that is no query: a
+// view's whole statement, or the YAML of a metric view, which it did not mark as
+// one.
+var notQuery = regexp.MustCompile(`^(CREATE |\s*(#|\w+:))`)
 
 // materializedViewStatement writes the statement that creates a materialized
 // view or a streaming table. Its foreign keys stay in it: every table comes
 // before the first view.
 func materializedViewStatement(name string, r relation) (string, error) {
-	if r.query == "" || isStatement(r.query) {
+	if r.query == "" || notQuery.MatchString(r.query) {
 		return "", errNotStated
 	}
 	elements, err := typedColumns(r.columns)
