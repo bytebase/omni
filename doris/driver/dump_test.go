@@ -502,7 +502,7 @@ func dumpIndexNames(ctx context.Context, db *sql.DB, query string) ([]string, er
 	return readIndexNames(rows)
 }
 
-// TestStatementRequests holds a sync to one request for each queryBatch of its
+// TestStatementRequests holds a sync to one request for each of its
 // objects, and an error to the statement it is about.
 func TestStatementRequests(t *testing.T) {
 	refused := ""
@@ -513,7 +513,7 @@ func TestStatementRequests(t *testing.T) {
 		return []string{"Table", "Create Table"}, [][]sqldriver.Value{{"t", query + ";"}}, nil
 	}}
 	d := &Driver{db: server.Open(t), databaseName: "app"}
-	schema := &metadatapb.SchemaMetadata{Tables: make([]*metadatapb.TableMetadata, 2*queryBatch+1)}
+	schema := &metadatapb.SchemaMetadata{Tables: make([]*metadatapb.TableMetadata, 3)}
 	for i := range schema.Tables {
 		schema.Tables[i] = &metadatapb.TableMetadata{Name: fmt.Sprintf("t%d", i)}
 	}
@@ -532,11 +532,11 @@ func TestStatementRequests(t *testing.T) {
 			t.Fatalf("%s is stated as %q, want %q", table.Name, table.Comment, want)
 		}
 	}
-	if len(server.Requests) != 3 {
-		t.Errorf("%d requests, want 3", len(server.Requests))
+	if len(server.Requests) != len(schema.Tables) {
+		t.Errorf("%d requests, want %d", len(server.Requests), len(schema.Tables))
 	}
 
-	refused = "SHOW CREATE TABLE `app`.`t1500`"
+	refused = "SHOW CREATE TABLE `app`.`t1`"
 	if err := read(); err == nil || !strings.Contains(err.Error(), refused) {
 		t.Errorf("error %v, want one naming %s", err, refused)
 	}

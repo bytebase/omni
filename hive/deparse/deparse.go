@@ -134,17 +134,21 @@ func tableObject(database string, t table, kind, location string, alters ...stri
 	if len(t.GetClauses()) == 0 {
 		return nil, fmt.Errorf("table %q: %w", t.GetName(), errNotStated)
 	}
-	create, constraints, foreignKeys, err := tableStatements(database, t, kind, location)
+	clauses, format := createClauses(t)
+	create, constraints, foreignKeys, err := tableStatements(database, t, kind, location, clauses)
 	if err != nil {
 		return nil, fmt.Errorf("table %q: %w", t.GetName(), err)
 	}
 	o := &object{kind: "Table", name: t.GetName(), stmts: append([]string{create}, alters...), foreignKeys: foreignKeys}
 	for _, partition := range t.GetPartitions() {
-		stmts, err := partitionStatements(database, t.GetName(), partition)
+		stmts, err := partitionStatements(database, t.GetName(), partition, format)
 		if err != nil {
 			return nil, fmt.Errorf("partition %q of table %q: %w", partition.GetName(), t.GetName(), err)
 		}
 		o.stmts = append(o.stmts, stmts...)
+	}
+	for _, set := range format {
+		o.stmts = append(o.stmts, "ALTER TABLE "+quoteIdentifier(database)+"."+quoteIdentifier(t.GetName())+" "+set)
 	}
 	o.stmts = append(o.stmts, constraints...)
 	return o, nil

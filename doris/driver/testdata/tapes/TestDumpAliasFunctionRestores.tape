@@ -635,43 +635,7 @@
 : bytes
 | {"parameter":"x, y","origin_function":"concat(`tab\tand -- dashes`, `x`, `y`)"}
 > query
-| SHOW CREATE FUNCTION alias_00(int, int);
-| SHOW CREATE FUNCTION alias_01(int, int);
-| SHOW CREATE FUNCTION alias_02(int, int);
-| SHOW CREATE FUNCTION alias_03(int, int);
-| SHOW CREATE FUNCTION alias_04(int, int);
-| SHOW CREATE FUNCTION alias_05(int, int);
-| SHOW CREATE FUNCTION alias_06(int, int);
-| SHOW CREATE FUNCTION alias_07(int, int);
-| SHOW CREATE FUNCTION alias_08(int, int);
-| SHOW CREATE FUNCTION alias_09(int, int);
-| SHOW CREATE FUNCTION alias_10(int, int);
-| SHOW CREATE FUNCTION alias_11(int, int);
-| SHOW CREATE FUNCTION alias_12(int, int);
-| SHOW CREATE FUNCTION alias_13(int, int);
-| SHOW CREATE FUNCTION alias_14(int, int);
-| SHOW CREATE FUNCTION alias_15(int, int);
-| SHOW CREATE FUNCTION alias_16(int, int);
-| SHOW CREATE FUNCTION alias_17(int, int);
-| SHOW CREATE FUNCTION alias_18(int, int);
-| SHOW CREATE FUNCTION alias_19(int, int);
-| SHOW CREATE FUNCTION alias_20(int, int);
-| SHOW CREATE FUNCTION alias_21(int, int);
-| SHOW CREATE FUNCTION alias_22(int, int);
-| SHOW CREATE FUNCTION alias_23(int, int);
-| SHOW CREATE FUNCTION alias_24(int, int);
-| SHOW CREATE FUNCTION alias_25(int, int);
-| SHOW CREATE FUNCTION alias_26(int, int);
-| SHOW CREATE FUNCTION alias_27(int, int);
-| SHOW CREATE FUNCTION alias_28(int, int);
-| SHOW CREATE FUNCTION alias_29(int, int);
-| SHOW CREATE FUNCTION alias_30(int, int);
-| SHOW CREATE FUNCTION alias_31(int, int);
-| SHOW CREATE FUNCTION alias_32(int, int);
-| SHOW CREATE FUNCTION alias_33(int, int);
-| SHOW CREATE FUNCTION alias_34(int, int);
-| SHOW CREATE FUNCTION alias_35(int, int);
-| SHOW CREATE FUNCTION alias_36(int, int)
+| SHOW CREATE FUNCTION alias_00(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -680,6 +644,8 @@
 | alias_00(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_00(int, int) WITH PARAMETER(x, y) AS abs((`x` - `y`));
+> query
+| SHOW CREATE FUNCTION alias_01(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -688,6 +654,8 @@
 | alias_01(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_01(int, int) WITH PARAMETER(x, y) AS abs(((`x` - `y`)));
+> query
+| SHOW CREATE FUNCTION alias_02(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -696,6 +664,8 @@
 | alias_02(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_02(int, int) WITH PARAMETER(x, y) AS abs(((`x` - `y`)));
+> query
+| SHOW CREATE FUNCTION alias_03(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -704,6 +674,8 @@
 | alias_03(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_03(int, int) WITH PARAMETER(x, y) AS abs(((`x` + `y`) - 2));
+> query
+| SHOW CREATE FUNCTION alias_04(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -712,6 +684,8 @@
 | alias_04(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_04(int, int) WITH PARAMETER(x, y) AS abs((`x` - ((`y` - 2))));
+> query
+| SHOW CREATE FUNCTION alias_05(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -720,6 +694,8 @@
 | alias_05(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_05(int, int) WITH PARAMETER(x, y) AS abs(((`x` * 2) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_06(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -728,6 +704,8 @@
 | alias_06(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_06(int, int) WITH PARAMETER(x, y) AS abs((`x` / `y`));
+> query
+| SHOW CREATE FUNCTION alias_07(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -736,6 +714,8 @@
 | alias_07(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_07(int, int) WITH PARAMETER(x, y) AS abs((`x` % `y`));
+> query
+| SHOW CREATE FUNCTION alias_08(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -744,6 +724,8 @@
 | alias_08(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_08(int, int) WITH PARAMETER(x, y) AS abs((`x` DIV `y`));
+> query
+| SHOW CREATE FUNCTION alias_09(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -752,6 +734,8 @@
 | alias_09(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_09(int, int) WITH PARAMETER(x, y) AS abs((((`x` & 1) | `y`) ^ 3));
+> query
+| SHOW CREATE FUNCTION alias_10(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -760,6 +744,8 @@
 | alias_10(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_10(int, int) WITH PARAMETER(x, y) AS abs(~ ((`x` + `y`)));
+> query
+| SHOW CREATE FUNCTION alias_11(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -768,6 +754,8 @@
 | alias_11(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_11(int, int) WITH PARAMETER(x, y) AS abs(((-1 * `x`) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_12(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -776,6 +764,8 @@
 | alias_12(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_12(int, int) WITH PARAMETER(x, y) AS abs((-1 * ((`x` - `y`))));
+> query
+| SHOW CREATE FUNCTION alias_13(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -784,6 +774,8 @@
 | alias_13(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_13(int, int) WITH PARAMETER(x, y) AS abs(((-1 * (-1 * `x`)) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_14(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -792,6 +784,8 @@
 | alias_14(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_14(int, int) WITH PARAMETER(x, y) AS abs((-1 * (`x` * `y`)));
+> query
+| SHOW CREATE FUNCTION alias_15(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -800,6 +794,8 @@
 | alias_15(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_15(int, int) WITH PARAMETER(x, y) AS abs(((-1 * (1 * `x`)) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_16(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -808,6 +804,8 @@
 | alias_16(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_16(int, int) WITH PARAMETER(x, y) AS abs((((-1) * `x`) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_17(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -816,6 +814,8 @@
 | alias_17(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_17(int, int) WITH PARAMETER(x, y) AS abs((`x` - (-1 * `y`)));
+> query
+| SHOW CREATE FUNCTION alias_18(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -824,6 +824,8 @@
 | alias_18(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_18(int, int) WITH PARAMETER(x, y) AS abs(((`x` * -1) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_19(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -832,6 +834,8 @@
 | alias_19(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_19(int, int) WITH PARAMETER(x, y) AS abs(((`x` + 1) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_20(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -840,6 +844,8 @@
 | alias_20(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_20(int, int) WITH PARAMETER(x, y) AS abs((CAST(`x` AS bigint) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_21(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -848,6 +854,8 @@
 | alias_21(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_21(int, int) WITH PARAMETER(x, y) AS abs((abs((`x` - 1)) - `y`));
+> query
+| SHOW CREATE FUNCTION alias_22(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -856,6 +864,8 @@
 | alias_22(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_22(int, int) WITH PARAMETER(x, y) AS abs(((`x` + 1.50) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_23(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -864,6 +874,8 @@
 | alias_23(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_23(int, int) WITH PARAMETER(x, y) AS if(((`x` + 1) > `y`), (`x` - `y`), (-1 * `y`));
+> query
+| SHOW CREATE FUNCTION alias_24(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -872,6 +884,8 @@
 | alias_24(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_24(int, int) WITH PARAMETER(x, y) AS if(((`x` & 1) = 1), `y`, 0);
+> query
+| SHOW CREATE FUNCTION alias_25(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -880,6 +894,8 @@
 | alias_25(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_25(int, int) WITH PARAMETER(x, y) AS if(((`x` > 1) AND ((`y` < 5) OR (`x` = `y`))), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_26(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -888,6 +904,8 @@
 | alias_26(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_26(int, int) WITH PARAMETER(x, y) AS if((NOT (`x` > `y`)), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_27(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -896,6 +914,8 @@
 | alias_27(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_27(int, int) WITH PARAMETER(x, y) AS if(`x` BETWEEN (`y` - 1) AND (`y` + 1), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_28(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -904,6 +924,8 @@
 | alias_28(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_28(int, int) WITH PARAMETER(x, y) AS if(`x` IN ((`y` - 1), (`y` + 1)), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_29(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -912,6 +934,8 @@
 | alias_29(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_29(int, int) WITH PARAMETER(x, y) AS if(`x` IS NULL, (-1 * `y`), `y`);
+> query
+| SHOW CREATE FUNCTION alias_30(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -920,6 +944,8 @@
 | alias_30(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_30(int, int) WITH PARAMETER(x, y) AS coalesce(CASE `x` WHEN (`y` - 1) THEN 'a' END, 'b');
+> query
+| SHOW CREATE FUNCTION alias_31(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -928,6 +954,8 @@
 | alias_31(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_31(int, int) WITH PARAMETER(x, y) AS concat('a''b', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_32(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -936,6 +964,8 @@
 | alias_32(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_32(int, int) WITH PARAMETER(x, y) AS concat('back\slash', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_33(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -944,6 +974,8 @@
 | alias_33(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_33(int, int) WITH PARAMETER(x, y) AS concat('trailing\', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_34(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -952,6 +984,8 @@
 | alias_34(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_34(int, int) WITH PARAMETER(x, y) AS concat('both\''quote', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_35(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -960,6 +994,8 @@
 | alias_35(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_35(int, int) WITH PARAMETER(x, y) AS concat('dq''', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_36(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1766,43 +1802,7 @@
 : bytes
 | {"parameter":"x, y","origin_function":"concat(`tab\tand -- dashes`, `x`, `y`)"}
 > query
-| SHOW CREATE FUNCTION alias_00(int, int);
-| SHOW CREATE FUNCTION alias_01(int, int);
-| SHOW CREATE FUNCTION alias_02(int, int);
-| SHOW CREATE FUNCTION alias_03(int, int);
-| SHOW CREATE FUNCTION alias_04(int, int);
-| SHOW CREATE FUNCTION alias_05(int, int);
-| SHOW CREATE FUNCTION alias_06(int, int);
-| SHOW CREATE FUNCTION alias_07(int, int);
-| SHOW CREATE FUNCTION alias_08(int, int);
-| SHOW CREATE FUNCTION alias_09(int, int);
-| SHOW CREATE FUNCTION alias_10(int, int);
-| SHOW CREATE FUNCTION alias_11(int, int);
-| SHOW CREATE FUNCTION alias_12(int, int);
-| SHOW CREATE FUNCTION alias_13(int, int);
-| SHOW CREATE FUNCTION alias_14(int, int);
-| SHOW CREATE FUNCTION alias_15(int, int);
-| SHOW CREATE FUNCTION alias_16(int, int);
-| SHOW CREATE FUNCTION alias_17(int, int);
-| SHOW CREATE FUNCTION alias_18(int, int);
-| SHOW CREATE FUNCTION alias_19(int, int);
-| SHOW CREATE FUNCTION alias_20(int, int);
-| SHOW CREATE FUNCTION alias_21(int, int);
-| SHOW CREATE FUNCTION alias_22(int, int);
-| SHOW CREATE FUNCTION alias_23(int, int);
-| SHOW CREATE FUNCTION alias_24(int, int);
-| SHOW CREATE FUNCTION alias_25(int, int);
-| SHOW CREATE FUNCTION alias_26(int, int);
-| SHOW CREATE FUNCTION alias_27(int, int);
-| SHOW CREATE FUNCTION alias_28(int, int);
-| SHOW CREATE FUNCTION alias_29(int, int);
-| SHOW CREATE FUNCTION alias_30(int, int);
-| SHOW CREATE FUNCTION alias_31(int, int);
-| SHOW CREATE FUNCTION alias_32(int, int);
-| SHOW CREATE FUNCTION alias_33(int, int);
-| SHOW CREATE FUNCTION alias_34(int, int);
-| SHOW CREATE FUNCTION alias_35(int, int);
-| SHOW CREATE FUNCTION alias_36(int, int)
+| SHOW CREATE FUNCTION alias_00(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1811,6 +1811,8 @@
 | alias_00(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_00(int, int) WITH PARAMETER(x, y) AS abs((`x` - `y`));
+> query
+| SHOW CREATE FUNCTION alias_01(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1819,6 +1821,8 @@
 | alias_01(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_01(int, int) WITH PARAMETER(x, y) AS abs(((`x` - `y`)));
+> query
+| SHOW CREATE FUNCTION alias_02(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1827,6 +1831,8 @@
 | alias_02(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_02(int, int) WITH PARAMETER(x, y) AS abs(((`x` - `y`)));
+> query
+| SHOW CREATE FUNCTION alias_03(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1835,6 +1841,8 @@
 | alias_03(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_03(int, int) WITH PARAMETER(x, y) AS abs(((`x` + `y`) - 2));
+> query
+| SHOW CREATE FUNCTION alias_04(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1843,6 +1851,8 @@
 | alias_04(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_04(int, int) WITH PARAMETER(x, y) AS abs((`x` - ((`y` - 2))));
+> query
+| SHOW CREATE FUNCTION alias_05(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1851,6 +1861,8 @@
 | alias_05(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_05(int, int) WITH PARAMETER(x, y) AS abs(((`x` * 2) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_06(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1859,6 +1871,8 @@
 | alias_06(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_06(int, int) WITH PARAMETER(x, y) AS abs((`x` / `y`));
+> query
+| SHOW CREATE FUNCTION alias_07(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1867,6 +1881,8 @@
 | alias_07(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_07(int, int) WITH PARAMETER(x, y) AS abs((`x` % `y`));
+> query
+| SHOW CREATE FUNCTION alias_08(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1875,6 +1891,8 @@
 | alias_08(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_08(int, int) WITH PARAMETER(x, y) AS abs((`x` DIV `y`));
+> query
+| SHOW CREATE FUNCTION alias_09(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1883,6 +1901,8 @@
 | alias_09(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_09(int, int) WITH PARAMETER(x, y) AS abs((((`x` & 1) | `y`) ^ 3));
+> query
+| SHOW CREATE FUNCTION alias_10(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1891,6 +1911,8 @@
 | alias_10(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_10(int, int) WITH PARAMETER(x, y) AS abs(~ ((`x` + `y`)));
+> query
+| SHOW CREATE FUNCTION alias_11(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1899,6 +1921,8 @@
 | alias_11(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_11(int, int) WITH PARAMETER(x, y) AS abs(((-1 * `x`) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_12(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1907,6 +1931,8 @@
 | alias_12(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_12(int, int) WITH PARAMETER(x, y) AS abs((-1 * ((`x` - `y`))));
+> query
+| SHOW CREATE FUNCTION alias_13(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1915,6 +1941,8 @@
 | alias_13(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_13(int, int) WITH PARAMETER(x, y) AS abs(((-1 * (-1 * `x`)) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_14(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1923,6 +1951,8 @@
 | alias_14(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_14(int, int) WITH PARAMETER(x, y) AS abs((-1 * (`x` * `y`)));
+> query
+| SHOW CREATE FUNCTION alias_15(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1931,6 +1961,8 @@
 | alias_15(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_15(int, int) WITH PARAMETER(x, y) AS abs(((-1 * (1 * `x`)) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_16(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1939,6 +1971,8 @@
 | alias_16(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_16(int, int) WITH PARAMETER(x, y) AS abs((((-1) * `x`) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_17(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1947,6 +1981,8 @@
 | alias_17(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_17(int, int) WITH PARAMETER(x, y) AS abs((`x` - (-1 * `y`)));
+> query
+| SHOW CREATE FUNCTION alias_18(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1955,6 +1991,8 @@
 | alias_18(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_18(int, int) WITH PARAMETER(x, y) AS abs(((`x` * -1) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_19(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1963,6 +2001,8 @@
 | alias_19(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_19(int, int) WITH PARAMETER(x, y) AS abs(((`x` + 1) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_20(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1971,6 +2011,8 @@
 | alias_20(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_20(int, int) WITH PARAMETER(x, y) AS abs((CAST(`x` AS bigint) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_21(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1979,6 +2021,8 @@
 | alias_21(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_21(int, int) WITH PARAMETER(x, y) AS abs((abs((`x` - 1)) - `y`));
+> query
+| SHOW CREATE FUNCTION alias_22(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1987,6 +2031,8 @@
 | alias_22(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_22(int, int) WITH PARAMETER(x, y) AS abs(((`x` + 1.50) + `y`));
+> query
+| SHOW CREATE FUNCTION alias_23(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -1995,6 +2041,8 @@
 | alias_23(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_23(int, int) WITH PARAMETER(x, y) AS if(((`x` + 1) > `y`), (`x` - `y`), (-1 * `y`));
+> query
+| SHOW CREATE FUNCTION alias_24(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2003,6 +2051,8 @@
 | alias_24(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_24(int, int) WITH PARAMETER(x, y) AS if(((`x` & 1) = 1), `y`, 0);
+> query
+| SHOW CREATE FUNCTION alias_25(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2011,6 +2061,8 @@
 | alias_25(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_25(int, int) WITH PARAMETER(x, y) AS if(((`x` > 1) AND ((`y` < 5) OR (`x` = `y`))), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_26(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2019,6 +2071,8 @@
 | alias_26(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_26(int, int) WITH PARAMETER(x, y) AS if((NOT (`x` > `y`)), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_27(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2027,6 +2081,8 @@
 | alias_27(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_27(int, int) WITH PARAMETER(x, y) AS if(`x` BETWEEN (`y` - 1) AND (`y` + 1), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_28(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2035,6 +2091,8 @@
 | alias_28(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_28(int, int) WITH PARAMETER(x, y) AS if(`x` IN ((`y` - 1), (`y` + 1)), 1, 0);
+> query
+| SHOW CREATE FUNCTION alias_29(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2043,6 +2101,8 @@
 | alias_29(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_29(int, int) WITH PARAMETER(x, y) AS if(`x` IS NULL, (-1 * `y`), `y`);
+> query
+| SHOW CREATE FUNCTION alias_30(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2051,6 +2111,8 @@
 | alias_30(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_30(int, int) WITH PARAMETER(x, y) AS coalesce(CASE `x` WHEN (`y` - 1) THEN 'a' END, 'b');
+> query
+| SHOW CREATE FUNCTION alias_31(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2059,6 +2121,8 @@
 | alias_31(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_31(int, int) WITH PARAMETER(x, y) AS concat('a''b', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_32(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2067,6 +2131,8 @@
 | alias_32(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_32(int, int) WITH PARAMETER(x, y) AS concat('back\slash', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_33(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2075,6 +2141,8 @@
 | alias_33(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_33(int, int) WITH PARAMETER(x, y) AS concat('trailing\', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_34(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2083,6 +2151,8 @@
 | alias_34(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_34(int, int) WITH PARAMETER(x, y) AS concat('both\''quote', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_35(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -2091,6 +2161,8 @@
 | alias_35(int, int)
 : bytes
 | CREATE ALIAS FUNCTION alias_35(int, int) WITH PARAMETER(x, y) AS concat('dq''', `x`, `y`);
+> query
+| SHOW CREATE FUNCTION alias_36(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"

@@ -263,9 +263,7 @@
 : bytes
 | {"parameter":"x","origin_function":"abs(`x`)"}
 > query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int);
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int);
-| SHOW CREATE GLOBAL FUNCTION dump_global_outer(int)
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -274,6 +272,8 @@
 | dump_global_called(int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int) WITH PARAMETER(x) AS abs(`x`);
+> query
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -282,6 +282,8 @@
 | dump_global_called(int, int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int, int) WITH PARAMETER(x, y) AS abs((`x` - `y`));
+> query
+| SHOW CREATE GLOBAL FUNCTION dump_global_outer(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -591,9 +593,7 @@
 : bytes
 | {"parameter":"x","origin_function":"abs(`x`)"}
 > query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int);
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int);
-| SHOW CREATE GLOBAL FUNCTION dump_global_outer(int)
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -602,6 +602,8 @@
 | dump_global_called(int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int) WITH PARAMETER(x) AS abs(`x`);
+> query
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -610,6 +612,8 @@
 | dump_global_called(int, int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int, int) WITH PARAMETER(x, y) AS abs((`x` - `y`));
+> query
+| SHOW CREATE GLOBAL FUNCTION dump_global_outer(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -908,9 +912,7 @@
 : bytes
 | {"parameter":"x","origin_function":"dump_global_inner(`x`)"}
 > query
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int);
-| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int);
-| SHOW CREATE GLOBAL FUNCTION dump_global_outer(int)
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -919,6 +921,8 @@
 | dump_global_called(int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int) WITH PARAMETER(x) AS abs(`x`);
+> query
+| SHOW CREATE GLOBAL FUNCTION dump_global_called(int, int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
@@ -927,6 +931,8 @@
 | dump_global_called(int, int)
 : bytes
 | CREATE GLOBAL ALIAS FUNCTION dump_global_called(int, int) WITH PARAMETER(x, y) AS abs((`x` - `y`));
+> query
+| SHOW CREATE GLOBAL FUNCTION dump_global_outer(int)
 < result
 < column "Function Signature" "CHAR"
 < column "Create Function" "CHAR"
