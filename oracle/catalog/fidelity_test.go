@@ -212,7 +212,7 @@ END PKG;
 			}},
 		}))
 		require.NoError(t, err)
-		require.Equal(t, "CREATE VIEW \"V\" (\"RENAMED_ID\", \"RENAMED_NAME\") AS SELECT ID, NAME FROM T;\n\n", def)
+		require.Equal(t, "CREATE FORCE VIEW \"V\" (\"RENAMED_ID\", \"RENAMED_NAME\") AS SELECT ID, NAME FROM T;\n\n", def)
 
 		// Matching column names with no invisible columns omit redundant aliases
 		plainDef, err := DatabaseDefinition(schemaWith(&metadatapb.SchemaMetadata{
@@ -227,14 +227,14 @@ END PKG;
 			}},
 		}))
 		require.NoError(t, err)
-		require.Equal(t, "CREATE VIEW \"PLAIN_V\" AS SELECT ID, NAME FROM T;\n\n", plainDef)
+		require.Equal(t, "CREATE FORCE VIEW \"PLAIN_V\" AS SELECT ID, NAME FROM T;\n\n", plainDef)
 
 		// View with invisible column renders INVISIBLE and round-trips through LoadSQL
 		c, err := LoadSQL(`CREATE VIEW V_INV (A INVISIBLE, B) AS SELECT ID, NAME FROM T;`)
 		require.NoError(t, err)
 		invDef, err := DatabaseDefinition(c.Metadata())
 		require.NoError(t, err)
-		require.Equal(t, "CREATE VIEW \"V_INV\" (\"A\" INVISIBLE, \"B\") AS SELECT ID, NAME FROM T;\n\n", invDef)
+		require.Equal(t, "CREATE FORCE VIEW \"V_INV\" (\"A\" INVISIBLE, \"B\") AS SELECT ID, NAME FROM T;\n\n", invDef)
 
 		c2, err := LoadSQL(invDef)
 		require.NoError(t, err)
@@ -249,7 +249,7 @@ END PKG;
 		require.False(t, cQuotedInv.Metadata().Schemas[0].Views[0].Columns[0].GetIsInvisible())
 		quotedInvDef, err := DatabaseDefinition(cQuotedInv.Metadata())
 		require.NoError(t, err)
-		require.Equal(t, "CREATE VIEW \"V_QUOTED_INV\" (\"INVISIBLE\", \"X\") AS SELECT ID, NAME FROM T;\n\n", quotedInvDef)
+		require.Equal(t, "CREATE FORCE VIEW \"V_QUOTED_INV\" (\"INVISIBLE\", \"X\") AS SELECT ID, NAME FROM T;\n\n", quotedInvDef)
 
 		// Quoted column alias named "INVISIBLE" that ALSO has the INVISIBLE modifier
 		cQuotedInvHidden, err := LoadSQL(`CREATE VIEW V_QUOTED_INV_H ("INVISIBLE" INVISIBLE, X) AS SELECT ID, NAME FROM T;`)
@@ -257,7 +257,7 @@ END PKG;
 		require.True(t, cQuotedInvHidden.Metadata().Schemas[0].Views[0].Columns[0].GetIsInvisible())
 		quotedInvHiddenDef, err := DatabaseDefinition(cQuotedInvHidden.Metadata())
 		require.NoError(t, err)
-		require.Equal(t, "CREATE VIEW \"V_QUOTED_INV_H\" (\"INVISIBLE\" INVISIBLE, \"X\") AS SELECT ID, NAME FROM T;\n\n", quotedInvHiddenDef)
+		require.Equal(t, "CREATE FORCE VIEW \"V_QUOTED_INV_H\" (\"INVISIBLE\" INVISIBLE, \"X\") AS SELECT ID, NAME FROM T;\n\n", quotedInvHiddenDef)
 	})
 
 	t.Run("identity sequence options definition, round trip, and migration", func(t *testing.T) {
@@ -805,7 +805,7 @@ CREATE VIEW V AS SELECT PKG.F() AS N FROM DUAL;
 		def, err := DatabaseDefinition(c.Metadata())
 		require.NoError(t, err)
 		pkgPos := strings.Index(def, "CREATE OR REPLACE PACKAGE PKG")
-		viewPos := strings.Index(def, `CREATE VIEW "V"`)
+		viewPos := strings.Index(def, `CREATE FORCE VIEW "V"`)
 		require.True(t, pkgPos >= 0 && viewPos > pkgPos, "package must precede dependent view in definition:\n%s", def)
 
 		mig := GenerateMigration(New(), c, nil).SQL()
@@ -826,7 +826,7 @@ CREATE VIEW V AS SELECT A FROM S;
 		require.NoError(t, err)
 		tblPos := strings.Index(def, `CREATE TABLE "T"`)
 		synPos := strings.Index(def, `CREATE OR REPLACE SYNONYM "S" FOR "T";`)
-		viewPos := strings.Index(def, `CREATE VIEW "V"`)
+		viewPos := strings.Index(def, `CREATE FORCE VIEW "V"`)
 		require.True(t, tblPos >= 0 && synPos > tblPos && viewPos > synPos, "table -> synonym -> view order required in definition:\n%s", def)
 
 		mig := GenerateMigration(New(), c, nil).SQL()
@@ -854,7 +854,7 @@ CREATE VIEW V AS SELECT A FROM S;
 		}))
 		syncedDef, err := DatabaseDefinition(synced.Metadata())
 		require.NoError(t, err)
-		require.True(t, strings.Index(syncedDef, `CREATE OR REPLACE SYNONYM "S" FOR "T";`) < strings.Index(syncedDef, `CREATE VIEW "V"`), syncedDef)
+		require.True(t, strings.Index(syncedDef, `CREATE OR REPLACE SYNONYM "S" FOR "T";`) < strings.Index(syncedDef, `CREATE FORCE VIEW "V"`), syncedDef)
 
 		// Transitive synonym chain S1 -> S2 -> T must order T -> S2 -> S1 -> V in both definition and migration
 		cChain, err := LoadSQL(`
@@ -869,7 +869,7 @@ CREATE VIEW V AS SELECT A FROM S1;
 		cTblPos := strings.Index(chainDef, `CREATE TABLE "T"`)
 		cS2Pos := strings.Index(chainDef, `CREATE OR REPLACE SYNONYM "S2" FOR "T";`)
 		cS1Pos := strings.Index(chainDef, `CREATE OR REPLACE SYNONYM "S1" FOR "S2";`)
-		cVPos := strings.Index(chainDef, `CREATE VIEW "V"`)
+		cVPos := strings.Index(chainDef, `CREATE FORCE VIEW "V"`)
 		require.True(t, cTblPos >= 0 && cS2Pos > cTblPos && cS1Pos > cS2Pos && cVPos > cS1Pos, "T -> S2 -> S1 -> V required in definition:\n%s", chainDef)
 
 		chainMig := GenerateMigration(New(), cChain, nil).SQL()

@@ -1,15 +1,19 @@
 package parser
 
+import nodes "github.com/bytebase/omni/oracle/ast"
+
 // constraintState carries the fields of Oracle's constraint_state clause that
-// are preserved in the AST. Subclauses that are parsed but not preserved
-// (ENABLE/DISABLE, VALIDATE/NOVALIDATE, RELY/NORELY, exceptions_clause) leave
-// no trace here.
+// are preserved in the AST.
 type constraintState struct {
 	Deferrable      bool
-	Initially       string // "DEFERRED" or "IMMEDIATE"
-	Tablespace      string // USING INDEX ... TABLESPACE
-	UsingIndex      string // USING INDEX [schema.]index, or the nested CREATE INDEX's name
-	UsingIndexLocal bool   // USING INDEX LOCAL
+	Initially       string      // "DEFERRED" or "IMMEDIATE"
+	Rely            bool        // RELY
+	Disabled        bool        // DISABLE
+	NotValidated    bool        // NOVALIDATE, which DISABLE means too unless VALIDATE follows it
+	Tablespace      string      // USING INDEX ... TABLESPACE
+	UsingIndex      string      // USING INDEX [schema.]index, or the nested CREATE INDEX's name
+	UsingIndexLocal bool        // USING INDEX LOCAL
+	IndexOptions    *nodes.List // the LOCAL, GLOBAL, COMPRESS and REVERSE of USING INDEX
 }
 
 // parseConstraintState parses Oracle's constraint_state clause. Oracle
@@ -67,6 +71,7 @@ func (p *Parser) parseConstraintState(cs *constraintState) error {
 
 	// [ RELY | NORELY ]
 	if p.cur.Type == kwRELY || p.isIdentLikeStr("NORELY") {
+		cs.Rely = p.cur.Type == kwRELY
 		p.advance()
 	}
 
@@ -79,11 +84,14 @@ func (p *Parser) parseConstraintState(cs *constraintState) error {
 
 	// [ ENABLE | DISABLE ]
 	if p.cur.Type == kwENABLE || p.cur.Type == kwDISABLE {
+		cs.Disabled = p.cur.Type == kwDISABLE
 		p.advance()
 	}
+	cs.NotValidated = cs.Disabled
 
 	// [ VALIDATE | NOVALIDATE ]
 	if p.cur.Type == kwVALIDATE || p.isIdentLikeStr("NOVALIDATE") {
+		cs.NotValidated = p.cur.Type != kwVALIDATE
 		p.advance()
 	}
 
@@ -255,6 +263,7 @@ func (p *Parser) parseUsingIndexClause(cs *constraintState) error {
 // Oracle rejects an index name or a nested CREATE INDEX there (ORA-02000).
 func (p *Parser) parseUsingIndexProperties(cs *constraintState) error {
 	for {
+		start, key := p.pos(), p.cur
 		switch {
 		case p.cur.Type == kwTABLESPACE:
 			p.advance() // consume TABLESPACE
@@ -402,6 +411,14 @@ func (p *Parser) parseUsingIndexProperties(cs *constraintState) error {
 
 		default:
 			return nil
+		}
+		switch key.Type {
+		case kwLOCAL, kwGLOBAL, kwCOMPRESS, kwREVERSE:
+			if cs.IndexOptions == nil {
+				cs.IndexOptions = &nodes.List{}
+			}
+			cs.IndexOptions.Items = append(cs.IndexOptions.Items, &nodes.DDLOption{Key: key.Str, Loc: nodes.Loc{Start: start, End: p.prev.End}})
+		default:
 		}
 	}
 }

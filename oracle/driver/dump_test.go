@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/oracle/catalog"
 	"github.com/bytebase/omni/oracle/internal/testcontainer"
 	oracleparser "github.com/bytebase/omni/oracle/parser"
 )
@@ -96,11 +98,28 @@ func TestDumpRestores(t *testing.T) {
 	sourceIdentOpts := queryString(t, db, fmt.Sprintf(`SELECT LISTAGG(cache_size || ':' || cycle_flag || ':' || min_value || ':' || max_value, ',') WITHIN GROUP (ORDER BY cache_size, cycle_flag, min_value) FROM all_sequences WHERE sequence_owner = '%s' AND sequence_name LIKE 'ISEQ$$_%%'`, dumpSchema))
 	triggers := fmt.Sprintf(`SELECT LISTAGG(trigger_name || ' ' || trigger_type || ' ' || triggering_event || ' ' || status || ' ' || referencing_names || ' ' || when_clause, ', ') WITHIN GROUP (ORDER BY trigger_name) FROM all_triggers WHERE owner = '%s'`, dumpSchema)
 	sourceTriggers := queryString(t, db, triggers)
+	var sourceFacts []string
+	for _, fact := range dumpedFacts {
+		sourceFacts = append(sourceFacts, queryString(t, db, fmt.Sprintf(fact.query, dumpSchema)))
+	}
 	sourcePkgBodyCount := queryString(t, db, fmt.Sprintf(`SELECT COUNT(*) FROM all_objects WHERE owner = '%s' AND object_type = 'PACKAGE BODY'`, dumpSchema))
 
 	var dump strings.Builder
 	if err := (&Driver{db: db, databaseName: dumpSchema, engineVersion: testEngineVersion}).Dump(context.Background(), &dump, source); err != nil {
 		t.Fatalf("dumping: %v", err)
+	}
+
+	// ExtractMetadata reads a dump back without losing what it states.
+	loaded, err := catalog.Engine.ExtractMetadata(context.Background(), dump.String())
+	if err != nil {
+		t.Fatalf("loading the dump: %v", err)
+	}
+	redumped, err := catalog.DatabaseDefinition(loaded)
+	if err != nil {
+		t.Fatalf("dumping what the dump loads as: %v", err)
+	}
+	if diff := cmp.Diff(statementSet(dump.String()), statementSet(redumped)); diff != "" {
+		t.Errorf("the loaded dump states another schema (-source +loaded):\n%s", diff)
 	}
 
 	execCorpus(t, db, "DROP PUBLIC SYNONYM OMNI_DUMP_PS")
@@ -126,12 +145,40 @@ func TestDumpRestores(t *testing.T) {
 	if got := queryString(t, db, fmt.Sprintf(`SELECT COUNT(*) FROM all_objects WHERE owner = '%s' AND object_type = 'PACKAGE BODY'`, dumpSchema)); got != sourcePkgBodyCount {
 		t.Errorf("package body count = %s, want %s", got, sourcePkgBodyCount)
 	}
+	for i, fact := range dumpedFacts {
+		if diff := cmp.Diff(sourceFacts[i], queryString(t, db, fmt.Sprintf(fact.query, dumpSchema))); diff != "" {
+			t.Errorf("%s (-source +restored):\n%s", fact.name, diff)
+		}
+	}
+}
+
+// statementSet is the statements of a dump, sorted: two dumps of a schema may
+// order what does not depend on each other differently.
+func statementSet(dump string) []string {
+	statements := strings.Split(dump, "\n\n")
+	slices.Sort(statements)
+	return statements
+}
+
+// dumpedFacts asks Oracle for what a restore must keep, apart from what the sync
+// reads of it. %s is the schema. A name Oracle made is held out, as is the
+// NOT NULL a dump states on a primary key's column.
+var dumpedFacts = []struct{ name, query string }{
+	{"tables", `SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = '%s' AND table_name NOT LIKE 'SYS\_%%' ESCAPE '\' AND table_name <> 'MLOG$_PARENT'`},
+	{"vectors", `SELECT JSON_ARRAYAGG(column_name || ' ' || vector_info ORDER BY column_name RETURNING CLOB) FROM all_tab_cols WHERE owner = '%s' AND table_name = 'VECTORS'`},
+	{"constraints", `SELECT JSON_ARRAYAGG(constraint_name || ' ' || status || ' ' || validated || ' ' || deferrable || ' ' || deferred || ' ' || rely ORDER BY constraint_name RETURNING CLOB) FROM all_constraints WHERE owner = '%s' AND constraint_name NOT LIKE 'SYS\_%%' ESCAPE '\'`},
+	{"indexes", `SELECT JSON_ARRAYAGG(index_name || ' ' || index_type || ' ' || compression || ' ' || prefix_length || ' ' || status || ' ' || partitioned || ' ' || visibility ORDER BY index_name RETURNING CLOB) FROM all_indexes WHERE owner = '%s' AND table_name <> 'IOT_RENAMED' AND index_name NOT LIKE 'SYS\_%%' ESCAPE '\' AND index_name NOT LIKE 'I\_MLOG%%' ESCAPE '\' AND index_name NOT LIKE 'I\_SNAP%%' ESCAPE '\'`},
+	{"index partitions", `SELECT JSON_ARRAYAGG(index_name || ' ' || partitioning_type || ' ' || locality || ' ' || partition_count ORDER BY index_name RETURNING CLOB) FROM all_part_indexes WHERE owner = '%s' AND index_name NOT LIKE 'SYS\_%%' ESCAPE '\'`},
+	{"table partitions", `SELECT JSON_ARRAYAGG(table_name || ' ' || partitioning_type || ' ' || subpartitioning_type || ' ' || autolist || ' ' || ref_ptn_constraint_name || ' ' || def_subpartition_count ORDER BY table_name RETURNING CLOB) FROM all_part_tables WHERE owner = '%s'`},
+	{"views", `SELECT JSON_ARRAYAGG(object_name || ' ' || status ORDER BY object_name RETURNING CLOB) FROM all_objects WHERE owner = '%s' AND object_type = 'VIEW'`},
+	{"materialized views", `SELECT JSON_ARRAYAGG(m.mview_name || ' ' || m.rewrite_enabled || ' ' || r.interval ORDER BY m.mview_name RETURNING CLOB) FROM all_mviews m LEFT JOIN all_refresh r ON r.rowner = m.owner AND r.rname = m.mview_name WHERE m.owner = '%s'`},
 }
 
 // restoreDiff compares two snapshots of one schema after a dump and restore. It
 // holds out what Oracle generates per object: a table's row estimate, the name
-// of an identity's backing sequence in the column default, and a materialized
-// view's container index. docs/migration/oracle/catalog.md names each.
+// of an identity's backing sequence in the column default, a materialized view's
+// container index, and the tables it makes for another object.
+// docs/migration/oracle/catalog.md names each.
 func restoreDiff(source, restored *metadatapb.DatabaseSchemaMetadata) string {
 	a := proto.Clone(source).(*metadatapb.DatabaseSchemaMetadata)
 	b := proto.Clone(restored).(*metadatapb.DatabaseSchemaMetadata)
@@ -144,6 +191,9 @@ func restoreDiff(source, restored *metadatapb.DatabaseSchemaMetadata) string {
 
 func normalizeSnapshot(m *metadatapb.DatabaseSchemaMetadata) {
 	for _, schema := range m.GetSchemas() {
+		schema.Tables = slices.DeleteFunc(schema.Tables, func(table *metadatapb.TableMetadata) bool {
+			return strings.HasPrefix(table.Name, "SYS_IOT_") || table.Name == "MLOG$_PARENT"
+		})
 		for _, table := range schema.GetTables() {
 			for _, column := range table.GetColumns() {
 				if strings.Contains(column.GetDefault(), "ISEQ$$_") {
@@ -154,7 +204,7 @@ func normalizeSnapshot(m *metadatapb.DatabaseSchemaMetadata) {
 		for _, view := range schema.GetMaterializedViews() {
 			var indexes []*metadatapb.IndexMetadata
 			for _, index := range view.GetIndexes() {
-				if !strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") {
+				if !strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") && !strings.HasPrefix(index.GetName(), "I_SNAP$_") {
 					indexes = append(indexes, index)
 				}
 			}
@@ -245,6 +295,18 @@ func TestDumpGaps(t *testing.T) {
 			name:  "sequence start",
 			setup: `CREATE SEQUENCE S START WITH 10 INCREMENT BY 2 CACHE 20 MAXVALUE 1000;`,
 			query: `SELECT last_number FROM all_sequences WHERE sequence_owner = '%s' AND sequence_name = 'S'`,
+		},
+		{
+			// The snapshot does not hold clusters.
+			name:  "clustered table",
+			setup: `CREATE CLUSTER CL (A NUMBER); CREATE INDEX CL_IDX ON CLUSTER CL; CREATE TABLE CT (A NUMBER) CLUSTER CL (A);`,
+			query: `SELECT cluster_name FROM all_tables WHERE owner = '%s' AND table_name = 'CT'`,
+		},
+		{
+			// Its distance and accuracy are in VECSYS, which a user cannot read.
+			name:  "vector index",
+			setup: `CREATE TABLE VT (ID NUMBER PRIMARY KEY, V VECTOR(3, FLOAT32)); CREATE VECTOR INDEX V_IDX ON VT (V) ORGANIZATION NEIGHBOR PARTITIONS DISTANCE EUCLIDEAN;`,
+			query: `SELECT COUNT(*) FROM all_indexes WHERE owner = '%s' AND index_type = 'VECTOR'`,
 		},
 	}
 

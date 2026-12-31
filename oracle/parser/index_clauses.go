@@ -972,8 +972,9 @@ func (p *Parser) ixDomainLocal() error {
 //	    [ index_compression ] [ partial_index_clause ] [ parallel_clause ]
 //	    [ { SORT | NOSORT } ] [ REVERSE ] [ { VISIBLE | INVISIBLE } ]
 //	    [ logging_clause ] [ ONLINE ] [ annotations_clause ]
+//	    [ USABLE | UNUSABLE ]
 //
-// Oracle takes the attributes in any order, each once. A cluster index
+// Oracle takes the attributes in any order, each once but the last. A cluster index
 // takes no partitioning, domain clause, COMPRESS or NOSORT (ORA-02158,
 // ORA-01716 at the word); NOCOMPRESS it takes.
 func (p *Parser) parseCreateIndexAttributes(stmt *nodes.CreateIndexStmt) error {
@@ -1030,6 +1031,10 @@ func (p *Parser) parseCreateIndexAttributes(stmt *nodes.CreateIndexStmt) error {
 				return err
 			}
 			stmt.Compress = p.ixCompression()
+			appendCreateIndexOption(stmt, "COMPRESS", stmt.Compress, nodes.Loc{Start: optStart, End: p.prev.End})
+		case p.isKeywordStr("USABLE") || p.isKeywordStr("UNUSABLE"):
+			word := p.advance().Str
+			appendCreateIndexOption(stmt, word, "", nodes.Loc{Start: optStart, End: p.prev.End})
 		case p.isKeywordStr("INDEXING"):
 			if err := p.ixOnce(seen, "INDEXING"); err != nil {
 				return err
@@ -1066,6 +1071,7 @@ func (p *Parser) parseCreateIndexAttributes(stmt *nodes.CreateIndexStmt) error {
 			}
 			stmt.Reverse = true
 			p.advance()
+			appendCreateIndexOption(stmt, "REVERSE", "", nodes.Loc{Start: optStart, End: p.prev.End})
 		case p.isKeywordStr("VISIBLE") || p.cur.Type == kwINVISIBLE:
 			if err := p.ixOnce(seen, "VISIBLE"); err != nil {
 				return err
@@ -1156,6 +1162,7 @@ func (p *Parser) parseCreateIndexAttributes(stmt *nodes.CreateIndexStmt) error {
 				return err
 			}
 			stmt.IndexType = name
+			appendCreateIndexOption(stmt, "INDEXTYPE", "", nodes.Loc{Start: optStart, End: p.prev.End})
 		case p.isKeywordStr("PARAMETERS") && stmt.IndexType != nil:
 			if err := p.ixOnce(seen, "PARAMETERS"); err != nil {
 				return err
@@ -1165,6 +1172,7 @@ func (p *Parser) parseCreateIndexAttributes(stmt *nodes.CreateIndexStmt) error {
 				return err
 			}
 			stmt.Parameters = s
+			appendCreateIndexOption(stmt, "PARAMETERS", s, nodes.Loc{Start: optStart, End: p.prev.End})
 		default:
 			return nil
 		}

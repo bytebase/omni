@@ -137,6 +137,7 @@ func (p *Parser) parsePartitionClause(stmt *nodes.CreateTableStmt, hasColumns bo
 		}
 	case nodes.PARTITION_LIST:
 		if p.cur.Type == kwAUTOMATIC {
+			clause.Automatic = true
 			p.advance()
 			if p.isKeywordStr("STORE") && !p.createTablePartitionsOfLog {
 				if err := p.parseCreateTableStoreIn(); err != nil {
@@ -940,6 +941,7 @@ func (p *Parser) isCreateTableLogPartitionAttributeStart() bool {
 //	[ ( PARTITION [ partition ] [ table_partition_description ] [, ...] ) ]
 func (p *Parser) parseCreateTableReferencePartitioning(clause *nodes.PartitionClause, hasColumns bool) (*nodes.PartitionClause, error) {
 	p.advance() // consume REFERENCE
+	clause.Type = nodes.PARTITION_REFERENCE
 	if err := p.expectCreateTableToken('('); err != nil {
 		return nil, err
 	}
@@ -950,6 +952,7 @@ func (p *Parser) parseCreateTableReferencePartitioning(clause *nodes.PartitionCl
 	// refused at the name there (ORA-00922, the byte the row of the bare
 	// form reads as the missing constraint's).
 	nameTok := p.cur
+	clause.ForeignKey = nameTok.Str
 	if err := p.parseCreateTableName(); err != nil {
 		return nil, err
 	}
@@ -981,6 +984,7 @@ func (p *Parser) parseCreateTableReferencePartitioning(clause *nodes.PartitionCl
 //	]
 func (p *Parser) parseCreateTableSystemPartitioning(clause *nodes.PartitionClause) (*nodes.PartitionClause, error) {
 	p.advance() // consume SYSTEM
+	clause.Type = nodes.PARTITION_SYSTEM
 	switch {
 	case p.isKeywordStr("PARTITIONS"):
 		p.advance()
