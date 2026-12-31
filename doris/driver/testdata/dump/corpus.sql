@@ -222,6 +222,24 @@ PARTITION BY RANGE(d, k) (
 DISTRIBUTED BY HASH(d) BUCKETS 2
 PROPERTIES("replication_num" = "1");
 
+CREATE TABLE commented_default (
+	k INT NOT NULL,
+	v VARCHAR(20) DEFAULT 'q"q' COMMENT 'a "default"',
+	w VARCHAR(20) DEFAULT 'plain' COMMENT 'late',
+	x VARCHAR(40) DEFAULT 'a" COMMENT "b',
+	y VARCHAR(40) DEFAULT "it's \"q\"",
+	z VARCHAR(40) DEFAULT 'back\\slash',
+	b VARCHAR(40) DEFAULT 'it''s "b"',
+	d VARCHAR(40) DEFAULT "it's ""d""",
+	n VARCHAR(60) DEFAULT "one
+COMMENT 'Ann's table'
+two"
+)
+DUPLICATE KEY(k)
+COMMENT "Ann's table"
+DISTRIBUTED BY HASH(k) BUCKETS 1
+PROPERTIES("replication_num" = "1");
+
 CREATE VIEW commented_view (a COMMENT 'it''s "a" \\ key', b) COMMENT 'a "view"' AS SELECT k, concat(v, 'q''x\\y') FROM duplicate_keys;
 
 CREATE MATERIALIZED VIEW partitioned_mv (d COMMENT 'the "day"', v)
