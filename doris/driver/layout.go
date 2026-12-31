@@ -44,7 +44,10 @@ func nodeText(text string, node ast.Node) string {
 // properties no statement takes, so the clauses are read from the statement. The
 // statement itself is not kept.
 func setTableParts(table *metadatapb.TableMetadata, text string) error {
-	text = requoteStatedStrings(text)
+	// The server states the table's comment with its single quotes as they are,
+	// which no parser reads. information_schema has it.
+	comment := "\nCOMMENT '" + strings.ReplaceAll(table.Comment, `"`, `\"`) + "'\n"
+	text = requoteStatedStrings(strings.Replace(text, comment, "\n", 1))
 	stmt, err := parseStatement[*ast.CreateTableStmt](text)
 	if err != nil {
 		return err
@@ -82,7 +85,7 @@ func setTableParts(table *metadatapb.TableMetadata, text string) error {
 }
 
 var (
-	statedDefault      = regexp.MustCompile("(?m)^(  `.* DEFAULT )\"(.*)\"((?: ON UPDATE CURRENT_TIMESTAMP(?:\\(\\d\\))?)?(?: COMMENT \".*\")?,?)$")
+	statedDefault      = regexp.MustCompile("(?m)^(  `.* DEFAULT )\"(.*?)\"((?: ON UPDATE CURRENT_TIMESTAMP(?:\\(\\d\\))?)?(?: COMMENT \".*\")?,?)$")
 	statedIndexComment = regexp.MustCompile(`(?m)^(  INDEX .* COMMENT )'(.*)'(,?)$`)
 	unescapedQuote     = regexp.MustCompile(`(?:^|[^\\])(?:\\\\)*"`)
 )

@@ -256,6 +256,17 @@
 | PROPERTIES("replication_num" = "1");
 < ok 0 0
 > exec
+| CREATE TABLE commented_default (
+| 	k INT NOT NULL,
+| 	v VARCHAR(20) DEFAULT 'q"q' COMMENT 'a "default"',
+| 	w VARCHAR(20) DEFAULT 'plain' COMMENT 'late'
+| )
+| DUPLICATE KEY(k)
+| COMMENT "Ann's table"
+| DISTRIBUTED BY HASH(k) BUCKETS 1
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
 | CREATE VIEW commented_view (a COMMENT 'it''s "a" \\ key', b) COMMENT 'a "view"' AS SELECT k, concat(v, 'q''x\\y') FROM duplicate_keys;
 < ok 0 0
 > exec
@@ -1056,6 +1067,65 @@
 : bytes
 | ab"c''
 | d
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| v
+: int64 2
+: bytes
+| q"q
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a "default"
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| w
+: int64 3
+: bytes
+| plain
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| late
 : bytes
 |
 < row
@@ -1922,6 +1992,21 @@
 | it''s "a" \ table
 < row
 : bytes
+| commented_default
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| Ann's table
+< row
+: bytes
 | commented_view
 : bytes
 | VIEW
@@ -2355,6 +2440,36 @@
 | "replication_allocation" = "tag.location.default: 1",
 | "min_load_replica_num" = "-1",
 | "bloom_filter_columns" = "quoted_null",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `omni_dump_corpus`.`commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
 | "is_being_synced" = "false",
 | "storage_medium" = "hdd",
 | "storage_format" = "V2",
@@ -3776,6 +3891,95 @@
 : bytes
 | false
 : null
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+> query
+| DESC `omni_dump_corpus`.`commented_default` ALL
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| DUP_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| v
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| q"q
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| w
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| plain
 : bytes
 | NONE
 : bytes
