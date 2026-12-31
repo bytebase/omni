@@ -3,14 +3,31 @@ syntax = "proto3";
 // The metadata of a database, which a sync fills and everything else reads: the
 // pages of Bytebase, schema comparison, SQL review, masking and the dump.
 //
+// What gets a field:
+//
 //   - A fact gets a field of its own when something other than the dump uses it.
 //     Engines that state the same fact share the field.
-//   - clauses is the rest of what a CREATE states, as the engine's own SQL. One
-//     entry is one whole clause and starts with its keywords. Only the engine that
-//     wrote it reads it.
-//   - options is a list of name=value.
+//   - Everything else is the engine's own SQL, in the same few fields on every
+//     message:
+//
+//       CREATE <kind> name (<columns>, <elements>) <clauses> AS <query>
+//       ALTER ... name <alters>
+//
+//     kind      The words between CREATE and the name, when they are not the
+//               plain ones of the message: TRANSIENT TABLE, SECURE VIEW.
+//     elements  What stands in the parentheses beside the columns, keys and
+//               checks: PROJECTION p (SELECT a ORDER BY b).
+//     clauses   What the statement says beyond the other fields. One entry is one
+//               whole clause and starts with its keywords: TTL d + INTERVAL 1 DAY.
+//     alters    What is set after the CREATE. One entry is what an ALTER of the
+//               object says after its name: SET TAG s.t = 'v'.
+//
+//     Only the engine that wrote such SQL reads it, and its dump writes each
+//     clause where the engine's grammar has it. No engine gets a message of its
+//     own for them.
 //   - No field holds the whole CREATE statement, but for routines, packages, and
 //     objects whose engine states nothing else.
+//   - options is a list of name=value. clauses is SQL.
 //
 // Bytebase persists DatabaseSchemaMetadata as protojson and reads it back with
 // DiscardUnknown, so renaming a field or enum value silently drops that value
@@ -23,8 +40,26 @@ package omni.metadata;
 
 option go_package = "github.com/bytebase/omni/metadata";
 
+// DefinitionState is whether the metadata holds all that the object's CREATE
+// states, for the engines whose dump needs to know: ClickHouse, Databricks,
+// Doris, Hive, Snowflake and StarRocks.
+enum DefinitionState {
+  // Another engine, or a snapshot older than the field, which needs a new sync.
+  DEFINITION_STATE_UNSPECIFIED = 0;
+  // It holds all of it.
+  DEFINITION_STATE_COMPLETE = 1;
+  // The engine does not show the CREATE to the user that syncs. A dump holds a
+  // comment in the object's place.
+  DEFINITION_STATE_NOT_VISIBLE = 2;
+  // The CREATE has something the sync cannot read.
+  DEFINITION_STATE_NOT_READ = 3;
+}
+
 // DatabaseSchemaMetadata is a database.
 message DatabaseSchemaMetadata {
+  reserved 20 to 25;
+  reserved "options", "placements", "locality_groups", "roles", "grants", "snowflake";
+
   string name = 1;
 
   repeated SchemaMetadata schemas = 2;
@@ -80,68 +115,17 @@ message DatabaseSchemaMetadata {
   // Whether names in the database are case-sensitive (SQL Server).
   bool case_sensitive_names = 19;
 
-  // The options ALTER DATABASE sets (Spanner), each "name=value" with the value
-  // a SQL literal.
-  repeated string options = 20;
+  // What ALTER DATABASE sets, such as SET OPTIONS (version_retention_period='7d')
+  // of Spanner or SET TAG S.T='v' of Snowflake.
+  repeated string alters = 26;
 
-  // The placements of the database (Spanner).
-  repeated PlacementMetadata placements = 21;
+  // The objects of the database, not of a schema, that no other list holds: the
+  // PLACEMENT, LOCALITY GROUP and ROLE of Spanner.
+  repeated ObjectMetadata other_objects = 27;
 
-  // The locality groups of the database (Spanner).
-  repeated LocalityGroupMetadata locality_groups = 22;
-
-  // The roles the database declares (Spanner), which belong to it and not to
-  // its instance.
-  repeated DatabaseRoleMetadata roles = 23;
-
-  // What the database grants to its roles (Spanner).
-  repeated GrantMetadata grants = 24;
-
-  // What only Snowflake states of the database.
-  SnowflakeMetadata snowflake = 25;
-}
-
-// PlacementMetadata is a Spanner placement: where the rows of a table are kept.
-message PlacementMetadata {
-  string name = 1;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 2;
-}
-
-// LocalityGroupMetadata is a Spanner locality group: the storage of the tables,
-// columns and indexes that name it.
-message LocalityGroupMetadata {
-  string name = 1;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 2;
-}
-
-// DatabaseRoleMetadata is a role of a database.
-message DatabaseRoleMetadata {
-  string name = 1;
-}
-
-// GrantMetadata is one privilege a database grants to a role.
-message GrantMetadata {
-  // The role that holds the privilege.
-  string role = 1;
-
-  // The privilege, such as SELECT. Empty when object_type is ROLE: the role is
-  // a member of the one named.
-  string privilege = 2;
-
-  // The kind of the object the privilege is on: TABLE, VIEW, CHANGE STREAM,
-  // MODEL, FUNCTION, TABLE FUNCTION or ROLE.
-  string object_type = 3;
-
-  string schema = 4;
-
-  string name = 5;
-
-  // The columns the privilege is on, or empty for the whole object.
-  repeated string columns = 6;
+  // The grants to the database's roles, each a whole statement, such as GRANT
+  // SELECT ON TABLE t TO ROLE r (Spanner).
+  repeated string grant_statements = 28;
 }
 
 // ForeignDataWrapperMetadata is a PostgreSQL foreign data wrapper.
@@ -183,6 +167,9 @@ message LinkedDatabaseMetadata {
 
 // SchemaMetadata is a schema.
 message SchemaMetadata {
+  reserved 24 to 28;
+  reserved "row_policies", "change_streams", "models", "property_graphs", "snowflake";
+
   // Empty for an engine without schemas, such as MySQL.
   string name = 1;
 
@@ -248,77 +235,26 @@ message SchemaMetadata {
   repeated UserDefinedTypeMetadata user_defined_types = 23;
 
   // The objects that no other list holds, such as a FILE FORMAT or MASKING POLICY
-  // (Snowflake).
+  // of Snowflake, a CHANGE STREAM, MODEL or PROPERTY GRAPH of Spanner, or a ROW
+  // POLICY of ClickHouse.
   repeated ObjectMetadata other_objects = 29;
 
-  // The row policies on the tables of the schema (ClickHouse CREATE ROW
-  // POLICY). A policy can name a table the database does not have, or every
-  // table, so the list is the schema's and not a table's.
-  repeated RowPolicyMetadata row_policies = 24;
+  // Such as TRANSIENT SCHEMA (Snowflake).
+  string kind = 30;
 
-  // The change streams in a schema (Spanner).
-  repeated ChangeStreamMetadata change_streams = 25;
+  // Such as WITH MANAGED ACCESS, and the parameters set on the schema
+  // (Snowflake).
+  repeated string clauses = 31;
 
-  // The models in a schema (Spanner).
-  repeated ModelMetadata models = 26;
-
-  // The property graphs in a schema (Spanner).
-  repeated PropertyGraphMetadata property_graphs = 27;
-
-  // What only Snowflake states of the schema.
-  SnowflakeMetadata snowflake = 28;
-}
-
-// SnowflakeMetadata is what only Snowflake states of an object. Each string is
-// SQL as Snowflake states it, whose names can hold the name of the database.
-message SnowflakeMetadata {
-  reserved 2;
-  reserved "options";
-
-  // The words a CREATE states before TABLE, VIEW or SCHEMA, such as TRANSIENT,
-  // HYBRID, DYNAMIC or SECURE. Empty for an object that has none.
-  string kind = 1;
-
-  // The clauses of the object's CREATE that no other field holds, such as
-  // CLUSTER BY (A) or CHANGE_TRACKING=TRUE. A schema's are the parameters set on
-  // it.
-  repeated string clauses = 8;
-
-  // The tags and the policies set on the object, each as the ALTER that sets it
-  // writes it after the object's name: SET TAG S.T='v', or ADD ROW ACCESS POLICY
-  // S.P ON (A).
-  repeated string attachments = 3;
-
-  // The query a dynamic table or an interactive table refreshes from, as its
-  // CREATE states it after AS. Its CREATE names the columns, and states the types
-  // of the typed_columns only.
-  string query = 4;
-
-  enum Missing {
-    MISSING_UNSPECIFIED = 0;
-    // Snowflake does not state the object's CREATE to the role that read it.
-    MISSING_NOT_VISIBLE = 1;
-    // The CREATE has a clause the sync does not read.
-    MISSING_NOT_READ = 2;
-  }
-  // Why the metadata does not hold the whole object. Unspecified for an object
-  // it holds.
-  Missing missing = 5;
-
-  // Whether the object's CREATE states no columns: they are those of an external
-  // catalog.
-  bool columns_omitted = 6;
-
-  // The columns whose types the CREATE of a table with a query states, by name.
-  // The other columns have the types the query gives them.
-  repeated string typed_columns = 7;
+  // The tags and policies set on the schema (Snowflake).
+  repeated string alters = 32;
 }
 
 // ObjectMetadata is an object that has no message of its own. An object gets a
 // message when something other than the dump reads its parts.
 message ObjectMetadata {
-  reserved 4;
-  reserved "skip_dump";
+  reserved 4, 6;
+  reserved "skip_dump", "attachments";
 
   // The kind of the object as its CREATE writes it, such as FILE FORMAT.
   string type = 1;
@@ -329,138 +265,13 @@ message ObjectMetadata {
   // are then empty.
   string definition = 3;
 
-  // What follows the name, such as TYPE='CSV' of a file format.
+  // What follows the name, such as FOR t(a) and OPTIONS (retention_period='7d')
+  // of a Spanner change stream.
   repeated string clauses = 5;
 
-  // The tags and the policies set on the object, as in SnowflakeMetadata.
-  repeated string attachments = 6;
-}
-
-// ChangeStreamMetadata is a Spanner change stream: the tables and columns whose
-// changes it records.
-message ChangeStreamMetadata {
-  string name = 1;
-
-  // Whether the stream watches the whole database (FOR ALL).
-  bool all = 2;
-
-  // The tables the stream watches. Empty for one that watches nothing.
-  repeated ChangeStreamTableMetadata tables = 3;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 4;
-}
-
-// ChangeStreamTableMetadata is a table a change stream watches.
-message ChangeStreamTableMetadata {
-  string schema = 1;
-
-  string table = 2;
-
-  // Whether the stream watches every column. When it does not and columns is
-  // empty, it watches the primary key alone.
-  bool all_columns = 3;
-
-  repeated string columns = 4;
-}
-
-// ModelMetadata is a Spanner model: a machine learning model of a remote
-// endpoint.
-message ModelMetadata {
-  string name = 1;
-
-  // The columns the model states. Empty for one whose columns the server found
-  // at the endpoint.
-  repeated ColumnMetadata inputs = 2;
-  repeated ColumnMetadata outputs = 3;
-
-  // The options, each "name=value" with the value a SQL literal.
-  repeated string options = 4;
-}
-
-// PropertyGraphMetadata is a Spanner property graph over tables.
-message PropertyGraphMetadata {
-  string name = 1;
-
-  repeated GraphElementMetadata nodes = 2;
-
-  repeated GraphElementMetadata edges = 3;
-}
-
-// GraphElementMetadata is a table that holds the nodes or edges of a property
-// graph.
-message GraphElementMetadata {
-  // The name the graph gives the table.
-  string name = 1;
-
-  string schema = 2;
-
-  string table = 3;
-
-  repeated string key_columns = 4;
-
-  repeated GraphLabelMetadata labels = 5;
-
-  // The columns that hold a row's label and its properties, for a table that
-  // states them dynamically.
-  string dynamic_label = 6;
-  string dynamic_properties = 7;
-
-  // The nodes an edge starts and ends at.
-  GraphNodeReferenceMetadata source = 8;
-  GraphNodeReferenceMetadata destination = 9;
-}
-
-// GraphLabelMetadata is a label of a graph element with its properties.
-message GraphLabelMetadata {
-  string name = 1;
-
-  repeated GraphPropertyMetadata properties = 2;
-}
-
-message GraphPropertyMetadata {
-  string name = 1;
-
-  string expression = 2;
-}
-
-// GraphNodeReferenceMetadata is the columns of an edge table that name a node.
-message GraphNodeReferenceMetadata {
-  // The name the graph gives the node table.
-  string node = 1;
-
-  repeated string columns = 2;
-
-  repeated string node_columns = 3;
-}
-
-// RowPolicyMetadata is a ClickHouse row policy: the rows of a table its users
-// and roles read.
-message RowPolicyMetadata {
-  string name = 1;
-
-  // The table the policy is on, or empty for every table of the database
-  // (ON db.*).
-  string table = 2;
-
-  // Whether the policy is AS RESTRICTIVE rather than PERMISSIVE.
-  bool restrictive = 3;
-
-  // The condition a row meets to be read, or empty for a policy that states
-  // none.
-  string using_expression = 4;
-
-  // Whether the policy applies to every user and role but except_roles (TO
-  // ALL). False for a policy that applies to roles alone.
-  bool apply_to_all = 5;
-
-  // The users and roles the policy applies to. Empty when apply_to_all is set,
-  // and for a policy that applies to nobody.
-  repeated string roles = 6;
-
-  // The users and roles a policy that applies to all leaves out (TO ALL
-  // EXCEPT).
-  repeated string except_roles = 7;
+  // The tags and policies set on the object (Snowflake), and what is set on
+  // Spanner's default locality group, which nothing creates.
+  repeated string alters = 7;
 }
 
 // UserDefinedTypeMetadata is a SQL Server alias type (CREATE TYPE ... FROM) or
@@ -671,6 +482,9 @@ message EventMetadata {
 
 // SequenceMetadata is a sequence.
 message SequenceMetadata {
+  reserved 23;
+  reserved "options";
+
   string name = 1;
 
   string data_type = 2;
@@ -716,8 +530,8 @@ message SequenceMetadata {
   // Whether it is VIRTUAL (CockroachDB).
   bool virtual = 22;
 
-  // Spanner's sequence options, each "name=value" with the value a SQL literal.
-  repeated string options = 23;
+  // Such as OPTIONS (sequence_kind='bit_reversed_positive') (Spanner).
+  repeated string clauses = 24;
 }
 
 // TriggerMetadata is a trigger.
@@ -840,6 +654,9 @@ message TaskMetadata {
 
 // StreamMetadata is a Snowflake stream.
 message StreamMetadata {
+  reserved 10;
+  reserved "snowflake";
+
   string name = 1;
 
   // What it is on.
@@ -872,14 +689,15 @@ message StreamMetadata {
   // The kind of what it is on, such as Table or External Table.
   string source_type = 9;
 
-  // What only Snowflake states of the stream.
-  SnowflakeMetadata snowflake = 10;
+  // The tags set on it.
+  repeated string alters = 11;
 }
 
 // TableMetadata is a table, and what ClickHouse lists as one: a dictionary, a
 // materialized view and a window view, which engine tells apart.
 message TableMetadata {
-  reserved 13, 14;
+  reserved 13 to 14, 52 to 61;
+  reserved "partition_all_by", "interleave", "row_deletion_policy", "options", "snowflake", "layout", "clickhouse", "hive", "databricks", "location";
 
   string name = 1;
 
@@ -904,8 +722,8 @@ message TableMetadata {
   int64 data_free = 9;
 
   // What the MySQL family, CockroachDB and MongoDB state after the columns, as
-  // one string, such as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the
-  // whole CREATE TABLE here.
+  // one string, such as ROW_FORMAT=DYNAMIC. Other engines use clauses. An older
+  // sync of Snowflake stored the whole CREATE TABLE here.
   string create_options = 10;
 
   string comment = 11;
@@ -921,7 +739,7 @@ message TableMetadata {
 
   // What the rows are sorted or clustered by, each key as SQL with its direction,
   // such as `a` or b DESC: ORDER BY of ClickHouse and StarRocks, CLUSTER BY of
-  // Doris and Databricks, SORTED BY of Hive.
+  // Doris and Databricks.
   repeated string sorting_keys = 19;
 
   repeated TriggerMetadata triggers = 20;
@@ -1005,292 +823,43 @@ message TableMetadata {
   // The constraints of UNIQUE WITHOUT INDEX (CockroachDB).
   repeated UniqueConstraintMetadata unique_constraints = 51;
 
-  // CockroachDB's PARTITION ALL BY clause, which partitions the table and
-  // every index of it, as SHOW CREATE TABLE states it. Empty for a table whose
-  // PARTITION BY partitions its primary key alone, whose definition holds it.
-  string partition_all_by = 52;
-
-  // The table this one's rows are interleaved in (Spanner). Unset for a table
-  // that is not interleaved.
-  InterleaveMetadata interleave = 53;
-
-  // Spanner's ROW DELETION POLICY, such as OLDER_THAN(Stamp, INTERVAL 7 DAY).
-  string row_deletion_policy = 54;
-
-  // The table's settings, each "name=value" with the value as SQL: Spanner's
-  // OPTIONS and ClickHouse's SETTINGS.
-  repeated string options = 55;
-
-  // What only Snowflake states of the table.
-  SnowflakeMetadata snowflake = 56;
-
-  // How the engine lays the table out (StarRocks, Doris, ClickHouse, Hive and
-  // Databricks).
-  TableLayoutMetadata layout = 57;
-
-  // What only ClickHouse states of the table, dictionary or materialized view.
-  // Unset when the sync could not read the object's statement.
-  ClickHouseTableMetadata clickhouse = 58;
-
-  // What only Hive states of the table. Unset when the sync could not read the
-  // table's statement.
-  HiveTableMetadata hive = 59;
-
-  // What only Databricks states of the table. Unset when the sync could not read
-  // it, and for a table nothing creates.
-  DatabricksTableMetadata databricks = 60;
-
-  // Where the table's files are, as ExternalTableMetadata.location states them of
-  // an external table (Hive).
-  string location = 61;
-}
-
-// TableLayoutMetadata is how an engine lays out a table or a materialized view:
-// what follows the columns in the statement that creates it. A renderer writes
-// the statement from these parts; no field holds the statement.
-message TableLayoutMetadata {
-  reserved 5;
-  reserved "sort_columns";
-
-  // The key model of a StarRocks or Doris table: DUPLICATE, UNIQUE, AGGREGATE or
-  // PRIMARY.
-  string key_model = 1;
-
-  // The names of the key columns.
-  repeated string key_columns = 2;
-
-  // What PARTITION BY partitions by, as SQL: the clause without the words and
-  // without its partitions, such as RANGE(`d`), date_trunc('month', d), or `a`, `b`
-  // for a list of columns. An Iceberg table of Hive has SPEC (...). The partitions
-  // are in TableMetadata.partitions. Empty for a table that is not partitioned.
-  string partition_by = 3;
-
-  // How rows spread over buckets: DISTRIBUTED BY of StarRocks and Doris, CLUSTERED
-  // BY of Hive. Unset when the engine states nothing.
-  DistributionMetadata distribution = 4;
-
-  // The table's properties, by name: PROPERTIES of StarRocks and Doris,
-  // TBLPROPERTIES of Hive and Databricks, without the ones the engine keeps for
-  // itself.
-  map<string, string> properties = 6;
-
-  // Whether the engine makes a partition for the rows that need one (Doris's
-  // AUTO PARTITION BY).
-  bool auto_partition = 7;
-}
-
-// ClickHouseTableMetadata is what only ClickHouse states of a table, of a
-// dictionary, or of a materialized or window view, which it lists as tables.
-// Each string is SQL as ClickHouse states it, without the clause's keywords.
-message ClickHouseTableMetadata {
-  reserved 2 to 4, 7;
-  reserved "partition_by", "primary_key", "order_by", "settings";
-
-  // The arguments of the engine TableMetadata.engine names, such as sign for
-  // CollapsingMergeTree(sign). ClickHouse states a password in one as
-  // '[HIDDEN]'.
-  string engine_arguments = 1;
-  string sample_by = 5;
-  string ttl = 6;
-
-  repeated ClickHouseProjectionMetadata projections = 8;
-
-  // The ASSUME constraints. The CHECK constraints are in
-  // TableMetadata.check_constraints.
-  repeated CheckConstraintMetadata assumptions = 9;
-
-  // The table function of a table created AS one, such as numbers(10), which
-  // then has no engine clause.
-  string table_function = 10;
-
-  // The clauses that state the inner tables of a TimeSeries table or a window
-  // view, keywords included, such as SAMPLES INNER ENGINE = MergeTree.
-  string inner_storage = 11;
-
-  // Set for a dictionary, whose primary key is among the table's indexes.
-  ClickHouseDictionaryMetadata dictionary = 12;
-
-  // Set for a materialized or window view.
-  ClickHouseMaterializedViewMetadata materialized_view = 13;
-}
-
-message ClickHouseProjectionMetadata {
-  string name = 1;
-
-  // What follows the name, such as (SELECT a ORDER BY b).
-  string definition = 2;
-}
-
-// ClickHouseDictionaryMetadata holds a dictionary's clauses, each as the
-// parentheses after its keyword hold it.
-message ClickHouseDictionaryMetadata {
-  // Such as CLICKHOUSE(TABLE 'src').
-  string source = 1;
-
-  // Such as HASHED(SHARDS 2).
-  string layout = 2;
-
-  // Such as MIN 0 MAX 300.
-  string lifetime = 3;
-
-  // Such as MIN start MAX end.
-  string range = 4;
-}
-
-message ClickHouseMaterializedViewMetadata {
-  // The query the view materializes.
-  string query = 1;
-
-  // The table the view writes to (TO). Empty for a view with its own engine.
-  string target = 2;
-
-  // The engine of the table the view keeps its own rows in. The view's
-  // TableMetadata holds its arguments, keys and settings.
-  string engine = 3;
-
-  // When the view is refreshed, such as EVERY 1 DAY APPEND.
-  string refresh = 4;
-
-  // The user the view runs its query as, and what decides it: DEFINER, INVOKER
-  // or NONE.
-  string definer = 5;
-  string sql_security = 6;
-
-  // When a window view fires, and how late a row it still counts.
-  string watermark = 7;
-  string allowed_lateness = 8;
-}
-
-// DatabricksTableMetadata is what only Databricks states of a table, a view, a
-// materialized view or a streaming table. Names are unquoted unless a field says
-// it holds SQL.
-message DatabricksTableMetadata {
-  reserved 2 to 4, 6, 9 to 10;
-  reserved "options", "partition_columns", "cluster_columns", "location", "properties", "constraints";
-
-  // The format a table is stored in (USING), such as DELTA, ICEBERG or PARQUET.
-  // Empty for a view, and where the server states none.
-  string format = 1;
-
-  // The options of the format's reader (OPTIONS), by name.
-  map<string, string> reader_options = 15;
-
-  // Whether the service chooses what the table is clustered by (CLUSTER BY
-  // AUTO).
-  bool cluster_by_auto = 5;
-
-  // The collation of the columns that state none (DEFAULT COLLATION).
-  string collation = 7;
-
-  // The function that decides which rows a user sees (WITH ROW FILTER).
-  DatabricksPolicyMetadata row_filter = 8;
-
-  // How a view follows the schema of what it reads (WITH SCHEMA), such as
-  // BINDING or EVOLUTION.
-  string schema_mode = 11;
-
-  // Whether the view is a metric view, whose definition is YAML.
-  bool metric_view = 12;
-
-  // Whether the materialized view is a streaming table.
-  bool streaming_table = 13;
-
-  // Whether a materialized view is refreshed from what changed (REFRESH POLICY),
-  // such as INCREMENTAL STRICT. When it is refreshed is in
-  // MaterializedViewMetadata.refresh.
-  string refresh_policy = 14;
-
-  // What a streaming table or a materialized view expects of its rows, each as
-  // SQL, such as CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION DROP ROW.
-  repeated string expectations = 16;
-}
-
-// DatabricksPolicyMetadata is a function that masks a column or filters rows.
-message DatabricksPolicyMetadata {
-  // The function's full name: its catalog, schema and name, with a dot between.
-  // Unity Catalog allows no dot in one.
-  string function = 1;
-
-  // What the function reads, as SQL: a column, such as `a`, or a literal. A mask
-  // reads the column it is on before these.
-  repeated string arguments = 2;
-}
-
-message DatabricksColumnMetadata {
-  // The column's type as SQL. It holds what ColumnMetadata.type leaves out: the
-  // collation of every string, and the comments and NOT NULL of nested fields.
-  string type = 1;
-
-  // The function that hides the column's values (MASK).
-  DatabricksPolicyMetadata mask = 2;
-}
-
-// HiveTableMetadata is what only Hive states of a table, a view or a
-// materialized view.
-message HiveTableMetadata {
-  reserved 1 to 5, 14 to 16;
-  reserved "partition_columns", "partition_spec", "bucket_columns", "sort_columns", "buckets", "location", "properties", "constraints";
-
-  // SKEWED BY, the values it lists, and STORED AS DIRECTORIES.
-  repeated string skewed_columns = 6;
-  repeated HiveSkewedValuesMetadata skewed_values = 7;
-  bool skewed_as_directories = 8;
-
-  // The classes that read and write the files, and the SerDe's properties.
-  string serde = 9;
-  map<string, string> serde_properties = 10;
-  string input_format = 11;
-  string output_format = 12;
-
-  // The class a table is STORED BY, which then has no file formats.
-  string storage_handler = 13;
-}
-
-message HiveSkewedValuesMetadata {
-  // One value for each skewed column.
-  repeated string values = 1;
-}
-
-message HivePartitionMetadata {
-  string location = 1;
-
-  // The partition's classes, when they are not its table's.
-  string serde = 2;
-  string input_format = 3;
-  string output_format = 4;
-
-  // The SerDe properties the partition states otherwise than its table, and the
-  // table's that it leaves out.
-  map<string, string> serde_properties = 5;
-  repeated string unset_serde_properties = 6;
-
-  // The buckets or skew the partition states otherwise than its table, which no
-  // statement can give it, such as Num Buckets 8.
-  string own_layout = 7;
-}
-
-// DistributionMetadata is DISTRIBUTED BY.
-message DistributionMetadata {
-  // HASH or RANDOM.
-  string type = 1;
-
-  // The names of the columns HASH reads.
-  repeated string columns = 2;
-
-  // The number of buckets, or 0 when the engine chooses it.
-  int32 buckets = 3;
-}
-
-// InterleaveMetadata is a Spanner table's INTERLEAVE clause.
-message InterleaveMetadata {
-  // The table, which is in the same schema.
-  string table = 1;
-
-  // Whether a row needs its parent row (IN PARENT, not IN).
-  bool in_parent = 2;
-
-  // CASCADE or NO ACTION, for a table interleaved IN PARENT.
-  string on_delete = 3;
+  // Such as TRANSIENT TABLE or DYNAMIC ICEBERG TABLE of Snowflake, and EXTERNAL
+  // TABLE of StarRocks and Doris.
+  string kind = 62;
+
+  // Such as PROJECTION p (SELECT a ORDER BY b) or CONSTRAINT c ASSUME a > 0
+  // (ClickHouse).
+  repeated string elements = 63;
+
+  // What follows the columns, such as:
+  //   ClickHouse  ENGINE = CollapsingMergeTree(sign), SAMPLE BY a, SETTINGS n = 1
+  //   Databricks  USING DELTA, TBLPROPERTIES ('k' = 'v')
+  //   Doris       UNIQUE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
+  //   Hive        CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
+  //   Snowflake   CLUSTER BY (A), CHANGE_TRACKING=TRUE
+  //   Spanner     INTERLEAVE IN PARENT `p` ON DELETE CASCADE
+  //   StarRocks   DUPLICATE KEY(`a`), PROPERTIES ("k" = "v")
+  repeated string clauses = 64;
+
+  // The tags and policies set on the table and its columns, such as MODIFY COLUMN
+  // A SET MASKING POLICY S.P (Snowflake).
+  repeated string alters = 65;
+
+  // What follows AS: the query of a Snowflake dynamic table or of a ClickHouse
+  // materialized view, or a ClickHouse table function, such as numbers(10).
+  string query = 66;
+
+  // The clause that partitions the table, such as PARTITION BY RANGE(`d`), AUTO
+  // PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Databricks, Doris,
+  // Hive and StarRocks), without the partitions, which are in partitions.
+  // CockroachDB's PARTITION ALL BY holds them.
+  string partition_by = 67;
+
+  // Whether the CREATE lists no columns, as they come from an external catalog
+  // (Snowflake).
+  bool columns_omitted = 68;
+
+  DefinitionState definition_state = 69;
 }
 
 // UniqueConstraintMetadata is a UNIQUE WITHOUT INDEX of CockroachDB.
@@ -1402,8 +971,8 @@ message ExcludeConstraintMetadata {
 // PostgreSQL and CockroachDB, and an external table of Databricks, Hive,
 // OceanBase and Snowflake. A field that TableMetadata has too means the same.
 message ExternalTableMetadata {
-  reserved 14;
-  reserved "create_options";
+  reserved 14, 16 to 18, 21;
+  reserved "create_options", "snowflake", "hive", "databricks", "layout";
 
   string name = 1;
 
@@ -1451,27 +1020,28 @@ message ExternalTableMetadata {
   // As the keys (Databricks, Hive and Snowflake).
   repeated ForeignKeyMetadata foreign_keys = 20;
 
-  // Databricks and Hive.
+  // Databricks.
   repeated string sorting_keys = 22;
 
-  // What only Snowflake states of the table.
-  SnowflakeMetadata snowflake = 16;
+  // TABLE for one that CREATE TABLE made and Hive stored as external.
+  string kind = 23;
 
-  // What only Hive states of the table. Unset when the sync could not read the
-  // table's statement.
-  HiveTableMetadata hive = 17;
+  // Databricks, Hive and Snowflake, such as AUTO_REFRESH=TRUE.
+  repeated string clauses = 24;
 
-  // What only Databricks states of the table, as TableMetadata.databricks.
-  DatabricksTableMetadata databricks = 18;
+  // Snowflake.
+  repeated string alters = 25;
 
-  // How the engine lays the table out, as TableMetadata.layout.
-  TableLayoutMetadata layout = 21;
+  // Databricks and Hive.
+  string partition_by = 26;
+
+  DefinitionState definition_state = 27;
 }
 
 // TablePartitionMetadata is a partition or a subpartition.
 message TablePartitionMetadata {
-  reserved 21;
-  reserved "definition";
+  reserved 21 to 22;
+  reserved "definition", "hive";
 
   string name = 1;
 
@@ -1547,14 +1117,18 @@ message TablePartitionMetadata {
   // column that is not listed, the partition has its parent's.
   repeated NotNullConstraintMetadata not_null_constraints = 20;
 
-  // Where a Hive partition lives, and how its files differ from the table's.
-  HivePartitionMetadata hive = 22;
+  // What follows the partition where a statement adds it: LOCATION '...' (Hive).
+  repeated string clauses = 23;
+
+  // How its files differ from its table's, such as SET SERDEPROPERTIES ('k'='v')
+  // (Hive).
+  repeated string alters = 24;
 }
 
 // ColumnMetadata is a column.
 message ColumnMetadata {
-  reserved 4, 5, 11, 12, 43;
-  reserved "clickhouse";
+  reserved 4 to 5, 11 to 12, 39 to 43, 45;
+  reserved "clickhouse", "identity_sequence", "snowflake", "identity_order", "aggregation", "databricks";
 
   string name = 1;
 
@@ -1601,9 +1175,8 @@ message ColumnMetadata {
   int64 identity_seed = 18;
   int64 identity_increment = 19;
 
-  // Each name=value: the options of a foreign table's column, with the value
-  // unquoted (PostgreSQL), and OPTIONS of Spanner and SETTINGS of ClickHouse, with
-  // the value as SQL.
+  // The options of a foreign table's column, each name=value with the value
+  // unquoted (PostgreSQL).
   repeated string options = 24;
 
   // The name of the DEFAULT constraint, which ALTER TABLE ... DROP CONSTRAINT
@@ -1657,26 +1230,20 @@ message ColumnMetadata {
   bool not_null_inherited = 37;
   string not_null_constraint_comment = 38;
 
-  // Such as CODEC(ZSTD(1)) of ClickHouse, or CONSTRAINT `c` NOT NULL ENABLE RELY of
-  // Hive.
+  // Such as CODEC(ZSTD(1)) of ClickHouse, SUM of an aggregate table of StarRocks
+  // and Doris, MASK s.f of Databricks, OPTIONS (...) of Spanner, or CONSTRAINT `c`
+  // NOT NULL ENABLE RELY of Hive.
   repeated string clauses = 46;
 
-  // The sequence of a Spanner identity column, as the parentheses after AS
-  // IDENTITY hold it. Empty when the column takes the database's default.
-  string identity_sequence = 39;
+  // The type as the CREATE states it, where type leaves something out: a
+  // collation or a nested comment (Databricks), an Iceberg type (Snowflake). Of a
+  // Snowflake table with a query, a column without it gets its type from the
+  // query.
+  string declared_type = 47;
 
-  // What only Snowflake states of the column.
-  SnowflakeMetadata snowflake = 40;
-
-  // Whether a Snowflake identity column hands out its values in order (ORDER).
-  bool identity_order = 41;
-
-  // How a StarRocks or Doris AGGREGATE KEY table merges the column, such as SUM
-  // or REPLACE_IF_NOT_NULL. Empty for a key column and in any other table.
-  string aggregation = 42;
-
-  // What only Databricks states of the column.
-  DatabricksColumnMetadata databricks = 45;
+  // What an identity column states beside its seed and increment, as SQL: ORDER or
+  // NOORDER (Snowflake), BIT_REVERSED_POSITIVE (Spanner).
+  string identity_options = 48;
 }
 
 // NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL partition.
@@ -1710,8 +1277,8 @@ message GenerationMetadata {
 
 // ViewMetadata is a view.
 message ViewMetadata {
-  reserved 15, 17;
-  reserved "hive", "options";
+  reserved 13 to 17, 22;
+  reserved "snowflake", "definer", "hive", "databricks", "options", "layout";
 
   string name = 1;
 
@@ -1757,21 +1324,17 @@ message ViewMetadata {
   // Whether its own conditions run before a query's (PostgreSQL).
   bool security_barrier = 20;
 
-  // Such as WITH SCHEMABINDING (SQL Server).
+  // Such as WITH SCHEMABINDING of SQL Server, TBLPROPERTIES ('k' = 'v') of Hive
+  // and Databricks, or DEFINER = u of ClickHouse.
   repeated string clauses = 21;
 
-  // What only Snowflake states of the view.
-  SnowflakeMetadata snowflake = 13;
+  // Such as SECURE VIEW or RECURSIVE VIEW (Snowflake).
+  string kind = 23;
 
-  // The user a ClickHouse view runs its query as.
-  string definer = 14;
+  // The tags and policies set on the view and its columns (Snowflake).
+  repeated string alters = 24;
 
-  // What only Databricks states of the view, as TableMetadata.databricks.
-  DatabricksTableMetadata databricks = 16;
-
-  // What the view is partitioned on (Hive), and its properties (Hive and
-  // Databricks). Unset for a Hive view whose statement the sync could not read.
-  TableLayoutMetadata layout = 22;
+  DefinitionState definition_state = 25;
 }
 
 // MongoDBViewMetadata is what a MongoDB view runs, which masking reads.
@@ -1799,6 +1362,9 @@ message DependencyColumn {
 // MaterializedViewMetadata is a materialized view. A field that TableMetadata has
 // too means the same.
 message MaterializedViewMetadata {
+  reserved 12 to 13, 15 to 16, 19;
+  reserved "snowflake", "layout", "hive", "databricks", "location";
+
   string name = 1;
 
   // The query. An older sync of Oracle stored the refresh clause before it.
@@ -1832,24 +1398,25 @@ message MaterializedViewMetadata {
   // Databricks.
   repeated ForeignKeyMetadata foreign_keys = 17;
 
-  // Databricks, Hive and StarRocks.
+  // Databricks and StarRocks.
   repeated string sorting_keys = 18;
 
-  // What only Snowflake states of the view.
-  SnowflakeMetadata snowflake = 12;
+  // Such as SECURE MATERIALIZED VIEW (Snowflake) or STREAMING TABLE (Databricks).
+  string kind = 20;
 
-  // How the engine lays the view's rows out, as TableMetadata.layout.
-  TableLayoutMetadata layout = 13;
+  // Such as CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION DROP ROW (Databricks).
+  repeated string elements = 21;
 
-  // What only Hive states of the view.
-  HiveTableMetadata hive = 15;
+  // Databricks, Doris, Hive, Snowflake and StarRocks.
+  repeated string clauses = 22;
 
-  // What only Databricks states of the materialized view or streaming table, as
-  // TableMetadata.databricks.
-  DatabricksTableMetadata databricks = 16;
+  // Snowflake.
+  repeated string alters = 23;
 
-  // Where the view's files are (Hive).
-  string location = 19;
+  // Databricks, Doris, Hive (PARTITIONED ON) and StarRocks.
+  string partition_by = 24;
+
+  DefinitionState definition_state = 25;
 }
 
 // DependencyTable names a table that another object depends on.
@@ -1861,6 +1428,9 @@ message DependencyTable {
 
 // FunctionMetadata is a function.
 message FunctionMetadata {
+  reserved 11;
+  reserved "snowflake";
+
   string name = 1;
 
   // The whole CREATE FUNCTION.
@@ -1883,12 +1453,15 @@ message FunctionMetadata {
 
   bool skip_dump = 10;
 
-  // What only Snowflake states of the function.
-  SnowflakeMetadata snowflake = 11;
+  // The tags set on it (Snowflake).
+  repeated string alters = 12;
 }
 
 // ProcedureMetadata is a procedure. Its fields mean the same as a function's.
 message ProcedureMetadata {
+  reserved 10;
+  reserved "snowflake";
+
   string name = 1;
 
   // The whole CREATE PROCEDURE.
@@ -1905,8 +1478,7 @@ message ProcedureMetadata {
 
   bool skip_dump = 8;
 
-  // What only Snowflake states of the procedure.
-  SnowflakeMetadata snowflake = 10;
+  repeated string alters = 11;
 }
 
 // PackageMetadata is a package (Oracle and MariaDB).
@@ -1939,8 +1511,8 @@ message PackageBodyMetadata {
 
 // IndexMetadata is an index, a primary key or a unique constraint.
 message IndexMetadata {
-  reserved 36, 37, 39;
-  reserved "search_partition_by", "search_order_by", "properties";
+  reserved 33 to 34, 36 to 37, 39;
+  reserved "null_filtered", "interleave_in", "search_partition_by", "search_order_by", "properties";
 
   string name = 1;
 
@@ -2038,9 +1610,8 @@ message IndexMetadata {
   // Spanner and SQL Server).
   string predicate = 32;
 
-  // Its settings, each name=value. The value is SQL for CockroachDB and Spanner,
-  // Extended JSON for MongoDB, and unquoted text for Cassandra, Doris, PostgreSQL
-  // and StarRocks.
+  // Its settings, each name=value. The value is SQL for CockroachDB, Extended JSON
+  // for MongoDB, and unquoted text for Cassandra, Doris, PostgreSQL and StarRocks.
   repeated string options = 35;
 
   // Whether the optimizer relies on the key it backs (Databricks, Hive and
@@ -2056,17 +1627,9 @@ message IndexMetadata {
   repeated bool nulls_first = 41;
 
   // Such as NULLS NOT DISTINCT of PostgreSQL, USING HASH of CockroachDB, FOR VALUE
-  // of a SQL Server XML index, PARTITION BY of a Spanner search index, or AS and the
-  // query of a synchronous materialized view of Doris.
+  // of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN `t` of Spanner, or
+  // AS and the query of a synchronous materialized view of Doris.
   repeated string clauses = 42;
-
-  // Whether the index leaves out a row with a NULL key (Spanner
-  // NULL_FILTERED).
-  bool null_filtered = 33;
-
-  // The table the index is interleaved in (Spanner), which is in the same
-  // schema.
-  string interleave_in = 34;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -2128,7 +1691,7 @@ message GridLevel {
 
 // StorageConfig is the settings of a spatial index (SQL Server).
 message StorageConfig {
-  reserved 2, 3, 4, 5, 6, 9;
+  reserved 2 to 6, 9;
   reserved "buffering", "tablespace", "work_tablespace", "sdo_level", "commit_interval", "drop_existing";
 
   int32 fillfactor = 1;
@@ -2152,7 +1715,7 @@ message StorageConfig {
 
 // DimensionalConfig is the column a spatial index is on (SQL Server).
 message DimensionalConfig {
-  reserved 3, 4, 5;
+  reserved 3 to 5;
   reserved "operator_class", "layer_gtype", "parallel_build";
 
   int32 dimensions = 1;
