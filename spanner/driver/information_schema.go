@@ -186,6 +186,16 @@ func (b *builder) schema(name string) *metadatapb.SchemaMetadata {
 	return schema
 }
 
+func (b *builder) addObject(schema string, object *metadatapb.ObjectMetadata) {
+	in := b.schema(schema)
+	in.OtherObjects = append(in.OtherObjects, object)
+}
+
+// clausesOf lists the clauses that are not empty.
+func clausesOf(clauses ...string) []string {
+	return slices.DeleteFunc(clauses, func(clause string) bool { return clause == "" })
+}
+
 // readDatabase reads the schemas and what belongs to no schema.
 func (b *builder) readDatabase(ctx context.Context) error {
 	schemas, err := b.read(ctx, "SCHEMATA", 1, "SCHEMA_NAME")
@@ -202,11 +212,10 @@ func (b *builder) readDatabase(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	for _, option := range options[""] {
-		// The dialect is set when a database is created, and not by DDL.
-		if !strings.HasPrefix(option, "database_dialect=") {
-			b.database.Options = append(b.database.Options, option)
-		}
+	// The dialect is set when a database is created, and not by DDL.
+	set := slices.DeleteFunc(options[""], func(option string) bool { return strings.HasPrefix(option, "database_dialect=") })
+	if len(set) > 0 {
+		b.database.Alters = []string{"SET " + deparse.Options(set)}
 	}
 	placements, err := b.read(ctx, "PLACEMENTS", 1, "PLACEMENT_NAME", "IS_DEFAULT")
 	if err != nil {
@@ -218,25 +227,39 @@ func (b *builder) readDatabase(ctx context.Context) error {
 	}
 	for _, row := range placements {
 		if !isTrue(row[1]) {
-			b.database.Placements = append(b.database.Placements, &metadatapb.PlacementMetadata{Name: row[0], Options: placementOptions[row[0]]})
+			b.database.OtherObjects = append(b.database.OtherObjects, &metadatapb.ObjectMetadata{
+				Type: deparse.Placement, Name: row[0], Clauses: clausesOf(deparse.Options(placementOptions[row[0]])),
+			})
 		}
 	}
 	groups, err := b.read(ctx, "LOCALITY_GROUP_OPTIONS", 2, "LOCALITY_GROUP_NAME", "OPTION_NAME", "OPTION_VALUE", "IS_INHERITED")
 	if err != nil {
 		return err
 	}
+	var names []string
+	groupOptions := make(map[string][]string)
 	for _, row := range groups {
-		n := len(b.database.LocalityGroups)
-		if n == 0 || b.database.LocalityGroups[n-1].Name != row[0] {
-			b.database.LocalityGroups = append(b.database.LocalityGroups, &metadatapb.LocalityGroupMetadata{Name: row[0]})
-			n++
+		if !slices.Contains(names, row[0]) {
+			names = append(names, row[0])
 		}
 		// The emulator states its own names for the options, with their types
 		// for values.
 		if name := row[1]; (name == "storage" || name == "ssd_to_hdd_spill_timespan") && row[2] != "" && !isTrue(row[3]) {
-			group := b.database.LocalityGroups[n-1]
-			group.Options = append(group.Options, name+"="+optionLiteral("STRING", row[2]))
+			groupOptions[row[0]] = append(groupOptions[row[0]], name+"="+optionLiteral("STRING", row[2]))
 		}
+	}
+	for _, name := range names {
+		group := &metadatapb.ObjectMetadata{Type: deparse.LocalityGroup, Name: name}
+		switch options := deparse.Options(groupOptions[name]); {
+		case name != deparse.DefaultLocalityGroup:
+			group.Clauses = clausesOf(options)
+		case options != "":
+			group.Alters = []string{"SET " + options}
+		default:
+			// Every database has it so.
+			continue
+		}
+		b.database.OtherObjects = append(b.database.OtherObjects, group)
 	}
 	return nil
 }
@@ -252,7 +275,7 @@ func (b *builder) readSequences(ctx context.Context) error {
 	}
 	for _, row := range sequences {
 		schema := b.schema(row[0])
-		schema.Sequences = append(schema.Sequences, &metadatapb.SequenceMetadata{Name: row[1], DataType: row[2], Options: options[key(row[0], row[1])]})
+		schema.Sequences = append(schema.Sequences, &metadatapb.SequenceMetadata{Name: row[1], DataType: row[2], Clauses: clausesOf(deparse.Options(options[key(row[0], row[1])]))})
 	}
 	return nil
 }
@@ -278,10 +301,20 @@ func (b *builder) readTables(ctx context.Context) error {
 			continue
 		}
 		name := key(row[0], row[1])
-		table := &metadatapb.TableMetadata{Name: row[1], Columns: columns[name], RowDeletionPolicy: row[6], Options: options[name]}
+		var interleave, deletion string
 		if row[3] != "" {
-			table.Interleave = &metadatapb.InterleaveMetadata{Table: row[3], InParent: row[4] != "IN", OnDelete: row[5]}
+			// The parent is in the same schema.
+			interleave = "INTERLEAVE IN PARENT " + deparse.Path(row[0], row[3])
+			if row[4] == "IN" {
+				interleave = "INTERLEAVE IN " + deparse.Path(row[0], row[3])
+			} else if row[5] != "" {
+				interleave += " ON DELETE " + row[5]
+			}
 		}
+		if row[6] != "" {
+			deletion = "ROW DELETION POLICY (" + row[6] + ")"
+		}
+		table := &metadatapb.TableMetadata{Name: row[1], Columns: columns[name], Clauses: clausesOf(interleave, deletion, deparse.Options(options[name]))}
 		b.tables[name] = table
 		schema := b.schema(row[0])
 		schema.Tables = append(schema.Tables, table)
@@ -349,7 +382,7 @@ func (b *builder) readColumns(ctx context.Context) (map[string][]*metadatapb.Col
 			if row[12] == "ALWAYS" {
 				column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
 			}
-			column.IdentitySequence = identitySequence(row[13], row[14], row[15], row[16])
+			column.IdentityOptions = identitySequence(row[13], row[14], row[15], row[16])
 		}
 		name := key(row[0], row[1])
 		columns[name] = append(columns[name], column)
@@ -430,14 +463,15 @@ func (b *builder) readIndexes(ctx context.Context) error {
 		// DDL does not take.
 		indexOptions := slices.DeleteFunc(options[name], func(option string) bool { return strings.HasPrefix(option, "system_optimized_") })
 		index := &metadatapb.IndexMetadata{
-			Name:         row[2],
-			Type:         row[3],
-			Unique:       isTrue(row[4]),
-			Primary:      row[3] == "PRIMARY_KEY",
-			NullFiltered: isTrue(row[5]),
-			InterleaveIn: row[6],
-			Predicate:    row[7],
-			Options:      indexOptions,
+			Name:      row[2],
+			Type:      row[3],
+			Unique:    isTrue(row[4]),
+			Primary:   row[3] == "PRIMARY_KEY",
+			Predicate: row[7],
+			Options:   indexOptions,
+		}
+		if isTrue(row[5]) {
+			index.Clauses = append(index.Clauses, deparse.NullFiltered)
 		}
 		partitionBy := strings.Split(row[9], "\x00")
 		var searchPartitionBy, searchOrderBy []string
@@ -470,6 +504,9 @@ func (b *builder) readIndexes(ctx context.Context) error {
 		}
 		if len(searchOrderBy) > 0 {
 			index.Clauses = append(index.Clauses, "ORDER BY "+strings.Join(searchOrderBy, ", "))
+		}
+		if row[6] != "" {
+			index.Clauses = append(index.Clauses, "INTERLEAVE IN "+deparse.Path(row[0], row[6]))
 		}
 		table.Indexes = append(table.Indexes, index)
 	}
@@ -546,11 +583,14 @@ func (b *builder) readChangeStreams(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	tablesOf := make(map[string][]*metadatapb.ChangeStreamTableMetadata)
+	tablesOf := make(map[string][]string)
 	for _, row := range tables {
-		tablesOf[key(row[:2]...)] = append(tablesOf[key(row[:2]...)], &metadatapb.ChangeStreamTableMetadata{
-			Schema: row[2], Table: row[3], AllColumns: isTrue(row[4]), Columns: columnsOf[key(row[:4]...)],
-		})
+		table := deparse.Path(row[2], row[3])
+		if !isTrue(row[4]) {
+			// One that lists no column watches the primary key alone.
+			table += "(" + deparse.NameList(columnsOf[key(row[:4]...)]) + ")"
+		}
+		tablesOf[key(row[:2]...)] = append(tablesOf[key(row[:2]...)], table)
 	}
 	options, err := b.options(ctx, "CHANGE_STREAM_OPTIONS", "CHANGE_STREAM_SCHEMA", "CHANGE_STREAM_NAME")
 	if err != nil {
@@ -561,10 +601,14 @@ func (b *builder) readChangeStreams(ctx context.Context) error {
 		return err
 	}
 	for _, row := range streams {
-		schema, name := b.schema(row[0]), key(row[:2]...)
-		schema.ChangeStreams = append(schema.ChangeStreams, &metadatapb.ChangeStreamMetadata{
-			Name: row[1], All: isTrue(row[2]), Tables: tablesOf[name], Options: options[name],
-		})
+		name := key(row[:2]...)
+		var watched string
+		if isTrue(row[2]) {
+			watched = "FOR ALL"
+		} else if len(tablesOf[name]) > 0 {
+			watched = "FOR " + strings.Join(tablesOf[name], ", ")
+		}
+		b.addObject(row[0], &metadatapb.ObjectMetadata{Type: deparse.ChangeStream, Name: row[1], Clauses: clausesOf(watched, deparse.Options(options[name]))})
 	}
 	return nil
 }
@@ -607,8 +651,8 @@ func (b *builder) readFunctions(ctx context.Context) error {
 // change stream.
 func (b *builder) isReadFunction(schema, name string) bool {
 	stream, ok := strings.CutPrefix(name, "READ_")
-	return ok && b.schemas[schema] != nil && slices.ContainsFunc(b.schemas[schema].ChangeStreams, func(s *metadatapb.ChangeStreamMetadata) bool {
-		return s.Name == stream
+	return ok && b.schemas[schema] != nil && slices.ContainsFunc(b.schemas[schema].OtherObjects, func(o *metadatapb.ObjectMetadata) bool {
+		return o.Type == deparse.ChangeStream && o.Name == stream
 	})
 }
 
@@ -621,13 +665,12 @@ func (b *builder) readModels(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	columnsOf := make(map[string][]*metadatapb.ColumnMetadata)
+	columnsOf := make(map[string][]string)
 	for _, row := range columns {
 		// Spanner finds a column that is not explicit at the endpoint.
 		if isTrue(row[6]) {
-			columnsOf[key(row[:3]...)] = append(columnsOf[key(row[:3]...)], &metadatapb.ColumnMetadata{
-				Name: row[4], Type: row[5], Options: columnOptions[key(row[0], row[1], row[2], row[4])],
-			})
+			column := append([]string{deparse.QuoteIdentifier(row[4]), row[5]}, clausesOf(deparse.Options(columnOptions[key(row[0], row[1], row[2], row[4])]))...)
+			columnsOf[key(row[:3]...)] = append(columnsOf[key(row[:3]...)], strings.Join(column, " "))
 		}
 	}
 	options, err := b.options(ctx, "MODEL_OPTIONS", "MODEL_SCHEMA", "MODEL_NAME")
@@ -639,13 +682,11 @@ func (b *builder) readModels(ctx context.Context) error {
 		return err
 	}
 	for _, row := range models {
-		schema := b.schema(row[0])
-		schema.Models = append(schema.Models, &metadatapb.ModelMetadata{
-			Name:    row[1],
-			Inputs:  columnsOf[key(row[0], row[1], "INPUT")],
-			Outputs: columnsOf[key(row[0], row[1], "OUTPUT")],
-			Options: options[key(row...)],
-		})
+		var input, output string
+		if in, out := columnsOf[key(row[0], row[1], "INPUT")], columnsOf[key(row[0], row[1], "OUTPUT")]; len(in) > 0 || len(out) > 0 {
+			input, output = "INPUT ("+strings.Join(in, ", ")+")", "OUTPUT ("+strings.Join(out, ", ")+")"
+		}
+		b.addObject(row[0], &metadatapb.ObjectMetadata{Type: deparse.Model, Name: row[1], Clauses: clausesOf(input, output, "REMOTE", deparse.Options(options[key(row...)]))})
 	}
 	return nil
 }
@@ -657,7 +698,7 @@ func (b *builder) readGrants(ctx context.Context) error {
 	}
 	for _, row := range roles {
 		if !isTrue(row[1]) {
-			b.database.Roles = append(b.database.Roles, &metadatapb.DatabaseRoleMetadata{Name: row[0]})
+			b.database.OtherObjects = append(b.database.OtherObjects, &metadatapb.ObjectMetadata{Type: deparse.Role, Name: row[0]})
 		}
 	}
 	members, err := b.read(ctx, "ROLE_GRANTEES", 2, "ROLE_NAME", "GRANTEE")
@@ -665,7 +706,7 @@ func (b *builder) readGrants(ctx context.Context) error {
 		return err
 	}
 	for _, row := range members {
-		b.database.Grants = append(b.database.Grants, &metadatapb.GrantMetadata{Role: row[1], ObjectType: "ROLE", Name: row[0]})
+		b.grant("ROLE "+deparse.QuoteIdentifier(row[0]), row[1])
 	}
 	for _, of := range []struct {
 		table, schema, name string
@@ -686,26 +727,29 @@ func (b *builder) readGrants(ctx context.Context) error {
 			return err
 		}
 		for _, row := range rows {
-			b.database.Grants = append(b.database.Grants, &metadatapb.GrantMetadata{
-				Role: row[2], Privilege: row[3], ObjectType: of.objectType(row[0], row[1]), Schema: row[0], Name: row[1],
-			})
+			b.grant(row[3]+" ON "+of.objectType(row[0], row[1])+" "+deparse.Path(row[0], row[1]), row[2])
 		}
 	}
 	columns, err := b.read(ctx, "COLUMN_PRIVILEGES", 5, "TABLE_SCHEMA", "TABLE_NAME", "GRANTEE", "PRIVILEGE_TYPE", "COLUMN_NAME")
 	if err != nil {
 		return err
 	}
-	granted := make(map[string]*metadatapb.GrantMetadata)
-	for _, row := range columns {
-		grant := granted[key(row[:4]...)]
-		if grant == nil {
-			grant = &metadatapb.GrantMetadata{Role: row[2], Privilege: row[3], ObjectType: b.relationType(row[0], row[1]), Schema: row[0], Name: row[1]}
-			granted[key(row[:4]...)] = grant
-			b.database.Grants = append(b.database.Grants, grant)
+	var granted []string
+	for i, row := range columns {
+		granted = append(granted, row[4])
+		// The rows of one grant are together.
+		if i+1 < len(columns) && slices.Equal(columns[i+1][:4], row[:4]) {
+			continue
 		}
-		grant.Columns = append(grant.Columns, row[4])
+		b.grant(row[3]+"("+deparse.NameList(granted)+") ON "+b.relationType(row[0], row[1])+" "+deparse.Path(row[0], row[1]), row[2])
+		granted = nil
 	}
 	return nil
+}
+
+// grant adds the grant of a role, or of a privilege on an object, to a role.
+func (b *builder) grant(what, role string) {
+	b.database.GrantStatements = append(b.database.GrantStatements, "GRANT "+what+" TO ROLE "+deparse.QuoteIdentifier(role))
 }
 
 func (b *builder) relationType(schema, name string) string {

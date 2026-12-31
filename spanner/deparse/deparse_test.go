@@ -37,18 +37,15 @@ func table(name string, columns ...string) *metadatapb.TableMetadata {
 // synced has names that sort against what they need.
 func synced() *metadatapb.DatabaseSchemaMetadata {
 	child, parent, other := table("Child", "Id", "N"), table("Root", "Id"), table("Other", "Id")
-	child.Interleave = &metadatapb.InterleaveMetadata{Table: "Root", InParent: true, OnDelete: "CASCADE"}
+	child.Clauses = []string{"INTERLEAVE IN PARENT Root ON DELETE CASCADE"}
 	child.Columns[1].Default = "s.Next(1)"
 	child.Indexes = append(child.Indexes, &metadatapb.IndexMetadata{Name: "ByN", Expressions: []string{"N"}, Descending: []bool{true}, StoringColumns: []string{"Id"}})
 	child.ForeignKeys = []*metadatapb.ForeignKeyMetadata{{Name: "ToOther", Columns: []string{"N"}, ReferencedSchema: "s", ReferencedTable: "Other", ReferencedColumns: []string{"Id"}, OnDelete: "NO ACTION"}}
 	return &metadatapb.DatabaseSchemaMetadata{
-		Name:    "db",
-		Options: []string{"default_leader='us-central1'"},
-		Roles:   []*metadatapb.DatabaseRoleMetadata{{Name: "reader"}},
-		Grants: []*metadatapb.GrantMetadata{
-			{Role: "reader", Privilege: "SELECT", ObjectType: "TABLE", Name: "Child", Columns: []string{"Id", "N"}},
-			{Role: "reader", Privilege: "SELECT", ObjectType: "VIEW", Name: "AView"},
-		},
+		Name:            "db",
+		Alters:          []string{"SET OPTIONS (default_leader='us-central1')"},
+		OtherObjects:    []*metadatapb.ObjectMetadata{{Type: Role, Name: "reader"}},
+		GrantStatements: []string{"GRANT SELECT(Id, N) ON TABLE Child TO ROLE reader", "GRANT SELECT ON VIEW AView TO ROLE reader"},
 		Schemas: []*metadatapb.SchemaMetadata{
 			{
 				Tables: []*metadatapb.TableMetadata{child, parent},
@@ -59,7 +56,7 @@ func synced() *metadatapb.DatabaseSchemaMetadata {
 			},
 			{
 				Name:      "s",
-				Sequences: []*metadatapb.SequenceMetadata{{Name: "Ids", Options: []string{"sequence_kind='bit_reversed_positive'"}}},
+				Sequences: []*metadatapb.SequenceMetadata{{Name: "Ids", Clauses: []string{"OPTIONS (sequence_kind='bit_reversed_positive')"}}},
 				Functions: []*metadatapb.FunctionMetadata{{Name: "Next", Definition: "CREATE FUNCTION s.Next(x INT64) RETURNS INT64 AS (x + 1)"}},
 				Tables:    []*metadatapb.TableMetadata{other},
 			},
@@ -139,23 +136,40 @@ func TestMissingColumns(t *testing.T) {
 func TestNarrowedGrants(t *testing.T) {
 	metadata := &metadatapb.DatabaseSchemaMetadata{
 		Schemas: []*metadatapb.SchemaMetadata{{
-			Models:        []*metadatapb.ModelMetadata{{Name: "M"}},
-			ChangeStreams: []*metadatapb.ChangeStreamMetadata{{Name: "C", All: true}},
+			Name: "s",
+			OtherObjects: []*metadatapb.ObjectMetadata{
+				{Type: Model, Name: "M", Clauses: []string{"REMOTE"}},
+				{Type: ChangeStream, Name: "C", Clauses: []string{"FOR ALL"}},
+			},
 		}},
-		Grants: []*metadatapb.GrantMetadata{
-			{Role: "r", Privilege: "EXECUTE", ObjectType: "MODEL", Name: "M"},
-			{Role: "r", Privilege: "SELECT", ObjectType: "CHANGE STREAM", Name: "C"},
-			{Role: "r", Privilege: "EXECUTE", ObjectType: "TABLE FUNCTION", Name: "READ_C"},
-			{Role: "r", ObjectType: "ROLE", Name: "reader"},
+		GrantStatements: []string{
+			"GRANT EXECUTE ON MODEL s.M TO ROLE r",
+			"GRANT SELECT ON CHANGE STREAM s.C TO ROLE r",
+			"GRANT EXECUTE ON TABLE FUNCTION s.READ_C TO ROLE r",
+			"GRANT ROLE reader TO ROLE r",
 		},
 	}
 	require.Equal(t, script(
-		"CREATE CHANGE STREAM C FOR ALL", "CREATE MODEL M REMOTE",
-		"GRANT EXECUTE ON MODEL M TO ROLE r", "GRANT SELECT ON CHANGE STREAM C TO ROLE r",
-		"GRANT EXECUTE ON TABLE FUNCTION READ_C TO ROLE r", "GRANT ROLE reader TO ROLE r",
+		"CREATE SCHEMA s", "CREATE CHANGE STREAM s.C FOR ALL", "CREATE MODEL s.M REMOTE",
+		"GRANT EXECUTE ON MODEL s.M TO ROLE r", "GRANT SELECT ON CHANGE STREAM s.C TO ROLE r",
+		"GRANT EXECUTE ON TABLE FUNCTION s.READ_C TO ROLE r", "GRANT ROLE reader TO ROLE r",
 	), render(t, metadata))
-	metadata.Schemas[0].Models, metadata.Schemas[0].ChangeStreams = nil, nil
-	require.Equal(t, script("GRANT ROLE reader TO ROLE r"), render(t, metadata))
+	metadata.Schemas[0].OtherObjects = nil
+	require.Equal(t, script("CREATE SCHEMA s", "GRANT ROLE reader TO ROLE r"), render(t, metadata))
+}
+
+// TestInterleavedOrder writes a table after the one it is interleaved in, which
+// it names with the words of the clause around it.
+func TestInterleavedOrder(t *testing.T) {
+	for clause, want := range map[string]string{
+		"INTERLEAVE IN PARENT s.Z ON DELETE NO ACTION":   "s.z",
+		"INTERLEAVE IN PARENT Z":                         ".z",
+		"INTERLEAVE IN Z":                                ".z",
+		"INTERLEAVE IN `Parent`":                         ".parent",
+		"INTERLEAVE IN PARENT `Order` ON DELETE CASCADE": ".order",
+	} {
+		require.Equal(t, []string{want}, tableReferences(&metadatapb.TableMetadata{Clauses: []string{clause, "ROW DELETION POLICY (OLDER_THAN(Child, INTERVAL 1 DAY))"}}), clause)
+	}
 }
 
 // TestCTENames does not take the name of a CTE for the object it hides.

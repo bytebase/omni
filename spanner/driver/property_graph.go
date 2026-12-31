@@ -4,8 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/spanner/deparse"
 )
 
 // propertyGraph is PROPERTY_GRAPH_METADATA_JSON, as the reference documents it:
@@ -59,46 +61,61 @@ func (b *builder) readPropertyGraphs(ctx context.Context) error {
 				properties[label.Name][name] = true
 			}
 		}
-		schema := b.schema(row[0])
-		schema.PropertyGraphs = append(schema.PropertyGraphs, &metadatapb.PropertyGraphMetadata{
-			Name:  row[1],
-			Nodes: graphElements(graph.NodeTables, properties),
-			Edges: graphElements(graph.EdgeTables, properties),
-		})
+		clauses := []string{graphTables("NODE", graph.NodeTables, properties)}
+		if len(graph.EdgeTables) > 0 {
+			clauses = append(clauses, graphTables("EDGE", graph.EdgeTables, properties))
+		}
+		b.addObject(row[0], &metadatapb.ObjectMetadata{Type: deparse.PropertyGraph, Name: row[1], Clauses: clauses})
 	}
 	return nil
 }
 
-func graphElements(elements []graphElement, properties map[string]map[string]bool) []*metadatapb.GraphElementMetadata {
-	var converted []*metadatapb.GraphElementMetadata
+// graphTables renders the NODE TABLES or EDGE TABLES of a property graph.
+func graphTables(kind string, elements []graphElement, properties map[string]map[string]bool) string {
+	tables := make([]string, 0, len(elements))
 	for _, element := range elements {
-		c := &metadatapb.GraphElementMetadata{
-			Name:              element.Name,
-			Schema:            element.BaseSchemaName,
-			Table:             element.BaseTableName,
-			KeyColumns:        element.KeyColumns,
-			DynamicLabel:      element.DynamicLabelExpr,
-			DynamicProperties: element.DynamicPropertyExpr,
-			Source:            element.SourceNodeTable.metadata(),
-			Destination:       element.DestinationNodeTable.metadata(),
+		var b strings.Builder
+		b.WriteString("\n    " + deparse.Path(element.BaseSchemaName, element.BaseTableName))
+		if element.Name != element.BaseTableName {
+			b.WriteString(" AS " + deparse.QuoteIdentifier(element.Name))
 		}
-		for _, name := range element.LabelNames {
-			label := &metadatapb.GraphLabelMetadata{Name: name}
+		b.WriteString(" KEY (" + deparse.NameList(element.KeyColumns) + ")")
+		b.WriteString(element.SourceNodeTable.clause("SOURCE"))
+		b.WriteString(element.DestinationNodeTable.clause("DESTINATION"))
+		for _, label := range element.LabelNames {
+			b.WriteString(" LABEL " + deparse.QuoteIdentifier(label))
+			var stated []string
 			for _, property := range element.PropertyDefinitions {
-				if properties[name][property.PropertyDeclarationName] {
-					label.Properties = append(label.Properties, &metadatapb.GraphPropertyMetadata{Name: property.PropertyDeclarationName, Expression: property.ValueExpressionSQL})
+				if !properties[label][property.PropertyDeclarationName] {
+					continue
 				}
+				name, value := deparse.QuoteIdentifier(property.PropertyDeclarationName), property.ValueExpressionSQL
+				if value != name {
+					value += " AS " + name
+				}
+				stated = append(stated, value)
 			}
-			c.Labels = append(c.Labels, label)
+			if len(stated) == 0 {
+				b.WriteString(" NO PROPERTIES")
+			} else {
+				b.WriteString(" PROPERTIES (" + strings.Join(stated, ", ") + ")")
+			}
 		}
-		converted = append(converted, c)
+		if element.DynamicLabelExpr != "" {
+			b.WriteString(" DYNAMIC LABEL (" + element.DynamicLabelExpr + ")")
+		}
+		if element.DynamicPropertyExpr != "" {
+			b.WriteString(" DYNAMIC PROPERTIES (" + element.DynamicPropertyExpr + ")")
+		}
+		tables = append(tables, b.String())
 	}
-	return converted
+	return kind + " TABLES (" + strings.Join(tables, ",") + ")"
 }
 
-func (r *graphNodeReference) metadata() *metadatapb.GraphNodeReferenceMetadata {
+// clause renders the nodes an edge starts or ends at, and nothing for a node.
+func (r *graphNodeReference) clause(end string) string {
 	if r == nil {
-		return nil
+		return ""
 	}
-	return &metadatapb.GraphNodeReferenceMetadata{Node: r.NodeTableName, Columns: r.EdgeTableColumns, NodeColumns: r.NodeTableColumns}
+	return " " + end + " KEY (" + deparse.NameList(r.EdgeTableColumns) + ") REFERENCES " + deparse.QuoteIdentifier(r.NodeTableName) + " (" + deparse.NameList(r.NodeTableColumns) + ")"
 }

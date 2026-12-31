@@ -33,9 +33,9 @@
               "primary": true
             }
           ],
-          "interleave": {
-            "table": "Root"
-          }
+          "clauses": [
+            "INTERLEAVE IN Root"
+          ]
         },
         {
           "name": "Baby",
@@ -74,11 +74,9 @@
               "primary": true
             }
           ],
-          "interleave": {
-            "table": "Child",
-            "inParent": true,
-            "onDelete": "CASCADE"
-          }
+          "clauses": [
+            "INTERLEAVE IN PARENT Child ON DELETE CASCADE"
+          ]
         },
         {
           "name": "Child",
@@ -112,7 +110,9 @@
                 false
               ],
               "type": "INDEX",
-              "interleaveIn": "Root"
+              "clauses": [
+                "INTERLEAVE IN Root"
+              ]
             },
             {
               "name": "PRIMARY_KEY",
@@ -129,12 +129,10 @@
               "primary": true
             }
           ],
-          "interleave": {
-            "table": "Root",
-            "inParent": true,
-            "onDelete": "CASCADE"
-          },
-          "rowDeletionPolicy": "OLDER_THAN(Stamp, INTERVAL 7 DAY)"
+          "clauses": [
+            "INTERLEAVE IN PARENT Root ON DELETE CASCADE",
+            "ROW DELETION POLICY (OLDER_THAN(Stamp, INTERVAL 7 DAY))"
+          ]
         },
         {
           "name": "Documents",
@@ -182,7 +180,9 @@
               "storingColumns": [
                 "Embedding"
               ],
-              "nullFiltered": true
+              "clauses": [
+                "NULL_FILTERED"
+              ]
             },
             {
               "name": "DocumentsSearch",
@@ -384,7 +384,7 @@
               "type": "INT64",
               "isIdentity": true,
               "identityGeneration": "BY_DEFAULT",
-              "identitySequence": "BIT_REVERSED_POSITIVE SKIP RANGE 1, 1000 START COUNTER WITH 50"
+              "identityOptions": "BIT_REVERSED_POSITIVE SKIP RANGE 1, 1000 START COUNTER WITH 50"
             },
             {
               "name": "Other",
@@ -741,156 +741,61 @@
         {
           "name": "Skips",
           "dataType": "INT64",
-          "options": [
-            "sequence_kind='bit_reversed_positive'",
-            "skip_range_max=1000",
-            "skip_range_min=1",
-            "start_with_counter=50"
+          "clauses": [
+            "OPTIONS (sequence_kind='bit_reversed_positive', skip_range_max=1000, skip_range_min=1, start_with_counter=50)"
           ]
         },
         {
           "name": "ZIds",
           "dataType": "INT64",
-          "options": [
-            "sequence_kind='bit_reversed_positive'"
+          "clauses": [
+            "OPTIONS (sequence_kind='bit_reversed_positive')"
           ]
         }
       ],
-      "changeStreams": [
+      "otherObjects": [
         {
+          "type": "CHANGE STREAM",
           "name": "Changes",
-          "tables": [
-            {
-              "table": "Root",
-              "columns": [
-                "Name"
-              ]
-            },
-            {
-              "schema": "sales",
-              "table": "Orders",
-              "allColumns": true
-            }
-          ],
-          "options": [
-            "retention_period='36h'"
+          "clauses": [
+            "FOR Root(Name), sales.Orders",
+            "OPTIONS (retention_period='36h')"
           ]
         },
         {
+          "type": "CHANGE STREAM",
           "name": "Everything",
-          "all": true
+          "clauses": [
+            "FOR ALL"
+          ]
         },
         {
+          "type": "CHANGE STREAM",
           "name": "Keys",
-          "tables": [
-            {
-              "table": "Child"
-            }
+          "clauses": [
+            "FOR Child()"
           ]
         },
         {
+          "type": "CHANGE STREAM",
           "name": "Nothing"
-        }
-      ],
-      "models": [
+        },
         {
+          "type": "MODEL",
           "name": "Predict",
-          "inputs": [
-            {
-              "name": "x",
-              "type": "STRING(MAX)",
-              "options": [
-                "required=TRUE"
-              ]
-            }
-          ],
-          "outputs": [
-            {
-              "name": "y",
-              "type": "STRING(MAX)",
-              "options": [
-                "required=TRUE"
-              ]
-            }
-          ],
-          "options": [
-            "endpoint='//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e'"
+          "clauses": [
+            "INPUT (x STRING(MAX) OPTIONS (required=TRUE))",
+            "OUTPUT (y STRING(MAX) OPTIONS (required=TRUE))",
+            "REMOTE",
+            "OPTIONS (endpoint='//aiplatform.googleapis.com/projects/p/locations/l/endpoints/e')"
           ]
-        }
-      ],
-      "propertyGraphs": [
+        },
         {
+          "type": "PROPERTY GRAPH",
           "name": "Family",
-          "nodes": [
-            {
-              "name": "Root",
-              "table": "Root",
-              "keyColumns": [
-                "Id"
-              ],
-              "labels": [
-                {
-                  "name": "Person",
-                  "properties": [
-                    {
-                      "name": "FullName",
-                      "expression": "Name"
-                    }
-                  ]
-                },
-                {
-                  "name": "Thing",
-                  "properties": [
-                    {
-                      "name": "Id",
-                      "expression": "Id"
-                    }
-                  ]
-                }
-              ]
-            }
-          ],
-          "edges": [
-            {
-              "name": "Knows",
-              "table": "Knows",
-              "keyColumns": [
-                "Id",
-                "Other"
-              ],
-              "labels": [
-                {
-                  "name": "Knows",
-                  "properties": [
-                    {
-                      "name": "Since",
-                      "expression": "Since"
-                    }
-                  ]
-                },
-                {
-                  "name": "Bare"
-                }
-              ],
-              "source": {
-                "node": "Root",
-                "columns": [
-                  "Id"
-                ],
-                "nodeColumns": [
-                  "Id"
-                ]
-              },
-              "destination": {
-                "node": "Root",
-                "columns": [
-                  "Other"
-                ],
-                "nodeColumns": [
-                  "Id"
-                ]
-              }
-            }
+          "clauses": [
+            "NODE TABLES (\n    Root KEY (Id) LABEL Person PROPERTIES (Name AS FullName) LABEL Thing PROPERTIES (Id))",
+            "EDGE TABLES (\n    Knows KEY (Id, Other) SOURCE KEY (Id) REFERENCES Root (Id) DESTINATION KEY (Other) REFERENCES Root (Id) LABEL Knows PROPERTIES (Since) LABEL Bare NO PROPERTIES)"
           ]
         }
       ]
@@ -925,7 +830,9 @@
                 false
               ],
               "type": "INDEX",
-              "interleaveIn": "Orders"
+              "clauses": [
+                "INTERLEAVE IN sales.Orders"
+              ]
             },
             {
               "name": "PRIMARY_KEY",
@@ -942,11 +849,9 @@
               "primary": true
             }
           ],
-          "interleave": {
-            "table": "Orders",
-            "inParent": true,
-            "onDelete": "NO ACTION"
-          }
+          "clauses": [
+            "INTERLEAVE IN PARENT sales.Orders ON DELETE NO ACTION"
+          ]
         },
         {
           "name": "Orders",
@@ -1068,8 +973,8 @@
         {
           "name": "Ids",
           "dataType": "INT64",
-          "options": [
-            "sequence_kind='bit_reversed_positive'"
+          "clauses": [
+            "OPTIONS (sequence_kind='bit_reversed_positive')"
           ]
         }
       ]
@@ -1078,7 +983,7 @@
       "name": "unused"
     }
   ],
-  "options": [
-    "default_sequence_kind='bit_reversed_positive'"
+  "alters": [
+    "SET OPTIONS (default_sequence_kind='bit_reversed_positive')"
   ]
 }
