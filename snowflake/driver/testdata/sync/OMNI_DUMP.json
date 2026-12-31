@@ -153,7 +153,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_13e6cce3-7566-4026-9df0-ca9d5a9b9997",
+              "name": "SYS_CONSTRAINT_0869fdaf-c3c9-4c64-a195-e99be198a72b",
               "expressions": [
                 "a b"
               ],
@@ -359,6 +359,31 @@
           "query": "SELECT ID FROM Z_BASE.\"Parent\""
         },
         {
+          "name": "A_GROUPED",
+          "columns": [
+            {
+              "name": "REGION",
+              "position": 1,
+              "nullable": true,
+              "type": "TEXT(20)"
+            },
+            {
+              "name": "N",
+              "position": 2,
+              "nullable": true,
+              "type": "NUMBER(18,0)"
+            }
+          ],
+          "kind": "DYNAMIC TABLE",
+          "clauses": [
+            "target_lag = '7 days'",
+            "refresh_mode = AUTO",
+            "initialize = ON_SCHEDULE",
+            "warehouse = OMNI_WH"
+          ],
+          "query": "SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION"
+        },
+        {
           "name": "A_HYBRID",
           "columns": [
             {
@@ -375,7 +400,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_5eb17220-c582-49a1-b7d5-08de1e86812d",
+              "name": "SYS_CONSTRAINT_f80dff10-3406-4d57-af3c-9eac9601291e",
               "expressions": [
                 "ID"
               ],
@@ -387,7 +412,7 @@
           ],
           "foreignKeys": [
             {
-              "name": "SYS_CONSTRAINT_cd0c415e-7eb8-40e0-8170-e580e885c008",
+              "name": "SYS_CONSTRAINT_a9859fe7-04d4-46e2-8296-9cda3e5fdad1",
               "columns": [
                 "Z_ID"
               ],
@@ -491,7 +516,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_135a2cad-c6c7-419c-bb8b-62c1280fe7df",
+              "name": "SYS_CONSTRAINT_ddd9e2d6-14c8-4d1f-88ca-4130fbcf27e4",
               "expressions": [
                 "B"
               ],
@@ -514,7 +539,7 @@
               "rely": true
             },
             {
-              "name": "SYS_CONSTRAINT_7059b440-0dcb-4cd7-bb2d-6fb04972c30f",
+              "name": "SYS_CONSTRAINT_d44f13f8-30fa-4f0f-b05f-9b9d40574307",
               "expressions": [
                 "A"
               ],
@@ -523,7 +548,7 @@
               "isConstraint": true
             },
             {
-              "name": "SYS_CONSTRAINT_eedb8150-ae2b-4ea1-95c2-636b29d7bd73",
+              "name": "SYS_CONSTRAINT_fa29e37e-1042-45f4-8e23-587d2619e582",
               "expressions": [
                 "C",
                 "d e"
@@ -547,7 +572,7 @@
               "rely": true
             },
             {
-              "name": "SYS_CONSTRAINT_1769c51e-b3fe-495f-bbfd-8ceb56719b0b",
+              "name": "SYS_CONSTRAINT_d8a90f01-b8b0-429c-a2d4-22dd79de93a3",
               "columns": [
                 "C"
               ],
@@ -772,7 +797,7 @@
           ],
           "foreignKeys": [
             {
-              "name": "SYS_CONSTRAINT_708e479e-2510-4706-8803-d1e32737348d",
+              "name": "SYS_CONSTRAINT_574fe41a-b154-4f31-baad-e05500f060d7",
               "columns": [
                 "ID"
               ],
@@ -1117,7 +1142,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_d19fdd37-4132-44ce-81d6-130a7c1d0120",
+              "name": "SYS_CONSTRAINT_7f6e18d6-fa61-45db-b0f1-1cd0635bfcb1",
               "expressions": [
                 "ID"
               ],
@@ -1127,7 +1152,7 @@
               "isConstraint": true
             },
             {
-              "name": "SYS_CONSTRAINT_16e517b4-ccb2-46d5-8e23-7f8f32e17614",
+              "name": "SYS_CONSTRAINT_a63e26bc-4609-48db-9769-f3161813c4e4",
               "expressions": [
                 "D"
               ],
@@ -1196,7 +1221,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_66362b9c-fc45-4fb0-bc14-c515a3427a01",
+              "name": "SYS_CONSTRAINT_cd65f400-efe4-4aae-90c9-ce767edd6bf5",
               "expressions": [
                 "ID"
               ],
@@ -1264,7 +1289,7 @@
           ],
           "indexes": [
             {
-              "name": "SYS_CONSTRAINT_902f96a9-7918-4a8e-a080-aec5c72729b8",
+              "name": "SYS_CONSTRAINT_29bf18d1-890d-4e70-b7ac-ea1031cd16c2",
               "expressions": [
                 "ID"
               ],
@@ -1358,7 +1383,7 @@
           ],
           "foreignKeys": [
             {
-              "name": "SYS_CONSTRAINT_91299793-28b2-45ce-b530-de922e97c051",
+              "name": "SYS_CONSTRAINT_2642553e-aa97-4b66-8a1a-c64ea0771da2",
               "columns": [
                 "C"
               ],
@@ -1487,7 +1512,7 @@
               "isConstraint": true
             },
             {
-              "name": "SYS_CONSTRAINT_637f95c3-4abf-427b-9bf8-31878b0ff3b9",
+              "name": "SYS_CONSTRAINT_31a4591a-eff7-484a-b8f0-37458082bdd3",
               "expressions": [
                 "S"
               ],
@@ -1724,6 +1749,11 @@
           "alters": [
             "SET TAG OMNI_DUMP.Z_BASE.Z_TAG='a'"
           ]
+        },
+        {
+          "name": "A_OUT",
+          "definition": "CREATE OR REPLACE PROCEDURE OMNI_DUMP.A_APP.A_OUT(\"X\" NUMBER(38,0), \"OUT\" OUT VARCHAR)\nRETURNS VARCHAR\nLANGUAGE SQL\nEXECUTE AS OWNER\nAS 'BEGIN \"OUT\" := X; RETURN 1; END';",
+          "signature": "A_OUT(NUMBER, VARCHAR)"
         }
       ],
       "streams": [
@@ -1800,7 +1830,7 @@
       "tasks": [
         {
           "name": "A_JOIN",
-          "id": "01c96dc3-3149-ed53-0000-000000002948",
+          "id": "01c970ee-55ff-4a21-0000-0000000029ca",
           "owner": "OMNI_ROLE",
           "warehouse": "OMNI_WH",
           "predecessors": [
@@ -1813,7 +1843,7 @@
         },
         {
           "name": "A_LAST",
-          "id": "01c96dc3-7d89-1196-0000-000000002887",
+          "id": "01c970ee-776b-d156-0000-000000002950",
           "owner": "OMNI_ROLE",
           "warehouse": "OMNI_WH",
           "state": "STATE_SUSPENDED",
@@ -1824,7 +1854,7 @@
         },
         {
           "name": "A_LEAF",
-          "id": "01c96dc3-a98e-2fd7-0000-000000002886",
+          "id": "01c970ee-f693-3e95-0000-0000000029c8",
           "owner": "OMNI_ROLE",
           "comment": "after the root",
           "warehouse": "OMNI_WH",
@@ -1839,7 +1869,7 @@
         },
         {
           "name": "Z_ROOT",
-          "id": "01c96dc3-2ece-717b-0000-0000000029c0",
+          "id": "01c970ee-d3ea-865d-0000-000000002a01",
           "owner": "OMNI_ROLE",
           "warehouse": "OMNI_WH",
           "schedule": "60 MINUTE",
@@ -2286,7 +2316,7 @@
       "tasks": [
         {
           "name": "a leaf",
-          "id": "01c96dc3-30b1-456e-0000-0000000029c1",
+          "id": "01c970ee-1375-9d57-0000-0000000028cf",
           "owner": "OMNI_ROLE",
           "warehouse": "OMNI_WH",
           "predecessors": [
@@ -2297,7 +2327,7 @@
         },
         {
           "name": "a task",
-          "id": "01c96dc3-9770-5bf0-0000-000000002947",
+          "id": "01c970ee-cd11-7a31-0000-0000000029c9",
           "owner": "OMNI_ROLE",
           "comment": "it's \\\\ \"quoted\"",
           "warehouse": "OMNI_WH",

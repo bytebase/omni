@@ -291,6 +291,11 @@
 < ok - -
 > exec
 |
+| -- Snowflake derives a key from its GROUP BY.
+| CREATE DYNAMIC TABLE A_APP.A_GROUPED TARGET_LAG = '7 days' WAREHOUSE = OMNI_WH INITIALIZE = ON_SCHEDULE AS SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
+< ok - -
+> exec
+|
 | CREATE TRANSIENT DYNAMIC TABLE A_APP.A_FROZEN TARGET_LAG = DOWNSTREAM WAREHOUSE = OMNI_WH INITIALIZATION_WAREHOUSE = OMNI_WH INITIALIZE = ON_SCHEDULE FROZEN WHERE (ID < 0) AS SELECT ID FROM Z_BASE."Parent";
 < ok - -
 > exec
@@ -453,6 +458,10 @@
 > exec
 |
 | CREATE SECURE FUNCTION A_APP.A_ROWS() RETURNS TABLE (ID NUMBER) AS 'SELECT ID FROM OMNI_DUMP.A_APP.A_VIEW';
+< ok - -
+> exec
+|
+| CREATE PROCEDURE A_APP.A_OUT(X NUMBER, "OUT" OUT VARCHAR) RETURNS VARCHAR LANGUAGE SQL AS 'BEGIN "OUT" := X; RETURN 1; END';
 < ok - -
 > exec
 |
@@ -683,9 +692,6 @@
 < row
 : string
 | OMNI_DUMP
-< row
-: string
-| OMNI_PROBE
 < row
 : string
 | OMNI_RECORD
@@ -5281,6 +5287,77 @@
 : string
 | A_APP
 : string
+| A_GROUPED
+: string
+| REGION
+: string
+| 1
+: null
+: string
+| YES
+: string
+| TEXT
+: null
+: null
+: string
+|
+: string
+|
+: string
+|
+: string
+| 20
+: null
+: null
+: null
+: string
+| NO
+: null
+: null
+: null
+: string
+| COLUMN
+: null
+< row
+: string
+| A_APP
+: string
+| A_GROUPED
+: string
+| N
+: string
+| 2
+: null
+: string
+| YES
+: string
+| NUMBER
+: null
+: null
+: string
+|
+: string
+|
+: string
+|
+: null
+: string
+| 18
+: string
+| 0
+: null
+: string
+| NO
+: null
+: null
+: null
+: string
+| COLUMN
+: null
+< row
+: string
+| A_APP
+: string
 | A_HYBRID
 : string
 | ID
@@ -9360,6 +9437,27 @@
 : string
 | A_APP
 : string
+| A_GROUPED
+: string
+| BASE TABLE
+: string
+| NO
+: string
+| NO
+: string
+| YES
+: string
+| NO
+: string
+| 0
+: string
+| 0
+: string
+|
+< row
+: string
+| A_APP
+: string
 | A_HYBRID
 : string
 | BASE TABLE
@@ -9985,7 +10083,7 @@
 < column "error_logging" "TEXT" "string"
 < column "is_cluster_by_auto" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:12.724-08:00
+: time 2026-12-31T07:41:50.817-08:00
 : string
 | A_AUTO
 : string
@@ -10035,7 +10133,7 @@
 : string
 | Y
 < row
-: time 2026-12-30T18:11:46.318-08:00
+: time 2026-12-31T07:42:15.258-08:00
 : string
 | A_BARE
 : string
@@ -10084,7 +10182,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:08.727-08:00
+: time 2026-12-31T07:41:46.183-08:00
 : string
 | A_CHILD
 : string
@@ -10134,7 +10232,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:19.325-08:00
+: time 2026-12-31T07:41:56.331-08:00
 : string
 | A_CLUSTERED
 : string
@@ -10184,7 +10282,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:10.145-08:00
+: time 2026-12-31T07:41:47.655-08:00
 : string
 | A_COUNTED
 : string
@@ -10234,7 +10332,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:17.022-08:00
+: time 2026-12-31T07:41:54.427-08:00
 : string
 | A_DYNAMIC
 : string
@@ -10284,7 +10382,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:24.132-08:00
+: time 2026-12-31T07:42:01.243-08:00
 : string
 | A_DYNAMIC_ICEBERG
 : string
@@ -10334,7 +10432,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:17.897-08:00
+: time 2026-12-31T07:41:55.095-08:00
 : string
 | A_EVENTS
 : string
@@ -10384,7 +10482,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:44.384-08:00
+: time 2026-12-31T07:42:13.68-08:00
 : string
 | A_EXTERNAL
 : string
@@ -10433,7 +10531,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:45.489-08:00
+: time 2026-12-31T07:42:14.596-08:00
 : string
 | A_FILED
 : string
@@ -10482,7 +10580,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:20.427-08:00
+: time 2026-12-31T07:41:57.564-08:00
 : string
 | A_FROZEN
 : string
@@ -10532,7 +10630,57 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:42.455-08:00
+: time 2026-12-31T07:41:57.079-08:00
+: string
+| A_GROUPED
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+| TABLE
+: string
+|
+: string
+|
+: string
+| 0
+: string
+| 0
+: string
+| OMNI_ROLE
+: string
+| 1
+: string
+| OFF
+: string
+| ON
+: string
+| N
+: string
+| N
+: string
+| ROLE
+: string
+| N
+: string
+| N
+: string
+| N
+: string
+| Y
+: string
+| N
+: string
+| N
+: string
+| OFF
+: string
+| OFF
+: string
+| N
+< row
+: time 2026-12-31T07:42:12.301-08:00
 : string
 | A_HYBRID
 : string
@@ -10580,7 +10728,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:18.496-08:00
+: time 2026-12-31T07:41:55.638-08:00
 : string
 | A_ICEBERG
 : string
@@ -10630,7 +10778,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:18.165-08:00
+: time 2026-12-31T07:41:55.354-08:00
 : string
 | A_INTERACTIVE
 : string
@@ -10680,7 +10828,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:10.946-08:00
+: time 2026-12-31T07:41:48.475-08:00
 : string
 | A_INTERVALS
 : string
@@ -10730,7 +10878,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | A_KEYS
 : string
@@ -10780,7 +10928,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:25.946-08:00
+: time 2026-12-31T07:42:02.627-08:00
 : string
 | A_LAKE
 : string
@@ -10830,7 +10978,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:11.786-08:00
+: time 2026-12-31T07:41:49.892-08:00
 : string
 | A_NESTED
 : string
@@ -10880,7 +11028,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:12.363-08:00
+: time 2026-12-31T07:41:50.475-08:00
 : string
 | A_OPTIONS
 : string
@@ -10930,7 +11078,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:44.794-08:00
+: time 2026-12-31T07:42:13.983-08:00
 : string
 | A_PARTITIONED
 : string
@@ -10979,7 +11127,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:27.156-08:00
+: time 2026-12-31T07:42:03.886-08:00
 : string
 | A_REFRESHED
 : string
@@ -11029,7 +11177,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:11.276-08:00
+: time 2026-12-31T07:41:48.718-08:00
 : string
 | A_SELECTED
 : string
@@ -11079,7 +11227,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:26.863-08:00
+: time 2026-12-31T07:42:03.59-08:00
 : string
 | A_SERVED
 : string
@@ -11129,7 +11277,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:12.962-08:00
+: time 2026-12-31T07:41:51.098-08:00
 : string
 | A_TAGGED
 : string
@@ -11179,7 +11327,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:09.666-08:00
+: time 2026-12-31T07:41:47.158-08:00
 : string
 | A_TRANSIENT
 : string
@@ -11229,7 +11377,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:21.077-08:00
+: time 2026-12-31T07:41:58.134-08:00
 : string
 | A_TYPED
 : string
@@ -11279,7 +11427,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:22.62-08:00
+: time 2026-12-31T07:41:59.852-08:00
 : string
 | A_TYPED_LAKE
 : string
@@ -11329,7 +11477,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:21.591-08:00
+: time 2026-12-31T07:41:58.559-08:00
 : string
 | A_TYPED_SERVED
 : string
@@ -11379,7 +11527,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:10.65-08:00
+: time 2026-12-31T07:41:48.163-08:00
 : string
 | A_TYPES
 : string
@@ -11429,7 +11577,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:23.452-08:00
+: time 2026-12-31T07:42:00.773-08:00
 : string
 | A_UNSCHEDULED
 : string
@@ -11479,7 +11627,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:45.935-08:00
+: time 2026-12-31T07:42:14.981-08:00
 : string
 | A_USER_PARTITIONED
 : string
@@ -11528,7 +11676,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:13.245-08:00
+: time 2026-12-31T07:41:51.371-08:00
 : string
 | NEXTVAL
 : string
@@ -11578,7 +11726,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:45.131-08:00
+: time 2026-12-31T07:42:14.294-08:00
 : string
 | Z_FILED
 : string
@@ -11627,7 +11775,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | Z_HYBRID
 : string
@@ -11675,7 +11823,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:24.83-08:00
+: time 2026-12-31T07:42:02.024-08:00
 : string
 | Z_LAKE
 : string
@@ -11725,7 +11873,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:26.571-08:00
+: time 2026-12-31T07:42:03.314-08:00
 : string
 | Z_SERVED
 : string
@@ -11775,7 +11923,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:10.369-08:00
+: time 2026-12-31T07:41:47.905-08:00
 : string
 | A_COLLATED
 : string
@@ -11825,7 +11973,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:08.378-08:00
+: time 2026-12-31T07:41:45.846-08:00
 : string
 | Parent
 : string
@@ -11875,7 +12023,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:07.963-08:00
+: time 2026-12-31T07:41:45.422-08:00
 : string
 | Z_MAPPING
 : string
@@ -11925,7 +12073,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:09.891-08:00
+: time 2026-12-31T07:41:47.403-08:00
 : string
 | t.1
 : string
@@ -12851,6 +12999,56 @@
 | {"type":"FIXED","precision":38,"scale":0,"nullable":false}
 : string
 | NOT_NULL
+: string
+|
+: string
+| COLUMN
+: string
+|
+: string
+|
+: string
+| OMNI_DUMP
+: string
+|
+: null
+: null
+< row
+: string
+| A_GROUPED
+: string
+| A_APP
+: string
+| REGION
+: string
+| {"type":"TEXT","length":20,"byteLength":80,"nullable":true,"fixed":false}
+: string
+| true
+: string
+|
+: string
+| COLUMN
+: string
+|
+: string
+|
+: string
+| OMNI_DUMP
+: string
+|
+: null
+: null
+< row
+: string
+| A_GROUPED
+: string
+| A_APP
+: string
+| N
+: string
+| {"type":"FIXED","precision":18,"scale":0,"nullable":true}
+: string
+| true
 : string
 |
 : string
@@ -15534,7 +15732,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "change_tracking" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:46.805-08:00
+: time 2026-12-31T07:42:15.723-08:00
 : string
 | A_CTE
 : string
@@ -15559,7 +15757,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:11:14.797-08:00
+: time 2026-12-31T07:41:52.81-08:00
 : string
 | A_RECURSIVE
 : string
@@ -15584,7 +15782,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:11:15.027-08:00
+: time 2026-12-31T07:41:53.031-08:00
 : string
 | A_RENAMED
 : string
@@ -15609,7 +15807,7 @@
 : string
 | ON
 < row
-: time 2026-12-30T18:11:14.435-08:00
+: time 2026-12-31T07:41:52.503-08:00
 : string
 | A_SECURE
 : string
@@ -15634,7 +15832,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:11:47.293-08:00
+: time 2026-12-31T07:42:16.329-08:00
 : string
 | A_SHARED
 : string
@@ -15659,7 +15857,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:11:14.186-08:00
+: time 2026-12-31T07:41:52.212-08:00
 : string
 | A_STREAMED
 : string
@@ -15684,7 +15882,7 @@
 : string
 | ON
 < row
-: time 2026-12-30T18:11:13.753-08:00
+: time 2026-12-31T07:41:51.872-08:00
 : string
 | A_VIEW
 : string
@@ -15709,7 +15907,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:11:47.014-08:00
+: time 2026-12-31T07:42:15.915-08:00
 : string
 | Z_CTE
 : string
@@ -15734,7 +15932,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:11:13.484-08:00
+: time 2026-12-31T07:41:51.622-08:00
 : string
 | Z_VIEW
 : string
@@ -17337,7 +17535,7 @@
 < column "rely" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:08.727-08:00
+: time 2026-12-31T07:41:46.183-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17354,7 +17552,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:20.285-08:00
+: time 2026-12-31T07:41:56.941-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17366,12 +17564,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_13e6cce3-7566-4026-9df0-ca9d5a9b9997
+| SYS_CONSTRAINT_0869fdaf-c3c9-4c64-a195-e99be198a72b
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:42.455-08:00
+: time 2026-12-31T07:42:12.301-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17383,12 +17581,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_5eb17220-c582-49a1-b7d5-08de1e86812d
+| SYS_CONSTRAINT_f80dff10-3406-4d57-af3c-9eac9601291e
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17400,12 +17598,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_135a2cad-c6c7-419c-bb8b-62c1280fe7df
+| SYS_CONSTRAINT_ddd9e2d6-14c8-4d1f-88ca-4130fbcf27e4
 : string
 | true
 : null
 < row
-: time 2026-12-30T18:11:45.131-08:00
+: time 2026-12-31T07:42:14.294-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17422,7 +17620,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17434,12 +17632,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_d19fdd37-4132-44ce-81d6-130a7c1d0120
+| SYS_CONSTRAINT_7f6e18d6-fa61-45db-b0f1-1cd0635bfcb1
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:24.83-08:00
+: time 2026-12-31T07:42:02.024-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17451,12 +17649,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_66362b9c-fc45-4fb0-bc14-c515a3427a01
+| SYS_CONSTRAINT_cd65f400-efe4-4aae-90c9-ce767edd6bf5
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:26.571-08:00
+: time 2026-12-31T07:42:03.314-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17468,12 +17666,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_902f96a9-7918-4a8e-a080-aec5c72729b8
+| SYS_CONSTRAINT_29bf18d1-890d-4e70-b7ac-ea1031cd16c2
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:08.378-08:00
+: time 2026-12-31T07:41:45.846-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17502,7 +17700,7 @@
 < column "rely" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:08.727-08:00
+: time 2026-12-31T07:41:46.183-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17519,7 +17717,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:08.727-08:00
+: time 2026-12-31T07:41:46.183-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17536,7 +17734,24 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:57.079-08:00
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+| A_GROUPED
+: string
+| REGION
+: string
+| 1
+: string
+| SYS_CONSTRAINT_DERIVED_PK
+: string
+| true
+: null
+< row
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17548,12 +17763,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_7059b440-0dcb-4cd7-bb2d-6fb04972c30f
+| SYS_CONSTRAINT_d44f13f8-30fa-4f0f-b05f-9b9d40574307
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17571,7 +17786,7 @@
 : string
 | a key
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17589,7 +17804,7 @@
 : string
 | a key
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17601,12 +17816,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_eedb8150-ae2b-4ea1-95c2-636b29d7bd73
+| SYS_CONSTRAINT_fa29e37e-1042-45f4-8e23-587d2619e582
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17618,12 +17833,12 @@
 : string
 | 2
 : string
-| SYS_CONSTRAINT_eedb8150-ae2b-4ea1-95c2-636b29d7bd73
+| SYS_CONSTRAINT_fa29e37e-1042-45f4-8e23-587d2619e582
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:45.131-08:00
+: time 2026-12-31T07:42:14.294-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17635,12 +17850,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_637f95c3-4abf-427b-9bf8-31878b0ff3b9
+| SYS_CONSTRAINT_31a4591a-eff7-484a-b8f0-37458082bdd3
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17652,12 +17867,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_16e517b4-ccb2-46d5-8e23-7f8f32e17614
+| SYS_CONSTRAINT_a63e26bc-4609-48db-9769-f3161813c4e4
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:24.83-08:00
+: time 2026-12-31T07:42:02.024-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17694,7 +17909,7 @@
 < column "rely" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:08.727-08:00
+: time 2026-12-31T07:41:46.183-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17727,7 +17942,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:09.459-08:00
+: time 2026-12-31T07:41:46.961-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17760,7 +17975,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17784,16 +17999,16 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_1769c51e-b3fe-495f-bbfd-8ceb56719b0b
+| SYS_CONSTRAINT_d8a90f01-b8b0-429c-a2d4-22dd79de93a3
 : string
-| SYS_CONSTRAINT_135a2cad-c6c7-419c-bb8b-62c1280fe7df
+| SYS_CONSTRAINT_ddd9e2d6-14c8-4d1f-88ca-4130fbcf27e4
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:45.489-08:00
+: time 2026-12-31T07:42:14.596-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17817,7 +18032,7 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_91299793-28b2-45ce-b530-de922e97c051
+| SYS_CONSTRAINT_2642553e-aa97-4b66-8a1a-c64ea0771da2
 : string
 | Z_FILED_KEY
 : string
@@ -17826,7 +18041,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:42.455-08:00
+: time 2026-12-31T07:42:12.301-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17850,16 +18065,16 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_cd0c415e-7eb8-40e0-8170-e580e885c008
+| SYS_CONSTRAINT_a9859fe7-04d4-46e2-8296-9cda3e5fdad1
 : string
-| SYS_CONSTRAINT_d19fdd37-4132-44ce-81d6-130a7c1d0120
+| SYS_CONSTRAINT_7f6e18d6-fa61-45db-b0f1-1cd0635bfcb1
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:25.946-08:00
+: time 2026-12-31T07:42:02.627-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17885,14 +18100,14 @@
 : string
 | A_LAKE_KEY
 : string
-| SYS_CONSTRAINT_66362b9c-fc45-4fb0-bc14-c515a3427a01
+| SYS_CONSTRAINT_cd65f400-efe4-4aae-90c9-ce767edd6bf5
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:26.863-08:00
+: time 2026-12-31T07:42:03.59-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17916,16 +18131,16 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_708e479e-2510-4706-8803-d1e32737348d
+| SYS_CONSTRAINT_574fe41a-b154-4f31-baad-e05500f060d7
 : string
-| SYS_CONSTRAINT_902f96a9-7918-4a8e-a080-aec5c72729b8
+| SYS_CONSTRAINT_29bf18d1-890d-4e70-b7ac-ea1031cd16c2
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:11:08.727-08:00
+: time 2026-12-31T07:41:46.183-08:00
 : string
 | OMNI_DUMP
 : string
@@ -17958,7 +18173,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:11:12.026-08:00
+: time 2026-12-31T07:41:50.151-08:00
 : string
 | OMNI_DUMP
 : string
@@ -18012,51 +18227,6 @@
 : string
 | A_KEYS
 : string
-| SYS_CONSTRAINT_0ee2ad44-7e60-44db-866d-c8ca42eacfb6
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_3313c9ec-7292-405b-874c-15337e9b002b
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_3d6249aa-cf91-42e4-9860-d595e3dce2d6
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_45319848-5f03-46dc-8306-bdb58d9e897c
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_5c1f0e2b-b705-4098-980b-1af05cecd1c3
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
 | SYS_CONSTRAINT_6f86d099-2f4d-4d85-b553-29255c5b7c16
 : string
 | B < 10
@@ -18066,27 +18236,9 @@
 : string
 | A_KEYS
 : string
-| SYS_CONSTRAINT_73c1a72a-8b00-4c30-ac30-d13d527a0481
+| SYS_CONSTRAINT_b4f43404-d3d9-4833-9ee5-1ea8cf749726
 : string
 | B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_bd4b0946-f7fb-4c8f-b8b4-8113a134576e
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_20a42c7a-bbfe-45bd-8f60-f0c62d9d9ff1
-: string
-| ID > 0
 < row
 : string
 | A_APP
@@ -18102,52 +18254,7 @@
 : string
 | Z_LAKE
 : string
-| SYS_CONSTRAINT_8591d9bd-deb4-4516-ac01-7483f8a5b169
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_945ad68c-61ba-46cb-82ed-5b117ae71795
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_990b0f73-0258-4ad1-9c35-83d9bba38051
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_e419327d-80ab-41ff-aac6-bd7f13993dc8
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_ee8d0f71-0640-4004-9684-9138a9a7a4eb
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_f5908a32-5875-4c22-b2b0-d170381e5f78
+| SYS_CONSTRAINT_b4d31f97-ecf1-47ad-8e8e-e5ba32c64fcf
 : string
 | ID > 0
 < row
@@ -18195,7 +18302,7 @@
 < column "status_info" "TEXT" "string"
 < column "owner_role_type" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:42.455-08:00
+: time 2026-12-31T07:42:12.301-08:00
 : string
 | SYS_INDEX_A_HYBRID_PRIMARY
 : string
@@ -18219,7 +18326,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:42.455-08:00
+: time 2026-12-31T07:42:12.301-08:00
 : string
 | SYS_INDEX_A_HYBRID_FOREIGN_KEY_Z_ID_Z_HYBRID_ID
 : string
@@ -18243,7 +18350,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | SYS_INDEX_Z_HYBRID_UNIQUE_D
 : string
@@ -18267,7 +18374,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | SYS_INDEX_Z_HYBRID_PRIMARY
 : string
@@ -18291,7 +18398,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | NOTE_IDX
 : string
@@ -18315,7 +18422,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:28.502-08:00
+: time 2026-12-31T07:42:05.437-08:00
 : string
 | i 2
 : string
@@ -18434,7 +18541,7 @@
 < column "invalid_reason" "TEXT" "string"
 < column "owner_role_type" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:54.029-08:00
+: time 2026-12-31T07:42:24.092-08:00
 : string
 | A_DYNAMIC_STREAM
 : string
@@ -18457,13 +18564,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:11:54.029-08:00
+: time 2027-01-14T07:42:24.092-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:54.238-08:00
+: time 2026-12-31T07:42:24.271-08:00
 : string
 | A_EVENT_STREAM
 : string
@@ -18486,13 +18593,13 @@
 | false
 : string
 | APPEND_ONLY
-: time 2027-01-13T18:11:54.238-08:00
+: time 2027-01-14T07:42:24.271-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:54.827-08:00
+: time 2026-12-31T07:42:24.67-08:00
 : string
 | A_EXTERNAL_STREAM
 : string
@@ -18515,13 +18622,13 @@
 | false
 : string
 | INSERT_ONLY
-: time 2027-01-13T18:11:54.827-08:00
+: time 2027-01-14T07:42:24.67-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:53.041-08:00
+: time 2026-12-31T07:42:23.224-08:00
 : string
 | A_FAR_STREAM
 : string
@@ -18544,13 +18651,13 @@
 | false
 : string
 | APPEND_ONLY
-: time 2027-01-13T18:11:53.041-08:00
+: time 2027-01-14T07:42:23.224-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:55.359-08:00
+: time 2026-12-31T07:42:25.077-08:00
 : string
 | A_QUOTED_STREAM
 : string
@@ -18573,13 +18680,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:11:55.359-08:00
+: time 2027-01-14T07:42:25.077-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:55.77-08:00
+: time 2026-12-31T07:42:25.471-08:00
 : string
 | A_STAGE_STREAM
 : string
@@ -18602,13 +18709,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:11:05.4-08:00
+: time 2027-01-14T07:41:42.769-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:52.563-08:00
+: time 2026-12-31T07:42:22.817-08:00
 : string
 | A_STREAM
 : string
@@ -18631,13 +18738,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:11:52.563-08:00
+: time 2027-01-14T07:42:22.817-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:53.599-08:00
+: time 2026-12-31T07:42:23.682-08:00
 : string
 | A_VIEW_STREAM
 : string
@@ -18660,7 +18767,7 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:11:53.599-08:00
+: time 2027-01-14T07:42:23.682-08:00
 : string
 | N/A
 : string
@@ -18696,11 +18803,11 @@
 < column "overlap_policy" "TEXT" "string"
 < column "created_by_user" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:57.236-08:00
+: time 2026-12-31T07:42:26.887-08:00
 : string
 | A_JOIN
 : string
-| 01c96dc3-3149-ed53-0000-000000002948
+| 01c970ee-55ff-4a21-0000-0000000029ca
 : string
 | OMNI_DUMP
 : string
@@ -18744,11 +18851,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:11:57.08-08:00
+: time 2026-12-31T07:42:26.729-08:00
 : string
 | A_LAST
 : string
-| 01c96dc3-7d89-1196-0000-000000002887
+| 01c970ee-776b-d156-0000-000000002950
 : string
 | OMNI_DUMP
 : string
@@ -18788,11 +18895,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:11:56.784-08:00
+: time 2026-12-31T07:42:26.442-08:00
 : string
 | A_LEAF
 : string
-| 01c96dc3-a98e-2fd7-0000-000000002886
+| 01c970ee-f693-3e95-0000-0000000029c8
 : string
 | OMNI_DUMP
 : string
@@ -18837,11 +18944,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:11:56.659-08:00
+: time 2026-12-31T07:42:26.317-08:00
 : string
 | Z_ROOT
 : string
-| 01c96dc3-2ece-717b-0000-0000000029c0
+| 01c970ee-d3ea-865d-0000-000000002a01
 : string
 | OMNI_DUMP
 : string
@@ -18884,11 +18991,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:11:57.399-08:00
+: time 2026-12-31T07:42:27.063-08:00
 : string
 | a leaf
 : string
-| 01c96dc3-30b1-456e-0000-0000000029c1
+| 01c970ee-1375-9d57-0000-0000000028cf
 : string
 | OMNI_DUMP
 : string
@@ -18930,11 +19037,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:11:56.947-08:00
+: time 2026-12-31T07:42:26.603-08:00
 : string
 | a task
 : string
-| 01c96dc3-9770-5bf0-0000-000000002947
+| 01c970ee-cd11-7a31-0000-0000000029c9
 : string
 | OMNI_DUMP
 : string
@@ -19001,7 +19108,7 @@
 < column "is_data_metric" "TEXT" "string"
 < column "is_ai_function" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:48.787-08:00
+: time 2026-12-31T07:42:18.508-08:00
 : string
 | A_CHAIN
 : string
@@ -19043,7 +19150,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:49.193-08:00
+: time 2026-12-31T07:42:18.989-08:00
 : string
 | A_CHAIN
 : string
@@ -19085,7 +19192,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:48.946-08:00
+: time 2026-12-31T07:42:18.708-08:00
 : string
 | A_CHAIN
 : string
@@ -19127,7 +19234,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:48.658-08:00
+: time 2026-12-31T07:42:18.353-08:00
 : string
 | A_CHAIN
 : string
@@ -19169,7 +19276,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:48.484-08:00
+: time 2026-12-31T07:42:18.178-08:00
 : string
 | A_OVERLOAD
 : string
@@ -19211,7 +19318,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:48.361-08:00
+: time 2026-12-31T07:42:18.03-08:00
 : string
 | A_OVERLOAD
 : string
@@ -19253,7 +19360,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:51.86-08:00
+: time 2026-12-31T07:42:22.212-08:00
 : string
 | A_ROWS
 : string
@@ -19295,7 +19402,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:47.761-08:00
+: time 2026-12-31T07:42:16.821-08:00
 : string
 | A_SHARED
 : string
@@ -19337,7 +19444,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:51.712-08:00
+: time 2026-12-31T07:42:22.093-08:00
 : string
 | A_SUM
 : string
@@ -19379,7 +19486,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:48.061-08:00
+: time 2026-12-31T07:42:17.671-08:00
 : string
 | A_TWICE
 : string
@@ -19421,7 +19528,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:48.247-08:00
+: time 2026-12-31T07:42:17.881-08:00
 : string
 | A_TWICE
 : string
@@ -19463,7 +19570,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:08.252-08:00
+: time 2026-12-31T07:41:45.738-08:00
 : string
 | Z_ALLOWED
 : string
@@ -19505,7 +19612,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:47.549-08:00
+: time 2026-12-31T07:42:16.622-08:00
 : string
 | Z_COUNT
 : string
@@ -19547,7 +19654,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:46.697-08:00
+: time 2026-12-31T07:42:15.625-08:00
 : string
 | Z_ONCE
 : string
@@ -19589,7 +19696,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:50.013-08:00
+: time 2026-12-31T07:42:19.706-08:00
 : string
 | f (n
 : string
@@ -19650,7 +19757,7 @@
 < column "secrets" "TEXT" "string"
 < column "external_access_integrations" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:52.398-08:00
+: time 2026-12-31T07:42:22.678-08:00
 : string
 | A_CLEAN
 : string
@@ -19681,6 +19788,38 @@
 |
 : string
 |
+< row
+: time 2026-12-31T07:42:22.542-08:00
+: string
+| A_OUT
+: string
+| A_APP
+: string
+| N
+: string
+| N
+: string
+| N
+: string
+| 2
+: string
+| 2
+: string
+| A_OUT(NUMBER, OUT VARCHAR) RETURN VARCHAR
+: string
+| user-defined procedure
+: string
+| OMNI_DUMP
+: string
+| N
+: string
+| N
+: string
+| N
+: string
+|
+: string
+|
 > query
 | SHOW TAGS IN DATABASE "OMNI_DUMP"
 < result
@@ -19696,7 +19835,7 @@
 < column "on_conflict" "TEXT" "string"
 < column "multi_value" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:04.336-08:00
+: time 2026-12-31T07:41:41.912-08:00
 : string
 | Z_TAG
 : string
@@ -19729,7 +19868,7 @@
 | Z_AGE
 : string
 | NUMBER(3,0)
-: time 2026-12-30T18:11:04.742-08:00
+: time 2026-12-31T07:41:42.198-08:00
 : string
 | OMNI_DUMP
 : string
@@ -19742,7 +19881,7 @@
 | my type
 : string
 | VARCHAR(5)
-: time 2026-12-30T18:11:07.511-08:00
+: time 2026-12-31T07:41:44.695-08:00
 : string
 | OMNI_DUMP
 : string
@@ -19764,7 +19903,7 @@
 < column "format_options" "TEXT" "string"
 < column "owner_role_type" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:07.112-08:00
+: time 2026-12-31T07:41:44.298-08:00
 : string
 | A_JSON
 : string
@@ -19782,7 +19921,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:07.259-08:00
+: time 2026-12-31T07:41:44.439-08:00
 : string
 | A_PARQUET
 : string
@@ -19800,7 +19939,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:07.386-08:00
+: time 2026-12-31T07:41:44.564-08:00
 : string
 | A_XML
 : string
@@ -19818,7 +19957,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:11:04.887-08:00
+: time 2026-12-31T07:41:42.336-08:00
 : string
 | Z_CSV
 : string
@@ -19856,7 +19995,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "directory_enabled" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:06.759-08:00
+: time 2026-12-31T07:41:43.998-08:00
 : string
 | A_EMPTY
 : string
@@ -19885,7 +20024,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:06.431-08:00
+: time 2026-12-31T07:41:43.669-08:00
 : string
 | A_JSON_FILES
 : string
@@ -19914,7 +20053,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:06.607-08:00
+: time 2026-12-31T07:41:43.83-08:00
 : string
 | A_LISTS
 : string
@@ -19943,7 +20082,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:06.927-08:00
+: time 2026-12-31T07:41:44.145-08:00
 : string
 | A_NAMED
 : string
@@ -19972,7 +20111,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:05.784-08:00
+: time 2026-12-31T07:41:43.069-08:00
 : string
 | Z_BUCKET
 : string
@@ -20003,7 +20142,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:05.202-08:00
+: time 2026-12-31T07:41:42.672-08:00
 : string
 | Z_FILES
 : string
@@ -20032,7 +20171,7 @@
 : string
 | Y
 < row
-: time 2026-12-30T18:11:05.019-08:00
+: time 2026-12-31T07:41:42.487-08:00
 : string
 | Z_STAGE
 : string
@@ -20061,7 +20200,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:11:06.012-08:00
+: time 2026-12-31T07:41:43.253-08:00
 : string
 | A_OPTIONS
 : string
@@ -20477,7 +20616,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_EMPTY","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":[""],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:11:06.759+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_EMPTY","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":[""],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:41:43.998+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | DESCRIBE STAGE "OMNI_DUMP"."A_APP"."A_JSON_FILES"
 < result
@@ -20789,7 +20928,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_JSON_FILES","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"JSON","compression":"AUTO","date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","trim_space":false,"null_if":[],"file_extension":null,"enable_octal":false,"allow_duplicate":false,"strip_outer_array":true,"strip_null_values":false,"replace_invalid_characters":false,"ignore_utf8_errors":false,"skip_byte_order_mark":true,"multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":100,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:11:06.431+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_JSON_FILES","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"JSON","compression":"AUTO","date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","trim_space":false,"null_if":[],"file_extension":null,"enable_octal":false,"allow_duplicate":false,"strip_outer_array":true,"strip_null_values":false,"replace_invalid_characters":false,"ignore_utf8_errors":false,"skip_byte_order_mark":true,"multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":100,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:41:43.669+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | DESCRIBE STAGE "OMNI_DUMP"."A_APP"."A_LISTS"
 < result
@@ -21178,7 +21317,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_LISTS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["a, b","c]","\\N"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:11:06.607+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_LISTS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["a, b","c]","\\N"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:41:43.830+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | DESCRIBE STAGE "OMNI_DUMP"."A_APP"."A_NAMED"
 < result
@@ -22080,7 +22219,7 @@
 : string
 | Timestamp
 : string
-| 2026-12-30 18:11:05.000 -0800
+| 2026-12-31 07:41:42.000 -0800
 : string
 |
 < row
@@ -22855,7 +22994,7 @@
 : string
 | Timestamp
 : string
-| 2026-12-30 18:11:06.000 -0800
+| 2026-12-31 07:41:43.000 -0800
 : string
 |
 < row
@@ -22886,7 +23025,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_OPTIONS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":true,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":"\t","file_extension":null,"parse_header":false,"skip_header":2,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["","x'y"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"CONTINUE","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:11:06.012+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_OPTIONS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":true,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":"\t","file_extension":null,"parse_header":false,"skip_header":2,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["","x'y"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"CONTINUE","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:41:43.253+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | SHOW PIPES IN DATABASE "OMNI_DUMP"
 < result
@@ -22906,7 +23045,7 @@
 < column "kind" "TEXT" "string"
 < column "is_snowflake_managed" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:56.496-08:00
+: time 2026-12-31T07:42:26.176-08:00
 : string
 | A_COMMENTED
 : string
@@ -22932,7 +23071,7 @@
 : string
 | false
 < row
-: time 2026-12-30T18:11:56.177-08:00
+: time 2026-12-31T07:42:25.902-08:00
 : string
 | A_PIPE
 : string
@@ -22957,7 +23096,7 @@
 : string
 | false
 < row
-: time 2026-12-30T18:11:18.26-08:00
+: time 2026-12-31T07:41:55.443-08:00
 : string
 | A_INTERACTIVE-STREAMING
 : string
@@ -22980,7 +23119,7 @@
 : string
 | true
 < row
-: time 2026-12-30T18:11:26.623-08:00
+: time 2026-12-31T07:42:03.388-08:00
 : string
 | Z_SERVED-STREAMING
 : string
@@ -23003,7 +23142,7 @@
 : string
 | true
 < row
-: time 2026-12-30T18:11:26.949-08:00
+: time 2026-12-31T07:42:03.665-08:00
 : string
 | A_SERVED-STREAMING
 : string
@@ -23044,7 +23183,7 @@
 < column "config" "TEXT" "string"
 < column "was_auto_suspended" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.972-08:00
+: time 2026-12-31T07:42:29.558-08:00
 : string
 | A_ALERT
 : string
@@ -23083,7 +23222,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.112-08:00
+: time 2026-12-31T07:42:28.675-08:00
 : string
 | Z_PACKAGES
 : string
@@ -23111,7 +23250,7 @@
 < column "additional_creation_blocklist" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.112-08:00
+: time 2026-12-31T07:42:28.675-08:00
 : string
 | Z_PACKAGES
 : string
@@ -23137,7 +23276,7 @@
 < column "expire_after_days" "FIXED" "string" precision 38 scale 0
 < column "has_retention_lock" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.242-08:00
+: time 2026-12-31T07:42:28.803-08:00
 : string
 | Z_BACKUP
 : string
@@ -23172,7 +23311,7 @@
 < column "users" "TEXT" "string"
 < column "email_list" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:58.899-08:00
+: time 2026-12-31T07:42:28.496-08:00
 : string
 | A_MAILED
 : string
@@ -23194,7 +23333,7 @@
 : string
 | []
 < row
-: time 2026-12-30T18:11:58.474-08:00
+: time 2026-12-31T07:42:28.326-08:00
 : string
 | Z_CONTACT
 : string
@@ -23229,7 +23368,7 @@
 < column "imports" "ARRAY" "string"
 < column "updated_on" "TIMESTAMP_LTZ" "time.Time"
 < row
-: time 2026-12-30T18:11:28.236-08:00
+: time 2026-12-31T07:42:05.142-08:00
 : string
 | A_SEMANTIC
 : string
@@ -23245,7 +23384,7 @@
 : null
 : string
 | []
-: time 2026-12-30T18:11:28.417-08:00
+: time 2026-12-31T07:42:05.353-08:00
 > query
 | SHOW AGENTS IN DATABASE "OMNI_DUMP"
 < result
@@ -23258,7 +23397,7 @@
 < column "profile" "TEXT" "string"
 < column "is_secure" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:57.558-08:00
+: time 2026-12-31T07:42:27.221-08:00
 : string
 | A_AGENT
 : string
@@ -23401,7 +23540,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.49-08:00
+: time 2026-12-31T07:42:29.066-08:00
 : string
 | Z_LIFECYCLE
 : string
@@ -23431,7 +23570,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.608-08:00
+: time 2026-12-31T07:42:29.202-08:00
 : string
 | Z_PASSWORD
 : string
@@ -23461,7 +23600,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.727-08:00
+: time 2026-12-31T07:42:29.326-08:00
 : string
 | Z_SESSION
 : string
@@ -23491,7 +23630,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.845-08:00
+: time 2026-12-31T07:42:29.442-08:00
 : string
 | Z_AUTHENTICATION
 : string
@@ -23521,7 +23660,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.372-08:00
+: time 2026-12-31T07:42:28.933-08:00
 : string
 | Z_FEATURE
 : string
@@ -23539,7 +23678,7 @@
 : string
 |
 > query
-| SELECT GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_BARE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_CLUSTERED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_DYNAMIC"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_DYNAMIC_ICEBERG"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_EXTERNAL"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_FILED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_FROZEN"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_ICEBERG"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_INTERACTIVE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_LAKE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_PARTITIONED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_REFRESHED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_SERVED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_TYPED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_TYPED_LAKE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_TYPED_SERVED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_UNSCHEDULED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_USER_PARTITIONED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."Z_FILED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."Z_LAKE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."Z_SERVED"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."A_JOIN"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."A_LAST"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."A_LEAF"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."Z_ROOT"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."mixed Case"."a leaf"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."mixed Case"."a task"', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_OVERLOAD"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_OVERLOAD"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_ROWS"()', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_SHARED"()', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_SUM"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_TWICE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."Z_BASE"."Z_ALLOWED"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."Z_COUNT"()', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."Z_ONCE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."mixed Case"."f (n"(OMNI_DUMP."mixed Case"."my type", DATE)', TRUE), GET_DDL('PROCEDURE', '"OMNI_DUMP"."A_APP"."A_CLEAN"(NUMBER)', TRUE), GET_DDL('SEMANTIC_VIEW', '"OMNI_DUMP"."A_APP"."A_SEMANTIC"', TRUE), GET_DDL('CORTEX_AGENT', '"OMNI_DUMP"."A_APP"."A_AGENT"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_LIFECYCLE"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_PASSWORD"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_SESSION"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_AUTHENTICATION"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_FEATURE"', TRUE)
+| SELECT GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_BARE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_CLUSTERED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_DYNAMIC"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_DYNAMIC_ICEBERG"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_EXTERNAL"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_FILED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_FROZEN"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_GROUPED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_ICEBERG"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_INTERACTIVE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_LAKE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_PARTITIONED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_REFRESHED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_SERVED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_TYPED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_TYPED_LAKE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_TYPED_SERVED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_UNSCHEDULED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."A_USER_PARTITIONED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."Z_FILED"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."Z_LAKE"', TRUE), GET_DDL('TABLE', '"OMNI_DUMP"."A_APP"."Z_SERVED"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."A_JOIN"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."A_LAST"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."A_LEAF"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."A_APP"."Z_ROOT"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."mixed Case"."a leaf"', TRUE), GET_DDL('TASK', '"OMNI_DUMP"."mixed Case"."a task"', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_CHAIN"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_OVERLOAD"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_OVERLOAD"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_ROWS"()', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_SHARED"()', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_SUM"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_TWICE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."Z_BASE"."Z_ALLOWED"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."Z_COUNT"()', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."A_APP"."Z_ONCE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"OMNI_DUMP"."mixed Case"."f (n"(OMNI_DUMP."mixed Case"."my type", DATE)', TRUE), GET_DDL('PROCEDURE', '"OMNI_DUMP"."A_APP"."A_CLEAN"(NUMBER)', TRUE), GET_DDL('PROCEDURE', '"OMNI_DUMP"."A_APP"."A_OUT"(NUMBER, VARCHAR)', TRUE), GET_DDL('SEMANTIC_VIEW', '"OMNI_DUMP"."A_APP"."A_SEMANTIC"', TRUE), GET_DDL('CORTEX_AGENT', '"OMNI_DUMP"."A_APP"."A_AGENT"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_LIFECYCLE"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_PASSWORD"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_SESSION"', TRUE)
 < result
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_BARE\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_CLUSTERED\"', TRUE)" "TEXT" "string"
@@ -23548,6 +23687,7 @@
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_EXTERNAL\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_FILED\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_FROZEN\"', TRUE)" "TEXT" "string"
+< column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_GROUPED\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_ICEBERG\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_INTERACTIVE\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI_DUMP\".\"A_APP\".\"A_LAKE\"', TRUE)" "TEXT" "string"
@@ -23584,13 +23724,12 @@
 < column "GET_DDL('FUNCTION', '\"OMNI_DUMP\".\"A_APP\".\"Z_ONCE\"(NUMBER)', TRUE)" "TEXT" "string"
 < column "GET_DDL('FUNCTION', '\"OMNI_DUMP\".\"MIXED CASE\".\"F (N\"(OMNI_DUMP.\"MIXED CASE\".\"MY TYPE\", DATE)', TRUE)" "TEXT" "string"
 < column "GET_DDL('PROCEDURE', '\"OMNI_DUMP\".\"A_APP\".\"A_CLEAN\"(NUMBER)', TRUE)" "TEXT" "string"
+< column "GET_DDL('PROCEDURE', '\"OMNI_DUMP\".\"A_APP\".\"A_OUT\"(NUMBER, VARCHAR)', TRUE)" "TEXT" "string"
 < column "GET_DDL('SEMANTIC_VIEW', '\"OMNI_DUMP\".\"A_APP\".\"A_SEMANTIC\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('CORTEX_AGENT', '\"OMNI_DUMP\".\"A_APP\".\"A_AGENT\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_LIFECYCLE\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_PASSWORD\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_SESSION\"', TRUE)" "TEXT" "string"
-< column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_AUTHENTICATION\"', TRUE)" "TEXT" "string"
-< column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_FEATURE\"', TRUE)" "TEXT" "string"
 < row
 : string
 | create or replace external table OMNI_DUMP.A_APP.A_BARE
@@ -23641,6 +23780,12 @@
 | 	ID
 | ) target_lag = 'DOWNSTREAM' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH initialization_warehouse = OMNI_WH FROZEN WHERE (ID < 0)
 |  as SELECT ID FROM Z_BASE."Parent";
+: string
+| create or replace dynamic table OMNI_DUMP.A_APP.A_GROUPED(
+| 	REGION,
+| 	N
+| ) target_lag = '7 days' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH
+|  as SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
 : string
 | create or replace ICEBERG TABLE OMNI_DUMP.A_APP.A_ICEBERG (
 | 	ID INT
@@ -23899,6 +24044,12 @@
 | END;
 | ';
 : string
+| CREATE OR REPLACE PROCEDURE OMNI_DUMP.A_APP.A_OUT("X" NUMBER(38,0), "OUT" OUT VARCHAR)
+| RETURNS VARCHAR
+| LANGUAGE SQL
+| EXECUTE AS OWNER
+| AS 'BEGIN "OUT" := X; RETURN 1; END';
+: string
 | create or replace semantic view OMNI_DUMP.A_APP.A_SEMANTIC
 | 	tables (
 | 		CHILD as OMNI_DUMP.A_APP.A_CHILD primary key (ID)
@@ -23929,6 +24080,12 @@
 | create or replace password policy OMNI_DUMP.Z_BASE.Z_PASSWORD PASSWORD_MIN_LENGTH=12 PASSWORD_MAX_LENGTH=256 PASSWORD_MIN_UPPER_CASE_CHARS=1 PASSWORD_MIN_LOWER_CASE_CHARS=1 PASSWORD_MIN_NUMERIC_CHARS=1 PASSWORD_MIN_SPECIAL_CHARS=0 PASSWORD_MIN_AGE_DAYS=0 PASSWORD_MAX_AGE_DAYS=90 PASSWORD_MAX_RETRIES=5 PASSWORD_LOCKOUT_TIME_MINS=15 PASSWORD_HISTORY=5 COMMENT='long' ;
 : string
 | create or replace session policy OMNI_DUMP.Z_BASE.Z_SESSION SESSION_IDLE_TIMEOUT_MINS=30 SESSION_UI_IDLE_TIMEOUT_MINS=1080 SESSION_MAX_LIFESPAN_MINS=0 SESSION_UI_MAX_LIFESPAN_MINS=0 ALLOWED_SECONDARY_ROLES=('ALL') BLOCKED_SECONDARY_ROLES=() AGENT_RESTRICTED_SESSION_SCOPE=NULL ;
+> query
+| SELECT GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_AUTHENTICATION"', TRUE), GET_DDL('POLICY', '"OMNI_DUMP"."Z_BASE"."Z_FEATURE"', TRUE)
+< result
+< column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_AUTHENTICATION\"', TRUE)" "TEXT" "string"
+< column "GET_DDL('POLICY', '\"OMNI_DUMP\".\"Z_BASE\".\"Z_FEATURE\"', TRUE)" "TEXT" "string"
+< row
 : string
 | create or replace authentication policy OMNI_DUMP.Z_BASE.Z_AUTHENTICATION AUTHENTICATION_METHODS=('ALL') CLIENT_TYPES=('ALL') CLIENT_POLICY=() SECURITY_INTEGRATIONS=('ALL') MFA_ENROLLMENT=REQUIRED_PASSWORD_ONLY MFA_POLICY=(ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION='NONE',ALLOWED_METHODS=('ALL')) PAT_POLICY=(DEFAULT_EXPIRY_IN_DAYS=15,REQUIRE_ROLE_RESTRICTION_FOR_PERSON_USERS=false,NETWORK_POLICY_EVALUATION=ENFORCED_REQUIRED,REQUIRE_ROLE_RESTRICTION_FOR_SERVICE_USERS=true,MAX_EXPIRY_IN_DAYS=365,BLOCKED_ROLES_LIST=()) WORKLOAD_IDENTITY_POLICY=(ALLOWED_AWS_PARTITIONS=('ALL'),ALLOWED_OIDC_ISSUERS=('ALL'),ALLOWED_PROVIDERS=('ALL'),ALLOWED_AZURE_ISSUERS=('ALL'),ALLOWED_AWS_ACCOUNTS=('ALL')) COMMENT='any' ;
 : string
@@ -23968,7 +24125,7 @@
 < column "frozen_where" "TEXT" "string"
 < column "configured_refresh_mode" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:19.325-08:00
+: time 2026-12-31T07:41:56.331-08:00
 : string
 | A_CLUSTERED
 : string
@@ -24024,7 +24181,7 @@
 : string
 | FULL
 < row
-: time 2026-12-30T18:11:17.022-08:00
+: time 2026-12-31T07:41:54.427-08:00
 : string
 | A_DYNAMIC
 : string
@@ -24078,7 +24235,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:11:24.132-08:00
+: time 2026-12-31T07:42:01.243-08:00
 : string
 | A_DYNAMIC_ICEBERG
 : string
@@ -24132,7 +24289,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:11:20.427-08:00
+: time 2026-12-31T07:41:57.564-08:00
 : string
 | A_FROZEN
 : string
@@ -24188,7 +24345,60 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:11:21.077-08:00
+: time 2026-12-31T07:41:57.079-08:00
+: string
+| A_GROUPED
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+|
+: string
+| 0
+: string
+| 0
+: string
+| OMNI_ROLE
+: string
+| 7 days
+: string
+| ADAPTIVE
+: null
+: string
+| OMNI_WH
+: string
+|
+: string
+| CREATE DYNAMIC TABLE A_APP.A_GROUPED lag = '7 days' refresh_mode = 'AUTO' initialize = 'ON_SCHEDULE' warehouse = OMNI_WH AS SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
+: string
+| OFF
+: string
+| ACTIVE
+: null
+: string
+| false
+: string
+| false
+: string
+| false
+: null
+: string
+| ROLE
+: null
+: null
+: string
+| false
+: null
+: string
+|
+: null
+: null
+: null
+: string
+| AUTO
+< row
+: time 2026-12-31T07:41:58.134-08:00
 : string
 | A_TYPED
 : string
@@ -24242,7 +24452,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:11:22.62-08:00
+: time 2026-12-31T07:41:59.852-08:00
 : string
 | A_TYPED_LAKE
 : string
@@ -24296,7 +24506,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:11:23.452-08:00
+: time 2026-12-31T07:42:00.773-08:00
 : string
 | A_UNSCHEDULED
 : string
@@ -24371,7 +24581,7 @@
 < column "last_completed_refresh_state" "TEXT" "string"
 < column "latest_data_timestamp" "TIMESTAMP_LTZ" "time.Time"
 < row
-: time 2026-12-30T18:11:18.165-08:00
+: time 2026-12-31T07:41:55.354-08:00
 : string
 | A_INTERACTIVE
 : string
@@ -24398,7 +24608,7 @@
 : null
 : null
 < row
-: time 2026-12-30T18:11:27.156-08:00
+: time 2026-12-31T07:42:03.886-08:00
 : string
 | A_REFRESHED
 : string
@@ -24430,9 +24640,9 @@
 |
 : string
 | SUCCEEDED
-: time 2026-12-30T18:11:27.453-08:00
+: time 2026-12-31T07:42:04.172-08:00
 < row
-: time 2026-12-30T18:11:26.863-08:00
+: time 2026-12-31T07:42:03.59-08:00
 : string
 | A_SERVED
 : string
@@ -24459,7 +24669,7 @@
 : null
 : null
 < row
-: time 2026-12-30T18:11:21.591-08:00
+: time 2026-12-31T07:41:58.559-08:00
 : string
 | A_TYPED_SERVED
 : string
@@ -24491,9 +24701,9 @@
 |
 : string
 | SUCCEEDED
-: time 2026-12-30T18:11:21.891-08:00
+: time 2026-12-31T07:41:58.958-08:00
 < row
-: time 2026-12-30T18:11:26.571-08:00
+: time 2026-12-31T07:42:03.314-08:00
 : string
 | Z_SERVED
 : string
@@ -24534,7 +24744,7 @@
 < column "on_conflict" "TEXT" "string"
 < column "multi_value" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:04.336-08:00
+: time 2026-12-31T07:41:41.912-08:00
 : string
 | Z_TAG
 : string
@@ -24741,7 +24951,7 @@
 : null
 : null
 > query
-| SELECT 0 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_AUTO"', 'table')) UNION ALL SELECT 1 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_CHILD"', 'table')) UNION ALL SELECT 2 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_CLUSTERED"', 'table')) UNION ALL SELECT 3 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_COUNTED"', 'table')) UNION ALL SELECT 4 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_DYNAMIC"', 'table')) UNION ALL SELECT 5 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_DYNAMIC_ICEBERG"', 'table')) UNION ALL SELECT 6 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_EVENTS"', 'table')) UNION ALL SELECT 7 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_FROZEN"', 'table')) UNION ALL SELECT 8 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_HYBRID"', 'table')) UNION ALL SELECT 9 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_ICEBERG"', 'table')) UNION ALL SELECT 10 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_INTERACTIVE"', 'table')) UNION ALL SELECT 11 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_INTERVALS"', 'table')) UNION ALL SELECT 12 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_KEYS"', 'table')) UNION ALL SELECT 13 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_LAKE"', 'table')) UNION ALL SELECT 14 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_NESTED"', 'table')) UNION ALL SELECT 15 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_OPTIONS"', 'table')) UNION ALL SELECT 16 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_REFRESHED"', 'table')) UNION ALL SELECT 17 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SELECTED"', 'table')) UNION ALL SELECT 18 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SERVED"', 'table')) UNION ALL SELECT 19 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 20 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TRANSIENT"', 'table')) UNION ALL SELECT 21 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPED"', 'table')) UNION ALL SELECT 22 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPED_LAKE"', 'table')) UNION ALL SELECT 23 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPED_SERVED"', 'table')) UNION ALL SELECT 24 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPES"', 'table')) UNION ALL SELECT 25 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_UNSCHEDULED"', 'table')) UNION ALL SELECT 26 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."NEXTVAL"', 'table')) UNION ALL SELECT 27 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_HYBRID"', 'table')) UNION ALL SELECT 28 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_LAKE"', 'table')) UNION ALL SELECT 29 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_SERVED"', 'table')) UNION ALL SELECT 30 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_BARE"', 'table')) UNION ALL SELECT 31 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_EXTERNAL"', 'table')) UNION ALL SELECT 32 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_FILED"', 'table')) UNION ALL SELECT 33 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_PARTITIONED"', 'table')) UNION ALL SELECT 34 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_USER_PARTITIONED"', 'table')) UNION ALL SELECT 35 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_FILED"', 'table')) UNION ALL SELECT 36 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_CTE"', 'table')) UNION ALL SELECT 37 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_RECURSIVE"', 'table')) UNION ALL SELECT 38 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_RENAMED"', 'table')) UNION ALL SELECT 39 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SECURE"', 'table')) UNION ALL SELECT 40 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SHARED"', 'table')) UNION ALL SELECT 41 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_STREAMED"', 'table')) UNION ALL SELECT 42 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_VIEW"', 'table')) UNION ALL SELECT 43 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_CTE"', 'table')) UNION ALL SELECT 44 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_VIEW"', 'table')) UNION ALL SELECT 45 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_SET"."A_COLLATED"', 'table')) UNION ALL SELECT 46 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."Z_BASE"."Parent"', 'table')) UNION ALL SELECT 47 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."Z_BASE"."Z_MAPPING"', 'table')) UNION ALL SELECT 48 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."mixed Case"."t.1"', 'table'))
+| SELECT 0 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_AUTO"', 'table')) UNION ALL SELECT 1 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_CHILD"', 'table')) UNION ALL SELECT 2 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_CLUSTERED"', 'table')) UNION ALL SELECT 3 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_COUNTED"', 'table')) UNION ALL SELECT 4 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_DYNAMIC"', 'table')) UNION ALL SELECT 5 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_DYNAMIC_ICEBERG"', 'table')) UNION ALL SELECT 6 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_EVENTS"', 'table')) UNION ALL SELECT 7 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_FROZEN"', 'table')) UNION ALL SELECT 8 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_GROUPED"', 'table')) UNION ALL SELECT 9 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_HYBRID"', 'table')) UNION ALL SELECT 10 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_ICEBERG"', 'table')) UNION ALL SELECT 11 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_INTERACTIVE"', 'table')) UNION ALL SELECT 12 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_INTERVALS"', 'table')) UNION ALL SELECT 13 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_KEYS"', 'table')) UNION ALL SELECT 14 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_LAKE"', 'table')) UNION ALL SELECT 15 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_NESTED"', 'table')) UNION ALL SELECT 16 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_OPTIONS"', 'table')) UNION ALL SELECT 17 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_REFRESHED"', 'table')) UNION ALL SELECT 18 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SELECTED"', 'table')) UNION ALL SELECT 19 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SERVED"', 'table')) UNION ALL SELECT 20 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 21 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TRANSIENT"', 'table')) UNION ALL SELECT 22 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPED"', 'table')) UNION ALL SELECT 23 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPED_LAKE"', 'table')) UNION ALL SELECT 24 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPED_SERVED"', 'table')) UNION ALL SELECT 25 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_TYPES"', 'table')) UNION ALL SELECT 26 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_UNSCHEDULED"', 'table')) UNION ALL SELECT 27 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."NEXTVAL"', 'table')) UNION ALL SELECT 28 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_HYBRID"', 'table')) UNION ALL SELECT 29 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_LAKE"', 'table')) UNION ALL SELECT 30 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_SERVED"', 'table')) UNION ALL SELECT 31 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_BARE"', 'table')) UNION ALL SELECT 32 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_EXTERNAL"', 'table')) UNION ALL SELECT 33 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_FILED"', 'table')) UNION ALL SELECT 34 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_PARTITIONED"', 'table')) UNION ALL SELECT 35 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_USER_PARTITIONED"', 'table')) UNION ALL SELECT 36 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_FILED"', 'table')) UNION ALL SELECT 37 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_CTE"', 'table')) UNION ALL SELECT 38 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_RECURSIVE"', 'table')) UNION ALL SELECT 39 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_RENAMED"', 'table')) UNION ALL SELECT 40 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SECURE"', 'table')) UNION ALL SELECT 41 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_SHARED"', 'table')) UNION ALL SELECT 42 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_STREAMED"', 'table')) UNION ALL SELECT 43 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."A_VIEW"', 'table')) UNION ALL SELECT 44 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_CTE"', 'table')) UNION ALL SELECT 45 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_APP"."Z_VIEW"', 'table')) UNION ALL SELECT 46 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."A_SET"."A_COLLATED"', 'table')) UNION ALL SELECT 47 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."Z_BASE"."Parent"', 'table')) UNION ALL SELECT 48 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."Z_BASE"."Z_MAPPING"', 'table')) UNION ALL SELECT 49 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"OMNI_DUMP"."mixed Case"."t.1"', 'table'))
 < result
 < column "N" "FIXED" "int64" precision 2 scale 0
 < column "TAG_DATABASE" "TEXT" "string"
@@ -25469,6 +25679,54 @@
 : string
 | A_APP
 : string
+| A_GROUPED
+: string
+| COLUMN
+: string
+| REGION
+: null
+< row
+: string
+| 8
+: string
+| OMNI_DUMP
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+| A_GROUPED
+: string
+| COLUMN
+: string
+| N
+: null
+< row
+: string
+| 9
+: string
+| OMNI_DUMP
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
 | A_HYBRID
 : string
 | COLUMN
@@ -25477,7 +25735,7 @@
 : null
 < row
 : string
-| 8
+| 9
 : string
 | OMNI_DUMP
 : string
@@ -25501,7 +25759,7 @@
 : null
 < row
 : string
-| 9
+| 10
 : string
 | OMNI_DUMP
 : string
@@ -25525,7 +25783,7 @@
 : null
 < row
 : string
-| 10
+| 11
 : string
 | OMNI_DUMP
 : string
@@ -25549,7 +25807,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | OMNI_DUMP
 : string
@@ -25573,7 +25831,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | OMNI_DUMP
 : string
@@ -25597,7 +25855,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | OMNI_DUMP
 : string
@@ -25621,7 +25879,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | OMNI_DUMP
 : string
@@ -25645,7 +25903,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | OMNI_DUMP
 : string
@@ -25669,7 +25927,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | OMNI_DUMP
 : string
@@ -25693,7 +25951,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | OMNI_DUMP
 : string
@@ -25717,7 +25975,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | OMNI_DUMP
 : string
@@ -25741,7 +25999,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | OMNI_DUMP
 : string
@@ -25765,7 +26023,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | OMNI_DUMP
 : string
@@ -25789,7 +26047,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | OMNI_DUMP
 : string
@@ -25813,7 +26071,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | OMNI_DUMP
 : string
@@ -25837,7 +26095,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -25861,7 +26119,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -25885,7 +26143,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -25909,7 +26167,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -25933,7 +26191,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -25957,7 +26215,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -25981,7 +26239,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | OMNI_DUMP
 : string
@@ -26005,7 +26263,7 @@
 : null
 < row
 : string
-| 15
+| 16
 : string
 | OMNI_DUMP
 : string
@@ -26029,7 +26287,7 @@
 : null
 < row
 : string
-| 15
+| 16
 : string
 | OMNI_DUMP
 : string
@@ -26053,7 +26311,7 @@
 : null
 < row
 : string
-| 16
+| 17
 : string
 | OMNI_DUMP
 : string
@@ -26077,7 +26335,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26101,7 +26359,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26125,7 +26383,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26149,7 +26407,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26173,7 +26431,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26197,7 +26455,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26221,7 +26479,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | OMNI_DUMP
 : string
@@ -26245,7 +26503,7 @@
 : null
 < row
 : string
-| 18
+| 19
 : string
 | OMNI_DUMP
 : string
@@ -26269,7 +26527,7 @@
 : null
 < row
 : string
-| 19
+| 20
 : string
 | OMNI_DUMP
 : string
@@ -26293,7 +26551,7 @@
 : null
 < row
 : string
-| 20
+| 21
 : string
 | OMNI_DUMP
 : string
@@ -26317,7 +26575,7 @@
 : null
 < row
 : string
-| 21
+| 22
 : string
 | OMNI_DUMP
 : string
@@ -26341,7 +26599,7 @@
 : null
 < row
 : string
-| 21
+| 22
 : string
 | OMNI_DUMP
 : string
@@ -26365,7 +26623,7 @@
 : null
 < row
 : string
-| 21
+| 22
 : string
 | OMNI_DUMP
 : string
@@ -26389,7 +26647,7 @@
 : null
 < row
 : string
-| 22
+| 23
 : string
 | OMNI_DUMP
 : string
@@ -26413,7 +26671,7 @@
 : null
 < row
 : string
-| 23
+| 24
 : string
 | OMNI_DUMP
 : string
@@ -26437,7 +26695,7 @@
 : null
 < row
 : string
-| 23
+| 24
 : string
 | OMNI_DUMP
 : string
@@ -26461,7 +26719,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26485,7 +26743,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26509,7 +26767,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26533,7 +26791,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26557,7 +26815,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26581,7 +26839,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26605,7 +26863,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26629,7 +26887,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26653,7 +26911,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26677,7 +26935,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26701,7 +26959,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26725,7 +26983,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26749,7 +27007,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26773,7 +27031,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26797,7 +27055,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26821,7 +27079,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26845,7 +27103,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26869,7 +27127,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26893,7 +27151,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26917,7 +27175,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26941,7 +27199,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26965,7 +27223,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -26989,7 +27247,7 @@
 : null
 < row
 : string
-| 25
+| 26
 : string
 | OMNI_DUMP
 : string
@@ -27013,7 +27271,7 @@
 : null
 < row
 : string
-| 26
+| 27
 : string
 | OMNI_DUMP
 : string
@@ -27037,7 +27295,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | OMNI_DUMP
 : string
@@ -27061,7 +27319,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | OMNI_DUMP
 : string
@@ -27085,7 +27343,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | OMNI_DUMP
 : string
@@ -27109,7 +27367,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | OMNI_DUMP
 : string
@@ -27133,7 +27391,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | OMNI_DUMP
 : string
@@ -27157,7 +27415,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | OMNI_DUMP
 : string
@@ -27181,7 +27439,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | OMNI_DUMP
 : string
@@ -27205,7 +27463,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | OMNI_DUMP
 : string
@@ -27229,7 +27487,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | OMNI_DUMP
 : string
@@ -27253,7 +27511,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | OMNI_DUMP
 : string
@@ -27277,7 +27535,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | OMNI_DUMP
 : string
@@ -27301,7 +27559,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | OMNI_DUMP
 : string
@@ -27325,7 +27583,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | OMNI_DUMP
 : string
@@ -27349,7 +27607,7 @@
 : null
 < row
 : string
-| 30
+| 31
 : string
 | OMNI_DUMP
 : string
@@ -27373,7 +27631,7 @@
 : null
 < row
 : string
-| 31
+| 32
 : string
 | OMNI_DUMP
 : string
@@ -27397,7 +27655,7 @@
 : null
 < row
 : string
-| 31
+| 32
 : string
 | OMNI_DUMP
 : string
@@ -27421,7 +27679,7 @@
 : null
 < row
 : string
-| 32
+| 33
 : string
 | OMNI_DUMP
 : string
@@ -27445,7 +27703,7 @@
 : null
 < row
 : string
-| 32
+| 33
 : string
 | OMNI_DUMP
 : string
@@ -27469,7 +27727,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | OMNI_DUMP
 : string
@@ -27493,7 +27751,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | OMNI_DUMP
 : string
@@ -27517,7 +27775,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | OMNI_DUMP
 : string
@@ -27538,58 +27796,58 @@
 | COLUMN
 : string
 | C
-: null
-< row
-: string
-| 34
-: string
-| OMNI_DUMP
-: string
-| Z_BASE
-: string
-| Z_TAG
-: string
-| a
-: string
-| SCHEMA
-: string
-| OMNI_DUMP
-: string
-| A_APP
-: string
-| A_USER_PARTITIONED
-: string
-| COLUMN
-: string
-| VALUE
-: null
-< row
-: string
-| 34
-: string
-| OMNI_DUMP
-: string
-| Z_BASE
-: string
-| Z_TAG
-: string
-| a
-: string
-| SCHEMA
-: string
-| OMNI_DUMP
-: string
-| A_APP
-: string
-| A_USER_PARTITIONED
-: string
-| COLUMN
-: string
-| P
 : null
 < row
 : string
 | 35
+: string
+| OMNI_DUMP
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+| A_USER_PARTITIONED
+: string
+| COLUMN
+: string
+| VALUE
+: null
+< row
+: string
+| 35
+: string
+| OMNI_DUMP
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+| A_USER_PARTITIONED
+: string
+| COLUMN
+: string
+| P
+: null
+< row
+: string
+| 36
 : string
 | OMNI_DUMP
 : string
@@ -27613,7 +27871,7 @@
 : null
 < row
 : string
-| 35
+| 36
 : string
 | OMNI_DUMP
 : string
@@ -27637,7 +27895,7 @@
 : null
 < row
 : string
-| 35
+| 36
 : string
 | OMNI_DUMP
 : string
@@ -27661,7 +27919,7 @@
 : null
 < row
 : string
-| 36
+| 37
 : string
 | OMNI_DUMP
 : string
@@ -27685,7 +27943,7 @@
 : null
 < row
 : string
-| 37
+| 38
 : string
 | OMNI_DUMP
 : string
@@ -27709,7 +27967,7 @@
 : null
 < row
 : string
-| 38
+| 39
 : string
 | OMNI_DUMP
 : string
@@ -27733,7 +27991,7 @@
 : null
 < row
 : string
-| 39
+| 40
 : string
 | OMNI_DUMP
 : string
@@ -27757,7 +28015,7 @@
 : null
 < row
 : string
-| 40
+| 41
 : string
 | OMNI_DUMP
 : string
@@ -27781,7 +28039,7 @@
 : null
 < row
 : string
-| 41
+| 42
 : string
 | OMNI_DUMP
 : string
@@ -27805,7 +28063,7 @@
 : null
 < row
 : string
-| 42
+| 43
 : string
 | OMNI_DUMP
 : string
@@ -27829,7 +28087,7 @@
 : null
 < row
 : string
-| 42
+| 43
 : string
 | OMNI_DUMP
 : string
@@ -27853,7 +28111,7 @@
 : null
 < row
 : string
-| 43
+| 44
 : string
 | OMNI_DUMP
 : string
@@ -27877,7 +28135,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | OMNI_DUMP
 : string
@@ -27901,7 +28159,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | OMNI_DUMP
 : string
@@ -27925,7 +28183,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | OMNI_DUMP
 : string
@@ -27949,7 +28207,7 @@
 : null
 < row
 : string
-| 45
+| 46
 : string
 | OMNI_DUMP
 : string
@@ -27973,7 +28231,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | OMNI_DUMP
 : string
@@ -27997,7 +28255,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | OMNI_DUMP
 : string
@@ -28021,7 +28279,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | OMNI_DUMP
 : string
@@ -28045,7 +28303,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | OMNI_DUMP
 : string
@@ -28069,7 +28327,7 @@
 : null
 < row
 : string
-| 47
+| 48
 : string
 | OMNI_DUMP
 : string
@@ -28093,7 +28351,7 @@
 : null
 < row
 : string
-| 47
+| 48
 : string
 | OMNI_DUMP
 : string
@@ -28117,7 +28375,7 @@
 : null
 < row
 : string
-| 48
+| 49
 : string
 | OMNI_DUMP
 : string
@@ -28140,7 +28398,7 @@
 | a b
 : null
 > query
-| SELECT 0 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"', 'database')) UNION ALL SELECT 1 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"', 'schema')) UNION ALL SELECT 2 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(BOOLEAN)', 'function')) UNION ALL SELECT 3 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER)', 'function')) UNION ALL SELECT 4 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', 'function')) UNION ALL SELECT 5 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(VARCHAR)', 'function')) UNION ALL SELECT 6 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_OVERLOAD"(BOOLEAN)', 'function')) UNION ALL SELECT 7 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_OVERLOAD"(NUMBER)', 'function')) UNION ALL SELECT 8 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_ROWS"()', 'function')) UNION ALL SELECT 9 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_SHARED"()', 'function')) UNION ALL SELECT 10 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_SUM"(NUMBER)', 'function')) UNION ALL SELECT 11 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_TWICE"(NUMBER)', 'function')) UNION ALL SELECT 12 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', 'function')) UNION ALL SELECT 13 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."Z_COUNT"()', 'function')) UNION ALL SELECT 14 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."Z_ONCE"(NUMBER)', 'function')) UNION ALL SELECT 15 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CLEAN"(NUMBER)', 'procedure')) UNION ALL SELECT 16 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_DYNAMIC_STREAM"', 'stream')) UNION ALL SELECT 17 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_EVENT_STREAM"', 'stream')) UNION ALL SELECT 18 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_EXTERNAL_STREAM"', 'stream')) UNION ALL SELECT 19 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_FAR_STREAM"', 'stream')) UNION ALL SELECT 20 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_QUOTED_STREAM"', 'stream')) UNION ALL SELECT 21 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_STAGE_STREAM"', 'stream')) UNION ALL SELECT 22 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_STREAM"', 'stream')) UNION ALL SELECT 23 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_VIEW_STREAM"', 'stream')) UNION ALL SELECT 24 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_ALERT"', 'alert')) UNION ALL SELECT 25 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_COMMENTED"', 'pipe')) UNION ALL SELECT 26 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_PIPE"', 'pipe')) UNION ALL SELECT 27 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_EMPTY"', 'stage')) UNION ALL SELECT 28 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_JSON_FILES"', 'stage')) UNION ALL SELECT 29 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_LISTS"', 'stage')) UNION ALL SELECT 30 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_NAMED"', 'stage')) UNION ALL SELECT 31 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_SET"', 'schema')) UNION ALL SELECT 32 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"', 'schema')) UNION ALL SELECT 33 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"."Z_BUCKET"', 'stage')) UNION ALL SELECT 34 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"."Z_FILES"', 'stage')) UNION ALL SELECT 35 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"."Z_STAGE"', 'stage')) UNION ALL SELECT 36 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"', 'schema')) UNION ALL SELECT 37 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"."Z_ALLOWED"(VARCHAR)', 'function')) UNION ALL SELECT 38 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"."A_OPTIONS"', 'stage')) UNION ALL SELECT 39 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"."Z_AGE"', 'type')) UNION ALL SELECT 40 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."mixed Case"', 'schema')) UNION ALL SELECT 41 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."mixed Case"."f (n"(OMNI_DUMP."mixed Case"."my type", DATE)', 'function')) UNION ALL SELECT 42 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."mixed Case"."my type"', 'type')) UNION ALL SELECT 43 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 44 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_RENAMED"', 'table'))
+| SELECT 0 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"', 'database')) UNION ALL SELECT 1 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"', 'schema')) UNION ALL SELECT 2 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(BOOLEAN)', 'function')) UNION ALL SELECT 3 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER)', 'function')) UNION ALL SELECT 4 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', 'function')) UNION ALL SELECT 5 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CHAIN"(VARCHAR)', 'function')) UNION ALL SELECT 6 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_OVERLOAD"(BOOLEAN)', 'function')) UNION ALL SELECT 7 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_OVERLOAD"(NUMBER)', 'function')) UNION ALL SELECT 8 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_ROWS"()', 'function')) UNION ALL SELECT 9 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_SHARED"()', 'function')) UNION ALL SELECT 10 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_SUM"(NUMBER)', 'function')) UNION ALL SELECT 11 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_TWICE"(NUMBER)', 'function')) UNION ALL SELECT 12 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', 'function')) UNION ALL SELECT 13 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."Z_COUNT"()', 'function')) UNION ALL SELECT 14 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."Z_ONCE"(NUMBER)', 'function')) UNION ALL SELECT 15 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_CLEAN"(NUMBER)', 'procedure')) UNION ALL SELECT 16 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_OUT"(NUMBER, VARCHAR)', 'procedure')) UNION ALL SELECT 17 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_DYNAMIC_STREAM"', 'stream')) UNION ALL SELECT 18 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_EVENT_STREAM"', 'stream')) UNION ALL SELECT 19 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_EXTERNAL_STREAM"', 'stream')) UNION ALL SELECT 20 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_FAR_STREAM"', 'stream')) UNION ALL SELECT 21 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_QUOTED_STREAM"', 'stream')) UNION ALL SELECT 22 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_STAGE_STREAM"', 'stream')) UNION ALL SELECT 23 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_STREAM"', 'stream')) UNION ALL SELECT 24 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_VIEW_STREAM"', 'stream')) UNION ALL SELECT 25 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_ALERT"', 'alert')) UNION ALL SELECT 26 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_COMMENTED"', 'pipe')) UNION ALL SELECT 27 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_PIPE"', 'pipe')) UNION ALL SELECT 28 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_EMPTY"', 'stage')) UNION ALL SELECT 29 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_JSON_FILES"', 'stage')) UNION ALL SELECT 30 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_LISTS"', 'stage')) UNION ALL SELECT 31 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_NAMED"', 'stage')) UNION ALL SELECT 32 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_SET"', 'schema')) UNION ALL SELECT 33 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"', 'schema')) UNION ALL SELECT 34 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"."Z_BUCKET"', 'stage')) UNION ALL SELECT 35 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"."Z_FILES"', 'stage')) UNION ALL SELECT 36 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."PUBLIC"."Z_STAGE"', 'stage')) UNION ALL SELECT 37 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"', 'schema')) UNION ALL SELECT 38 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"."Z_ALLOWED"(VARCHAR)', 'function')) UNION ALL SELECT 39 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"."A_OPTIONS"', 'stage')) UNION ALL SELECT 40 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."Z_BASE"."Z_AGE"', 'type')) UNION ALL SELECT 41 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."mixed Case"', 'schema')) UNION ALL SELECT 42 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."mixed Case"."f (n"(OMNI_DUMP."mixed Case"."my type", DATE)', 'function')) UNION ALL SELECT 43 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."mixed Case"."my type"', 'type')) UNION ALL SELECT 44 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 45 AS N, * FROM TABLE("OMNI_DUMP".INFORMATION_SCHEMA.TAG_REFERENCES('"OMNI_DUMP"."A_APP"."A_RENAMED"', 'table'))
 < result
 < column "N" "FIXED" "int64" precision 2 scale 0
 < column "TAG_DATABASE" "TEXT" "string"
@@ -28537,9 +28795,9 @@
 : string
 | A_APP
 : string
-| A_DYNAMIC_STREAM
+| A_OUT(X NUMBER, OUT VARCHAR):VARCHAR
 : string
-| STREAM
+| PROCEDURE
 : null
 : null
 < row
@@ -28560,7 +28818,7 @@
 : string
 | A_APP
 : string
-| A_EVENT_STREAM
+| A_DYNAMIC_STREAM
 : string
 | STREAM
 : null
@@ -28583,7 +28841,7 @@
 : string
 | A_APP
 : string
-| A_EXTERNAL_STREAM
+| A_EVENT_STREAM
 : string
 | STREAM
 : null
@@ -28606,7 +28864,7 @@
 : string
 | A_APP
 : string
-| A_FAR_STREAM
+| A_EXTERNAL_STREAM
 : string
 | STREAM
 : null
@@ -28629,7 +28887,7 @@
 : string
 | A_APP
 : string
-| A_QUOTED_STREAM
+| A_FAR_STREAM
 : string
 | STREAM
 : null
@@ -28652,7 +28910,7 @@
 : string
 | A_APP
 : string
-| A_STAGE_STREAM
+| A_QUOTED_STREAM
 : string
 | STREAM
 : null
@@ -28660,6 +28918,29 @@
 < row
 : string
 | 22
+: string
+| OMNI_DUMP
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| OMNI_DUMP
+: string
+| A_APP
+: string
+| A_STAGE_STREAM
+: string
+| STREAM
+: null
+: null
+< row
+: string
+| 23
 : string
 | OMNI_DUMP
 : string
@@ -28682,7 +28963,7 @@
 : null
 < row
 : string
-| 23
+| 24
 : string
 | OMNI_DUMP
 : string
@@ -28705,7 +28986,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | OMNI_DUMP
 : string
@@ -28728,7 +29009,7 @@
 : null
 < row
 : string
-| 25
+| 26
 : string
 | OMNI_DUMP
 : string
@@ -28751,7 +29032,7 @@
 : null
 < row
 : string
-| 26
+| 27
 : string
 | OMNI_DUMP
 : string
@@ -28774,7 +29055,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | OMNI_DUMP
 : string
@@ -28797,7 +29078,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | OMNI_DUMP
 : string
@@ -28820,7 +29101,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | OMNI_DUMP
 : string
@@ -28843,7 +29124,7 @@
 : null
 < row
 : string
-| 30
+| 31
 : string
 | OMNI_DUMP
 : string
@@ -28866,7 +29147,7 @@
 : null
 < row
 : string
-| 31
+| 32
 : string
 | OMNI_DUMP
 : string
@@ -28888,7 +29169,7 @@
 : null
 < row
 : string
-| 32
+| 33
 : string
 | OMNI_DUMP
 : string
@@ -28910,7 +29191,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | OMNI_DUMP
 : string
@@ -28933,7 +29214,7 @@
 : null
 < row
 : string
-| 34
+| 35
 : string
 | OMNI_DUMP
 : string
@@ -28956,7 +29237,7 @@
 : null
 < row
 : string
-| 35
+| 36
 : string
 | OMNI_DUMP
 : string
@@ -28979,7 +29260,7 @@
 : null
 < row
 : string
-| 36
+| 37
 : string
 | OMNI_DUMP
 : string
@@ -29001,7 +29282,7 @@
 : null
 < row
 : string
-| 37
+| 38
 : string
 | OMNI_DUMP
 : string
@@ -29024,7 +29305,7 @@
 : null
 < row
 : string
-| 38
+| 39
 : string
 | OMNI_DUMP
 : string
@@ -29047,7 +29328,7 @@
 : null
 < row
 : string
-| 39
+| 40
 : string
 | OMNI_DUMP
 : string
@@ -29070,7 +29351,7 @@
 : null
 < row
 : string
-| 40
+| 41
 : string
 | OMNI_DUMP
 : string
@@ -29092,7 +29373,7 @@
 : null
 < row
 : string
-| 41
+| 42
 : string
 | OMNI_DUMP
 : string
@@ -29115,7 +29396,7 @@
 : null
 < row
 : string
-| 42
+| 43
 : string
 | OMNI_DUMP
 : string
@@ -29138,7 +29419,7 @@
 : null
 < row
 : string
-| 43
+| 44
 : string
 | OMNI_DUMP
 : string
@@ -29161,7 +29442,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | OMNI_DUMP
 : string
@@ -29235,7 +29516,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.49-08:00
+: time 2026-12-31T07:42:29.066-08:00
 : string
 | Z_LIFECYCLE
 : string
@@ -29658,6 +29939,14 @@
 < ok - -
 > exec
 |
+| CREATE PROCEDURE A_APP.A_OUT("X" NUMBER(38,0), "OUT" OUT VARCHAR)
+| RETURNS VARCHAR
+| LANGUAGE SQL
+| EXECUTE AS OWNER
+| AS 'BEGIN "OUT" := X; RETURN 1; END';
+< ok - -
+> exec
+|
 | create table A_APP.A_AUTO (
 | 	ID NUMBER(38,0)
 | )
@@ -29768,6 +30057,18 @@
 | initialization_warehouse = OMNI_WH
 | FROZEN WHERE (ID < 0)
 | as SELECT ID FROM Z_BASE."Parent";
+< ok - -
+> exec
+|
+| create dynamic table A_APP.A_GROUPED (
+| 	REGION,
+| 	N
+| )
+| target_lag = '7 days'
+| refresh_mode = AUTO
+| initialize = ON_SCHEDULE
+| warehouse = OMNI_WH
+| as SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
 < ok - -
 > exec
 |
@@ -35047,6 +35348,77 @@
 : string
 | A_APP
 : string
+| A_GROUPED
+: string
+| REGION
+: string
+| 1
+: null
+: string
+| YES
+: string
+| TEXT
+: null
+: null
+: string
+|
+: string
+|
+: string
+|
+: string
+| 20
+: null
+: null
+: null
+: string
+| NO
+: null
+: null
+: null
+: string
+| COLUMN
+: null
+< row
+: string
+| A_APP
+: string
+| A_GROUPED
+: string
+| N
+: string
+| 2
+: null
+: string
+| YES
+: string
+| NUMBER
+: null
+: null
+: string
+|
+: string
+|
+: string
+|
+: null
+: string
+| 18
+: string
+| 0
+: null
+: string
+| NO
+: null
+: null
+: null
+: string
+| COLUMN
+: null
+< row
+: string
+| A_APP
+: string
 | A_HYBRID
 : string
 | ID
@@ -39133,6 +39505,27 @@
 : string
 | A_APP
 : string
+| A_GROUPED
+: string
+| BASE TABLE
+: string
+| NO
+: string
+| NO
+: string
+| YES
+: string
+| NO
+: string
+| 0
+: string
+| 0
+: string
+|
+< row
+: string
+| A_APP
+: string
 | A_HYBRID
 : string
 | BASE TABLE
@@ -39758,7 +40151,7 @@
 < column "error_logging" "TEXT" "string"
 < column "is_cluster_by_auto" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:51.374-08:00
+: time 2026-12-31T07:43:23.186-08:00
 : string
 | A_AUTO
 : string
@@ -39808,7 +40201,7 @@
 : string
 | Y
 < row
-: time 2026-12-30T18:12:51.642-08:00
+: time 2026-12-31T07:43:23.451-08:00
 : string
 | A_BARE
 : string
@@ -39857,7 +40250,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:47.238-08:00
+: time 2026-12-31T07:43:19.134-08:00
 : string
 | A_CHILD
 : string
@@ -39907,7 +40300,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:51.864-08:00
+: time 2026-12-31T07:43:23.667-08:00
 : string
 | A_CLUSTERED
 : string
@@ -39957,7 +40350,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:52.291-08:00
+: time 2026-12-31T07:43:24.137-08:00
 : string
 | A_COUNTED
 : string
@@ -40007,7 +40400,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:52.832-08:00
+: time 2026-12-31T07:43:24.68-08:00
 : string
 | A_DYNAMIC
 : string
@@ -40057,7 +40450,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:53.768-08:00
+: time 2026-12-31T07:43:25.148-08:00
 : string
 | A_DYNAMIC_ICEBERG
 : string
@@ -40107,7 +40500,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:54.489-08:00
+: time 2026-12-31T07:43:25.762-08:00
 : string
 | A_EVENTS
 : string
@@ -40157,7 +40550,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:54.938-08:00
+: time 2026-12-31T07:43:26.071-08:00
 : string
 | A_EXTERNAL
 : string
@@ -40206,7 +40599,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:55.322-08:00
+: time 2026-12-31T07:43:26.352-08:00
 : string
 | A_FILED
 : string
@@ -40255,7 +40648,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:55.552-08:00
+: time 2026-12-31T07:43:26.613-08:00
 : string
 | A_FROZEN
 : string
@@ -40305,7 +40698,57 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:02.939-08:00
+: time 2026-12-31T07:43:27.13-08:00
+: string
+| A_GROUPED
+: string
+| Omni restored
+: string
+| A_APP
+: string
+| TABLE
+: string
+|
+: string
+|
+: string
+| 0
+: string
+| 0
+: string
+| OMNI_ROLE
+: string
+| 1
+: string
+| OFF
+: string
+| ON
+: string
+| N
+: string
+| N
+: string
+| ROLE
+: string
+| N
+: string
+| N
+: string
+| N
+: string
+| Y
+: string
+| N
+: string
+| N
+: string
+| OFF
+: string
+| OFF
+: string
+| N
+< row
+: time 2026-12-31T07:43:34.329-08:00
 : string
 | A_HYBRID
 : string
@@ -40353,7 +40796,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:05.686-08:00
+: time 2026-12-31T07:43:35.104-08:00
 : string
 | A_ICEBERG
 : string
@@ -40403,7 +40846,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:06.215-08:00
+: time 2026-12-31T07:43:35.856-08:00
 : string
 | A_INTERACTIVE
 : string
@@ -40453,7 +40896,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:06.43-08:00
+: time 2026-12-31T07:43:36.118-08:00
 : string
 | A_INTERVALS
 : string
@@ -40503,7 +40946,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | A_KEYS
 : string
@@ -40553,7 +40996,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:07.146-08:00
+: time 2026-12-31T07:43:36.681-08:00
 : string
 | A_LAKE
 : string
@@ -40603,7 +41046,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:07.768-08:00
+: time 2026-12-31T07:43:37.252-08:00
 : string
 | A_NESTED
 : string
@@ -40653,7 +41096,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:08.063-08:00
+: time 2026-12-31T07:43:37.515-08:00
 : string
 | A_OPTIONS
 : string
@@ -40703,7 +41146,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:08.488-08:00
+: time 2026-12-31T07:43:37.837-08:00
 : string
 | A_PARTITIONED
 : string
@@ -40752,7 +41195,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:08.788-08:00
+: time 2026-12-31T07:43:38.11-08:00
 : string
 | A_REFRESHED
 : string
@@ -40802,7 +41245,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:10-08:00
+: time 2026-12-31T07:43:39.149-08:00
 : string
 | A_SELECTED
 : string
@@ -40852,7 +41295,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:10.583-08:00
+: time 2026-12-31T07:43:39.747-08:00
 : string
 | A_SERVED
 : string
@@ -40902,7 +41345,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:10.897-08:00
+: time 2026-12-31T07:43:40.164-08:00
 : string
 | A_TAGGED
 : string
@@ -40952,7 +41395,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:11.112-08:00
+: time 2026-12-31T07:43:40.408-08:00
 : string
 | A_TRANSIENT
 : string
@@ -41002,7 +41445,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:11.383-08:00
+: time 2026-12-31T07:43:40.664-08:00
 : string
 | A_TYPED
 : string
@@ -41052,7 +41495,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:12.183-08:00
+: time 2026-12-31T07:43:41.158-08:00
 : string
 | A_TYPED_LAKE
 : string
@@ -41102,7 +41545,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:12.832-08:00
+: time 2026-12-31T07:43:41.994-08:00
 : string
 | A_TYPED_SERVED
 : string
@@ -41152,7 +41595,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:13.895-08:00
+: time 2026-12-31T07:43:43.051-08:00
 : string
 | A_TYPES
 : string
@@ -41202,7 +41645,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:14.246-08:00
+: time 2026-12-31T07:43:43.395-08:00
 : string
 | A_UNSCHEDULED
 : string
@@ -41252,7 +41695,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:14.99-08:00
+: time 2026-12-31T07:43:43.871-08:00
 : string
 | A_USER_PARTITIONED
 : string
@@ -41301,7 +41744,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:15.288-08:00
+: time 2026-12-31T07:43:44.104-08:00
 : string
 | NEXTVAL
 : string
@@ -41351,7 +41794,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:15.547-08:00
+: time 2026-12-31T07:43:44.348-08:00
 : string
 | Z_FILED
 : string
@@ -41400,7 +41843,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | Z_HYBRID
 : string
@@ -41448,7 +41891,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:16.104-08:00
+: time 2026-12-31T07:43:44.638-08:00
 : string
 | Z_LAKE
 : string
@@ -41498,7 +41941,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:10.298-08:00
+: time 2026-12-31T07:43:39.428-08:00
 : string
 | Z_SERVED
 : string
@@ -41548,7 +41991,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:16.765-08:00
+: time 2026-12-31T07:43:45.345-08:00
 : string
 | A_COLLATED
 : string
@@ -41598,7 +42041,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:52.557-08:00
+: time 2026-12-31T07:43:24.395-08:00
 : string
 | Parent
 : string
@@ -41648,7 +42091,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:50.664-08:00
+: time 2026-12-31T07:43:22.413-08:00
 : string
 | Z_MAPPING
 : string
@@ -41698,7 +42141,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:13:17.015-08:00
+: time 2026-12-31T07:43:45.578-08:00
 : string
 | t.1
 : string
@@ -42624,6 +43067,56 @@
 | {"type":"FIXED","precision":38,"scale":0,"nullable":false}
 : string
 | NOT_NULL
+: string
+|
+: string
+| COLUMN
+: string
+|
+: string
+|
+: string
+| Omni restored
+: string
+|
+: null
+: null
+< row
+: string
+| A_GROUPED
+: string
+| A_APP
+: string
+| REGION
+: string
+| {"type":"TEXT","length":20,"byteLength":80,"nullable":true,"fixed":false}
+: string
+| true
+: string
+|
+: string
+| COLUMN
+: string
+|
+: string
+|
+: string
+| Omni restored
+: string
+|
+: null
+: null
+< row
+: string
+| A_GROUPED
+: string
+| A_APP
+: string
+| N
+: string
+| {"type":"FIXED","precision":18,"scale":0,"nullable":true}
+: string
+| true
 : string
 |
 : string
@@ -45341,7 +45834,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "change_tracking" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:17.432-08:00
+: time 2026-12-31T07:43:45.807-08:00
 : string
 | A_CTE
 : string
@@ -45369,7 +45862,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:13:17.657-08:00
+: time 2026-12-31T07:43:46.008-08:00
 : string
 | A_RECURSIVE
 : string
@@ -45397,7 +45890,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:13:17.87-08:00
+: time 2026-12-31T07:43:46.245-08:00
 : string
 | A_RENAMED
 : string
@@ -45427,7 +45920,7 @@
 : string
 | ON
 < row
-: time 2026-12-30T18:13:18.14-08:00
+: time 2026-12-31T07:43:46.527-08:00
 : string
 | A_SECURE
 : string
@@ -45456,7 +45949,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:12:48.52-08:00
+: time 2026-12-31T07:43:20.398-08:00
 : string
 | A_SHARED
 : string
@@ -45484,7 +45977,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:13:18.628-08:00
+: time 2026-12-31T07:43:47.048-08:00
 : string
 | A_STREAMED
 : string
@@ -45513,7 +46006,7 @@
 : string
 | ON
 < row
-: time 2026-12-30T18:12:47.904-08:00
+: time 2026-12-31T07:43:19.743-08:00
 : string
 | A_VIEW
 : string
@@ -45542,7 +46035,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:13:18.896-08:00
+: time 2026-12-31T07:43:47.314-08:00
 : string
 | Z_CTE
 : string
@@ -45570,7 +46063,7 @@
 : string
 | OFF
 < row
-: time 2026-12-30T18:12:47.61-08:00
+: time 2026-12-31T07:43:19.448-08:00
 : string
 | Z_VIEW
 : string
@@ -47178,7 +47671,7 @@
 < column "rely" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:47.238-08:00
+: time 2026-12-31T07:43:19.134-08:00
 : string
 | Omni restored
 : string
@@ -47195,7 +47688,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:13:24.536-08:00
+: time 2026-12-31T07:43:52.382-08:00
 : string
 | Omni restored
 : string
@@ -47207,12 +47700,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_d50a9b0a-bb7c-4873-a8c2-54f1bd072eeb
+| SYS_CONSTRAINT_f428ea4c-cde8-45a6-9e4c-653e041d2133
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:02.939-08:00
+: time 2026-12-31T07:43:34.329-08:00
 : string
 | Omni restored
 : string
@@ -47224,12 +47717,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_b048ec00-cc2b-4e0f-89e5-9ddf3f4db6c9
+| SYS_CONSTRAINT_4ef61a49-c4b6-4a10-a6c3-b0cc170f4803
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | Omni restored
 : string
@@ -47241,12 +47734,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_40d63dd4-2cf5-43a2-8763-ef0fb0f750ca
+| SYS_CONSTRAINT_a4da0fca-1d27-463f-8327-85a0c06daa51
 : string
 | true
 : null
 < row
-: time 2026-12-30T18:13:15.547-08:00
+: time 2026-12-31T07:43:44.348-08:00
 : string
 | Omni restored
 : string
@@ -47263,7 +47756,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | Omni restored
 : string
@@ -47275,12 +47768,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_a6f3913b-e43e-4906-afec-e92a4e89d11c
+| SYS_CONSTRAINT_703f1504-7b69-40ea-ac38-1da9826d261a
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:16.104-08:00
+: time 2026-12-31T07:43:44.638-08:00
 : string
 | Omni restored
 : string
@@ -47292,12 +47785,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_5eb4f8d1-c85b-4848-830e-b5aa8119d6fd
+| SYS_CONSTRAINT_473d4268-b745-463c-91b5-9fae9e339ae0
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:10.298-08:00
+: time 2026-12-31T07:43:39.428-08:00
 : string
 | Omni restored
 : string
@@ -47309,12 +47802,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_3859d8e6-db54-4984-9bb5-a0aab18e07d3
+| SYS_CONSTRAINT_564abff4-48ef-41e7-8e6f-7de00c028024
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:12:52.557-08:00
+: time 2026-12-31T07:43:24.395-08:00
 : string
 | Omni restored
 : string
@@ -47343,7 +47836,7 @@
 < column "rely" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:47.238-08:00
+: time 2026-12-31T07:43:19.134-08:00
 : string
 | Omni restored
 : string
@@ -47360,7 +47853,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:12:47.238-08:00
+: time 2026-12-31T07:43:19.134-08:00
 : string
 | Omni restored
 : string
@@ -47377,7 +47870,24 @@
 | false
 : null
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:27.13-08:00
+: string
+| Omni restored
+: string
+| A_APP
+: string
+| A_GROUPED
+: string
+| REGION
+: string
+| 1
+: string
+| SYS_CONSTRAINT_DERIVED_PK
+: string
+| true
+: null
+< row
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | Omni restored
 : string
@@ -47389,12 +47899,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_886eeb62-532f-49ac-a8bb-dac46fce5937
+| SYS_CONSTRAINT_95918510-0249-4c7f-8da9-473ed1c38757
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | Omni restored
 : string
@@ -47412,7 +47922,7 @@
 : string
 | a key
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | Omni restored
 : string
@@ -47430,7 +47940,7 @@
 : string
 | a key
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | Omni restored
 : string
@@ -47442,12 +47952,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_21c1705e-7471-450e-bff1-eb477c672d63
+| SYS_CONSTRAINT_975ec151-b2a9-4aa6-8944-26955cfccda3
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:06.799-08:00
+: time 2026-12-31T07:43:36.371-08:00
 : string
 | Omni restored
 : string
@@ -47459,12 +47969,12 @@
 : string
 | 2
 : string
-| SYS_CONSTRAINT_21c1705e-7471-450e-bff1-eb477c672d63
+| SYS_CONSTRAINT_975ec151-b2a9-4aa6-8944-26955cfccda3
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:15.547-08:00
+: time 2026-12-31T07:43:44.348-08:00
 : string
 | Omni restored
 : string
@@ -47476,12 +47986,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_a69530f4-84d8-41d1-8bb2-5d52f0cd87c8
+| SYS_CONSTRAINT_b3ae78af-1f7c-473e-b15c-bbc84113653f
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | Omni restored
 : string
@@ -47493,12 +48003,12 @@
 : string
 | 1
 : string
-| SYS_CONSTRAINT_4bb68b34-43da-4c7a-8bda-b85cf9a37c56
+| SYS_CONSTRAINT_b0080171-d65f-4676-b360-653c01c60f7e
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:16.104-08:00
+: time 2026-12-31T07:43:44.638-08:00
 : string
 | Omni restored
 : string
@@ -47535,7 +48045,7 @@
 < column "rely" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:25.497-08:00
+: time 2026-12-31T07:43:52.944-08:00
 : string
 | Omni restored
 : string
@@ -47568,7 +48078,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:13:30.672-08:00
+: time 2026-12-31T07:43:57.301-08:00
 : string
 | Omni restored
 : string
@@ -47601,7 +48111,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:13:26.702-08:00
+: time 2026-12-31T07:43:54.132-08:00
 : string
 | Omni restored
 : string
@@ -47625,16 +48135,16 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_674d5c42-5eff-4dd8-a397-abc0459106ea
+| SYS_CONSTRAINT_9dc2f9f2-615c-479e-b02f-fb3e2aa1bc45
 : string
-| SYS_CONSTRAINT_40d63dd4-2cf5-43a2-8763-ef0fb0f750ca
+| SYS_CONSTRAINT_a4da0fca-1d27-463f-8327-85a0c06daa51
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:27.988-08:00
+: time 2026-12-31T07:43:55.453-08:00
 : string
 | Omni restored
 : string
@@ -47658,7 +48168,7 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_df6765e0-d7be-473c-b2fe-3d77d7f14e3e
+| SYS_CONSTRAINT_0770f596-3e10-4496-a7a8-7fe1eb23a8c6
 : string
 | Z_FILED_KEY
 : string
@@ -47667,7 +48177,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:13:02.939-08:00
+: time 2026-12-31T07:43:34.329-08:00
 : string
 | Omni restored
 : string
@@ -47691,16 +48201,16 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_f1e576ff-9d67-468d-8eb6-13208d890d0b
+| SYS_CONSTRAINT_40ee5c0a-4eb8-46c1-b246-b615f92fb60e
 : string
-| SYS_CONSTRAINT_a6f3913b-e43e-4906-afec-e92a4e89d11c
+| SYS_CONSTRAINT_703f1504-7b69-40ea-ac38-1da9826d261a
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:26.869-08:00
+: time 2026-12-31T07:43:54.287-08:00
 : string
 | Omni restored
 : string
@@ -47726,14 +48236,14 @@
 : string
 | A_LAKE_KEY
 : string
-| SYS_CONSTRAINT_5eb4f8d1-c85b-4848-830e-b5aa8119d6fd
+| SYS_CONSTRAINT_473d4268-b745-463c-91b5-9fae9e339ae0
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:10.583-08:00
+: time 2026-12-31T07:43:39.747-08:00
 : string
 | Omni restored
 : string
@@ -47757,16 +48267,16 @@
 : string
 | NO ACTION
 : string
-| SYS_CONSTRAINT_85382855-2c63-4f7c-896d-4828af4d6386
+| SYS_CONSTRAINT_321b53a1-dc2d-47cf-a7d6-0e6175ac000c
 : string
-| SYS_CONSTRAINT_3859d8e6-db54-4984-9bb5-a0aab18e07d3
+| SYS_CONSTRAINT_564abff4-48ef-41e7-8e6f-7de00c028024
 : string
 | NOT DEFERRABLE
 : string
 | false
 : null
 < row
-: time 2026-12-30T18:13:24.965-08:00
+: time 2026-12-31T07:43:52.81-08:00
 : string
 | Omni restored
 : string
@@ -47799,7 +48309,7 @@
 | false
 : null
 < row
-: time 2026-12-30T18:13:26.49-08:00
+: time 2026-12-31T07:43:53.917-08:00
 : string
 | Omni restored
 : string
@@ -47853,25 +48363,7 @@
 : string
 | A_KEYS
 : string
-| SYS_CONSTRAINT_2a990a61-034d-4440-a381-98becdbd7284
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_9a660bb7-3b06-4684-8be4-47ead135e0ed
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_a28e9998-c845-414b-b493-1493a2678870
+| SYS_CONSTRAINT_bf72e4f1-c396-404f-bf62-54a56c79fdfe
 : string
 | B < 10
 < row
@@ -47887,33 +48379,6 @@
 : string
 | A_APP
 : string
-| A_KEYS
-: string
-| SYS_CONSTRAINT_f688668d-9047-468b-b9b5-e1e955303d45
-: string
-| B < 10
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_16245f98-261a-44d0-83b8-33d967866f9d
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_29653067-107a-4cb5-a237-5e6bdd3c5d93
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
 | Z_LAKE
 : string
 | SYS_CONSTRAINT_3f288e70-31d5-4768-a816-4b2075c95e83
@@ -47925,16 +48390,7 @@
 : string
 | Z_LAKE
 : string
-| SYS_CONSTRAINT_67bcde7f-a5b3-48fd-b0a0-eef5e769bb60
-: string
-| ID > 0
-< row
-: string
-| A_APP
-: string
-| Z_LAKE
-: string
-| SYS_CONSTRAINT_6e288296-6295-4169-85f4-fa8c6f623118
+| SYS_CONSTRAINT_b159faa4-07a1-4171-a1f6-daa7d2ca43f4
 : string
 | ID > 0
 < row
@@ -47982,7 +48438,7 @@
 < column "status_info" "TEXT" "string"
 < column "owner_role_type" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:02.939-08:00
+: time 2026-12-31T07:43:34.329-08:00
 : string
 | SYS_INDEX_A_HYBRID_PRIMARY
 : string
@@ -48006,7 +48462,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:02.939-08:00
+: time 2026-12-31T07:43:34.329-08:00
 : string
 | SYS_INDEX_A_HYBRID_FOREIGN_KEY_Z_ID_Z_HYBRID_ID
 : string
@@ -48030,7 +48486,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | SYS_INDEX_Z_HYBRID_UNIQUE_D
 : string
@@ -48054,7 +48510,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | SYS_INDEX_Z_HYBRID_PRIMARY
 : string
@@ -48078,7 +48534,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | NOTE_IDX
 : string
@@ -48102,7 +48558,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:56.031-08:00
+: time 2026-12-31T07:43:27.661-08:00
 : string
 | i 2
 : string
@@ -48221,7 +48677,7 @@
 < column "invalid_reason" "TEXT" "string"
 < column "owner_role_type" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:19.193-08:00
+: time 2026-12-31T07:43:47.614-08:00
 : string
 | A_DYNAMIC_STREAM
 : string
@@ -48244,13 +48700,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:13:19.193-08:00
+: time 2027-01-14T07:43:47.614-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:19.808-08:00
+: time 2026-12-31T07:43:47.804-08:00
 : string
 | A_EVENT_STREAM
 : string
@@ -48273,13 +48729,13 @@
 | false
 : string
 | APPEND_ONLY
-: time 2027-01-13T18:13:19.808-08:00
+: time 2027-01-14T07:43:47.804-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:20.009-08:00
+: time 2026-12-31T07:43:47.985-08:00
 : string
 | A_EXTERNAL_STREAM
 : string
@@ -48302,13 +48758,13 @@
 | false
 : string
 | INSERT_ONLY
-: time 2027-01-13T18:13:20.009-08:00
+: time 2027-01-14T07:43:47.985-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:20.426-08:00
+: time 2026-12-31T07:43:48.426-08:00
 : string
 | A_FAR_STREAM
 : string
@@ -48331,13 +48787,13 @@
 | false
 : string
 | APPEND_ONLY
-: time 2027-01-13T18:13:20.426-08:00
+: time 2027-01-14T07:43:48.426-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:20.628-08:00
+: time 2026-12-31T07:43:48.653-08:00
 : string
 | A_QUOTED_STREAM
 : string
@@ -48360,13 +48816,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:13:20.628-08:00
+: time 2027-01-14T07:43:48.653-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:20.853-08:00
+: time 2026-12-31T07:43:48.826-08:00
 : string
 | A_STAGE_STREAM
 : string
@@ -48389,13 +48845,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:12:44.075-08:00
+: time 2027-01-14T07:43:15.649-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:21.254-08:00
+: time 2026-12-31T07:43:49.15-08:00
 : string
 | A_STREAM
 : string
@@ -48418,13 +48874,13 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:13:21.254-08:00
+: time 2027-01-14T07:43:49.15-08:00
 : string
 | N/A
 : string
 | ROLE
 < row
-: time 2026-12-30T18:13:21.471-08:00
+: time 2026-12-31T07:43:49.373-08:00
 : string
 | A_VIEW_STREAM
 : string
@@ -48447,7 +48903,7 @@
 | false
 : string
 | DEFAULT
-: time 2027-01-13T18:13:21.471-08:00
+: time 2027-01-14T07:43:49.373-08:00
 : string
 | N/A
 : string
@@ -48483,11 +48939,11 @@
 < column "overlap_policy" "TEXT" "string"
 < column "created_by_user" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:23.955-08:00
+: time 2026-12-31T07:43:51.785-08:00
 : string
 | A_JOIN
 : string
-| 01c96dc5-b33b-09be-0000-0000000028c6
+| 01c970ef-d3bc-d449-0000-000000002a43
 : string
 | Omni restored
 : string
@@ -48531,11 +48987,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:13:24.122-08:00
+: time 2026-12-31T07:43:51.963-08:00
 : string
 | A_LAST
 : string
-| 01c96dc5-6da4-942d-0000-0000000029fe
+| 01c970ef-4b10-1f5f-0000-000000002a44
 : string
 | Omni restored
 : string
@@ -48575,11 +49031,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:13:23.795-08:00
+: time 2026-12-31T07:43:51.616-08:00
 : string
 | A_LEAF
 : string
-| 01c96dc5-34a1-6843-0000-00000000294a
+| 01c970ef-1d81-85fd-0000-000000002a42
 : string
 | Omni restored
 : string
@@ -48624,11 +49080,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:13:23.666-08:00
+: time 2026-12-31T07:43:51.471-08:00
 : string
 | Z_ROOT
 : string
-| 01c96dc5-52fe-1c01-0000-0000000029c2
+| 01c970ef-fae8-ff72-0000-000000002a41
 : string
 | Omni restored
 : string
@@ -48671,11 +49127,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:13:24.421-08:00
+: time 2026-12-31T07:43:52.262-08:00
 : string
 | a leaf
 : string
-| 01c96dc5-51ad-80bb-0000-00000000294b
+| 01c970ef-7212-0404-0000-0000000029cb
 : string
 | Omni restored
 : string
@@ -48717,11 +49173,11 @@
 : string
 | OMNI_RECORD
 < row
-: time 2026-12-30T18:13:24.283-08:00
+: time 2026-12-31T07:43:52.129-08:00
 : string
 | a task
 : string
-| 01c96dc5-f7f6-48bf-0000-0000000029c3
+| 01c970ef-c49c-b4ab-0000-000000002a45
 : string
 | Omni restored
 : string
@@ -48788,7 +49244,7 @@
 < column "is_data_metric" "TEXT" "string"
 < column "is_ai_function" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:46.113-08:00
+: time 2026-12-31T07:43:17.972-08:00
 : string
 | A_CHAIN
 : string
@@ -48830,7 +49286,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:46.574-08:00
+: time 2026-12-31T07:43:18.433-08:00
 : string
 | A_CHAIN
 : string
@@ -48872,7 +49328,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:46.292-08:00
+: time 2026-12-31T07:43:18.154-08:00
 : string
 | A_CHAIN
 : string
@@ -48914,7 +49370,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:45.974-08:00
+: time 2026-12-31T07:43:17.848-08:00
 : string
 | A_CHAIN
 : string
@@ -48956,7 +49412,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:47.1-08:00
+: time 2026-12-31T07:43:18.966-08:00
 : string
 | A_OVERLOAD
 : string
@@ -48998,7 +49454,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:46.971-08:00
+: time 2026-12-31T07:43:18.837-08:00
 : string
 | A_OVERLOAD
 : string
@@ -49040,7 +49496,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:48.245-08:00
+: time 2026-12-31T07:43:20.094-08:00
 : string
 | A_ROWS
 : string
@@ -49082,7 +49538,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:48.957-08:00
+: time 2026-12-31T07:43:20.825-08:00
 : string
 | A_SHARED
 : string
@@ -49124,7 +49580,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:50.083-08:00
+: time 2026-12-31T07:43:21.842-08:00
 : string
 | A_SUM
 : string
@@ -49166,7 +49622,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:50.388-08:00
+: time 2026-12-31T07:43:22.112-08:00
 : string
 | A_TWICE
 : string
@@ -49208,7 +49664,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:50.568-08:00
+: time 2026-12-31T07:43:22.315-08:00
 : string
 | A_TWICE
 : string
@@ -49250,7 +49706,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:50.958-08:00
+: time 2026-12-31T07:43:22.698-08:00
 : string
 | Z_ALLOWED
 : string
@@ -49292,7 +49748,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:48.773-08:00
+: time 2026-12-31T07:43:20.636-08:00
 : string
 | Z_COUNT
 : string
@@ -49334,7 +49790,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:50.219-08:00
+: time 2026-12-31T07:43:21.972-08:00
 : string
 | Z_ONCE
 : string
@@ -49376,7 +49832,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:51.133-08:00
+: time 2026-12-31T07:43:22.852-08:00
 : string
 | f (n
 : string
@@ -49437,7 +49893,7 @@
 < column "secrets" "TEXT" "string"
 < column "external_access_integrations" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:51.272-08:00
+: time 2026-12-31T07:43:22.98-08:00
 : string
 | A_CLEAN
 : string
@@ -49468,6 +49924,38 @@
 |
 : string
 |
+< row
+: time 2026-12-31T07:43:23.1-08:00
+: string
+| A_OUT
+: string
+| A_APP
+: string
+| N
+: string
+| N
+: string
+| N
+: string
+| 2
+: string
+| 2
+: string
+| A_OUT(NUMBER, OUT VARCHAR) RETURN VARCHAR
+: string
+| user-defined procedure
+: string
+| "Omni restored"
+: string
+| N
+: string
+| N
+: string
+| N
+: string
+|
+: string
+|
 > query
 | SHOW TAGS IN DATABASE "Omni restored"
 < result
@@ -49483,7 +49971,7 @@
 < column "on_conflict" "TEXT" "string"
 < column "multi_value" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:42.54-08:00
+: time 2026-12-31T07:43:13.755-08:00
 : string
 | Z_TAG
 : string
@@ -49516,7 +50004,7 @@
 | Z_AGE
 : string
 | NUMBER(3,0)
-: time 2026-12-30T18:12:42.289-08:00
+: time 2026-12-31T07:43:13.412-08:00
 : string
 | Omni restored
 : string
@@ -49529,7 +50017,7 @@
 | my type
 : string
 | VARCHAR(5)
-: time 2026-12-30T18:12:42.412-08:00
+: time 2026-12-31T07:43:13.598-08:00
 : string
 | Omni restored
 : string
@@ -49551,7 +50039,7 @@
 < column "format_options" "TEXT" "string"
 < column "owner_role_type" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:42.689-08:00
+: time 2026-12-31T07:43:13.935-08:00
 : string
 | A_JSON
 : string
@@ -49569,7 +50057,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:42.806-08:00
+: time 2026-12-31T07:43:14.105-08:00
 : string
 | A_PARQUET
 : string
@@ -49587,7 +50075,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:42.927-08:00
+: time 2026-12-31T07:43:14.242-08:00
 : string
 | A_XML
 : string
@@ -49605,7 +50093,7 @@
 : string
 | ROLE
 < row
-: time 2026-12-30T18:12:43.054-08:00
+: time 2026-12-31T07:43:14.375-08:00
 : string
 | Z_CSV
 : string
@@ -49643,7 +50131,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "directory_enabled" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:43.177-08:00
+: time 2026-12-31T07:43:14.567-08:00
 : string
 | A_EMPTY
 : string
@@ -49672,7 +50160,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:43.335-08:00
+: time 2026-12-31T07:43:14.776-08:00
 : string
 | A_JSON_FILES
 : string
@@ -49701,7 +50189,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:43.467-08:00
+: time 2026-12-31T07:43:14.947-08:00
 : string
 | A_LISTS
 : string
@@ -49730,7 +50218,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:43.641-08:00
+: time 2026-12-31T07:43:15.151-08:00
 : string
 | A_NAMED
 : string
@@ -49759,7 +50247,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:43.787-08:00
+: time 2026-12-31T07:43:15.313-08:00
 : string
 | Z_BUCKET
 : string
@@ -49790,7 +50278,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:43.972-08:00
+: time 2026-12-31T07:43:15.494-08:00
 : string
 | Z_FILES
 : string
@@ -49819,7 +50307,7 @@
 : string
 | Y
 < row
-: time 2026-12-30T18:12:44.335-08:00
+: time 2026-12-31T07:43:15.976-08:00
 : string
 | Z_STAGE
 : string
@@ -49848,7 +50336,7 @@
 : string
 | N
 < row
-: time 2026-12-30T18:12:44.51-08:00
+: time 2026-12-31T07:43:16.133-08:00
 : string
 | A_OPTIONS
 : string
@@ -50264,7 +50752,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_EMPTY","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":[""],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:12:43.177+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_EMPTY","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":[""],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:43:14.567+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | DESCRIBE STAGE "Omni restored"."A_APP"."A_JSON_FILES"
 < result
@@ -50576,7 +51064,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_JSON_FILES","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"JSON","compression":"AUTO","date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","trim_space":false,"null_if":[],"file_extension":null,"enable_octal":false,"allow_duplicate":false,"strip_outer_array":true,"strip_null_values":false,"replace_invalid_characters":false,"ignore_utf8_errors":false,"skip_byte_order_mark":true,"multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":100,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:12:43.335+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_JSON_FILES","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"JSON","compression":"AUTO","date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","trim_space":false,"null_if":[],"file_extension":null,"enable_octal":false,"allow_duplicate":false,"strip_outer_array":true,"strip_null_values":false,"replace_invalid_characters":false,"ignore_utf8_errors":false,"skip_byte_order_mark":true,"multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":100,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:43:14.776+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | DESCRIBE STAGE "Omni restored"."A_APP"."A_LISTS"
 < result
@@ -50965,7 +51453,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_LISTS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["a, b","c]","\\N"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:12:43.467+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_LISTS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":false,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":",","file_extension":null,"parse_header":false,"skip_header":0,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["a, b","c]","\\N"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"ABORT_STATEMENT","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:43:14.947+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | DESCRIBE STAGE "Omni restored"."A_APP"."A_NAMED"
 < result
@@ -51867,7 +52355,7 @@
 : string
 | Timestamp
 : string
-| 2026-12-30 18:12:44.000 -0800
+| 2026-12-31 07:43:15.000 -0800
 : string
 |
 < row
@@ -52642,7 +53130,7 @@
 : string
 | Timestamp
 : string
-| 2026-12-30 18:12:44.000 -0800
+| 2026-12-31 07:43:16.000 -0800
 : string
 |
 < row
@@ -52673,7 +53161,7 @@
 < column "As Resource" "TEXT" "string"
 < row
 : string
-| {"name":"A_OPTIONS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":true,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":"\t","file_extension":null,"parse_header":false,"skip_header":2,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["","x'y"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"CONTINUE","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T02:12:44.510+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
+| {"name":"A_OPTIONS","kind":"PERMANENT","url":"","endpoint":null,"storage_integration":null,"comment":null,"credentials":null,"encryption":null,"directory_table":{"enable":true,"refresh_on_create":true,"auto_refresh":false,"notification_integration":null,"aws_sns_topic":null},"file_format":{"type":"CSV","compression":"AUTO","record_delimiter":"\n","field_delimiter":"\t","file_extension":null,"parse_header":false,"skip_header":2,"skip_blank_lines":false,"date_format":"AUTO","time_format":"AUTO","timestamp_format":"AUTO","binary_format":"HEX","escape":"NONE","escape_unenclosed_field":"\\","trim_space":false,"field_optionally_enclosed_by":"NONE","null_if":["","x'y"],"error_on_column_count_mismatch":true,"replace_invalid_characters":false,"empty_field_as_null":true,"skip_byte_order_mark":true,"encoding":"UTF8","multi_line":true},"copy_options":{"on_error":"CONTINUE","size_limit":null,"purge":false,"return_failed_only":false,"enforce_length":true,"truncatecolumns":false,"force":false},"created_on":"2026-12-31T15:43:16.133+00:00","has_credentials":false,"has_encryption_key":false,"owner":"OMNI_ROLE","owner_role_type":"ROLE","region":null,"cloud":null}
 > query
 | SHOW PIPES IN DATABASE "Omni restored"
 < result
@@ -52693,7 +53181,7 @@
 < column "kind" "TEXT" "string"
 < column "is_snowflake_managed" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:22.901-08:00
+: time 2026-12-31T07:43:50.75-08:00
 : string
 | A_COMMENTED
 : string
@@ -52719,7 +53207,7 @@
 : string
 | false
 < row
-: time 2026-12-30T18:13:23.329-08:00
+: time 2026-12-31T07:43:51.166-08:00
 : string
 | A_PIPE
 : string
@@ -52744,7 +53232,7 @@
 : string
 | false
 < row
-: time 2026-12-30T18:13:06.273-08:00
+: time 2026-12-31T07:43:35.915-08:00
 : string
 | A_INTERACTIVE-STREAMING
 : string
@@ -52767,7 +53255,7 @@
 : string
 | true
 < row
-: time 2026-12-30T18:13:10.367-08:00
+: time 2026-12-31T07:43:39.514-08:00
 : string
 | Z_SERVED-STREAMING
 : string
@@ -52790,7 +53278,7 @@
 : string
 | true
 < row
-: time 2026-12-30T18:13:10.678-08:00
+: time 2026-12-31T07:43:39.844-08:00
 : string
 | A_SERVED-STREAMING
 : string
@@ -52831,7 +53319,7 @@
 < column "config" "TEXT" "string"
 < column "was_auto_suspended" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:22.67-08:00
+: time 2026-12-31T07:43:50.488-08:00
 : string
 | A_ALERT
 : string
@@ -52870,7 +53358,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.621-08:00
+: time 2026-12-31T07:43:17.465-08:00
 : string
 | Z_PACKAGES
 : string
@@ -52898,7 +53386,7 @@
 < column "additional_creation_blocklist" "TEXT" "string"
 < column "comment" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.621-08:00
+: time 2026-12-31T07:43:17.465-08:00
 : string
 | Z_PACKAGES
 : string
@@ -52924,7 +53412,7 @@
 < column "expire_after_days" "FIXED" "string" precision 38 scale 0
 < column "has_retention_lock" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.265-08:00
+: time 2026-12-31T07:43:17.013-08:00
 : string
 | Z_BACKUP
 : string
@@ -52959,7 +53447,7 @@
 < column "users" "TEXT" "string"
 < column "email_list" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:23.043-08:00
+: time 2026-12-31T07:43:50.891-08:00
 : string
 | A_MAILED
 : string
@@ -52981,7 +53469,7 @@
 : string
 | []
 < row
-: time 2026-12-30T18:13:23.487-08:00
+: time 2026-12-31T07:43:51.3-08:00
 : string
 | Z_CONTACT
 : string
@@ -53016,7 +53504,7 @@
 < column "imports" "ARRAY" "string"
 < column "updated_on" "TIMESTAMP_LTZ" "time.Time"
 < row
-: time 2026-12-30T18:13:18.442-08:00
+: time 2026-12-31T07:43:46.812-08:00
 : string
 | A_SEMANTIC
 : string
@@ -53032,7 +53520,7 @@
 : null
 : string
 | []
-: time 2026-12-30T18:13:18.546-08:00
+: time 2026-12-31T07:43:46.958-08:00
 > query
 | SHOW AGENTS IN DATABASE "Omni restored"
 < result
@@ -53045,7 +53533,7 @@
 < column "profile" "TEXT" "string"
 < column "is_secure" "TEXT" "string"
 < row
-: time 2026-12-30T18:13:21.675-08:00
+: time 2026-12-31T07:43:49.537-08:00
 : string
 | A_AGENT
 : string
@@ -53188,7 +53676,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.508-08:00
+: time 2026-12-31T07:43:17.337-08:00
 : string
 | Z_LIFECYCLE
 : string
@@ -53218,7 +53706,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.74-08:00
+: time 2026-12-31T07:43:17.601-08:00
 : string
 | Z_PASSWORD
 : string
@@ -53248,7 +53736,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.86-08:00
+: time 2026-12-31T07:43:17.722-08:00
 : string
 | Z_SESSION
 : string
@@ -53278,7 +53766,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.143-08:00
+: time 2026-12-31T07:43:16.884-08:00
 : string
 | Z_AUTHENTICATION
 : string
@@ -53308,7 +53796,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:45.392-08:00
+: time 2026-12-31T07:43:17.171-08:00
 : string
 | Z_FEATURE
 : string
@@ -53326,7 +53814,7 @@
 : string
 |
 > query
-| SELECT GET_DDL('TABLE', '"Omni restored"."A_APP"."A_BARE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_CLUSTERED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_DYNAMIC"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_DYNAMIC_ICEBERG"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_EXTERNAL"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_FILED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_FROZEN"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_ICEBERG"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_INTERACTIVE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_LAKE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_PARTITIONED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_REFRESHED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_SERVED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_TYPED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_TYPED_LAKE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_TYPED_SERVED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_UNSCHEDULED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_USER_PARTITIONED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."Z_FILED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."Z_LAKE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."Z_SERVED"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."A_JOIN"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."A_LAST"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."A_LEAF"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."Z_ROOT"', TRUE), GET_DDL('TASK', '"Omni restored"."mixed Case"."a leaf"', TRUE), GET_DDL('TASK', '"Omni restored"."mixed Case"."a task"', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_OVERLOAD"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_OVERLOAD"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_ROWS"()', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_SHARED"()', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_SUM"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_TWICE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."Z_BASE"."Z_ALLOWED"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."Z_COUNT"()', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."Z_ONCE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."mixed Case"."f (n"("Omni restored"."mixed Case"."my type", DATE)', TRUE), GET_DDL('PROCEDURE', '"Omni restored"."A_APP"."A_CLEAN"(NUMBER)', TRUE), GET_DDL('SEMANTIC_VIEW', '"Omni restored"."A_APP"."A_SEMANTIC"', TRUE), GET_DDL('CORTEX_AGENT', '"Omni restored"."A_APP"."A_AGENT"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_LIFECYCLE"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_PASSWORD"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_SESSION"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_AUTHENTICATION"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_FEATURE"', TRUE)
+| SELECT GET_DDL('TABLE', '"Omni restored"."A_APP"."A_BARE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_CLUSTERED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_DYNAMIC"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_DYNAMIC_ICEBERG"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_EXTERNAL"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_FILED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_FROZEN"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_GROUPED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_ICEBERG"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_INTERACTIVE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_LAKE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_PARTITIONED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_REFRESHED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_SERVED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_TYPED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_TYPED_LAKE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_TYPED_SERVED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_UNSCHEDULED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."A_USER_PARTITIONED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."Z_FILED"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."Z_LAKE"', TRUE), GET_DDL('TABLE', '"Omni restored"."A_APP"."Z_SERVED"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."A_JOIN"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."A_LAST"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."A_LEAF"', TRUE), GET_DDL('TASK', '"Omni restored"."A_APP"."Z_ROOT"', TRUE), GET_DDL('TASK', '"Omni restored"."mixed Case"."a leaf"', TRUE), GET_DDL('TASK', '"Omni restored"."mixed Case"."a task"', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_CHAIN"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_OVERLOAD"(BOOLEAN)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_OVERLOAD"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_ROWS"()', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_SHARED"()', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_SUM"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_TWICE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."Z_BASE"."Z_ALLOWED"(VARCHAR)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."Z_COUNT"()', TRUE), GET_DDL('FUNCTION', '"Omni restored"."A_APP"."Z_ONCE"(NUMBER)', TRUE), GET_DDL('FUNCTION', '"Omni restored"."mixed Case"."f (n"("Omni restored"."mixed Case"."my type", DATE)', TRUE), GET_DDL('PROCEDURE', '"Omni restored"."A_APP"."A_CLEAN"(NUMBER)', TRUE), GET_DDL('PROCEDURE', '"Omni restored"."A_APP"."A_OUT"(NUMBER, VARCHAR)', TRUE), GET_DDL('SEMANTIC_VIEW', '"Omni restored"."A_APP"."A_SEMANTIC"', TRUE), GET_DDL('CORTEX_AGENT', '"Omni restored"."A_APP"."A_AGENT"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_LIFECYCLE"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_PASSWORD"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_SESSION"', TRUE)
 < result
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_BARE\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_CLUSTERED\"', TRUE)" "TEXT" "string"
@@ -53335,6 +53823,7 @@
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_EXTERNAL\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_FILED\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_FROZEN\"', TRUE)" "TEXT" "string"
+< column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_GROUPED\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_ICEBERG\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_INTERACTIVE\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('TABLE', '\"OMNI RESTORED\".\"A_APP\".\"A_LAKE\"', TRUE)" "TEXT" "string"
@@ -53371,13 +53860,12 @@
 < column "GET_DDL('FUNCTION', '\"OMNI RESTORED\".\"A_APP\".\"Z_ONCE\"(NUMBER)', TRUE)" "TEXT" "string"
 < column "GET_DDL('FUNCTION', '\"OMNI RESTORED\".\"MIXED CASE\".\"F (N\"(\"OMNI RESTORED\".\"MIXED CASE\".\"MY TYPE\", DATE)', TRUE)" "TEXT" "string"
 < column "GET_DDL('PROCEDURE', '\"OMNI RESTORED\".\"A_APP\".\"A_CLEAN\"(NUMBER)', TRUE)" "TEXT" "string"
+< column "GET_DDL('PROCEDURE', '\"OMNI RESTORED\".\"A_APP\".\"A_OUT\"(NUMBER, VARCHAR)', TRUE)" "TEXT" "string"
 < column "GET_DDL('SEMANTIC_VIEW', '\"OMNI RESTORED\".\"A_APP\".\"A_SEMANTIC\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('CORTEX_AGENT', '\"OMNI RESTORED\".\"A_APP\".\"A_AGENT\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_LIFECYCLE\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_PASSWORD\"', TRUE)" "TEXT" "string"
 < column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_SESSION\"', TRUE)" "TEXT" "string"
-< column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_AUTHENTICATION\"', TRUE)" "TEXT" "string"
-< column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_FEATURE\"', TRUE)" "TEXT" "string"
 < row
 : string
 | create or replace external table "Omni restored".A_APP.A_BARE
@@ -53428,6 +53916,12 @@
 | 	ID
 | ) target_lag = 'DOWNSTREAM' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH initialization_warehouse = OMNI_WH FROZEN WHERE (ID < 0)
 |  as SELECT ID FROM Z_BASE."Parent";
+: string
+| create or replace dynamic table "Omni restored".A_APP.A_GROUPED(
+| 	REGION,
+| 	N
+| ) target_lag = '7 days' refresh_mode = AUTO initialize = ON_SCHEDULE warehouse = OMNI_WH
+|  as SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
 : string
 | create or replace ICEBERG TABLE "Omni restored".A_APP.A_ICEBERG (
 | 	ID INT
@@ -53686,6 +54180,12 @@
 | END;
 | ';
 : string
+| CREATE OR REPLACE PROCEDURE "Omni restored".A_APP.A_OUT("X" NUMBER(38,0), "OUT" OUT VARCHAR)
+| RETURNS VARCHAR
+| LANGUAGE SQL
+| EXECUTE AS OWNER
+| AS 'BEGIN "OUT" := X; RETURN 1; END';
+: string
 | create or replace semantic view "Omni restored".A_APP.A_SEMANTIC
 | 	tables (
 | 		CHILD as "Omni restored".A_APP.A_CHILD primary key (ID)
@@ -53716,6 +54216,12 @@
 | create or replace password policy "Omni restored".Z_BASE.Z_PASSWORD PASSWORD_MIN_LENGTH=12 PASSWORD_MAX_LENGTH=256 PASSWORD_MIN_UPPER_CASE_CHARS=1 PASSWORD_MIN_LOWER_CASE_CHARS=1 PASSWORD_MIN_NUMERIC_CHARS=1 PASSWORD_MIN_SPECIAL_CHARS=0 PASSWORD_MIN_AGE_DAYS=0 PASSWORD_MAX_AGE_DAYS=90 PASSWORD_MAX_RETRIES=5 PASSWORD_LOCKOUT_TIME_MINS=15 PASSWORD_HISTORY=5 COMMENT='long' ;
 : string
 | create or replace session policy "Omni restored".Z_BASE.Z_SESSION SESSION_IDLE_TIMEOUT_MINS=30 SESSION_UI_IDLE_TIMEOUT_MINS=1080 SESSION_MAX_LIFESPAN_MINS=0 SESSION_UI_MAX_LIFESPAN_MINS=0 ALLOWED_SECONDARY_ROLES=('ALL') BLOCKED_SECONDARY_ROLES=() AGENT_RESTRICTED_SESSION_SCOPE=NULL ;
+> query
+| SELECT GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_AUTHENTICATION"', TRUE), GET_DDL('POLICY', '"Omni restored"."Z_BASE"."Z_FEATURE"', TRUE)
+< result
+< column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_AUTHENTICATION\"', TRUE)" "TEXT" "string"
+< column "GET_DDL('POLICY', '\"OMNI RESTORED\".\"Z_BASE\".\"Z_FEATURE\"', TRUE)" "TEXT" "string"
+< row
 : string
 | create or replace authentication policy "Omni restored".Z_BASE.Z_AUTHENTICATION AUTHENTICATION_METHODS=('ALL') CLIENT_TYPES=('ALL') CLIENT_POLICY=() SECURITY_INTEGRATIONS=('ALL') MFA_ENROLLMENT=REQUIRED_PASSWORD_ONLY MFA_POLICY=(ENFORCE_MFA_ON_EXTERNAL_AUTHENTICATION='NONE',ALLOWED_METHODS=('ALL')) PAT_POLICY=(DEFAULT_EXPIRY_IN_DAYS=15,REQUIRE_ROLE_RESTRICTION_FOR_PERSON_USERS=false,NETWORK_POLICY_EVALUATION=ENFORCED_REQUIRED,REQUIRE_ROLE_RESTRICTION_FOR_SERVICE_USERS=true,MAX_EXPIRY_IN_DAYS=365,BLOCKED_ROLES_LIST=()) WORKLOAD_IDENTITY_POLICY=(ALLOWED_AWS_PARTITIONS=('ALL'),ALLOWED_OIDC_ISSUERS=('ALL'),ALLOWED_PROVIDERS=('ALL'),ALLOWED_AZURE_ISSUERS=('ALL'),ALLOWED_AWS_ACCOUNTS=('ALL')) COMMENT='any' ;
 : string
@@ -53755,7 +54261,7 @@
 < column "frozen_where" "TEXT" "string"
 < column "configured_refresh_mode" "TEXT" "string"
 < row
-: time 2026-12-30T18:12:51.864-08:00
+: time 2026-12-31T07:43:23.667-08:00
 : string
 | A_CLUSTERED
 : string
@@ -53821,7 +54327,7 @@
 : string
 | FULL
 < row
-: time 2026-12-30T18:12:52.832-08:00
+: time 2026-12-31T07:43:24.68-08:00
 : string
 | A_DYNAMIC
 : string
@@ -53882,7 +54388,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:12:53.768-08:00
+: time 2026-12-31T07:43:25.148-08:00
 : string
 | A_DYNAMIC_ICEBERG
 : string
@@ -53946,7 +54452,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:12:55.552-08:00
+: time 2026-12-31T07:43:26.613-08:00
 : string
 | A_FROZEN
 : string
@@ -54011,7 +54517,69 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:13:11.383-08:00
+: time 2026-12-31T07:43:27.13-08:00
+: string
+| A_GROUPED
+: string
+| Omni restored
+: string
+| A_APP
+: string
+|
+: string
+| 0
+: string
+| 0
+: string
+| OMNI_ROLE
+: string
+| 7 days
+: string
+| ADAPTIVE
+: null
+: string
+| OMNI_WH
+: string
+|
+: string
+|
+| create dynamic table A_APP.A_GROUPED (
+| 	REGION,
+| 	N
+| )
+|
+|
+|
+|  lag = '7 days' refresh_mode = 'AUTO' initialize = 'ON_SCHEDULE' warehouse = OMNI_WH
+| as SELECT REGION, COUNT(*) AS N FROM A_APP.A_CHILD GROUP BY REGION;
+: string
+| OFF
+: string
+| ACTIVE
+: null
+: string
+| false
+: string
+| false
+: string
+| false
+: null
+: string
+| ROLE
+: null
+: null
+: string
+| false
+: null
+: string
+|
+: null
+: null
+: null
+: string
+| AUTO
+< row
+: time 2026-12-31T07:43:40.664-08:00
 : string
 | A_TYPED
 : string
@@ -54075,7 +54643,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:13:12.183-08:00
+: time 2026-12-31T07:43:41.158-08:00
 : string
 | A_TYPED_LAKE
 : string
@@ -54140,7 +54708,7 @@
 : string
 | AUTO
 < row
-: time 2026-12-30T18:13:14.246-08:00
+: time 2026-12-31T07:43:43.395-08:00
 : string
 | A_UNSCHEDULED
 : string
@@ -54222,7 +54790,7 @@
 < column "last_completed_refresh_state" "TEXT" "string"
 < column "latest_data_timestamp" "TIMESTAMP_LTZ" "time.Time"
 < row
-: time 2026-12-30T18:13:06.215-08:00
+: time 2026-12-31T07:43:35.856-08:00
 : string
 | A_INTERACTIVE
 : string
@@ -54249,7 +54817,7 @@
 : null
 : null
 < row
-: time 2026-12-30T18:13:08.788-08:00
+: time 2026-12-31T07:43:38.11-08:00
 : string
 | A_REFRESHED
 : string
@@ -54288,9 +54856,9 @@
 |
 : string
 | SUCCEEDED
-: time 2026-12-30T18:13:09.142-08:00
+: time 2026-12-31T07:43:38.376-08:00
 < row
-: time 2026-12-30T18:13:10.583-08:00
+: time 2026-12-31T07:43:39.747-08:00
 : string
 | A_SERVED
 : string
@@ -54317,7 +54885,7 @@
 : null
 : null
 < row
-: time 2026-12-30T18:13:12.832-08:00
+: time 2026-12-31T07:43:41.994-08:00
 : string
 | A_TYPED_SERVED
 : string
@@ -54356,9 +54924,9 @@
 |
 : string
 | SUCCEEDED
-: time 2026-12-30T18:13:13.116-08:00
+: time 2026-12-31T07:43:42.309-08:00
 < row
-: time 2026-12-30T18:13:10.298-08:00
+: time 2026-12-31T07:43:39.428-08:00
 : string
 | Z_SERVED
 : string
@@ -54399,7 +54967,7 @@
 < column "on_conflict" "TEXT" "string"
 < column "multi_value" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:04.336-08:00
+: time 2026-12-31T07:41:41.912-08:00
 : string
 | Z_TAG
 : string
@@ -54418,7 +54986,7 @@
 : null
 : null
 < row
-: time 2026-12-30T18:12:42.54-08:00
+: time 2026-12-31T07:43:13.755-08:00
 : string
 | Z_TAG
 : string
@@ -54625,7 +55193,7 @@
 : null
 : null
 > query
-| SELECT 0 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_AUTO"', 'table')) UNION ALL SELECT 1 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_CHILD"', 'table')) UNION ALL SELECT 2 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_CLUSTERED"', 'table')) UNION ALL SELECT 3 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_COUNTED"', 'table')) UNION ALL SELECT 4 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_DYNAMIC"', 'table')) UNION ALL SELECT 5 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_DYNAMIC_ICEBERG"', 'table')) UNION ALL SELECT 6 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_EVENTS"', 'table')) UNION ALL SELECT 7 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_FROZEN"', 'table')) UNION ALL SELECT 8 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_HYBRID"', 'table')) UNION ALL SELECT 9 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_ICEBERG"', 'table')) UNION ALL SELECT 10 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_INTERACTIVE"', 'table')) UNION ALL SELECT 11 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_INTERVALS"', 'table')) UNION ALL SELECT 12 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_KEYS"', 'table')) UNION ALL SELECT 13 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_LAKE"', 'table')) UNION ALL SELECT 14 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_NESTED"', 'table')) UNION ALL SELECT 15 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_OPTIONS"', 'table')) UNION ALL SELECT 16 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_REFRESHED"', 'table')) UNION ALL SELECT 17 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SELECTED"', 'table')) UNION ALL SELECT 18 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SERVED"', 'table')) UNION ALL SELECT 19 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 20 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TRANSIENT"', 'table')) UNION ALL SELECT 21 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPED"', 'table')) UNION ALL SELECT 22 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPED_LAKE"', 'table')) UNION ALL SELECT 23 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPED_SERVED"', 'table')) UNION ALL SELECT 24 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPES"', 'table')) UNION ALL SELECT 25 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_UNSCHEDULED"', 'table')) UNION ALL SELECT 26 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."NEXTVAL"', 'table')) UNION ALL SELECT 27 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_HYBRID"', 'table')) UNION ALL SELECT 28 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_LAKE"', 'table')) UNION ALL SELECT 29 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_SERVED"', 'table')) UNION ALL SELECT 30 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_BARE"', 'table')) UNION ALL SELECT 31 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_EXTERNAL"', 'table')) UNION ALL SELECT 32 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_FILED"', 'table')) UNION ALL SELECT 33 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_PARTITIONED"', 'table')) UNION ALL SELECT 34 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_USER_PARTITIONED"', 'table')) UNION ALL SELECT 35 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_FILED"', 'table')) UNION ALL SELECT 36 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_CTE"', 'table')) UNION ALL SELECT 37 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_RECURSIVE"', 'table')) UNION ALL SELECT 38 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_RENAMED"', 'table')) UNION ALL SELECT 39 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SECURE"', 'table')) UNION ALL SELECT 40 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SHARED"', 'table')) UNION ALL SELECT 41 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_STREAMED"', 'table')) UNION ALL SELECT 42 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_VIEW"', 'table')) UNION ALL SELECT 43 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_CTE"', 'table')) UNION ALL SELECT 44 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_VIEW"', 'table')) UNION ALL SELECT 45 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_SET"."A_COLLATED"', 'table')) UNION ALL SELECT 46 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."Z_BASE"."Parent"', 'table')) UNION ALL SELECT 47 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."Z_BASE"."Z_MAPPING"', 'table')) UNION ALL SELECT 48 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."mixed Case"."t.1"', 'table'))
+| SELECT 0 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_AUTO"', 'table')) UNION ALL SELECT 1 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_CHILD"', 'table')) UNION ALL SELECT 2 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_CLUSTERED"', 'table')) UNION ALL SELECT 3 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_COUNTED"', 'table')) UNION ALL SELECT 4 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_DYNAMIC"', 'table')) UNION ALL SELECT 5 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_DYNAMIC_ICEBERG"', 'table')) UNION ALL SELECT 6 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_EVENTS"', 'table')) UNION ALL SELECT 7 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_FROZEN"', 'table')) UNION ALL SELECT 8 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_GROUPED"', 'table')) UNION ALL SELECT 9 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_HYBRID"', 'table')) UNION ALL SELECT 10 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_ICEBERG"', 'table')) UNION ALL SELECT 11 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_INTERACTIVE"', 'table')) UNION ALL SELECT 12 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_INTERVALS"', 'table')) UNION ALL SELECT 13 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_KEYS"', 'table')) UNION ALL SELECT 14 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_LAKE"', 'table')) UNION ALL SELECT 15 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_NESTED"', 'table')) UNION ALL SELECT 16 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_OPTIONS"', 'table')) UNION ALL SELECT 17 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_REFRESHED"', 'table')) UNION ALL SELECT 18 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SELECTED"', 'table')) UNION ALL SELECT 19 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SERVED"', 'table')) UNION ALL SELECT 20 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 21 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TRANSIENT"', 'table')) UNION ALL SELECT 22 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPED"', 'table')) UNION ALL SELECT 23 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPED_LAKE"', 'table')) UNION ALL SELECT 24 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPED_SERVED"', 'table')) UNION ALL SELECT 25 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_TYPES"', 'table')) UNION ALL SELECT 26 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_UNSCHEDULED"', 'table')) UNION ALL SELECT 27 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."NEXTVAL"', 'table')) UNION ALL SELECT 28 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_HYBRID"', 'table')) UNION ALL SELECT 29 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_LAKE"', 'table')) UNION ALL SELECT 30 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_SERVED"', 'table')) UNION ALL SELECT 31 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_BARE"', 'table')) UNION ALL SELECT 32 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_EXTERNAL"', 'table')) UNION ALL SELECT 33 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_FILED"', 'table')) UNION ALL SELECT 34 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_PARTITIONED"', 'table')) UNION ALL SELECT 35 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_USER_PARTITIONED"', 'table')) UNION ALL SELECT 36 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_FILED"', 'table')) UNION ALL SELECT 37 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_CTE"', 'table')) UNION ALL SELECT 38 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_RECURSIVE"', 'table')) UNION ALL SELECT 39 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_RENAMED"', 'table')) UNION ALL SELECT 40 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SECURE"', 'table')) UNION ALL SELECT 41 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_SHARED"', 'table')) UNION ALL SELECT 42 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_STREAMED"', 'table')) UNION ALL SELECT 43 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."A_VIEW"', 'table')) UNION ALL SELECT 44 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_CTE"', 'table')) UNION ALL SELECT 45 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_APP"."Z_VIEW"', 'table')) UNION ALL SELECT 46 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."A_SET"."A_COLLATED"', 'table')) UNION ALL SELECT 47 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."Z_BASE"."Parent"', 'table')) UNION ALL SELECT 48 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."Z_BASE"."Z_MAPPING"', 'table')) UNION ALL SELECT 49 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES_ALL_COLUMNS('"Omni restored"."mixed Case"."t.1"', 'table'))
 < result
 < column "N" "FIXED" "int64" precision 2 scale 0
 < column "TAG_DATABASE" "TEXT" "string"
@@ -55353,6 +55921,54 @@
 : string
 | A_APP
 : string
+| A_GROUPED
+: string
+| COLUMN
+: string
+| REGION
+: null
+< row
+: string
+| 8
+: string
+| Omni restored
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| Omni restored
+: string
+| A_APP
+: string
+| A_GROUPED
+: string
+| COLUMN
+: string
+| N
+: null
+< row
+: string
+| 9
+: string
+| Omni restored
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| Omni restored
+: string
+| A_APP
+: string
 | A_HYBRID
 : string
 | COLUMN
@@ -55361,7 +55977,7 @@
 : null
 < row
 : string
-| 8
+| 9
 : string
 | Omni restored
 : string
@@ -55385,7 +56001,7 @@
 : null
 < row
 : string
-| 9
+| 10
 : string
 | Omni restored
 : string
@@ -55409,7 +56025,7 @@
 : null
 < row
 : string
-| 10
+| 11
 : string
 | Omni restored
 : string
@@ -55433,7 +56049,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | Omni restored
 : string
@@ -55457,7 +56073,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | Omni restored
 : string
@@ -55481,7 +56097,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | Omni restored
 : string
@@ -55505,7 +56121,7 @@
 : null
 < row
 : string
-| 11
+| 12
 : string
 | Omni restored
 : string
@@ -55529,7 +56145,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | Omni restored
 : string
@@ -55553,7 +56169,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | Omni restored
 : string
@@ -55577,7 +56193,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | Omni restored
 : string
@@ -55601,7 +56217,7 @@
 : null
 < row
 : string
-| 12
+| 13
 : string
 | Omni restored
 : string
@@ -55625,7 +56241,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | Omni restored
 : string
@@ -55649,7 +56265,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | Omni restored
 : string
@@ -55673,7 +56289,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | Omni restored
 : string
@@ -55697,7 +56313,7 @@
 : null
 < row
 : string
-| 13
+| 14
 : string
 | Omni restored
 : string
@@ -55721,7 +56337,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55745,7 +56361,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55769,7 +56385,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55793,7 +56409,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55817,7 +56433,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55841,7 +56457,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55865,7 +56481,7 @@
 : null
 < row
 : string
-| 14
+| 15
 : string
 | Omni restored
 : string
@@ -55889,7 +56505,7 @@
 : null
 < row
 : string
-| 15
+| 16
 : string
 | Omni restored
 : string
@@ -55913,7 +56529,7 @@
 : null
 < row
 : string
-| 15
+| 16
 : string
 | Omni restored
 : string
@@ -55937,7 +56553,7 @@
 : null
 < row
 : string
-| 16
+| 17
 : string
 | Omni restored
 : string
@@ -55961,7 +56577,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -55985,7 +56601,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -56009,7 +56625,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -56033,7 +56649,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -56057,7 +56673,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -56081,7 +56697,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -56105,7 +56721,7 @@
 : null
 < row
 : string
-| 17
+| 18
 : string
 | Omni restored
 : string
@@ -56129,7 +56745,7 @@
 : null
 < row
 : string
-| 18
+| 19
 : string
 | Omni restored
 : string
@@ -56153,7 +56769,7 @@
 : null
 < row
 : string
-| 19
+| 20
 : string
 | Omni restored
 : string
@@ -56177,7 +56793,7 @@
 : null
 < row
 : string
-| 20
+| 21
 : string
 | Omni restored
 : string
@@ -56201,7 +56817,7 @@
 : null
 < row
 : string
-| 21
+| 22
 : string
 | Omni restored
 : string
@@ -56225,7 +56841,7 @@
 : null
 < row
 : string
-| 21
+| 22
 : string
 | Omni restored
 : string
@@ -56249,7 +56865,7 @@
 : null
 < row
 : string
-| 21
+| 22
 : string
 | Omni restored
 : string
@@ -56273,7 +56889,7 @@
 : null
 < row
 : string
-| 22
+| 23
 : string
 | Omni restored
 : string
@@ -56297,7 +56913,7 @@
 : null
 < row
 : string
-| 23
+| 24
 : string
 | Omni restored
 : string
@@ -56321,7 +56937,7 @@
 : null
 < row
 : string
-| 23
+| 24
 : string
 | Omni restored
 : string
@@ -56345,7 +56961,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56369,7 +56985,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56393,7 +57009,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56417,7 +57033,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56441,7 +57057,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56465,7 +57081,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56489,7 +57105,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56513,7 +57129,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56537,7 +57153,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56561,7 +57177,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56585,7 +57201,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56609,7 +57225,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56633,7 +57249,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56657,7 +57273,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56681,7 +57297,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56705,7 +57321,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56729,7 +57345,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56753,7 +57369,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56777,7 +57393,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56801,7 +57417,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56825,7 +57441,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56849,7 +57465,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -56873,7 +57489,7 @@
 : null
 < row
 : string
-| 25
+| 26
 : string
 | Omni restored
 : string
@@ -56897,7 +57513,7 @@
 : null
 < row
 : string
-| 26
+| 27
 : string
 | Omni restored
 : string
@@ -56921,7 +57537,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | Omni restored
 : string
@@ -56945,7 +57561,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | Omni restored
 : string
@@ -56969,7 +57585,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | Omni restored
 : string
@@ -56993,7 +57609,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | Omni restored
 : string
@@ -57017,7 +57633,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | Omni restored
 : string
@@ -57041,7 +57657,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | Omni restored
 : string
@@ -57065,7 +57681,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | Omni restored
 : string
@@ -57089,7 +57705,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | Omni restored
 : string
@@ -57113,7 +57729,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | Omni restored
 : string
@@ -57137,7 +57753,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | Omni restored
 : string
@@ -57161,7 +57777,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | Omni restored
 : string
@@ -57185,7 +57801,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | Omni restored
 : string
@@ -57209,7 +57825,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | Omni restored
 : string
@@ -57233,7 +57849,7 @@
 : null
 < row
 : string
-| 30
+| 31
 : string
 | Omni restored
 : string
@@ -57257,7 +57873,7 @@
 : null
 < row
 : string
-| 31
+| 32
 : string
 | Omni restored
 : string
@@ -57281,7 +57897,7 @@
 : null
 < row
 : string
-| 31
+| 32
 : string
 | Omni restored
 : string
@@ -57305,7 +57921,7 @@
 : null
 < row
 : string
-| 32
+| 33
 : string
 | Omni restored
 : string
@@ -57329,7 +57945,7 @@
 : null
 < row
 : string
-| 32
+| 33
 : string
 | Omni restored
 : string
@@ -57353,7 +57969,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | Omni restored
 : string
@@ -57377,7 +57993,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | Omni restored
 : string
@@ -57401,7 +58017,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | Omni restored
 : string
@@ -57422,58 +58038,58 @@
 | COLUMN
 : string
 | C
-: null
-< row
-: string
-| 34
-: string
-| Omni restored
-: string
-| Z_BASE
-: string
-| Z_TAG
-: string
-| a
-: string
-| SCHEMA
-: string
-| Omni restored
-: string
-| A_APP
-: string
-| A_USER_PARTITIONED
-: string
-| COLUMN
-: string
-| VALUE
-: null
-< row
-: string
-| 34
-: string
-| Omni restored
-: string
-| Z_BASE
-: string
-| Z_TAG
-: string
-| a
-: string
-| SCHEMA
-: string
-| Omni restored
-: string
-| A_APP
-: string
-| A_USER_PARTITIONED
-: string
-| COLUMN
-: string
-| P
 : null
 < row
 : string
 | 35
+: string
+| Omni restored
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| Omni restored
+: string
+| A_APP
+: string
+| A_USER_PARTITIONED
+: string
+| COLUMN
+: string
+| VALUE
+: null
+< row
+: string
+| 35
+: string
+| Omni restored
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| Omni restored
+: string
+| A_APP
+: string
+| A_USER_PARTITIONED
+: string
+| COLUMN
+: string
+| P
+: null
+< row
+: string
+| 36
 : string
 | Omni restored
 : string
@@ -57497,7 +58113,7 @@
 : null
 < row
 : string
-| 35
+| 36
 : string
 | Omni restored
 : string
@@ -57521,7 +58137,7 @@
 : null
 < row
 : string
-| 35
+| 36
 : string
 | Omni restored
 : string
@@ -57545,7 +58161,7 @@
 : null
 < row
 : string
-| 36
+| 37
 : string
 | Omni restored
 : string
@@ -57569,7 +58185,7 @@
 : null
 < row
 : string
-| 37
+| 38
 : string
 | Omni restored
 : string
@@ -57593,7 +58209,7 @@
 : null
 < row
 : string
-| 38
+| 39
 : string
 | Omni restored
 : string
@@ -57617,7 +58233,7 @@
 : null
 < row
 : string
-| 39
+| 40
 : string
 | Omni restored
 : string
@@ -57641,7 +58257,7 @@
 : null
 < row
 : string
-| 40
+| 41
 : string
 | Omni restored
 : string
@@ -57665,7 +58281,7 @@
 : null
 < row
 : string
-| 41
+| 42
 : string
 | Omni restored
 : string
@@ -57689,7 +58305,7 @@
 : null
 < row
 : string
-| 42
+| 43
 : string
 | Omni restored
 : string
@@ -57713,7 +58329,7 @@
 : null
 < row
 : string
-| 42
+| 43
 : string
 | Omni restored
 : string
@@ -57737,7 +58353,7 @@
 : null
 < row
 : string
-| 43
+| 44
 : string
 | Omni restored
 : string
@@ -57761,7 +58377,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | Omni restored
 : string
@@ -57785,7 +58401,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | Omni restored
 : string
@@ -57809,7 +58425,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | Omni restored
 : string
@@ -57833,7 +58449,7 @@
 : null
 < row
 : string
-| 45
+| 46
 : string
 | Omni restored
 : string
@@ -57857,7 +58473,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | Omni restored
 : string
@@ -57881,7 +58497,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | Omni restored
 : string
@@ -57905,7 +58521,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | Omni restored
 : string
@@ -57929,7 +58545,7 @@
 : null
 < row
 : string
-| 46
+| 47
 : string
 | Omni restored
 : string
@@ -57953,7 +58569,7 @@
 : null
 < row
 : string
-| 47
+| 48
 : string
 | Omni restored
 : string
@@ -57977,7 +58593,7 @@
 : null
 < row
 : string
-| 47
+| 48
 : string
 | Omni restored
 : string
@@ -58001,7 +58617,7 @@
 : null
 < row
 : string
-| 48
+| 49
 : string
 | Omni restored
 : string
@@ -58024,7 +58640,7 @@
 | a b
 : null
 > query
-| SELECT 0 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"', 'database')) UNION ALL SELECT 1 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"', 'schema')) UNION ALL SELECT 2 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(BOOLEAN)', 'function')) UNION ALL SELECT 3 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(NUMBER)', 'function')) UNION ALL SELECT 4 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', 'function')) UNION ALL SELECT 5 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(VARCHAR)', 'function')) UNION ALL SELECT 6 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_OVERLOAD"(BOOLEAN)', 'function')) UNION ALL SELECT 7 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_OVERLOAD"(NUMBER)', 'function')) UNION ALL SELECT 8 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_ROWS"()', 'function')) UNION ALL SELECT 9 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_SHARED"()', 'function')) UNION ALL SELECT 10 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_SUM"(NUMBER)', 'function')) UNION ALL SELECT 11 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_TWICE"(NUMBER)', 'function')) UNION ALL SELECT 12 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', 'function')) UNION ALL SELECT 13 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."Z_COUNT"()', 'function')) UNION ALL SELECT 14 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."Z_ONCE"(NUMBER)', 'function')) UNION ALL SELECT 15 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CLEAN"(NUMBER)', 'procedure')) UNION ALL SELECT 16 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_DYNAMIC_STREAM"', 'stream')) UNION ALL SELECT 17 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_EVENT_STREAM"', 'stream')) UNION ALL SELECT 18 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_EXTERNAL_STREAM"', 'stream')) UNION ALL SELECT 19 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_FAR_STREAM"', 'stream')) UNION ALL SELECT 20 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_QUOTED_STREAM"', 'stream')) UNION ALL SELECT 21 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_STAGE_STREAM"', 'stream')) UNION ALL SELECT 22 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_STREAM"', 'stream')) UNION ALL SELECT 23 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_VIEW_STREAM"', 'stream')) UNION ALL SELECT 24 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_ALERT"', 'alert')) UNION ALL SELECT 25 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_COMMENTED"', 'pipe')) UNION ALL SELECT 26 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_PIPE"', 'pipe')) UNION ALL SELECT 27 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_EMPTY"', 'stage')) UNION ALL SELECT 28 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_JSON_FILES"', 'stage')) UNION ALL SELECT 29 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_LISTS"', 'stage')) UNION ALL SELECT 30 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_NAMED"', 'stage')) UNION ALL SELECT 31 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_SET"', 'schema')) UNION ALL SELECT 32 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"', 'schema')) UNION ALL SELECT 33 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"."Z_BUCKET"', 'stage')) UNION ALL SELECT 34 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"."Z_FILES"', 'stage')) UNION ALL SELECT 35 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"."Z_STAGE"', 'stage')) UNION ALL SELECT 36 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"', 'schema')) UNION ALL SELECT 37 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"."Z_ALLOWED"(VARCHAR)', 'function')) UNION ALL SELECT 38 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"."A_OPTIONS"', 'stage')) UNION ALL SELECT 39 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"."Z_AGE"', 'type')) UNION ALL SELECT 40 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."mixed Case"', 'schema')) UNION ALL SELECT 41 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."mixed Case"."f (n"("Omni restored"."mixed Case"."my type", DATE)', 'function')) UNION ALL SELECT 42 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."mixed Case"."my type"', 'type')) UNION ALL SELECT 43 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 44 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_RENAMED"', 'table'))
+| SELECT 0 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"', 'database')) UNION ALL SELECT 1 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"', 'schema')) UNION ALL SELECT 2 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(BOOLEAN)', 'function')) UNION ALL SELECT 3 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(NUMBER)', 'function')) UNION ALL SELECT 4 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(NUMBER, BOOLEAN)', 'function')) UNION ALL SELECT 5 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CHAIN"(VARCHAR)', 'function')) UNION ALL SELECT 6 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_OVERLOAD"(BOOLEAN)', 'function')) UNION ALL SELECT 7 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_OVERLOAD"(NUMBER)', 'function')) UNION ALL SELECT 8 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_ROWS"()', 'function')) UNION ALL SELECT 9 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_SHARED"()', 'function')) UNION ALL SELECT 10 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_SUM"(NUMBER)', 'function')) UNION ALL SELECT 11 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_TWICE"(NUMBER)', 'function')) UNION ALL SELECT 12 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_TWICE"(VARCHAR, VARCHAR)', 'function')) UNION ALL SELECT 13 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."Z_COUNT"()', 'function')) UNION ALL SELECT 14 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."Z_ONCE"(NUMBER)', 'function')) UNION ALL SELECT 15 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_CLEAN"(NUMBER)', 'procedure')) UNION ALL SELECT 16 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_OUT"(NUMBER, VARCHAR)', 'procedure')) UNION ALL SELECT 17 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_DYNAMIC_STREAM"', 'stream')) UNION ALL SELECT 18 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_EVENT_STREAM"', 'stream')) UNION ALL SELECT 19 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_EXTERNAL_STREAM"', 'stream')) UNION ALL SELECT 20 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_FAR_STREAM"', 'stream')) UNION ALL SELECT 21 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_QUOTED_STREAM"', 'stream')) UNION ALL SELECT 22 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_STAGE_STREAM"', 'stream')) UNION ALL SELECT 23 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_STREAM"', 'stream')) UNION ALL SELECT 24 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_VIEW_STREAM"', 'stream')) UNION ALL SELECT 25 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_ALERT"', 'alert')) UNION ALL SELECT 26 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_COMMENTED"', 'pipe')) UNION ALL SELECT 27 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_PIPE"', 'pipe')) UNION ALL SELECT 28 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_EMPTY"', 'stage')) UNION ALL SELECT 29 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_JSON_FILES"', 'stage')) UNION ALL SELECT 30 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_LISTS"', 'stage')) UNION ALL SELECT 31 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_NAMED"', 'stage')) UNION ALL SELECT 32 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_SET"', 'schema')) UNION ALL SELECT 33 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"', 'schema')) UNION ALL SELECT 34 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"."Z_BUCKET"', 'stage')) UNION ALL SELECT 35 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"."Z_FILES"', 'stage')) UNION ALL SELECT 36 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."PUBLIC"."Z_STAGE"', 'stage')) UNION ALL SELECT 37 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"', 'schema')) UNION ALL SELECT 38 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"."Z_ALLOWED"(VARCHAR)', 'function')) UNION ALL SELECT 39 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"."A_OPTIONS"', 'stage')) UNION ALL SELECT 40 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."Z_BASE"."Z_AGE"', 'type')) UNION ALL SELECT 41 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."mixed Case"', 'schema')) UNION ALL SELECT 42 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."mixed Case"."f (n"("Omni restored"."mixed Case"."my type", DATE)', 'function')) UNION ALL SELECT 43 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."mixed Case"."my type"', 'type')) UNION ALL SELECT 44 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_TAGGED"', 'table')) UNION ALL SELECT 45 AS N, * FROM TABLE("Omni restored".INFORMATION_SCHEMA.TAG_REFERENCES('"Omni restored"."A_APP"."A_RENAMED"', 'table'))
 < result
 < column "N" "FIXED" "int64" precision 2 scale 0
 < column "TAG_DATABASE" "TEXT" "string"
@@ -58421,9 +59037,9 @@
 : string
 | A_APP
 : string
-| A_DYNAMIC_STREAM
+| A_OUT(X NUMBER, OUT VARCHAR):VARCHAR
 : string
-| STREAM
+| PROCEDURE
 : null
 : null
 < row
@@ -58444,7 +59060,7 @@
 : string
 | A_APP
 : string
-| A_EVENT_STREAM
+| A_DYNAMIC_STREAM
 : string
 | STREAM
 : null
@@ -58467,7 +59083,7 @@
 : string
 | A_APP
 : string
-| A_EXTERNAL_STREAM
+| A_EVENT_STREAM
 : string
 | STREAM
 : null
@@ -58490,7 +59106,7 @@
 : string
 | A_APP
 : string
-| A_FAR_STREAM
+| A_EXTERNAL_STREAM
 : string
 | STREAM
 : null
@@ -58513,7 +59129,7 @@
 : string
 | A_APP
 : string
-| A_QUOTED_STREAM
+| A_FAR_STREAM
 : string
 | STREAM
 : null
@@ -58536,7 +59152,7 @@
 : string
 | A_APP
 : string
-| A_STAGE_STREAM
+| A_QUOTED_STREAM
 : string
 | STREAM
 : null
@@ -58544,6 +59160,29 @@
 < row
 : string
 | 22
+: string
+| Omni restored
+: string
+| Z_BASE
+: string
+| Z_TAG
+: string
+| a
+: string
+| SCHEMA
+: string
+| Omni restored
+: string
+| A_APP
+: string
+| A_STAGE_STREAM
+: string
+| STREAM
+: null
+: null
+< row
+: string
+| 23
 : string
 | Omni restored
 : string
@@ -58566,7 +59205,7 @@
 : null
 < row
 : string
-| 23
+| 24
 : string
 | Omni restored
 : string
@@ -58589,7 +59228,7 @@
 : null
 < row
 : string
-| 24
+| 25
 : string
 | Omni restored
 : string
@@ -58612,7 +59251,7 @@
 : null
 < row
 : string
-| 25
+| 26
 : string
 | Omni restored
 : string
@@ -58635,7 +59274,7 @@
 : null
 < row
 : string
-| 26
+| 27
 : string
 | Omni restored
 : string
@@ -58658,7 +59297,7 @@
 : null
 < row
 : string
-| 27
+| 28
 : string
 | Omni restored
 : string
@@ -58681,7 +59320,7 @@
 : null
 < row
 : string
-| 28
+| 29
 : string
 | Omni restored
 : string
@@ -58704,7 +59343,7 @@
 : null
 < row
 : string
-| 29
+| 30
 : string
 | Omni restored
 : string
@@ -58727,7 +59366,7 @@
 : null
 < row
 : string
-| 30
+| 31
 : string
 | Omni restored
 : string
@@ -58750,7 +59389,7 @@
 : null
 < row
 : string
-| 31
+| 32
 : string
 | Omni restored
 : string
@@ -58772,7 +59411,7 @@
 : null
 < row
 : string
-| 32
+| 33
 : string
 | Omni restored
 : string
@@ -58794,7 +59433,7 @@
 : null
 < row
 : string
-| 33
+| 34
 : string
 | Omni restored
 : string
@@ -58817,7 +59456,7 @@
 : null
 < row
 : string
-| 34
+| 35
 : string
 | Omni restored
 : string
@@ -58840,7 +59479,7 @@
 : null
 < row
 : string
-| 35
+| 36
 : string
 | Omni restored
 : string
@@ -58863,7 +59502,7 @@
 : null
 < row
 : string
-| 36
+| 37
 : string
 | Omni restored
 : string
@@ -58885,7 +59524,7 @@
 : null
 < row
 : string
-| 37
+| 38
 : string
 | Omni restored
 : string
@@ -58908,7 +59547,7 @@
 : null
 < row
 : string
-| 38
+| 39
 : string
 | Omni restored
 : string
@@ -58931,7 +59570,7 @@
 : null
 < row
 : string
-| 39
+| 40
 : string
 | Omni restored
 : string
@@ -58954,7 +59593,7 @@
 : null
 < row
 : string
-| 40
+| 41
 : string
 | Omni restored
 : string
@@ -58976,7 +59615,7 @@
 : null
 < row
 : string
-| 41
+| 42
 : string
 | Omni restored
 : string
@@ -58999,7 +59638,7 @@
 : null
 < row
 : string
-| 42
+| 43
 : string
 | Omni restored
 : string
@@ -59022,7 +59661,7 @@
 : null
 < row
 : string
-| 43
+| 44
 : string
 | Omni restored
 : string
@@ -59045,7 +59684,7 @@
 : null
 < row
 : string
-| 44
+| 45
 : string
 | Omni restored
 : string
@@ -59119,7 +59758,7 @@
 < column "owner_role_type" "TEXT" "string"
 < column "options" "TEXT" "string"
 < row
-: time 2026-12-30T18:11:59.49-08:00
+: time 2026-12-31T07:42:29.066-08:00
 : string
 | Z_LIFECYCLE
 : string
@@ -59137,7 +59776,7 @@
 : string
 | {"ARCHIVE_FOR_DAYS":null,"ARCHIVE_TIER":"NULL"}
 < row
-: time 2026-12-30T18:12:45.508-08:00
+: time 2026-12-31T07:43:17.337-08:00
 : string
 | Z_LIFECYCLE
 : string
