@@ -32,7 +32,7 @@ func table(name string, columns []*metadatapb.ColumnMetadata, foreignKeys ...*me
 }
 
 func view(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb.ViewMetadata {
-	return &metadatapb.ViewMetadata{Name: name, Definition: query, DependencyColumns: reads}
+	return &metadatapb.ViewMetadata{Name: name, Definition: query, DependencyColumns: reads, Clauses: []string{"WITH SCHEMA BINDING"}}
 }
 
 // TestDatabaseDefinition holds the order of a script: the catalog, its schemas,
@@ -58,7 +58,7 @@ func TestDatabaseDefinition(t *testing.T) {
 			},
 			Views: []*metadatapb.ViewMetadata{view("a_view", "SELECT 1", read("s", "a"), read("s", "b_mv"))},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{
-				{Name: "b_mv", Definition: "SELECT 2", DependencyColumns: []*metadatapb.DependencyColumn{read("DEFAULT", "Z_View")}},
+				{Name: "b_mv", Columns: typed("id", "INT"), Definition: "SELECT 2", DependencyColumns: []*metadatapb.DependencyColumn{read("DEFAULT", "Z_View")}},
 			},
 		},
 		{Name: "information_schema", Views: []*metadatapb.ViewMetadata{{Name: "tables", Definition: "SELECT 1"}}},
@@ -75,9 +75,9 @@ func TestDatabaseDefinition(t *testing.T) {
 		"--\n-- MANAGED TABLE structure for `cat`.`s`.`z`\n--\nCREATE TABLE `cat`.`s`.`z` (\n  `id` INT)\nUSING DELTA;\n"+
 		"--\n-- FOREIGN KEYS of `cat`.`s`.`a`\n--\nALTER TABLE `cat`.`s`.`a` ADD CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `cat`.`s`.`z` (`id`);\n"+
 		"ALTER TABLE `cat`.`s`.`a` ADD FOREIGN KEY (`id`) REFERENCES `other`.`s`.`z` (`id`) RELY;\n"+
-		"--\n-- VIEW structure for `cat`.`default`.`z_view`\n--\nCREATE VIEW `cat`.`default`.`z_view`\nAS SELECT 3;\n"+
-		"--\n-- MATERIALIZED VIEW structure for `cat`.`s`.`b_mv`\n--\nCREATE MATERIALIZED VIEW `cat`.`s`.`b_mv`\nAS SELECT 2;\n"+
-		"--\n-- VIEW structure for `cat`.`s`.`a_view`\n--\nCREATE VIEW `cat`.`s`.`a_view`\nAS SELECT 1;\n", got)
+		"--\n-- VIEW structure for `cat`.`default`.`z_view`\n--\nCREATE VIEW `cat`.`default`.`z_view`\nWITH SCHEMA BINDING\nAS SELECT 3;\n"+
+		"--\n-- MATERIALIZED VIEW structure for `cat`.`s`.`b_mv`\n--\nCREATE MATERIALIZED VIEW `cat`.`s`.`b_mv` (\n  `id` INT)\nAS SELECT 2;\n"+
+		"--\n-- VIEW structure for `cat`.`s`.`a_view`\n--\nCREATE VIEW `cat`.`s`.`a_view`\nWITH SCHEMA BINDING\nAS SELECT 1;\n", got)
 }
 
 // TestDatabaseDefinitionWritesEveryField renders each clause a sync reads.
@@ -97,13 +97,12 @@ func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
 	}
 	table.SortingKeys = []string{"`s`.`x`"}
 	refreshed := &metadatapb.MaterializedViewMetadata{
-		Name: "mv", Definition: "SELECT 1 AS a", Refresh: "SCHEDULE EVERY 1 WEEKS", Clauses: []string{"REFRESH POLICY INCREMENTAL STRICT"},
+		Name: "mv", Columns: typed("a", "INT"), Definition: "SELECT 1 AS a", Refresh: "SCHEDULE EVERY 1 WEEKS", Clauses: []string{"REFRESH POLICY INCREMENTAL STRICT"},
 	}
 	metric := view("mt", "source: '$$'\n")
 	metric.Clauses = []string{MetricView}
 	bound := view("v", "SELECT 1 AS a")
 	bound.Columns = []*metadatapb.ColumnMetadata{{Name: "a", Comment: "c"}}
-	bound.Clauses = []string{"WITH SCHEMA BINDING"}
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
 		Name: "default", Tables: []*metadatapb.TableMetadata{table}, MaterializedViews: []*metadatapb.MaterializedViewMetadata{stream, refreshed},
 		Views: []*metadatapb.ViewMetadata{metric, bound},
@@ -121,7 +120,7 @@ func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
 			"USING ICEBERG\nOPTIONS (\n  'o' = '1')\nDEFAULT COLLATION UTF8_LCASE\nWITH ROW FILTER `cat`.`s`.`f` ON (`i`)\n" +
 			"CLUSTER BY (`s`.`x`)\nTBLPROPERTIES (\n  'a' = '1',\n  'b' = '2')",
 		"CREATE VIEW `cat`.`default`.`mt`\nWITH METRICS\nLANGUAGE YAML\nAS $body$source: '$$'\n$body$",
-		"CREATE MATERIALIZED VIEW `cat`.`default`.`mv`\nSCHEDULE EVERY 1 WEEKS\nREFRESH POLICY INCREMENTAL STRICT\nAS SELECT 1 AS a",
+		"CREATE MATERIALIZED VIEW `cat`.`default`.`mv` (\n  `a` INT)\nSCHEDULE EVERY 1 WEEKS\nREFRESH POLICY INCREMENTAL STRICT\nAS SELECT 1 AS a",
 		"CREATE STREAMING TABLE `cat`.`default`.`st` (\n  `id` BIGINT,\n  CONSTRAINT `p q` EXPECT (id > 0))\nCOMMENT 'it\\'s'\nCLUSTER BY AUTO\n" +
 			"TRIGGER ON UPDATE\nAS SELECT id FROM STREAM t",
 		"CREATE VIEW `cat`.`default`.`v` (\n  `a` COMMENT 'c')\nWITH SCHEMA BINDING\nAS SELECT 1 AS a",
@@ -143,7 +142,7 @@ func TestDatabaseDefinitionOfSystemCatalog(t *testing.T) {
 // TestDatabaseDefinitionRefusesWhatIsNotStated holds that an object the metadata
 // does not state whole fails the script rather than going missing from it or
 // being written as another. That is one the sync could not read, and any that an
-// earlier omni synced, which kept a whole statement or did not mark a metric view.
+// earlier omni synced, which kept a view's definition alone.
 func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
 	const notStated = "its definition is not in the metadata, sync the catalog again"
 	stated := []string{"USING DELTA"}
@@ -157,10 +156,10 @@ func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
 		}}},
 		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o"}}}},
 		{"external table `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{ExternalTables: []*metadatapb.ExternalTableMetadata{{Name: "o", Clauses: stated}}}},
-		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "CREATE VIEW cat.s.o AS SELECT 1"}}}},
+		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "SELECT 1"}}}},
 		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Definition: "\nversion: 0.1\nsource: cat.s.t\n"}}}},
 		{"view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{Views: []*metadatapb.ViewMetadata{{Name: "o", Clauses: stated}}}},
-		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Definition: "CREATE MATERIALIZED VIEW cat.s.o AS SELECT 1"}}}},
+		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Definition: "SELECT 1"}}}},
 		{"materialized view `cat`.`s`.`o`: ", &metadatapb.SchemaMetadata{MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "o", Clauses: stated}}}},
 	} {
 		tc.schema.Name = "s"

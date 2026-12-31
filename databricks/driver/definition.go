@@ -28,9 +28,15 @@ var errNotListed = errors.New("the listing does not state the whole definition")
 func listedLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, error) {
 	switch info.TableType {
 	case catalogapi.TableTypeView, catalogapi.TableTypeMetricView:
+		schemaMode := info.Properties["view.schemaMode"]
+		if schemaMode == "" && info.TableType == catalogapi.TableTypeView {
+			// Spark's default for a view that states none (viewSchemaMode):
+			// https://github.com/apache/spark/blob/v4.0.0/sql/catalyst/src/main/scala/org/apache/spark/sql/catalyst/catalog/interface.scala
+			schemaMode = "BINDING"
+		}
 		return &objectLayout{
 			collation:  info.Properties["collation"],
-			schemaMode: info.Properties["view.schemaMode"],
+			schemaMode: schemaMode,
 			metricView: info.TableType == catalogapi.TableTypeMetricView,
 			properties: keepPairs(info.Properties, func(name string) (string, bool) {
 				return name, name != "collation" && !hasAnyPrefix(name, "view.", "metric_view.", "io.unitycatalog.", "spark.internal.")

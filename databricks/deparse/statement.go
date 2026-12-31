@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -64,8 +63,9 @@ func tableStatement(name string, r relation) (stmt string, foreignKeys []string,
 // viewStatement writes the statement that creates a view, whose columns take
 // their types from its query.
 func viewStatement(name string, r relation) (string, error) {
-	metric := slices.Contains(r.clauses, MetricView)
-	if r.query == "" || !metric && notQuery.MatchString(r.query) {
+	// A view states its schema mode at least, or that it is a metric view. An older
+	// sync stored the definition alone.
+	if r.query == "" || len(r.clauses) == 0 {
 		return "", errNotStated
 	}
 	elements := make([]string, len(r.columns))
@@ -79,7 +79,7 @@ func viewStatement(name string, r relation) (string, error) {
 	fmt.Fprintf(&b, "%s %s", r.create, name)
 	writeElements(&b, elements)
 	writeClauses(&b, r)
-	if metric {
+	if slices.Contains(r.clauses, MetricView) {
 		// Whole, where SHOW CREATE TABLE adds a line at each end.
 		quote := DollarQuote(r.query)
 		fmt.Fprintf(&b, "\nAS %s%s%s", quote, r.query, quote)
@@ -92,16 +92,12 @@ func viewStatement(name string, r relation) (string, error) {
 // MetricView is the clause of a view whose definition is YAML.
 const MetricView = "WITH METRICS\nLANGUAGE YAML"
 
-// notQuery matches a definition that an older sync stored and that is no query: a
-// view's whole statement, or the YAML of a metric view, which it did not mark as
-// one.
-var notQuery = regexp.MustCompile(`^(CREATE |\s*(#|\w+:))`)
-
 // materializedViewStatement writes the statement that creates a materialized
 // view or a streaming table. Its foreign keys stay in it: every table comes
 // before the first view.
 func materializedViewStatement(name string, r relation) (string, error) {
-	if r.query == "" || notQuery.MatchString(r.query) {
+	// An older sync stored no columns.
+	if r.query == "" || len(r.columns) == 0 {
 		return "", errNotStated
 	}
 	elements, err := typedColumns(r.columns)

@@ -195,7 +195,7 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 		}
 	}
 	view := func(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb.ViewMetadata {
-		return &metadatapb.ViewMetadata{Name: name, Comment: "about " + name, Columns: columns, Definition: query, DependencyColumns: reads}
+		return &metadatapb.ViewMetadata{Name: name, Comment: "about " + name, Columns: columns, Definition: query, DependencyColumns: reads, Clauses: []string{"WITH SCHEMA BINDING"}}
 	}
 	metric := view("metric", "\nsource: m\njoins:\n  - name: j\n    source: sch.b\n",
 		&metadatapb.DependencyColumn{Schema: "other", Table: "m"}, &metadatapb.DependencyColumn{Schema: "sch", Table: "b"})
