@@ -1612,7 +1612,7 @@ func getRules(txn *sql.Tx) (map[tableKey][]*metadatapb.RuleMetadata, error) {
 			n.nspname,
 			c.relname,
 			r.rulename,
-			r.ev_enabled != 'D',
+			r.ev_enabled,
 			pg_get_ruledef(r.oid, true)
 		FROM pg_rewrite r
 		JOIN pg_class c ON c.oid = r.ev_class
@@ -1628,9 +1628,8 @@ func getRules(txn *sql.Tx) (map[tableKey][]*metadatapb.RuleMetadata, error) {
 	defer rows.Close()
 
 	for rows.Next() {
-		var schemaName, tableName, name, statement string
-		var enabled bool
-		if err := rows.Scan(&schemaName, &tableName, &name, &enabled, &statement); err != nil {
+		var schemaName, tableName, name, state, statement string
+		if err := rows.Scan(&schemaName, &tableName, &name, &state, &statement); err != nil {
 			return nil, err
 		}
 		rule, ok := catalog.RuleParts(statement)
@@ -1638,7 +1637,8 @@ func getRules(txn *sql.Tx) (map[tableKey][]*metadatapb.RuleMetadata, error) {
 			slog.Warn("cannot read the statement of a rule, no dump can write it", slog.String("schema", schemaName), slog.String("table", tableName), slog.String("rule", name))
 			rule = &metadatapb.RuleMetadata{}
 		}
-		rule.Name, rule.IsEnabled = name, enabled
+		rule.Name = name
+		rule.IsEnabled, rule.EnableMode = catalog.FiringState(state[0])
 
 		key := tableKey{Schema: schemaName, Table: tableName}
 		ruleMap[key] = append(ruleMap[key], rule)
@@ -2236,7 +2236,7 @@ func getTriggers(txn *sql.Tx, isAtLeastPG13 bool, extensionDepend map[int]bool) 
 		pc.relname as table_name,
 		pt.tgname as trigger_name,
 		pg_get_triggerdef(pt.oid) as trigger_def,
-		pt.tgenabled = 'D' as disabled,
+		pt.tgenabled as enabled,
 		obj_description(pt.oid) as trigger_comment
 	FROM pg_trigger as pt
 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -2253,16 +2253,17 @@ func getTriggers(txn *sql.Tx, isAtLeastPG13 bool, extensionDepend map[int]bool) 
 	for rows.Next() {
 		var oid int
 		var schemaName, tableName, name, statement string
-		var disabled bool
+		var state string
 		var comment sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &tableName, &name, &statement, &disabled, &comment); err != nil {
+		if err := rows.Scan(&oid, &schemaName, &tableName, &name, &statement, &state, &comment); err != nil {
 			return nil, err
 		}
 		trigger, ok := catalog.TriggerParts(statement)
 		if !ok {
 			trigger = &metadatapb.TriggerMetadata{Body: statement}
 		}
-		trigger.Name, trigger.Disabled = name, disabled
+		enabled, mode := catalog.FiringState(state[0])
+		trigger.Name, trigger.Disabled, trigger.EnableMode = name, !enabled, mode
 		if extensionDepend[oid] {
 			trigger.SkipDump = true
 		}
@@ -2305,12 +2306,12 @@ func getEventTriggers(txn *sql.Tx, extensionDepend map[int]bool) ([]*metadatapb.
 	var eventTriggers []*metadatapb.EventTriggerMetadata
 	for rows.Next() {
 		var oid int
-		var name, eventType, functionSchema, functionName, enabled string
+		var name, eventType, functionSchema, functionName, state string
 		var tags []string
 		var comment sql.NullString
 
 		if err := rows.Scan(&oid, &name, &eventType, types.SQLScanner(&tags), &functionSchema,
-			&functionName, &enabled, &comment); err != nil {
+			&functionName, &state, &comment); err != nil {
 			return nil, err
 		}
 
@@ -2320,8 +2321,8 @@ func getEventTriggers(txn *sql.Tx, extensionDepend map[int]bool) ([]*metadatapb.
 			Tags:           tags,
 			FunctionSchema: functionSchema,
 			FunctionName:   functionName,
-			Enabled:        enabled != "D", // D = disabled
 		}
+		eventTrigger.Enabled, eventTrigger.EnableMode = catalog.FiringState(state[0])
 
 		if comment.Valid {
 			eventTrigger.Comment = comment.String

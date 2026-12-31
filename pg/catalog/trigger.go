@@ -18,7 +18,7 @@ type Trigger struct {
 	ForEachRow        bool
 	WhenExpr          string
 	Columns           []int16  // UPDATE OF columns; nil = all
-	Enabled           byte     // 'O'=origin(enabled), 'D'=disabled, 'A'=always, 'R'=replica
+	Enabled           byte     // 'O'=origin(enabled), 'D'=disabled, 'A'=always, 'R'=replica, 0=not in the metadata it was read from
 	OldTransitionName string   // OLD TABLE AS name (transition tables)
 	NewTransitionName string   // NEW TABLE AS name (transition tables)
 	IsConstraint      bool     // constraint trigger (pg: tgconstraint != 0)

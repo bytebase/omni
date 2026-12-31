@@ -34,6 +34,7 @@ func (engine) MetadataMigration(ctx context.Context, request analysis.MetadataMi
 	if err != nil {
 		return "", fmt.Errorf("failed to load target schema: %w", err)
 	}
+	settleTriggerStates(from, to)
 	diff := Diff(from, to)
 	if diff.IsEmpty() {
 		return "", nil
@@ -61,6 +62,50 @@ func loadMigrationSnapshot(ctx context.Context, database *analysis.Database, ski
 		return nil, err
 	}
 	return c, nil
+}
+
+// settleTriggerStates gives a trigger that an older sync stored as its statement,
+// and so without its state, the state it has in the other snapshot.
+func settleTriggerStates(from, to *Catalog) {
+	type key struct{ schema, relation, trigger string }
+	index := func(c *Catalog) map[key]**metadatapb.TriggerMetadata {
+		found := map[key]**metadatapb.TriggerMetadata{}
+		for _, schema := range c.Metadata().GetSchemas() {
+			add := func(relation string, triggers []*metadatapb.TriggerMetadata) {
+				for i, trigger := range triggers {
+					found[key{schema.GetName(), relation, trigger.GetName()}] = &triggers[i]
+				}
+			}
+			for _, table := range schema.GetTables() {
+				add(table.GetName(), table.GetTriggers())
+			}
+			for _, view := range schema.GetViews() {
+				add(view.GetName(), view.GetTriggers())
+			}
+			for _, view := range schema.GetMaterializedViews() {
+				add(view.GetName(), view.GetTriggers())
+			}
+		}
+		return found
+	}
+	settle := func(old **metadatapb.TriggerMetadata, disabled bool) {
+		*old = upgradedTrigger(*old)
+		(*old).Disabled = disabled
+	}
+	targets := index(to)
+	for name, source := range index(from) {
+		target, ok := targets[name]
+		if !ok {
+			continue
+		}
+		switch {
+		case (*source).GetLevel() == "" && (*target).GetLevel() != "":
+			settle(source, (*target).GetDisabled())
+		case (*source).GetLevel() != "" && (*target).GetLevel() == "":
+			settle(target, (*source).GetDisabled())
+		default:
+		}
+	}
 }
 
 // stripUnrenderedFacts drops identity clauses and index visibility, which the

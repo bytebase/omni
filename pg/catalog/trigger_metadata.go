@@ -7,6 +7,60 @@ import (
 	pgparser "github.com/bytebase/omni/pg/parser"
 )
 
+// FiringState returns the state that a code of pg_trigger.tgenabled,
+// pg_rewrite.ev_enabled or pg_event_trigger.evtenabled states, as the metadata
+// holds it.
+func FiringState(code byte) (enabled bool, mode string) {
+	switch code {
+	case 'D':
+		return false, ""
+	case 'A':
+		return true, "ALWAYS"
+	case 'R':
+		return true, "REPLICA"
+	default:
+		return true, ""
+	}
+}
+
+// firingCode is the inverse of FiringState.
+func firingCode(enabled bool, mode string) byte {
+	switch {
+	case !enabled:
+		return 'D'
+	case mode == "ALWAYS":
+		return 'A'
+	case mode == "REPLICA":
+		return 'R'
+	default:
+		return 'O'
+	}
+}
+
+// triggerCode returns the code of trigger's state, or 0 for one that a sync
+// stored as its statement, which did not read the state. Only a migration
+// between two snapshots takes the 0: LoadMetadata reads such a trigger as
+// enabled, so that a statement that changes the state is a difference.
+func triggerCode(trigger *metadatapb.TriggerMetadata) byte {
+	if trigger.GetLevel() == "" && !trigger.GetDisabled() {
+		return 0
+	}
+	return firingCode(!trigger.GetDisabled(), trigger.GetEnableMode())
+}
+
+// firingClause returns what ALTER writes to give a trigger or rule the state,
+// or "" for the one that a CREATE gives it.
+func firingClause(enabled bool, mode string) string {
+	switch {
+	case !enabled:
+		return "DISABLE"
+	case mode != "":
+		return "ENABLE " + mode
+	default:
+		return ""
+	}
+}
+
 // TriggerParts returns the parts a CREATE TRIGGER states. The statement is
 // split at its keywords and not parsed, so that one of a release newer than the
 // parser reads too. ok is false for any other statement.

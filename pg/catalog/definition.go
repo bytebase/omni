@@ -842,8 +842,8 @@ func writeTrigger(out io.Writer, schema string, table string, trigger *metadatap
 	if _, err := io.WriteString(out, TriggerStatement(schema, table, trigger)+";\n\n"); err != nil {
 		return err
 	}
-	if trigger.Disabled {
-		if _, err := fmt.Fprintf(out, "ALTER TABLE %s DISABLE TRIGGER %s;\n\n", quoteQualified(schema, table), quoteIdentAlways(trigger.Name)); err != nil {
+	if clause := firingClause(!trigger.Disabled, trigger.EnableMode); clause != "" {
+		if _, err := fmt.Fprintf(out, "ALTER TABLE %s %s TRIGGER %s;\n\n", quoteQualified(schema, table), clause, quoteIdentAlways(trigger.Name)); err != nil {
 			return err
 		}
 	}
@@ -903,9 +903,9 @@ func writeEventTrigger(out io.Writer, eventTrigger *metadatapb.EventTriggerMetad
 		return err
 	}
 
-	// A disabled event trigger is created enabled; restore its disabled state.
-	if !eventTrigger.Enabled {
-		if _, err := fmt.Fprintf(out, "ALTER EVENT TRIGGER \"%s\" DISABLE;\n\n", escapeIdentifier(eventTrigger.Name)); err != nil {
+	// An event trigger is created enabled.
+	if clause := firingClause(eventTrigger.Enabled, eventTrigger.EnableMode); clause != "" {
+		if _, err := fmt.Fprintf(out, "ALTER EVENT TRIGGER \"%s\" %s;\n\n", escapeIdentifier(eventTrigger.Name), clause); err != nil {
 			return err
 		}
 	}
@@ -2316,9 +2316,9 @@ func writeRules(out io.Writer, schema, relation string, rules []*metadatapb.Rule
 		if _, err := io.WriteString(out, statement+"\n\n"); err != nil {
 			return err
 		}
-		// A disabled rule is created enabled. Only a table's can be disabled.
-		if !rule.IsEnabled {
-			if _, err := fmt.Fprintf(out, "ALTER TABLE %s DISABLE RULE %s;\n\n", quoteQualified(schema, relation), quoteIdentAlways(rule.Name)); err != nil {
+		// A rule is created enabled. Only a table's can have another state.
+		if clause := firingClause(rule.IsEnabled, rule.EnableMode); clause != "" {
+			if _, err := fmt.Fprintf(out, "ALTER TABLE %s %s RULE %s;\n\n", quoteQualified(schema, relation), clause, quoteIdentAlways(rule.Name)); err != nil {
 				return err
 			}
 		}

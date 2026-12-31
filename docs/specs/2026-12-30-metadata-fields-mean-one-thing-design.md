@@ -1,6 +1,6 @@
 # One meaning per metadata field, in every engine
 
-Status: 2026-12-30. Accepted, with the decisions in §7. Steps 1, 2 and 4 of §6.2 are built in omni.
+Status: 2026-12-30. Accepted, with the decisions in §7. All four steps of §6.2 are built in omni. Two things are left: the check of Redshift's late-binding views (§4), which needs a cluster, and Bytebase's part of each step (§6.1).
 
 Every claim about code, and *today*, is omni `d41b93681`, before step 1, and Bytebase `08e02958cd`. A claim about a server says whether it was *measured* (§8) or is *assumed*.
 
@@ -166,7 +166,7 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 
 **A trigger's state needs more than `disabled`.** PostgreSQL also has *always* and *replica only*. The proposal is one field with the values enabled, disabled, always and replica, where empty means *not recorded*. §5 says why that last one matters. SQL Server's `disabled` moves to it.
 
-*As built:* step 2 keeps `disabled` and fills it for PostgreSQL and Oracle too. *Always* and *replica only* are still not recorded, and an older snapshot reads as enabled. A trigger's rare clauses (`DEFERRABLE`, `FOLLOWS`, `EXECUTE AS`, `NOT FOR REPLICATION`) share one field, `clauses`, and `UPDATE OF` columns stay in `event`. SQL Server still joins events with a comma.
+*As built:* step 2 keeps `disabled` and fills it for PostgreSQL and Oracle too. PostgreSQL's *always* and *replica only* are in `enable_mode`, which rules and event triggers have too. A trigger that an older sync of PostgreSQL or Oracle stored as its statement has an unknown state, and a comparison skips it. A trigger's rare clauses (`DEFERRABLE`, `FOLLOWS`, `EXECUTE AS`, `NOT FOR REPLICATION`) share one field, `clauses`, and `UPDATE OF` columns stay in `event`. SQL Server's events are joined with ` OR ` like every other engine's, and the comma of an older snapshot is still read.
 
 *As built:* step 4 gives a view three fields. `lists_columns` says that a SQL Server view states its columns' names after its own, which `columns` holds. A dump cannot work it out: a list guessed for a `SELECT *` view older than a column of its table is refused. `clauses` holds SQL Server's `WITH` list, and `mongodb` a MongoDB view's source, stages and other options, such as a collation. A Snowflake task gets `body`, and `clauses` for those only `GET_DDL` states; the rest come from `SHOW TASKS`. The task's `definition` is deprecated and no sync writes it. A task the role may not read, or whose statement does not parse, has no `body`, and a dump writes a comment in its place. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields.
 
@@ -271,7 +271,7 @@ Redshift's part of item 4 is only to stop writing the string: nothing under `red
 - **No whole statement comes back.** `engines/stored_statement_test.go` holds each sync's golden files to this for tables and views. It now checks every string field of the metadata. The exceptions of §4 and the objects not yet done are listed in the test, an entry that no longer holds fails, and the list shrinks with each step. A golden without a trigger proves nothing about triggers, so each engine's corpus needs one of every kind it has.
 - **Nothing is lost.** The dump and restore tests of each driver run on a corpus with every clause the new fields hold.
 - **Old metadata still works.** Before a sync's golden changes, the old one is kept as a fixture. Converted, it must equal the new one.
-- **No false difference.** Comparing an old snapshot of a schema with a new one of the same schema gives an empty migration, also when the schema has a disabled trigger.
+- **No false difference.** Comparing an old snapshot of a schema with a new one of the same schema gives an empty migration, also when the schema has a disabled trigger. Checked once over the sync goldens of the eight engines that migrate, from before step 1 and after step 4, in both directions: only objects the corpus gained in between differ.
 - **A renamed object keeps its new name.** SQL Server's dump and restore test renames a view, a trigger and a procedure first.
 
 ## 7. Decided

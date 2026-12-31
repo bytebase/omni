@@ -856,7 +856,7 @@ message TriggerMetadata {
   string name = 1;
 
   // The events that fire the trigger, such as INSERT, or INSERT OR UPDATE OF a, b.
-  // SQL Server separates them with a comma.
+  // An older sync of SQL Server separated them with a comma.
   string event = 3;
 
   // The timing of when the trigger fires, such as BEFORE or AFTER.
@@ -894,6 +894,11 @@ message TriggerMetadata {
   // INITIALLY DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle,
   // WITH EXECUTE AS and NOT FOR REPLICATION of SQL Server.
   repeated string clauses = 16;
+
+  // PostgreSQL's mode of a trigger that a session applying replicated changes
+  // fires too (ALWAYS), or that only such a session does (REPLICA), as ALTER
+  // TABLE states it. Empty for any other trigger.
+  string enable_mode = 17;
 }
 
 // RuleMetadata is the metadata for PostgreSQL rules.
@@ -920,6 +925,9 @@ message RuleMetadata {
   // The whole CREATE RULE statement, which a sync stored before the parts could
   // be relied on. No sync writes it. Every reader takes the parts from it.
   string definition = 7 [deprecated = true];
+
+  // ALWAYS or REPLICA, as in TriggerMetadata.
+  string enable_mode = 8;
 }
 
 message TaskMetadata {
@@ -2635,6 +2643,9 @@ message EventTriggerMetadata {
 
   // Skip dump flag (for extension-owned triggers).
   bool skip_dump = 9;
+
+  // ALWAYS or REPLICA, as in TriggerMetadata.
+  string enable_mode = 10;
 }
 
 // ForeignKeyMetadata is the metadata for foreign keys.

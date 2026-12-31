@@ -25,6 +25,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -547,7 +556,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -560,7 +569,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -572,7 +581,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -581,10 +591,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -593,10 +604,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -605,10 +617,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -617,10 +630,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -629,10 +643,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -641,10 +656,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -653,13 +669,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -668,7 +711,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -866,7 +910,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -883,7 +927,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -962,7 +1006,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -980,7 +1024,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -992,7 +1036,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -1111,7 +1155,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -1126,7 +1170,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -1416,6 +1475,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -1491,6 +1578,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -1513,6 +1606,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -1523,6 +1620,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -1530,6 +1631,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -1644,7 +1755,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -2064,7 +2175,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -2077,10 +2188,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -2089,67 +2200,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -2158,10 +2210,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -2170,13 +2223,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -2185,7 +2330,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -2383,7 +2529,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -2400,7 +2546,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -2479,7 +2625,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -2497,7 +2643,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -2509,7 +2655,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -2628,7 +2774,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -2643,7 +2789,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -2933,6 +3094,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -2984,6 +3173,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -3014,6 +3208,11 @@
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | switched_off
 : string
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -3042,6 +3241,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -3564,7 +3772,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -3577,7 +3785,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -3589,7 +3797,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -3598,10 +3807,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -3610,10 +3820,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -3622,10 +3833,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -3634,10 +3846,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -3646,10 +3859,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -3658,10 +3872,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -3670,13 +3885,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -3685,7 +3927,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -3883,7 +4126,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -3900,7 +4143,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -3979,7 +4222,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -3997,7 +4240,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -4009,7 +4252,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -4127,7 +4370,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -4142,7 +4385,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -4432,6 +4690,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -4507,6 +4793,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -4529,6 +4821,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -4539,6 +4835,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -4546,6 +4846,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -4660,7 +4970,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -5080,7 +5390,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -5093,10 +5403,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -5105,67 +5415,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -5174,10 +5425,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -5186,13 +5438,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -5201,7 +5545,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -5399,7 +5744,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -5416,7 +5761,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -5495,7 +5840,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -5513,7 +5858,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -5525,7 +5870,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -5643,7 +5988,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -5658,7 +6003,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -5948,6 +6308,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -5999,6 +6387,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -6029,6 +6422,11 @@
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | switched_off
 : string
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -6057,6 +6455,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -6579,7 +6986,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -6592,7 +6999,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -6604,7 +7011,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -6613,10 +7021,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -6625,10 +7034,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -6637,10 +7047,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -6649,10 +7060,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -6661,10 +7073,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -6673,10 +7086,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -6685,13 +7099,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -6700,7 +7141,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -6898,7 +7340,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -6915,7 +7357,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -6994,7 +7436,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -7012,7 +7454,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -7024,7 +7466,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -7142,7 +7584,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -7157,7 +7599,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -7447,6 +7904,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -7522,6 +8007,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -7544,6 +8035,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -7554,6 +8049,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -7561,6 +8060,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -7675,7 +8184,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -8095,7 +8604,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -8108,10 +8617,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -8120,67 +8629,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -8189,10 +8639,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -8201,13 +8652,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -8216,7 +8759,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -8414,7 +8958,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -8431,7 +8975,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -8510,7 +9054,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -8528,7 +9072,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -8540,7 +9084,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -8658,7 +9202,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -8673,7 +9217,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -8963,6 +9522,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -9014,6 +9601,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -9044,6 +9636,11 @@
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | switched_off
 : string
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -9072,6 +9669,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -9594,7 +10200,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -9607,7 +10213,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -9619,7 +10225,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -9628,10 +10235,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -9640,10 +10248,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -9652,10 +10261,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -9664,10 +10274,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -9676,10 +10287,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -9688,10 +10300,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -9700,13 +10313,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -9715,7 +10355,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -9913,7 +10554,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -9930,7 +10571,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -10009,7 +10650,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -10027,7 +10668,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -10039,7 +10680,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -10158,7 +10799,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -10173,7 +10814,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -10463,6 +11119,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -10538,6 +11222,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -10560,6 +11250,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -10570,6 +11264,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -10577,6 +11275,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -10691,7 +11399,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -11111,7 +11819,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -11124,10 +11832,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -11136,67 +11844,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -11205,10 +11854,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -11217,13 +11867,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -11232,7 +11974,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -11430,7 +12173,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -11447,7 +12190,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -11526,7 +12269,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -11544,7 +12287,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -11556,7 +12299,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -11675,7 +12418,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -11690,7 +12433,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -11980,6 +12738,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -12031,6 +12817,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -12061,6 +12852,11 @@
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | switched_off
 : string
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -12089,6 +12885,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -12611,7 +13416,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -12624,7 +13429,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -12636,7 +13441,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -12645,10 +13451,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -12657,10 +13464,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -12669,10 +13477,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -12681,10 +13490,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -12693,10 +13503,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -12705,10 +13516,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -12717,13 +13529,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -12732,7 +13571,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -12930,7 +13770,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -12947,7 +13787,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -13026,7 +13866,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -13044,7 +13884,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -13056,7 +13896,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -13175,7 +14015,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -13190,7 +14030,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -13480,6 +14335,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -13555,6 +14438,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -13577,6 +14466,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -13587,6 +14480,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -13594,6 +14491,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -13708,7 +14615,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -14128,7 +15035,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -14141,10 +15048,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -14153,67 +15060,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -14222,10 +15070,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -14234,13 +15083,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -14249,7 +15190,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -14447,7 +15389,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -14464,7 +15406,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -14543,7 +15485,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -14561,7 +15503,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -14573,7 +15515,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -14692,7 +15634,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -14707,7 +15649,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -14997,6 +15954,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -15048,6 +16033,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -15078,6 +16068,11 @@
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | switched_off
 : string
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -15106,6 +16101,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -15628,7 +16632,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -15641,7 +16645,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -15653,7 +16657,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -15662,10 +16667,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -15674,10 +16680,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -15686,10 +16693,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -15698,10 +16706,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -15710,10 +16719,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -15722,10 +16732,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -15734,13 +16745,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -15749,7 +16787,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -15947,7 +16986,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -15964,7 +17003,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -16043,7 +17082,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -16061,7 +17100,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -16073,7 +17112,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -16192,7 +17231,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -16207,7 +17246,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -16497,6 +17551,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -16572,6 +17654,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -16594,6 +17682,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -16604,6 +17696,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -16611,6 +17707,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -16725,7 +17831,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -17145,7 +18251,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -17158,10 +18264,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -17170,67 +18276,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -17239,10 +18286,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -17251,13 +18299,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -17266,7 +18406,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -17464,7 +18605,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -17481,7 +18622,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -17560,7 +18701,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -17578,7 +18719,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -17590,7 +18731,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -17709,7 +18850,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -17724,7 +18865,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -18014,6 +19170,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -18065,6 +19249,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -18095,6 +19284,11 @@
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | switched_off
 : string
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -18123,6 +19317,15 @@
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (new.id > 0) EXECUTE PROCEDURE app.f();
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
 | ALTER TABLE app.t DISABLE TRIGGER switched_off;
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE ALWAYS TRIGGER always;
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE PROCEDURE app.f();
+| ALTER TABLE app.t ENABLE REPLICA TRIGGER replica;
+| CREATE FUNCTION app.seen() RETURNS event_trigger LANGUAGE plpgsql AS 'BEGIN END';
+| CREATE EVENT TRIGGER seen_always ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_always ENABLE ALWAYS;
+| CREATE EVENT TRIGGER seen_replica ON ddl_command_end EXECUTE FUNCTION app.seen();
+| ALTER EVENT TRIGGER seen_replica ENABLE REPLICA;
 |
 < ok 0 -
 > query
@@ -18701,7 +19904,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -18714,7 +19917,7 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
 : int64 4294967298
@@ -18726,7 +19929,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
+: string
+| O
 : null
 < row
 : int64 4294967299
@@ -18735,10 +19939,11 @@
 : string
 | t
 : string
-| checked
+| always
 : string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967300
@@ -18747,10 +19952,11 @@
 : string
 | t
 : string
-| deferred
+| checked
 : string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967301
@@ -18759,10 +19965,11 @@
 : string
 | t
 : string
-| of_columns
+| deferred
 : string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967302
@@ -18771,10 +19978,11 @@
 : string
 | t
 : string
-| once
+| of_columns
 : string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967303
@@ -18783,10 +19991,11 @@
 : string
 | t
 : string
-| plain
+| once
 : string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
 : null
 < row
 : int64 4294967304
@@ -18795,10 +20004,11 @@
 : string
 | t
 : string
-| switched_off
+| plain
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967305
@@ -18807,13 +20017,40 @@
 : string
 | t
 : string
-| transitions
+| replica
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
 : null
 < row
 : int64 4294967306
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967307
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967308
 : string
 | app
 : string
@@ -18822,7 +20059,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -19025,7 +20263,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967307
+: int64 4294967309
 : string
 | app
 : string
@@ -19042,7 +20280,7 @@
 : string
 | []
 < row
-: int64 4294967308
+: int64 4294967310
 : string
 | app
 : string
@@ -19121,7 +20359,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967309
+: int64 4294967311
 : string
 | app
 : string
@@ -19139,7 +20377,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -19151,7 +20389,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -19270,7 +20508,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967310
+: int64 4294967312
 : string
 | app
 : string
@@ -19285,7 +20523,22 @@
 |
 : null
 < row
-: int64 4294967311
+: int64 4294967313
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967314
 : string
 | app
 : string
@@ -19575,6 +20828,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967315
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967316
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -19650,6 +20931,12 @@
 | AS $function$BEGIN RETURN NULL; END$function$
 | ;
 |
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+| ;
+|
 | CREATE TABLE "app"."t" (
 |     "id" integer NOT NULL,
 |     "name" text,
@@ -19672,6 +20959,10 @@
 |
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("();
 |
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE ALWAYS TRIGGER "always";
+|
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f();
@@ -19682,6 +20973,10 @@
 |
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| ALTER TABLE "app"."t" ENABLE REPLICA TRIGGER "replica";
+|
 | CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f();
 |
 | ALTER TABLE "app"."t" DISABLE TRIGGER "switched_off";
@@ -19689,6 +20984,16 @@
 | CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f();
 |
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f();
+|
+| CREATE EVENT TRIGGER "seen_always" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_always" ENABLE ALWAYS;
+|
+| CREATE EVENT TRIGGER "seen_replica" ON ddl_command_end
+|   EXECUTE FUNCTION "app"."seen"();
+|
+| ALTER EVENT TRIGGER "seen_replica" ENABLE REPLICA;
 |
 |
 < ok 0 -
@@ -19803,7 +21108,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967312
+: int64 4294967317
 : string
 | app
 : string
@@ -20279,7 +21584,7 @@
 | 		pc.relname as table_name,
 | 		pt.tgname as trigger_name,
 | 		pg_get_triggerdef(pt.oid) as trigger_def,
-| 		pt.tgenabled = 'D' as disabled,
+| 		pt.tgenabled as enabled,
 | 		obj_description(pt.oid) as trigger_comment
 | 	FROM pg_trigger as pt
 | 		LEFT JOIN pg_class as pc ON pc.oid = pt.tgrelid
@@ -20292,10 +21597,10 @@
 < column "table_name" "NAME"
 < column "trigger_name" "NAME"
 < column "trigger_def" "TEXT"
-< column "disabled" "BOOL"
+< column "enabled" "CHAR"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294967313
+: int64 4294967318
 : string
 | app
 : string
@@ -20304,67 +21609,8 @@
 | Execute ON
 : string
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
-: bool false
-: null
-< row
-: int64 4294967314
 : string
-| app
-: string
-| t
-: string
-| checked
-: string
-| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967315
-: string
-| app
-: string
-| t
-: string
-| deferred
-: string
-| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967316
-: string
-| app
-: string
-| t
-: string
-| of_columns
-: string
-| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
-: bool false
-: null
-< row
-: int64 4294967317
-: string
-| app
-: string
-| t
-: string
-| once
-: string
-| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
-: bool false
-: null
-< row
-: int64 4294967318
-: string
-| app
-: string
-| t
-: string
-| plain
-: string
-| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+| O
 : null
 < row
 : int64 4294967319
@@ -20373,10 +21619,11 @@
 : string
 | t
 : string
-| switched_off
+| always
 : string
-| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool true
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| A
 : null
 < row
 : int64 4294967320
@@ -20385,13 +21632,105 @@
 : string
 | t
 : string
-| transitions
+| checked
 : string
-| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
-: bool false
+| CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
 : null
 < row
 : int64 4294967321
+: string
+| app
+: string
+| t
+: string
+| deferred
+: string
+| CREATE CONSTRAINT TRIGGER deferred AFTER INSERT ON app.t FROM app."For Each" DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN ((new.id > 0)) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967322
+: string
+| app
+: string
+| t
+: string
+| of_columns
+: string
+| CREATE TRIGGER of_columns AFTER UPDATE OF name, "on" ON app.t FOR EACH ROW WHEN (((old.name IS DISTINCT FROM new.name) AND (new.name <> ' FOR EACH ROW '::text))) EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967323
+: string
+| app
+: string
+| t
+: string
+| once
+: string
+| CREATE TRIGGER once AFTER INSERT OR DELETE OR UPDATE OR TRUNCATE ON app.t FOR EACH STATEMENT EXECUTE FUNCTION app.f('it''s', 'WHEN (x) EXECUTE')
+: string
+| O
+: null
+< row
+: int64 4294967324
+: string
+| app
+: string
+| t
+: string
+| plain
+: string
+| CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967325
+: string
+| app
+: string
+| t
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| R
+: null
+< row
+: int64 4294967326
+: string
+| app
+: string
+| t
+: string
+| switched_off
+: string
+| CREATE TRIGGER switched_off BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+: string
+| D
+: null
+< row
+: int64 4294967327
+: string
+| app
+: string
+| t
+: string
+| transitions
+: string
+| CREATE TRIGGER transitions AFTER UPDATE ON app.t REFERENCING OLD TABLE AS o NEW TABLE AS "When" FOR EACH STATEMENT EXECUTE FUNCTION app.f()
+: string
+| O
+: null
+< row
+: int64 4294967328
 : string
 | app
 : string
@@ -20400,7 +21739,8 @@
 | instead
 : string
 | CREATE TRIGGER instead INSTEAD OF INSERT OR DELETE ON app.v FOR EACH ROW EXECUTE FUNCTION app.f()
-: bool false
+: string
+| O
 : null
 > query
 |
@@ -20603,7 +21943,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967322
+: int64 4294967329
 : string
 | app
 : string
@@ -20620,7 +21960,7 @@
 : string
 | []
 < row
-: int64 4294967323
+: int64 4294967330
 : string
 | app
 : string
@@ -20699,7 +22039,7 @@
 < column "coalesce" "BOOL"
 < column "coalesce" "BOOL"
 < row
-: int64 4294967324
+: int64 4294967331
 : string
 | app
 : string
@@ -20717,7 +22057,7 @@
 | 			n.nspname,
 | 			c.relname,
 | 			r.rulename,
-| 			r.ev_enabled != 'D',
+| 			r.ev_enabled,
 | 			pg_get_ruledef(r.oid, true)
 | 		FROM pg_rewrite r
 | 		JOIN pg_class c ON c.oid = r.ev_class
@@ -20729,7 +22069,7 @@
 < column "nspname" "NAME"
 < column "relname" "NAME"
 < column "rulename" "NAME"
-< column "?column?" "BOOL"
+< column "ev_enabled" "CHAR"
 < column "pg_get_ruledef" "TEXT"
 > query
 |
@@ -20848,7 +22188,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967325
+: int64 4294967332
 : string
 | app
 : string
@@ -20863,7 +22203,22 @@
 |
 : null
 < row
-: int64 4294967326
+: int64 4294967333
+: string
+| app
+: string
+| seen
+: string
+|
+: string
+| CREATE OR REPLACE FUNCTION app.seen()
+|  RETURNS event_trigger
+|  LANGUAGE plpgsql
+| AS $function$BEGIN END$function$
+|
+: null
+< row
+: int64 4294967334
 : string
 | app
 : string
@@ -21153,6 +22508,34 @@
 < column "function_name" "NAME"
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
+< row
+: int64 4294967335
+: string
+| seen_always
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| A
+: null
+< row
+: int64 4294967336
+: string
+| seen_replica
+: string
+| ddl_command_end
+: null
+: string
+| app
+: string
+| seen
+: string
+| R
+: null
 > query
 |
 | SELECT w.fdwname,
@@ -21204,6 +22587,11 @@
 | CREATE TRIGGER "Execute ON" BEFORE UPDATE ON app."For Each" FOR EACH ROW WHEN ((new."when" = 'x'::text)) EXECUTE FUNCTION app."when ("()
 < row
 : string
+| always
+: string
+| CREATE TRIGGER always BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
 | checked
 : string
 | CREATE CONSTRAINT TRIGGER checked AFTER INSERT ON app.t NOT DEFERRABLE INITIALLY IMMEDIATE FOR EACH ROW EXECUTE FUNCTION app.f()
@@ -21232,6 +22620,11 @@
 | plain
 : string
 | CREATE TRIGGER plain BEFORE INSERT ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
+< row
+: string
+| replica
+: string
+| CREATE TRIGGER replica BEFORE DELETE ON app.t FOR EACH ROW EXECUTE FUNCTION app.f()
 < row
 : string
 | switched_off
