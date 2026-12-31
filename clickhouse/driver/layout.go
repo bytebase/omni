@@ -160,12 +160,13 @@ func (s statement) endsOperand(i int) bool {
 	}
 }
 
-// settings reads name = value pairs, with or without parentheses around them.
-func (s statement) settings(from, to int) (map[string]string, error) {
+// settings reads name = value pairs, with or without parentheses around them,
+// each as "name=value".
+func (s statement) settings(from, to int) ([]string, error) {
 	if s.is(from, chparser.TokLParen) {
 		from, to = from+1, to-1
 	}
-	settings := map[string]string{}
+	var settings []string
 	for _, item := range s.split(from, to) {
 		equals := item[0]
 		for equals < item[1] && s.tokens[equals].Type != chparser.TokEq {
@@ -174,7 +175,7 @@ func (s statement) settings(from, to int) (map[string]string, error) {
 		if equals == item[0] || equals+1 >= item[1] {
 			return nil, fmt.Errorf("%q is not a setting", s.slice(item[0], item[1]))
 		}
-		settings[s.slice(item[0], equals)] = s.slice(equals+1, item[1])
+		settings = append(settings, s.slice(item[0], equals)+"="+s.slice(equals+1, item[1]))
 	}
 	return settings, nil
 }
@@ -188,6 +189,27 @@ func (s statement) unwrap(from, to int) string {
 		}
 	}
 	return s.slice(from, to)
+}
+
+// keys returns the expressions of a key: those of a tuple, or the one the tokens
+// [from, to) are.
+func (s statement) keys(from, to int) []string {
+	open := from
+	if s.words(from, "tuple") {
+		open++
+	}
+	if s.is(open, chparser.TokLParen) {
+		if end, err := s.closing(open); err == nil && end == to-1 {
+			if items := s.split(open+1, end); len(items) > 1 {
+				keys := make([]string, len(items))
+				for i, item := range items {
+					keys[i] = s.slice(item[0], item[1])
+				}
+				return keys
+			}
+		}
+	}
+	return []string{s.slice(from, to)}
 }
 
 // name reads the name at i, qualified or not, and returns the index after it.
@@ -220,8 +242,13 @@ var columnClauses = []string{
 // An objectLayout is what a statement states of its object.
 type objectLayout struct {
 	table *metadatapb.ClickHouseTableMetadata
+	// partitionBy, primaryKey, sortingKeys and options are what the statement
+	// states of them, and empty for what it leaves out.
+	partitionBy             string
+	primaryKey, sortingKeys []string
+	options                 []string
 	// columns and defaults hold a column's own clauses, by its name.
-	columns  map[string]*metadatapb.ClickHouseColumnMetadata
+	columns  map[string]columnLayout
 	defaults map[string]string
 	// indexTypes holds a data skipping index's type with its arguments, by the
 	// index's name, and indexes the names in the statement's order.
@@ -231,6 +258,12 @@ type objectLayout struct {
 	// view holds what a view states, which is table.MaterializedView for a
 	// materialized or window view.
 	view *metadatapb.ClickHouseMaterializedViewMetadata
+}
+
+// A columnLayout is what a statement states of a column that no system table
+// does.
+type columnLayout struct {
+	clauses, options []string
 }
 
 // readLayout reads the statement of a table, a view, a materialized or window
@@ -243,7 +276,7 @@ func readLayout(text string) (*objectLayout, error) {
 	}
 	o := &objectLayout{
 		table:      &metadatapb.ClickHouseTableMetadata{},
-		columns:    map[string]*metadatapb.ClickHouseColumnMetadata{},
+		columns:    map[string]columnLayout{},
 		defaults:   map[string]string{},
 		indexTypes: map[string]string{},
 	}
@@ -368,41 +401,30 @@ func (o *objectLayout) readColumn(s statement, from, to int) error {
 	name := s.tokens[from].Val
 	// The type is at from+1, and no clause starts before it ends.
 	_, clauses := s.clauses(from+2, to, columnClauses)
-	column := &metadatapb.ClickHouseColumnMetadata{}
-	stated := false
+	column := columnLayout{}
 	for _, c := range clauses {
-		stated = true
 		switch c.keyword {
 		case "DEFAULT":
 			o.defaults[name] = s.slice(c.from, c.to)
-			stated = false
 		case "MATERIALIZED", "ALIAS", "COMMENT":
 			// information_schema and system.columns state them.
-			stated = false
 		case "EPHEMERAL":
-			column.Ephemeral = true
-			o.defaults[name] = s.slice(c.from, c.to)
-		case "EXPRESSION":
-			column.DictionaryExpression = s.slice(c.from, c.to)
-		case "CODEC":
-			column.Codec = s.unwrap(c.from, c.to)
-		case "STATISTICS":
-			column.Statistics = s.unwrap(c.from, c.to)
-		case "TTL":
-			column.Ttl = s.slice(c.from, c.to)
+			// Its clause holds the default information_schema states too.
+			o.defaults[name] = ""
+			column.clauses = append(column.clauses, strings.TrimSpace(c.keyword+" "+s.slice(c.from, c.to)))
+		case "CODEC", "STATISTICS":
+			column.clauses = append(column.clauses, c.keyword+s.slice(c.from, c.to))
 		case "SETTINGS":
 			settings, err := s.settings(c.from, c.to)
 			if err != nil {
 				return err
 			}
-			column.Settings = settings
+			column.options = settings
 		default:
-			column.DictionaryOptions = append(column.DictionaryOptions, c.keyword)
-		}
-		if stated {
-			o.columns[name] = column
+			column.clauses = append(column.clauses, strings.TrimSpace(c.keyword+" "+s.slice(c.from, c.to)))
 		}
 	}
+	o.columns[name] = column
 	return nil
 }
 
@@ -432,11 +454,11 @@ func (o *objectLayout) readClauses(s statement, from int) error {
 				t.MaterializedView.Engine = s.tokens[c.from].Val
 			}
 		case "PARTITION BY":
-			t.PartitionBy = text
+			o.partitionBy = text
 		case "PRIMARY KEY":
-			t.PrimaryKey = text
+			o.primaryKey = s.keys(c.from, c.to)
 		case "ORDER BY":
-			t.OrderBy = text
+			o.sortingKeys = s.keys(c.from, c.to)
 		case "SAMPLE BY":
 			t.SampleBy = text
 		case "TTL":
@@ -446,7 +468,7 @@ func (o *objectLayout) readClauses(s statement, from int) error {
 			if err != nil {
 				return err
 			}
-			t.Settings = settings
+			o.options = settings
 		case "SAMPLES INNER", "RECENT SAMPLES INNER", "TAGS INNER", "METRICS INNER", "INNER ENGINE":
 			// The inner tables have clauses of their own, up to what the
 			// object states of itself after them.
@@ -531,8 +553,23 @@ func (o *objectLayout) readClausesAfter(s statement, clauses []clause) error {
 func (o *objectLayout) setTable(table *metadatapb.TableMetadata) {
 	table.Clickhouse = o.table
 	table.CheckConstraints = o.checks
+	table.Options = o.options
+	if o.partitionBy != "" {
+		table.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: o.partitionBy}
+	}
+	// system.tables leaves a key's direction out, so the statement's keys replace
+	// its own. A table that states none has its keys in the arguments of an old
+	// MergeTree(date, key, 8192).
+	if len(o.sortingKeys) > 0 {
+		table.SortingKeys = o.sortingKeys
+	}
+	if len(o.primaryKey) > 0 {
+		table.Indexes = slices.DeleteFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary })
+		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{Primary: true, IsConstraint: true, Expressions: o.primaryKey})
+	}
 	for _, column := range table.Columns {
-		column.Clickhouse = o.columns[column.Name]
+		stated := o.columns[column.Name]
+		column.Clauses, column.Options = stated.clauses, stated.options
 		if value, ok := o.defaults[column.Name]; ok {
 			// Only an EPHEMERAL column states a default of nothing.
 			if column.Default = value; value == "" {

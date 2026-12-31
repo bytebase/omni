@@ -27,31 +27,30 @@ func TestDatabaseDefinition(t *testing.T) {
 		}
 		return columns
 	}
-	hive := func(constraints ...*metadatapb.HiveConstraintMetadata) *metadatapb.HiveTableMetadata {
-		return &metadatapb.HiveTableMetadata{Constraints: constraints}
-	}
+	hive, layout := &metadatapb.HiveTableMetadata{}, &metadatapb.TableLayoutMetadata{}
 	partition := &metadatapb.TablePartitionMetadata{Name: "dt=1", Hive: &metadatapb.HivePartitionMetadata{Location: "l"}}
 	got, err := DatabaseDefinition(database(&metadatapb.SchemaMetadata{
 		Tables: []*metadatapb.TableMetadata{{
 			Name: "m", Columns: columns("id"),
-			Hive:       hive(&metadatapb.HiveConstraintMetadata{Kind: "PRIMARY KEY", Name: "pk", Columns: []string{"id"}, Options: disabledRely}),
+			Hive:       hive,
+			Indexes:    []*metadatapb.IndexMetadata{{Name: "pk", Primary: true, Unique: true, Expressions: []string{"id"}, Rely: true}},
 			Partitions: []*metadatapb.TablePartitionMetadata{partition, {Name: "dt=__HIVE_DEFAULT_PARTITION__"}},
 		}},
 		ExternalTables: []*metadatapb.ExternalTableMetadata{
-			{Name: "z", Columns: columns("id"), Hive: hive()},
-			{Name: "a", Columns: columns("id"), Hive: hive(&metadatapb.HiveConstraintMetadata{
-				Kind: "FOREIGN KEY", Name: "fk", Columns: []string{"id"},
-				ReferencedDatabase: "db", ReferencedTable: "m", ReferencedColumns: []string{"id"}, Options: disabledRely,
-			})},
+			{Name: "z", Columns: columns("id"), Hive: hive},
+			{Name: "a", Columns: columns("id"), Hive: hive, ForeignKeys: []*metadatapb.ForeignKeyMetadata{
+				{Name: "fk", Columns: []string{"id"}, ReferencedTable: "m", ReferencedColumns: []string{"id"}, Rely: true},
+				{Name: "fk_other", Columns: []string{"id"}, ReferencedDatabase: "other", ReferencedTable: "m", ReferencedColumns: []string{"id"}},
+			}},
 			{Name: "skipped", SkipDump: true},
 		},
 		Views: []*metadatapb.ViewMetadata{
 			// It reads a view of another database named like one here.
-			{Name: "a_view", Definition: "SELECT 1", Hive: hive(), DependencyColumns: []*metadatapb.DependencyColumn{read("db", "m"), read("other", "z_view"), read("db", "b_view")}},
-			{Name: "b_view", Definition: "SELECT 2", Hive: hive()},
-			{Name: "z_view", Definition: "SELECT 3", Hive: hive()},
+			{Name: "a_view", Definition: "SELECT 1", Layout: layout, DependencyColumns: []*metadatapb.DependencyColumn{read("db", "m"), read("other", "z_view"), read("db", "b_view")}},
+			{Name: "b_view", Definition: "SELECT 2", Layout: layout},
+			{Name: "z_view", Definition: "SELECT 3", Layout: layout},
 		},
-		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "a_mv", Definition: "SELECT 4", Hive: hive()}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "a_mv", Definition: "SELECT 4", Hive: hive}},
 	}))
 	require.NoError(t, err)
 	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`a` (\n  `id` int);\n\n"+
@@ -61,6 +60,7 @@ func TestDatabaseDefinition(t *testing.T) {
 		"ALTER TABLE `db`.`m` ADD CONSTRAINT `pk` PRIMARY KEY (`id`) DISABLE NOVALIDATE RELY;\n\n"+
 		"CREATE EXTERNAL TABLE `db`.`z` (\n  `id` int);\n\n"+
 		"ALTER TABLE `db`.`a` ADD CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `db`.`m`(`id`) DISABLE NOVALIDATE RELY;\n\n"+
+		"ALTER TABLE `db`.`a` ADD CONSTRAINT `fk_other` FOREIGN KEY (`id`) REFERENCES `other`.`m`(`id`) DISABLE NOVALIDATE NORELY;\n\n"+
 		"CREATE VIEW `db`.`b_view` AS SELECT 2;\n\n"+
 		"CREATE VIEW `db`.`z_view` AS SELECT 3;\n\n"+
 		"CREATE VIEW `db`.`a_view` AS SELECT 1;\n\n"+

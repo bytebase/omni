@@ -154,9 +154,8 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 	}
 	columns := convertToColumnMetadata(info.Columns)
 	query := info.ViewDefinition
-	var layout *metadatapb.DatabricksTableMetadata
+	var layout *objectLayout
 	var reads []string
-	var refresh string
 	if deparse.HasStatements(info.CatalogName, info.SchemaName) {
 		var err error
 		if layout, err = listed.layoutOf(info, columns); errors.Is(err, errNotListed) {
@@ -164,12 +163,11 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			if stmt, err = d.showCreateTable(ctx, info); err != nil {
 				return nil, err
 			}
-			var stated *objectLayout
-			if stated, err = readLayout(stmt); err == nil {
-				err = stated.complete(info, columns)
+			if layout, err = readLayout(stmt); err == nil {
+				err = layout.complete(info, columns)
 			}
 			if err == nil {
-				layout, refresh, query = stated.table, stated.refresh, cmp.Or(query, stated.query)
+				query = cmp.Or(query, layout.query)
 			}
 		}
 		if err != nil {
@@ -182,6 +180,9 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			query, reads = dbxanalysis.QualifyReads(query, listed.resolver(info))
 		}
 	}
+	if layout == nil {
+		layout = &objectLayout{}
+	}
 	switch info.TableType {
 	case catalogapi.TableTypeView, catalogapi.TableTypeMetricView:
 		return &metadatapb.ViewMetadata{
@@ -190,7 +191,8 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Comment:           info.Comment,
 			Columns:           columns,
 			DependencyColumns: convertToDependencyColumns(info.CatalogName, reads),
-			Databricks:        layout,
+			Layout:            layout.layout(),
+			Databricks:        layout.table,
 		}, nil
 	case catalogapi.TableTypeMaterializedView, catalogapi.TableTypeStreamingTable:
 		// Both are tables the service keeps filled from a query, and restore
@@ -201,24 +203,37 @@ func (d *Driver) readObject(ctx context.Context, info *catalogapi.TableInfo, lis
 			Comment:           info.Comment,
 			Columns:           columns,
 			DependencyColumns: convertToDependencyColumns(info.CatalogName, reads),
-			Refresh:           refresh,
-			Databricks:        layout,
+			Refresh:           layout.refresh,
+			Indexes:           layout.keys.indexes,
+			ForeignKeys:       layout.keys.foreignKeys,
+			SortingKeys:       layout.sortingKeys,
+			Layout:            layout.layout(),
+			Databricks:        layout.table,
 		}, nil
 	case catalogapi.TableTypeExternal, catalogapi.TableTypeExternalShallowClone:
 		return &metadatapb.ExternalTableMetadata{
-			Name:       info.Name,
-			Columns:    columns,
-			Comment:    info.Comment,
-			Databricks: layout,
+			Name:        info.Name,
+			Columns:     columns,
+			Comment:     info.Comment,
+			Indexes:     layout.keys.indexes,
+			ForeignKeys: layout.keys.foreignKeys,
+			SortingKeys: layout.sortingKeys,
+			Layout:      layout.layout(),
+			Location:    layout.location,
+			Databricks:  layout.table,
 		}, nil
 	default:
 		return &metadatapb.TableMetadata{
-			Name:       info.Name,
-			Columns:    columns,
-			Comment:    info.Comment,
-			RowCount:   statistic(info, "numRows"),
-			DataSize:   statistic(info, "totalSize"),
-			Databricks: layout,
+			Name:        info.Name,
+			Columns:     columns,
+			Comment:     info.Comment,
+			RowCount:    statistic(info, "numRows"),
+			DataSize:    statistic(info, "totalSize"),
+			Indexes:     layout.keys.indexes,
+			ForeignKeys: layout.keys.foreignKeys,
+			SortingKeys: layout.sortingKeys,
+			Layout:      layout.layout(),
+			Databricks:  layout.table,
 		}, nil
 	}
 }
@@ -236,7 +251,7 @@ func statistic(info *catalogapi.TableInfo, name string) int64 {
 
 // layoutOf returns what the listings state of an object that only Databricks
 // does, and adds to a table's columns what its statement needs of them.
-func (l *listedCatalog) layoutOf(info *catalogapi.TableInfo, columns []*metadatapb.ColumnMetadata) (*metadatapb.DatabricksTableMetadata, error) {
+func (l *listedCatalog) layoutOf(info *catalogapi.TableInfo, columns []*metadatapb.ColumnMetadata) (*objectLayout, error) {
 	var columnsErr error
 	// A view's columns take their types from its query.
 	if info.TableType != catalogapi.TableTypeView && info.TableType != catalogapi.TableTypeMetricView {
@@ -245,11 +260,11 @@ func (l *listedCatalog) layoutOf(info *catalogapi.TableInfo, columns []*metadata
 			columnsErr = errors.Join(columnsErr, stateColumn(columns[i], &sorted[i], sorted))
 		}
 	}
-	constraints, err := l.constraintsOf(info)
+	keys, err := l.keysOf(info)
 	if err != nil {
 		return nil, err
 	}
-	layout, err := listedLayout(info, constraints)
+	layout, err := listedLayout(info, keys)
 	return layout, cmp.Or(err, columnsErr)
 }
 
@@ -279,9 +294,9 @@ const constraintsPerStatement = 200
 // listedCatalog is what a sync knows of a whole catalog when it reads one of its
 // objects.
 type listedCatalog struct {
-	// constraints are the keys of the tables that have any, by table. A table
+	// keys are the keys of the tables that have any, by table. A table
 	// whose keys could not be read has none here.
-	constraints map[string][]*metadatapb.DatabricksConstraintMetadata
+	keys map[string]*tableKeys
 	// schemas are the schemas that have an object of a name, and routineSchemas
 	// the ones that have a function or procedure of one.
 	schemas, routineSchemas map[string][]string
@@ -298,7 +313,7 @@ func tableKey(schema, name string) string { return strings.ToLower(schema + "." 
 // RELY and TIMESERIES; SHOW TABLE EXTENDED states them whole, for many tables of
 // a schema at a time.
 func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.TableInfo) (*listedCatalog, error) {
-	listed := &listedCatalog{constraints: map[string][]*metadatapb.DatabricksConstraintMetadata{}, schemas: map[string][]string{}, routineSchemas: map[string][]string{}}
+	listed := &listedCatalog{keys: map[string]*tableKeys{}, schemas: map[string][]string{}, routineSchemas: map[string][]string{}}
 	// Only Delta has them.
 	hasTables := false
 	for i := range tablesInfo {
@@ -325,7 +340,7 @@ func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.Ta
 		key := tableKey(schema, table)
 		if names[key] == nil {
 			bySchema[schema] = append(bySchema[schema], table)
-			listed.constraints[key] = nil
+			listed.keys[key] = nil
 		}
 		names[key] = append(names[key], row[2].String)
 	}
@@ -350,21 +365,26 @@ func (d *Driver) readConstraints(ctx context.Context, tablesInfo []catalogapi.Ta
 			}
 			// A name with a wildcard matches other tables too.
 			if key := tableKey(row[0].String, row[1].String); names[key] != nil {
-				listed.constraints[key] = parseConstraints(row[3].String, names[key])
+				listed.keys[key] = parseConstraints(row[3].String, names[key])
 			}
 		}
 	}
 	return listed, nil
 }
 
-// constraintsOf returns the keys of a table. One known to have keys that were
+// keysOf returns the keys of a table. One known to have keys that were
 // not read is asked of the server, so that none is lost.
-func (l *listedCatalog) constraintsOf(info *catalogapi.TableInfo) ([]*metadatapb.DatabricksConstraintMetadata, error) {
-	constraints, ok := l.constraints[tableKey(info.SchemaName, info.Name)]
-	if ok && len(constraints) == 0 {
-		return nil, errNotListed
+func (l *listedCatalog) keysOf(info *catalogapi.TableInfo) (tableKeys, error) {
+	keys, ok := l.keys[tableKey(info.SchemaName, info.Name)]
+	switch {
+	case !ok:
+		return tableKeys{}, nil
+	case keys == nil:
+		return tableKeys{}, errNotListed
+	default:
+		keys.setReferences(info)
+		return *keys, nil
 	}
-	return constraints, nil
 }
 
 // resolver returns how the names in a view's query resolve. A view's record
@@ -409,7 +429,7 @@ func (l *listedCatalog) resolver(info *catalogapi.TableInfo) resolver {
 //
 // names are the constraints' own, which are not quoted there and may hold a
 // comma. It returns none unless it read each of them.
-func parseConstraints(information string, names []string) []*metadatapb.DatabricksConstraintMetadata {
+func parseConstraints(information string, names []string) *tableKeys {
 	const label = "\nTable Constraints: ["
 	// The last: a comment comes before it and may hold such a line.
 	start := strings.LastIndex(information, label)
@@ -417,7 +437,7 @@ func parseConstraints(information string, names []string) []*metadatapb.Databric
 		return nil
 	}
 	rest := information[start+len(label):]
-	var constraints []*metadatapb.DatabricksConstraintMetadata
+	keys := &tableKeys{}
 	for range names {
 		rest = strings.TrimLeft(rest, ", ")
 		name := ""
@@ -434,13 +454,15 @@ func parseConstraints(information string, names []string) []*metadatapb.Databric
 		if end < 0 {
 			return nil
 		}
-		constraints = append(constraints, &metadatapb.DatabricksConstraintMetadata{Name: name, Definition: text[:end]})
+		if err := readKey(name, text[:end], keys); err != nil {
+			return nil
+		}
 		rest = text[end+1:]
 	}
 	if !strings.HasPrefix(rest, "]") {
 		return nil
 	}
-	return constraints
+	return keys
 }
 
 // closingParenthesis returns the index of the parenthesis that closes the one

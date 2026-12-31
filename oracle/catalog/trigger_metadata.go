@@ -105,16 +105,17 @@ header:
 				clause += 2
 			}
 			clause = min(len(tokens), clause)
-			trigger.Options = strings.TrimSpace(trigger.Options + " " + text(first, clause))
-		case "FORWARD", "REVERSE", "CROSSEDITION":
-			trigger.Options = strings.TrimSpace(trigger.Options + " " + text(first, clause))
+			trigger.Clauses = append(trigger.Clauses, text(first, clause))
+		case "FORWARD", "REVERSE":
+			clause = min(len(tokens), clause+1)
+			trigger.Clauses = append(trigger.Clauses, text(first, clause))
 		default:
 			clause = first
 			break header
 		}
 	}
 	if keyword > 0 && word(keyword-1) == nonEditionable {
-		trigger.Options = strings.TrimSpace(nonEditionable + " " + trigger.Options)
+		trigger.Clauses = append([]string{nonEditionable}, trigger.Clauses...)
 	}
 	start := clause
 	if start < len(tokens) && word(start) == "WHEN" {
@@ -156,11 +157,11 @@ func triggerStatement(schema, relation string, trigger *metadatapb.TriggerMetada
 			qualifier = quoteName(schema) + "."
 		}
 		statement = "CREATE OR REPLACE "
-		options, found := strings.CutPrefix(trigger.GetOptions(), nonEditionable)
-		if found {
+		clauses := trigger.GetClauses()
+		if len(clauses) > 0 && clauses[0] == nonEditionable {
 			statement += nonEditionable + " "
+			clauses = clauses[1:]
 		}
-		options = strings.TrimSpace(options)
 		statement += "TRIGGER " + qualifier + quoteName(trigger.GetName()) + "\n" + trigger.GetTiming() + " " + trigger.GetEvent() + " ON " + qualifier + quoteName(relation)
 		if trigger.GetReferencing() != "" {
 			statement += "\nREFERENCING " + trigger.GetReferencing()
@@ -168,8 +169,8 @@ func triggerStatement(schema, relation string, trigger *metadatapb.TriggerMetada
 		if trigger.GetLevel() == "ROW" && trigger.GetTiming() != "INSTEAD OF" {
 			statement += "\nFOR EACH ROW"
 		}
-		if options != "" {
-			statement += "\n" + options
+		if len(clauses) > 0 {
+			statement += "\n" + strings.Join(clauses, " ")
 		}
 		if trigger.GetDisabled() {
 			statement += "\nDISABLE"

@@ -55,7 +55,7 @@ func tableStatement(table *metadatapb.TableMetadata) string {
 			b.WriteString(" ()")
 		}
 	}
-	writeStorage(&b, layout)
+	writeStorage(&b, layout, table.GetSortingKeys())
 	writeProperties(&b, layout)
 	return b.String()
 }
@@ -130,7 +130,7 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 	if by := layout.GetPartitionBy(); by != "" {
 		b.WriteString("\nPARTITION BY " + by)
 	}
-	writeStorage(&b, layout)
+	writeStorage(&b, layout, view.GetSortingKeys())
 	if refresh := view.GetRefresh(); refresh != "" {
 		b.WriteString("\n" + refresh)
 	}
@@ -159,7 +159,7 @@ func viewColumns(columns []*metadatapb.ColumnMetadata, indexes []*metadatapb.Ind
 	return " (" + strings.Join(list, ", ") + ")"
 }
 
-func writeStorage(b *strings.Builder, layout *metadatapb.TableLayoutMetadata) {
+func writeStorage(b *strings.Builder, layout *metadatapb.TableLayoutMetadata, sortingKeys []string) {
 	if by := layout.GetDistribution(); by != nil {
 		b.WriteString("\nDISTRIBUTED BY " + by.GetType())
 		if len(by.GetColumns()) > 0 {
@@ -169,8 +169,8 @@ func writeStorage(b *strings.Builder, layout *metadatapb.TableLayoutMetadata) {
 			fmt.Fprintf(b, " BUCKETS %d", by.GetBuckets())
 		}
 	}
-	if columns := layout.GetSortColumns(); len(columns) > 0 {
-		b.WriteString("\nORDER BY(" + quoteIdentifiers(columns) + ")")
+	if len(sortingKeys) > 0 {
+		b.WriteString("\nORDER BY(" + strings.Join(sortingKeys, ", ") + ")")
 	}
 }
 

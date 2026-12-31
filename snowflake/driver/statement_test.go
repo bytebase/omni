@@ -210,7 +210,7 @@ partition_type=USER_SPECIFIED
 				return
 			}
 			require.NoError(t, err)
-			require.Equal(t, tc.options, table.snowflake.Options)
+			require.Equal(t, tc.options, table.snowflake.Clauses)
 			require.Equal(t, tc.query, table.snowflake.Query)
 			require.Equal(t, tc.typed, table.snowflake.TypedColumns)
 			require.Equal(t, tc.omitted, table.snowflake.ColumnsOmitted)
@@ -232,7 +232,7 @@ func TestReadStatedMarks(t *testing.T) {
 	s.readStated(t.Context())
 	require.Equal(t, metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE, hidden.Missing)
 	require.Equal(t, metadatapb.SnowflakeMetadata_MISSING_NOT_READ, unread.Missing)
-	require.Empty(t, strings.Join(unread.Options, ""))
+	require.Empty(t, strings.Join(unread.Clauses, ""))
 }
 
 // TestReadQuery keeps a view's query and drops the rest of its CREATE.

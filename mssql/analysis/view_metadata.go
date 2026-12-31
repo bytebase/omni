@@ -55,7 +55,7 @@ func ViewParts(statement string) (view *metadata.ViewMetadata, ok bool) {
 				options = append(options, word(i))
 			}
 		}
-		view.Options = "WITH " + strings.Join(options, ", ")
+		view.Clauses = []string{"WITH " + strings.Join(options, ", ")}
 	}
 	if word(i) != "AS" || i+1 >= len(tokens) {
 		return nil, false
@@ -91,7 +91,7 @@ func UpgradedView(view *metadata.ViewMetadata) *metadata.ViewMetadata {
 		Name:              view.GetName(),
 		Definition:        parts.Definition,
 		ListsColumns:      parts.ListsColumns,
-		Options:           parts.Options,
+		Clauses:           parts.Clauses,
 		CheckOption:       parts.CheckOption,
 		Comment:           view.GetComment(),
 		DependencyColumns: view.GetDependencyColumns(),
@@ -124,8 +124,8 @@ func ViewStatement(schema string, view *metadata.ViewMetadata) string {
 		}
 		b.WriteString(" (" + strings.Join(quoted, ", ") + ")")
 	}
-	if view.GetOptions() != "" {
-		b.WriteString("\n" + view.GetOptions())
+	for _, clause := range view.GetClauses() {
+		b.WriteString("\n" + clause)
 	}
 	b.WriteString("\nAS\n" + query)
 	if view.GetCheckOption() != "" {
@@ -137,7 +137,7 @@ func ViewStatement(schema string, view *metadata.ViewMetadata) string {
 // IsSchemaBound reports whether view is WITH SCHEMABINDING, also for one whose
 // definition the server withholds.
 func IsSchemaBound(view *metadata.ViewMetadata) bool {
-	return strings.Contains(UpgradedView(view).GetOptions(), "SCHEMABINDING")
+	return strings.Contains(strings.Join(UpgradedView(view).GetClauses(), " "), "SCHEMABINDING")
 }
 
 // holdsCode reports whether text holds more than comments.

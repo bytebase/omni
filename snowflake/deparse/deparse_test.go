@@ -328,7 +328,7 @@ alter table S.T modify column "a b" SET MASKING POLICY S.M USING ("a b", N);
 			},
 			CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "C", Expression: "N > 0"}},
 			ForeignKeys:      []*metadatapb.ForeignKeyMetadata{{Columns: []string{"N"}, ReferencedDatabase: "OTHER", ReferencedSchema: "S", ReferencedTable: "T", ReferencedColumns: []string{"N"}, Rely: true}},
-			Snowflake:        &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"CLUSTER BY (N)", "CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG D.S.G='D.S.T'"}},
+			Snowflake:        &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Clauses: []string{"CLUSTER BY (N)", "CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG D.S.G='D.S.T'"}},
 		}},
 	})))
 }
@@ -343,7 +343,7 @@ func TestDatabaseDefinitionOfAView(t *testing.T) {
 		{&metadatapb.ViewMetadata{Definition: "select 1 as A -- D.S.T"}, "create view S.V\nas select 1 as A -- D.S.T\n;\n"},
 		{&metadatapb.ViewMetadata{
 			Definition: "with Q as (select 1) select * from Q", Comment: "new", Columns: []*metadatapb.ColumnMetadata{{Name: "A", Comment: "x as y"}, {Name: "as"}},
-			Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Options: []string{"CHANGE_TRACKING=TRUE"}},
+			Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Clauses: []string{"CHANGE_TRACKING=TRUE"}},
 		}, "create secure view S.V (\n\tA comment 'x as y',\n\t\"as\"\n)\nCHANGE_TRACKING=TRUE\nCOMMENT='new'\nas with Q as (select 1) select * from Q;\n"},
 		{&metadatapb.ViewMetadata{Definition: "select 1", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE RECURSIVE"}}, "create secure recursive view S.V\nas select 1;\n"},
 		{&metadatapb.ViewMetadata{Snowflake: &metadatapb.SnowflakeMetadata{Kind: "SECURE", Missing: metadatapb.SnowflakeMetadata_MISSING_NOT_VISIBLE}}, "-- Snowflake does not state the definition of this object to the role that read it: view S.V\n"},
@@ -385,7 +385,7 @@ func TestDatabaseDefinitionOfAStatedTable(t *testing.T) {
 	far := []*metadatapb.ForeignKeyMetadata{{Name: "F", Columns: []string{"A"}, ReferencedSchema: "S", ReferencedTable: "O", ReferencedColumns: []string{"A"}}}
 	tag := []string{"SET TAG D.S.G='x'"}
 	table := func(name, kind, query string, options ...string) *metadatapb.TableMetadata {
-		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{number("A")}, Snowflake: &metadatapb.SnowflakeMetadata{Kind: kind, Query: query, Options: options}}
+		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{number("A")}, Snowflake: &metadatapb.SnowflakeMetadata{Kind: kind, Query: query, Clauses: options}}
 	}
 	dynamic := table("Y", "TRANSIENT DYNAMIC", "select A from D.S.O -- D.S.O", "CLUSTER BY (A)", "target_lag = '7 days'")
 	dynamic.Comment, dynamic.Columns[0].Comment, dynamic.Indexes, dynamic.Snowflake.Attachments = "c", "d", key, tag
@@ -455,9 +455,9 @@ alter table S.K modify column VALUE SET TAG S.G='x';
 			table("Q", "INTERACTIVE", "select 1 as A", "target_lag = '1 day'"), remote, dynamic,
 		},
 		ExternalTables: []*metadatapb.ExternalTableMetadata{
-			{Name: "E", Columns: []*metadatapb.ColumnMetadata{value}, Snowflake: &metadatapb.SnowflakeMetadata{Options: []string{"LOCATION=@D.S.F/"}}},
+			{Name: "E", Columns: []*metadatapb.ColumnMetadata{value}, Snowflake: &metadatapb.SnowflakeMetadata{Clauses: []string{"LOCATION=@D.S.F/"}}},
 			{
-				Name: "K", Comment: "c", Indexes: key, ForeignKeys: far, Snowflake: &metadatapb.SnowflakeMetadata{Options: []string{"PARTITION BY (A)", "LOCATION=@D.S.F/"}},
+				Name: "K", Comment: "c", Indexes: key, ForeignKeys: far, Snowflake: &metadatapb.SnowflakeMetadata{Clauses: []string{"PARTITION BY (A)", "LOCATION=@D.S.F/"}},
 				Columns: []*metadatapb.ColumnMetadata{{Name: "VALUE", Type: "VARIANT", Nullable: true, Snowflake: &metadatapb.SnowflakeMetadata{Attachments: tag}}, computed},
 			},
 		},
@@ -492,10 +492,10 @@ func TestDatabaseDefinitionAltersWhatIsThere(t *testing.T) {
 	db := database(
 		&metadatapb.SchemaMetadata{
 			Name: "PUBLIC", Comment: "of D.PUBLIC",
-			Snowflake:    &metadatapb.SnowflakeMetadata{Options: []string{"WITH MANAGED ACCESS"}, Attachments: []string{"SET TAG D.PUBLIC.T='v'"}},
+			Snowflake:    &metadatapb.SnowflakeMetadata{Clauses: []string{"WITH MANAGED ACCESS"}, Attachments: []string{"SET TAG D.PUBLIC.T='v'"}},
 			OtherObjects: []*metadatapb.ObjectMetadata{{Type: "TAG", Name: "T"}},
 		},
-		&metadatapb.SchemaMetadata{Name: "S", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"WITH MANAGED ACCESS", "DEFAULT_DDL_COLLATION='en'"}}},
+		&metadatapb.SchemaMetadata{Name: "S", Snowflake: &metadatapb.SnowflakeMetadata{Kind: "TRANSIENT", Clauses: []string{"WITH MANAGED ACCESS", "DEFAULT_DDL_COLLATION='en'"}}},
 	)
 	db.Snowflake = &metadatapb.SnowflakeMetadata{Attachments: []string{"SET TAG D.PUBLIC.T='it''s'"}}
 	require.Equal(t, `alter schema PUBLIC enable managed access;
@@ -558,7 +558,7 @@ END;
 			{Name: "ROOT", Schedule: "60 MINUTE", Body: "select 1"},
 			{
 				Name: "a task", Warehouse: "my wh", Comment: "it's", Condition: "true", Predecessors: []string{"D.S.ROOT", "D.S.W"},
-				Options: []string{"WITH TAG (D.S.G='v')", "USER_TASK_TIMEOUT_MS=100000", "EXECUTE AS USER U"}, Body: "BEGIN\n  select 1;\nEND",
+				Clauses: []string{"WITH TAG (D.S.G='v')", "USER_TASK_TIMEOUT_MS=100000", "EXECUTE AS USER U"}, Body: "BEGIN\n  select 1;\nEND",
 			},
 			{Name: "UNREAD", Warehouse: "OMNI_WH", Schedule: "60 MINUTE"},
 			{Name: "W", Warehouse: "OMNI_WH", Comment: "kept", Definition: "create or replace task D.S.W\n\twarehouse=OMNI_WH\n\tas select 1;"},

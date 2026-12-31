@@ -32,10 +32,12 @@ func TestDatabaseDefinitionTablesAndViews(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
 				{
-					Name:       "events",
-					Engine:     "MergeTree",
-					Comment:    "raw 'events'\\log",
-					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "(tenant_id, created_at)", PrimaryKey: "tenant_id", Settings: map[string]string{"storage_policy": "'hot'", "index_granularity": "8192"}},
+					Name:        "events",
+					Engine:      "MergeTree",
+					Comment:     "raw 'events'\\log",
+					SortingKeys: []string{"tenant_id", "created_at"},
+					Options:     []string{"index_granularity=8192", "storage_policy='hot'"},
+					Clickhouse:  &metadatapb.ClickHouseTableMetadata{},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "id", Type: "UUID", Default: "generateUUIDv4()", Comment: "event's id"},
 						{Name: "tenant_id", Type: "UInt64", Default: "NULL"},
@@ -46,7 +48,7 @@ func TestDatabaseDefinitionTablesAndViews(t *testing.T) {
 					Indexes: []*metadatapb.IndexMetadata{
 						{Name: "status_bloom", Type: "bloom_filter", Granularity: 4, Expressions: []string{"status"}},
 						{Name: "auto_minmax_index_tenant_id", Type: "minmax", Granularity: 1, Expressions: []string{"tenant_id"}},
-						{Name: "primary", Primary: true, Expressions: []string{"tenant_id"}},
+						{Name: "primary", Primary: true, IsConstraint: true, Expressions: []string{"tenant_id"}},
 					},
 				},
 				{
@@ -192,14 +194,13 @@ func TestDatabaseDefinitionOrdersObjects(t *testing.T) {
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
-				{Name: ".inner_id.00000000-0000-0000-0000-000000000000", Engine: "MergeTree", SkipDump: true, Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "k"}},
+				{Name: ".inner_id.00000000-0000-0000-0000-000000000000", Engine: "MergeTree", SkipDump: true, SortingKeys: []string{"k"}, Clickhouse: &metadatapb.ClickHouseTableMetadata{}},
 				{Name: "a_names", Engine: "Dictionary", Columns: column("id", "UInt64"), Clickhouse: &metadatapb.ClickHouseTableMetadata{EngineArguments: "'db.names'"}},
 				view("a_forward", "db.z_storage", "SELECT k FROM db.signs"),
-				{Name: "names", Engine: "Dictionary", Columns: column("id", "UInt64"), Clickhouse: &metadatapb.ClickHouseTableMetadata{
-					PrimaryKey: "id",
+				{Name: "names", Engine: "Dictionary", Columns: column("id", "UInt64"), Indexes: []*metadatapb.IndexMetadata{{Primary: true, IsConstraint: true, Expressions: []string{"id"}}}, Clickhouse: &metadatapb.ClickHouseTableMetadata{
 					Dictionary: &metadatapb.ClickHouseDictionaryMetadata{Source: "CLICKHOUSE(TABLE 'z_source' DB 'db')", Lifetime: "MIN 0 MAX 0", Layout: "FLAT()"},
 				}},
-				{Name: "signs", Engine: "CollapsingMergeTree", Columns: column("k", "UInt32"), Clickhouse: &metadatapb.ClickHouseTableMetadata{EngineArguments: "sign", OrderBy: "k"}},
+				{Name: "signs", Engine: "CollapsingMergeTree", Columns: column("k", "UInt32"), SortingKeys: []string{"k"}, Clickhouse: &metadatapb.ClickHouseTableMetadata{EngineArguments: "sign"}},
 				view("z_storage", "db.totals", "SELECT k FROM db.signs"),
 			},
 			Views: []*metadatapb.ViewMetadata{

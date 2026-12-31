@@ -66,7 +66,7 @@ func setTableParts(table *metadatapb.TableMetadata, text string) error {
 	}
 	if key := stmt.KeyDesc; key != nil {
 		table.Layout.KeyModel, table.Layout.KeyColumns = key.Type, key.Columns
-		table.Layout.SortColumns = key.ClusterBy
+		table.SortingKeys = quoteBackticks(key.ClusterBy)
 	} else {
 		// A table with no key of its own holds its rows elsewhere.
 		table.Engine = stmt.Engine
@@ -299,3 +299,12 @@ func refreshClause(text string) string {
 
 // clausesAfterRefresh are the words that start a clause after REFRESH.
 var clausesAfterRefresh = []string{"DUPLICATE", "KEY", "COMMENT", "PARTITION", "DISTRIBUTED", "PROPERTIES", "AS"}
+
+// quoteBackticks quotes each name.
+func quoteBackticks(names []string) []string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = quoteBacktick(name)
+	}
+	return quoted
+}

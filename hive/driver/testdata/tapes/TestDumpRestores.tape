@@ -3713,20 +3713,6 @@
 : string
 |
 : string
-| numFiles            
-: string
-| 0                   
-< row
-: string
-|
-: string
-| totalSize           
-: string
-| 0                   
-< row
-: string
-|
-: string
 | transient_lastDdlTime
 : string
 | 1000000000          
@@ -7038,7 +7024,7 @@
 |   `b` int CONSTRAINT `nn_b` NOT NULL DISABLE NOVALIDATE NORELY,
 |   `c` int CONSTRAINT `df_c` DEFAULT 5 ENABLE NOVALIDATE RELY,
 |   `d` string CONSTRAINT `df_d` DEFAULT 'it\'s' DISABLE NOVALIDATE NORELY,
-|   `e` int CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY)
+|   `e` int)
 | ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'
 | STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'
 | OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'
@@ -7059,6 +7045,11 @@
 |
 |
 | ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_constrained` CHECK (`b` > 0 AND `d` != 'a, b') ENABLE NOVALIDATE RELY
+< ok - -
+> exec
+|
+|
+| ALTER TABLE `omni_dump`.`constrained` ADD CONSTRAINT `ck_e` CHECK (`e` > 1) ENABLE NOVALIDATE NORELY
 < ok - -
 > exec
 |
@@ -9472,7 +9463,7 @@
 : null
 < row
 : string
-| Column Name:e       
+| Column Name:null    
 : string
 | Check Value:`e` > 1 
 : null

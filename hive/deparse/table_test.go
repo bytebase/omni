@@ -28,17 +28,20 @@ func TestQuoteType(t *testing.T) {
 // column in its definition, any other after the table, and a constraint Hive
 // enforces in a statement that is not CREATE EXTERNAL TABLE.
 func TestTableStatementsConstraints(t *testing.T) {
-	columns := []*metadatapb.ColumnMetadata{{Name: "a", Type: "int", Comment: "c"}, {Name: "b", Type: "int"}}
-	constraint := func(kind, name, options string, columns ...string) *metadatapb.HiveConstraintMetadata {
-		return &metadatapb.HiveConstraintMetadata{Kind: kind, Name: name, Options: options, Columns: columns, Expression: "1"}
+	table := func(clauses []string, checks ...*metadatapb.CheckConstraintMetadata) *metadatapb.ExternalTableMetadata {
+		return &metadatapb.ExternalTableMetadata{
+			Name:             "t",
+			Columns:          []*metadatapb.ColumnMetadata{{Name: "a", Type: "int", Comment: "c", Clauses: clauses}, {Name: "b", Type: "int"}},
+			CheckConstraints: checks,
+			Hive:             &metadatapb.HiveTableMetadata{},
+			Layout:           &metadatapb.TableLayoutMetadata{Properties: map[string]string{"TRANSLATED_TO_EXTERNAL": "TRUE"}},
+		}
 	}
-	translated := map[string]string{"TRANSLATED_TO_EXTERNAL": "TRUE"}
 
-	create, local, _, err := tableStatements("db", "t", "", true, columns, &metadatapb.HiveTableMetadata{Properties: translated, Constraints: []*metadatapb.HiveConstraintMetadata{
-		constraint("NOT NULL", "nn", "ENABLE NOVALIDATE RELY", "a"),
-		constraint("DEFAULT", "df", disabledRely, "a"),
-		constraint("CHECK", "ck", disabledRely),
-	}})
+	create, local, _, err := tableStatements("db", table(
+		[]string{"CONSTRAINT `nn` NOT NULL ENABLE NOVALIDATE RELY", "CONSTRAINT `df` DEFAULT 1 DISABLE NOVALIDATE RELY"},
+		&metadatapb.CheckConstraintMetadata{Name: "ck", Expression: "1", NotEnforced: true, Rely: true},
+	), true)
 	require.NoError(t, err)
 	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `a` int CONSTRAINT `nn` NOT NULL ENABLE NOVALIDATE RELY COMMENT 'c',\n  `b` int)\nTBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE')", create)
 	require.Equal(t, []string{
@@ -46,20 +49,40 @@ func TestTableStatementsConstraints(t *testing.T) {
 		"ALTER TABLE `db`.`t` ADD CONSTRAINT `ck` CHECK (1) DISABLE NOVALIDATE RELY",
 	}, local)
 
-	create, _, _, err = tableStatements("db", "t", "", true, columns, &metadatapb.HiveTableMetadata{Properties: translated, Constraints: []*metadatapb.HiveConstraintMetadata{
-		constraint("NOT NULL", "nn", disabledRely, "a"),
-	}})
+	create, _, _, err = tableStatements("db", table([]string{"CONSTRAINT `nn` NOT NULL DISABLE NOVALIDATE RELY"}), true)
 	require.NoError(t, err)
 	require.Contains(t, create, "CREATE EXTERNAL TABLE")
 
-	for want, hive := range map[string]*metadatapb.HiveTableMetadata{
-		`constraint "nn" is on column "x", which the table does not have`: {Constraints: []*metadatapb.HiveConstraintMetadata{constraint("NOT NULL", "nn", "", "x")}},
-		`constraint "k" is of an unknown kind "INDEX"`:                    {Constraints: []*metadatapb.HiveConstraintMetadata{constraint("INDEX", "k", "")}},
-		`its partition columns ["a"] are not the last of its columns`:     {PartitionColumns: []string{"a"}},
-	} {
-		_, _, _, err := tableStatements("db", "t", "", false, columns, hive)
-		require.EqualError(t, err, want)
+	create, _, _, err = tableStatements("db", table(nil, &metadatapb.CheckConstraintMetadata{Name: "ck", Expression: "1"}), true)
+	require.NoError(t, err)
+	require.Contains(t, create, "CREATE TABLE")
+}
+
+// TestTableStatementsLayout holds the clauses a table's layout states: a
+// partition column is declared in the clause and not among the columns, and an
+// Iceberg table's partitions are of columns the table declares.
+func TestTableStatementsLayout(t *testing.T) {
+	table := &metadatapb.TableMetadata{
+		Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "a", Type: "int"}, {Name: "b`c", Type: "int"}},
+		Hive: &metadatapb.HiveTableMetadata{}, SortingKeys: []string{"`id` DESC", "`x` ASC"}, Location: "l",
+		Layout: &metadatapb.TableLayoutMetadata{
+			PartitionBy:  "`a`, `b``c`",
+			Distribution: &metadatapb.DistributionMetadata{Type: "HASH", Columns: []string{"id"}, Buckets: 4},
+		},
 	}
+	const storage = "\nCLUSTERED BY (`id`) SORTED BY (`id` DESC, `x` ASC) INTO 4 BUCKETS\nLOCATION 'l'"
+	create, _, _, err := tableStatements("db", table, false)
+	require.NoError(t, err)
+	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `id` int)\nPARTITIONED BY (\n  `a` int,\n  `b``c` int)"+storage, create)
+
+	table.Layout.PartitionBy = "SPEC (BUCKET(4, `id`))"
+	create, _, _, err = tableStatements("db", table, false)
+	require.NoError(t, err)
+	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `id` int,\n  `a` int,\n  `b``c` int)\nPARTITIONED BY SPEC (BUCKET(4, `id`))"+storage, create)
+
+	table.Layout.PartitionBy = "`a`"
+	_, _, _, err = tableStatements("db", table, false)
+	require.EqualError(t, err, "its partition columns `a` are not the last of its columns")
 }
 
 // TestPartitionStatements holds the statements a partition needs beside the one
@@ -118,7 +141,7 @@ func TestPartitionStatements(t *testing.T) {
 func TestViewStatement(t *testing.T) {
 	const query = "SELECT `id` AS `id`, `dt` AS `label` FROM (SELECT `t`.`id`, `t`.`dt` FROM `db`.`t`) `v`"
 	view := &metadatapb.ViewMetadata{
-		Name: "v", Definition: query, Hive: &metadatapb.HiveTableMetadata{},
+		Name: "v", Definition: query, Layout: &metadatapb.TableLayoutMetadata{},
 		Columns: []*metadatapb.ColumnMetadata{{Name: "id"}, {Name: "label"}},
 	}
 	got, err := viewStatement("db", view)
@@ -127,7 +150,7 @@ func TestViewStatement(t *testing.T) {
 
 	view.Comment = "it's"
 	view.Columns[1].Comment = `a \label`
-	view.Hive = &metadatapb.HiveTableMetadata{PartitionColumns: []string{"label"}, Properties: map[string]string{"team": "core", "a": `b\c`}}
+	view.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: "`label`", Properties: map[string]string{"team": "core", "a": `b\c`}}
 	got, err = viewStatement("db", view)
 	require.NoError(t, err)
 	require.Equal(t, "CREATE VIEW `db`.`v` (`id`, `label` COMMENT 'a \\\\label') COMMENT 'it\\'s' PARTITIONED ON (`label`)"+

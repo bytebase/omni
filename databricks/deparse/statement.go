@@ -23,6 +23,14 @@ type relation struct {
 	columns []*metadatapb.ColumnMetadata
 	comment string
 	stated  *metadatapb.DatabricksTableMetadata
+	layout  *metadatapb.TableLayoutMetadata
+	// catalog is the relation's own, which its foreign keys leave out of the
+	// tables they reference.
+	catalog     string
+	sortingKeys []string
+	location    string
+	indexes     []*metadatapb.IndexMetadata
+	foreignKeys []*metadatapb.ForeignKeyMetadata
 	// refresh is when a materialized view is refreshed, and query what a view
 	// reads.
 	refresh, query string
@@ -38,13 +46,11 @@ func tableStatement(name string, r relation) (stmt string, foreignKeys []string,
 	if err != nil {
 		return "", nil, err
 	}
-	for _, constraint := range r.stated.GetConstraints() {
-		text := constraintDefinition(constraint)
-		if strings.HasPrefix(constraint.GetDefinition(), "FOREIGN KEY") {
-			foreignKeys = append(foreignKeys, text)
-			continue
-		}
-		elements = append(elements, text)
+	for _, index := range r.indexes {
+		elements = append(elements, indexDefinition(index))
+	}
+	for _, key := range r.foreignKeys {
+		foreignKeys = append(foreignKeys, foreignKeyDefinition(r.catalog, key))
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s", r.create, name)
@@ -94,8 +100,12 @@ func materializedViewStatement(name string, r relation) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	for _, constraint := range r.stated.GetConstraints() {
-		elements = append(elements, constraintDefinition(constraint))
+	elements = append(elements, r.stated.GetExpectations()...)
+	for _, index := range r.indexes {
+		elements = append(elements, indexDefinition(index))
+	}
+	for _, key := range r.foreignKeys {
+		elements = append(elements, foreignKeyDefinition(r.catalog, key))
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %s", r.create, name)
@@ -146,11 +156,54 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	return text
 }
 
-func constraintDefinition(constraint *metadatapb.DatabricksConstraintMetadata) string {
-	if constraint.GetName() == "" {
-		return constraint.GetDefinition()
+// timeSeries is the word after the column of a primary key that is one.
+const timeSeries = " TIMESERIES"
+
+// TimeSeriesKey returns the expression of an index for a column of a primary key
+// that is a time series. The one of any other column is its name.
+func TimeSeriesKey(column string) string { return QuoteIdentifier(column) + timeSeries }
+
+func indexDefinition(index *metadatapb.IndexMetadata) string {
+	columns := make([]string, len(index.GetExpressions()))
+	for i, column := range index.GetExpressions() {
+		if columns[i] = column; !strings.HasPrefix(column, "`") || !strings.HasSuffix(column, "`"+timeSeries) {
+			columns[i] = QuoteIdentifier(column)
+		}
 	}
-	return "CONSTRAINT " + QuoteIdentifier(constraint.GetName()) + " " + constraint.GetDefinition()
+	kind := "UNIQUE"
+	if index.GetPrimary() {
+		kind = "PRIMARY KEY"
+	}
+	return ConstraintName(index.GetName()) + kind + " (" + strings.Join(columns, ", ") + ")" + rely(index.GetRely())
+}
+
+func foreignKeyDefinition(catalog string, key *metadatapb.ForeignKeyMetadata) string {
+	return ConstraintName(key.GetName()) + "FOREIGN KEY (" + quoteIdentifiers(key.GetColumns()) + ") REFERENCES " +
+		QualifiedName(cmp.Or(key.GetReferencedDatabase(), catalog), key.GetReferencedSchema(), key.GetReferencedTable()) +
+		" (" + quoteIdentifiers(key.GetReferencedColumns()) + ")" + rely(key.GetRely())
+}
+
+// ConstraintName writes the words that name a constraint, before what it states.
+func ConstraintName(name string) string {
+	if name == "" {
+		return ""
+	}
+	return "CONSTRAINT " + QuoteIdentifier(name) + " "
+}
+
+func rely(rely bool) string {
+	if rely {
+		return " RELY"
+	}
+	return ""
+}
+
+func quoteIdentifiers(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = QuoteIdentifier(name)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 func writeElements(b *strings.Builder, elements []string) {
@@ -165,19 +218,15 @@ func writeClauses(b *strings.Builder, r relation) {
 	if format := r.stated.GetFormat(); format != "" {
 		fmt.Fprintf(b, "\nUSING %s", format)
 	}
-	writePairs(b, "OPTIONS", r.stated.GetOptions())
-	if columns := r.stated.GetPartitionColumns(); len(columns) > 0 {
-		quoted := make([]string, len(columns))
-		for i, column := range columns {
-			quoted[i] = QuoteIdentifier(column)
-		}
-		fmt.Fprintf(b, "\nPARTITIONED BY (%s)", strings.Join(quoted, ", "))
+	writePairs(b, "OPTIONS", r.stated.GetReaderOptions())
+	if by := r.layout.GetPartitionBy(); by != "" {
+		fmt.Fprintf(b, "\nPARTITIONED BY (%s)", by)
 	}
 	if r.comment != "" {
 		fmt.Fprintf(b, "\nCOMMENT %s", QuoteString(r.comment))
 	}
-	if location := r.stated.GetLocation(); location != "" {
-		fmt.Fprintf(b, "\nLOCATION %s", QuoteString(location))
+	if r.location != "" {
+		fmt.Fprintf(b, "\nLOCATION %s", QuoteString(r.location))
 	}
 	if collation := r.stated.GetCollation(); collation != "" {
 		fmt.Fprintf(b, "\nDEFAULT COLLATION %s", collation)
@@ -185,14 +234,14 @@ func writeClauses(b *strings.Builder, r relation) {
 	if filter := r.stated.GetRowFilter(); filter != nil {
 		fmt.Fprintf(b, "\nWITH ROW FILTER %s ON (%s)", quoteFullName(filter.GetFunction()), strings.Join(filter.GetArguments(), ", "))
 	}
-	switch columns := r.stated.GetClusterColumns(); {
-	case len(columns) > 0:
-		fmt.Fprintf(b, "\nCLUSTER BY (%s)", strings.Join(columns, ", "))
+	switch {
+	case len(r.sortingKeys) > 0:
+		fmt.Fprintf(b, "\nCLUSTER BY (%s)", strings.Join(r.sortingKeys, ", "))
 	case r.stated.GetClusterByAuto():
 		b.WriteString("\nCLUSTER BY AUTO")
 	default:
 	}
-	writePairs(b, "TBLPROPERTIES", r.stated.GetProperties())
+	writePairs(b, "TBLPROPERTIES", r.layout.GetProperties())
 	if r.refresh != "" {
 		b.WriteString("\n" + r.refresh)
 	}

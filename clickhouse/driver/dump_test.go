@@ -101,6 +101,41 @@ CREATE WINDOW VIEW forward TO counts INNER ENGINE = MergeTree ORDER BY tuple() A
 	checkDumpRestores(t, d)
 }
 
+// TestDumpRestoresKeys does so for the tables that state their keys in another way
+// than ORDER BY: in the arguments of an old MergeTree, or as a primary key only.
+func TestDumpRestoresKeys(t *testing.T) {
+	d := openTestDriver(t)
+	d.db.SetMaxOpenConns(1)
+	d.db.SetMaxIdleConns(1)
+	execCorpus(t, d.db, `SET allow_deprecated_syntax_for_merge_tree = 1;
+CREATE TABLE old (day Date, id UInt32, name String) ENGINE = MergeTree(day, (id, name), 8192);
+CREATE TABLE old_sampled (day Date, id UInt32) ENGINE = MergeTree(day, intHash32(id), (id, intHash32(id)), 4096);
+CREATE TABLE old_summing (day Date, id UInt32, c UInt64) ENGINE = SummingMergeTree(day, id, 8192, (c));
+CREATE TABLE primary_only (id UInt32, name String) ENGINE = MergeTree PRIMARY KEY (id, name);
+CREATE TABLE rocks (id UInt32, name String) ENGINE = EmbeddedRocksDB PRIMARY KEY id;`)
+	source, err := d.SyncDatabase(context.Background())
+	require.NoError(t, err)
+	type keys struct{ sorting, primary []string }
+	got := map[string]keys{}
+	for _, table := range source.Schemas[0].Tables {
+		k := keys{sorting: table.SortingKeys}
+		for _, index := range table.Indexes {
+			if index.Primary {
+				k.primary = index.Expressions
+			}
+		}
+		got[table.Name] = k
+	}
+	require.Equal(t, map[string]keys{
+		"old":          {[]string{"id", "name"}, []string{"id", "name"}},
+		"old_sampled":  {[]string{"id", "intHash32(id)"}, []string{"id", "intHash32(id)"}},
+		"old_summing":  {[]string{"id"}, []string{"id"}},
+		"primary_only": {[]string{"id", "name"}, []string{"id", "name"}},
+		"rocks":        {nil, []string{"id"}},
+	}, got)
+	checkDumpRestores(t, d)
+}
+
 func checkDumpRestores(t *testing.T, d *Driver) {
 	t.Helper()
 	ctx := context.Background()

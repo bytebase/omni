@@ -1631,7 +1631,9 @@
               "timing":  "AFTER",
               "body":  "EXECUTE FUNCTION app.touch()",
               "level":  "ROW",
-              "options":  "DEFERRABLE INITIALLY DEFERRED"
+              "clauses":  [
+                "DEFERRABLE INITIALLY DEFERRED"
+              ]
             }
           ]
         },

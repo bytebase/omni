@@ -372,9 +372,9 @@ func syncedViewCols(v *metadata.ViewMetadata) []string {
 
 // viewUnbound reports whether a synced view is known to be without
 // SCHEMABINDING. A view with no definition is left unjudged, and so is an
-// encrypted one that an older sync stored: its options are not recorded.
+// encrypted one that an older sync stored: its clauses are not recorded.
 func viewUnbound(v *metadata.ViewMetadata) bool {
-	known := v.GetOptions() != "" || strings.HasPrefix(analysis.ViewStatement("", v), "CREATE VIEW")
+	known := len(v.GetClauses()) > 0 || strings.HasPrefix(analysis.ViewStatement("", v), "CREATE VIEW")
 	return known && !analysis.IsSchemaBound(v)
 }
 

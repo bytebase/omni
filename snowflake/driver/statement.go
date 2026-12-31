@@ -129,7 +129,7 @@ func readTask(task *metadatapb.TaskMetadata, statement string) error {
 			c.list = append(c.list, c.text(option))
 		}
 	}
-	task.Body, task.Options = stmt.BodyRaw, c.list
+	task.Body, task.Clauses = stmt.BodyRaw, c.list
 	return nil
 }
 
@@ -281,7 +281,7 @@ func (t *statedTable) read() error {
 	default:
 		return errors.New("it does not create a table")
 	}
-	t.snowflake.Options = append(t.snowflake.Options, c.list...)
+	t.snowflake.Clauses = append(t.snowflake.Clauses, c.list...)
 	if query != nil {
 		t.snowflake.Query = deparse.QueryAt(c.stmt, query.GetLoc().Start)
 		return t.readDeclared()
@@ -303,8 +303,8 @@ func (t *statedTable) readDeclared() error {
 	if !ok || stmt.AsQuery == nil {
 		return errors.New("SHOW states another statement")
 	}
-	if stmt.RequireUser && !slices.Contains(t.snowflake.Options, requireUser) {
-		t.snowflake.Options = append(t.snowflake.Options, requireUser)
+	if stmt.RequireUser && !slices.Contains(t.snowflake.Clauses, requireUser) {
+		t.snowflake.Clauses = append(t.snowflake.Clauses, requireUser)
 	}
 	if stmt.Columns != nil && len(stmt.Columns) != len(t.columns) {
 		return fmt.Errorf("SHOW states %d columns and the catalog %d", len(stmt.Columns), len(t.columns))

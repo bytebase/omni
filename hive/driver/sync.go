@@ -161,7 +161,7 @@ type TableInfo struct {
 	// files, which each partition's is compared against.
 	storage     storage
 	location    string
-	constraints []*metadatapb.HiveConstraintMetadata
+	constraints []*constraint
 	// params is the Table Parameters section DESCRIBE FORMATTED states,
 	// unescaped from the formatter's rendering.
 	params map[string]string
@@ -358,10 +358,26 @@ var constraintKinds = []struct{ heading, kind string }{
 	{"# Foreign Keys", "FOREIGN KEY"},
 }
 
+// constraint is one constraint DESCRIBE FORMATTED states.
+type constraint struct {
+	// kind is PRIMARY KEY, UNIQUE, FOREIGN KEY, NOT NULL, DEFAULT or CHECK.
+	kind, name string
+	// columns is empty for a CHECK of the table.
+	columns []string
+	// expression is a DEFAULT's value or a CHECK's condition.
+	expression string
+	// What a FOREIGN KEY references.
+	referencedDatabase, referencedTable string
+	referencedColumns                   []string
+	// enabled is whether Hive enforces the constraint, and rely whether its
+	// optimizer relies on it. setOptions sets both.
+	enabled, rely bool
+}
+
 // constraintReader reads the rows of a DESCRIBE FORMATTED constraints section.
 type constraintReader struct {
 	kind        string
-	constraints []*metadatapb.HiveConstraintMetadata
+	constraints []*constraint
 }
 
 // heading reads a heading, and reports whether it is of a kind of constraint.
@@ -379,7 +395,7 @@ func (r *constraintReader) heading(label string) bool {
 // continue, if the row states one.
 func (r *constraintReader) read(label, value, extra string) *string {
 	if label == "Constraint Name:" {
-		r.constraints = append(r.constraints, &metadatapb.HiveConstraintMetadata{Kind: r.kind, Name: value})
+		r.constraints = append(r.constraints, &constraint{kind: r.kind, name: value})
 		return nil
 	}
 	if len(r.constraints) == 0 {
@@ -388,10 +404,10 @@ func (r *constraintReader) read(label, value, extra string) *string {
 	c := r.constraints[len(r.constraints)-1]
 	if parent, ok := strings.CutPrefix(label, "Parent Column Name:"); ok {
 		if parts := strings.SplitN(parent, ".", 3); len(parts) == 3 {
-			c.ReferencedDatabase, c.ReferencedTable = parts[0], parts[1]
-			c.ReferencedColumns = append(c.ReferencedColumns, parts[2])
+			c.referencedDatabase, c.referencedTable = parts[0], parts[1]
+			c.referencedColumns = append(c.referencedColumns, parts[2])
 		}
-		c.Columns = append(c.Columns, strings.TrimPrefix(value, "Column Name:"))
+		c.columns = append(c.columns, strings.TrimPrefix(value, "Column Name:"))
 		return nil
 	}
 	column, ok := strings.CutPrefix(label, "Column Name:")
@@ -402,25 +418,25 @@ func (r *constraintReader) read(label, value, extra string) *string {
 		column = value
 	}
 	// A CHECK of the table names no column.
-	if c.Kind != "CHECK" || column != "null" {
-		c.Columns = append(c.Columns, column)
+	if c.kind != "CHECK" || column != "null" {
+		c.columns = append(c.columns, column)
 	}
 	for _, prefix := range []string{"Default Value:", "Check Value:"} {
 		if expression, ok := strings.CutPrefix(value, prefix); ok {
-			c.Expression = expression
-			return &c.Expression
+			c.expression = expression
+			return &c.expression
 		}
 	}
 	return nil
 }
 
 // sorted returns the constraints by kind and name: Hive lists them in no order.
-func (r *constraintReader) sorted() []*metadatapb.HiveConstraintMetadata {
-	order := func(c *metadatapb.HiveConstraintMetadata) int {
-		return slices.IndexFunc(constraintKinds, func(k struct{ heading, kind string }) bool { return k.kind == c.Kind })
+func (r *constraintReader) sorted() []*constraint {
+	order := func(c *constraint) int {
+		return slices.IndexFunc(constraintKinds, func(k struct{ heading, kind string }) bool { return k.kind == c.kind })
 	}
-	slices.SortFunc(r.constraints, func(a, b *metadatapb.HiveConstraintMetadata) int {
-		return cmp.Or(order(a)-order(b), strings.Compare(a.Name, b.Name))
+	slices.SortFunc(r.constraints, func(a, b *constraint) int {
+		return cmp.Or(order(a)-order(b), strings.Compare(a.name, b.name))
 	})
 	return r.constraints
 }

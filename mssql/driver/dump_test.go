@@ -111,8 +111,8 @@ GO
 	}
 	for _, schema := range source.Schemas {
 		for _, view := range schema.Views {
-			if view.Options != "WITH ENCRYPTION, SCHEMABINDING" {
-				t.Errorf("the encrypted view is %q", view.Options)
+			if !slices.Equal(view.Clauses, []string{"WITH ENCRYPTION, SCHEMABINDING"}) {
+				t.Errorf("the encrypted view is %q", view.Clauses)
 			}
 		}
 		for _, table := range schema.Tables {

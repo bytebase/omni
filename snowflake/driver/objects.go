@@ -336,7 +336,7 @@ func (s *databaseSync) readSchemas(ctx context.Context) error {
 			schema.Snowflake.Kind = "TRANSIENT"
 		}
 		if r["is_managed_access"] == "YES" {
-			schema.Snowflake.Options = []string{"WITH MANAGED ACCESS"}
+			schema.Snowflake.Clauses = []string{"WITH MANAGED ACCESS"}
 		}
 		s.db.Schemas = append(s.db.Schemas, schema)
 		s.schemas[schema.Name] = schema
@@ -349,7 +349,7 @@ func (s *databaseSync) readSchemas(ctx context.Context) error {
 		}
 		for _, p := range parameters {
 			if p["level"] == "SCHEMA" {
-				schema.Snowflake.Options = append(schema.Snowflake.Options, p["key"]+"="+propertyValue(p["type"], sqlLiteral(p["value"])))
+				schema.Snowflake.Clauses = append(schema.Snowflake.Clauses, p["key"]+"="+propertyValue(p["type"], sqlLiteral(p["value"])))
 			}
 		}
 		return nil
@@ -384,7 +384,7 @@ func (s *databaseSync) setTableOptions(rows []row) {
 		}
 		option := func(set bool, option string) {
 			if set {
-				table.Snowflake.Options = append(table.Snowflake.Options, option)
+				table.Snowflake.Clauses = append(table.Snowflake.Clauses, option)
 			}
 		}
 		if r["is_cluster_by_auto"] == "Y" {
@@ -576,7 +576,7 @@ func (s *databaseSync) readMaterializedViews(ctx context.Context) error {
 		}
 		view.Definition = readQuery(r["text"], view.Snowflake)
 		if r["cluster_by"] != "" {
-			view.Snowflake.Options = []string{"CLUSTER BY " + strings.TrimPrefix(r["cluster_by"], "LINEAR")}
+			view.Snowflake.Clauses = []string{"CLUSTER BY " + strings.TrimPrefix(r["cluster_by"], "LINEAR")}
 		}
 		schema.MaterializedViews = append(schema.MaterializedViews, view)
 	}

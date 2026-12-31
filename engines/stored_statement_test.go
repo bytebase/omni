@@ -76,6 +76,46 @@ func TestSyncsStoreNoStatement(t *testing.T) {
 	}
 }
 
+// TestSettingFieldsHaveOneStructure holds a field's name to one meaning and one
+// structure in every message
+// (docs/specs/2026-12-30-metadata-fields-mean-one-thing-design.md): options are
+// the entries of a list of settings whose names the engine defines, each
+// "name=value" in the engine's order; clauses are any other SQL, each one entry,
+// also a setting that is a clause of its own; properties are settings whose
+// names a user may choose, so a name may hold a "=".
+func TestSettingFieldsHaveOneStructure(t *testing.T) {
+	t.Parallel()
+
+	list := func(fd protoreflect.FieldDescriptor) bool {
+		return fd.IsList() && fd.Kind() == protoreflect.StringKind
+	}
+	structures := map[protoreflect.Name]func(protoreflect.FieldDescriptor) bool{
+		"options":    list,
+		"clauses":    list,
+		"properties": protoreflect.FieldDescriptor.IsMap,
+	}
+	messages := metadata.File_omni_metadata_database_proto.Messages()
+	for i := range messages.Len() {
+		message := messages.Get(i)
+		switch message.Name() {
+		case "GraphLabelMetadata":
+			// A graph's properties are its columns.
+			continue
+		case "MongoDBViewMetadata":
+			// Its options are one JSON document: buf refuses a new structure under
+			// the same name.
+			continue
+		default:
+		}
+		for j := range message.Fields().Len() {
+			field := message.Fields().Get(j)
+			if ok := structures[field.Name()]; ok != nil && !ok(field) {
+				t.Errorf("%s.%s has another structure than every other field of its name", message.Name(), field.Name())
+			}
+		}
+	}
+}
+
 // eachString calls yield with each string m holds at any depth and the field it
 // is in, as Message.field.
 func eachString(m protoreflect.Message, yield func(field, text string, deprecated bool)) {

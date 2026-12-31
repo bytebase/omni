@@ -3,7 +3,7 @@ package deparse
 import (
 	"errors"
 	"fmt"
-	"maps"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -54,7 +54,7 @@ func tableStatement(database string, table *metadatapb.TableMetadata) (string, e
 	}
 	writeElements(&b, elements)
 	if stated.GetTableFunction() == "" {
-		writeStorage(&b, table.GetEngine(), stated)
+		writeStorage(&b, table.GetEngine(), table)
 	}
 	writeClause(&b, "", stated.GetInnerStorage())
 	writeComment(&b, table.GetComment())
@@ -77,13 +77,13 @@ func dictionaryStatement(database string, table *metadatapb.TableMetadata) strin
 		attributes = append(attributes, attributeDefinition(column))
 	}
 	writeElements(&b, attributes)
-	writeClause(&b, "PRIMARY KEY ", stated.GetPrimaryKey())
+	writeClause(&b, "PRIMARY KEY ", primaryKey(table))
 	for _, c := range []struct{ keyword, text string }{
 		{"SOURCE", dictionary.GetSource()},
 		{"LIFETIME", dictionary.GetLifetime()},
 		{"LAYOUT", dictionary.GetLayout()},
 		{"RANGE", dictionary.GetRange()},
-		{"SETTINGS", settingList(stated.GetSettings())},
+		{"SETTINGS", settingList(table.GetOptions())},
 	} {
 		if c.text != "" {
 			b.WriteString("\n" + c.keyword + "(" + c.text + ")")
@@ -108,7 +108,7 @@ func materializedViewStatement(database string, table *metadatapb.TableMetadata)
 		b.WriteString(" TO " + view.GetTarget())
 	}
 	writeElements(&b, viewColumns(table.GetColumns()))
-	writeStorage(&b, view.GetEngine(), stated)
+	writeStorage(&b, view.GetEngine(), table)
 	writeClause(&b, "", stated.GetInnerStorage())
 	writeClause(&b, "WATERMARK = ", view.GetWatermark())
 	writeClause(&b, "ALLOWED_LATENESS = ", view.GetAllowedLateness())
@@ -144,7 +144,7 @@ func viewColumns(columns []*metadatapb.ColumnMetadata) []string {
 }
 
 func columnDefinition(column *metadatapb.ColumnMetadata) string {
-	stated := column.GetClickhouse()
+	clauses := column.GetClauses()
 	// A sync records NULL for a column that states no default. A column that
 	// states DEFAULT NULL is Nullable, and has that default without saying so.
 	value := column.GetDefault()
@@ -157,11 +157,9 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 		parts = append(parts, "ALIAS", generation.GetExpression())
 	case generation.GetType() == metadatapb.GenerationMetadata_TYPE_STORED:
 		parts = append(parts, "MATERIALIZED", generation.GetExpression())
-	case stated.GetEphemeral():
-		parts = append(parts, "EPHEMERAL")
-		if value != "" {
-			parts = append(parts, value)
-		}
+	case len(clauses) > 0 && strings.HasPrefix(clauses[0], "EPHEMERAL"):
+		// It is in the place of a default, before the comment.
+		parts, clauses = append(parts, clauses[0]), clauses[1:]
 	case value != "":
 		parts = append(parts, "DEFAULT", value)
 	default:
@@ -169,31 +167,19 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	if comment := column.GetComment(); comment != "" {
 		parts = append(parts, "COMMENT", quoteStringLiteral(comment))
 	}
-	if codec := stated.GetCodec(); codec != "" {
-		parts = append(parts, "CODEC("+codec+")")
-	}
-	if statistics := stated.GetStatistics(); statistics != "" {
-		parts = append(parts, "STATISTICS("+statistics+")")
-	}
-	if ttl := stated.GetTtl(); ttl != "" {
-		parts = append(parts, "TTL", ttl)
-	}
-	if settings := stated.GetSettings(); len(settings) > 0 {
+	parts = append(parts, clauses...)
+	if settings := column.GetOptions(); len(settings) > 0 {
 		parts = append(parts, "SETTINGS ("+settingList(settings)+")")
 	}
 	return strings.Join(parts, " ")
 }
 
 func attributeDefinition(column *metadatapb.ColumnMetadata) string {
-	stated := column.GetClickhouse()
 	parts := []string{quoteIdentifier(column.GetName()), column.GetType()}
 	if value := column.GetDefault(); value != "" && value != "NULL" {
 		parts = append(parts, "DEFAULT", value)
 	}
-	if expression := stated.GetDictionaryExpression(); expression != "" {
-		parts = append(parts, "EXPRESSION", expression)
-	}
-	return strings.Join(append(parts, stated.GetDictionaryOptions()...), " ")
+	return strings.Join(append(parts, column.GetClauses()...), " ")
 }
 
 func indexDefinition(index *metadatapb.IndexMetadata) string {
@@ -223,20 +209,52 @@ func writeElements(b *strings.Builder, elements []string) {
 }
 
 // writeStorage writes an engine, and the clauses that belong to it.
-func writeStorage(b *strings.Builder, engine string, stated *metadatapb.ClickHouseTableMetadata) {
+func writeStorage(b *strings.Builder, engine string, table *metadatapb.TableMetadata) {
 	if engine == "" {
 		return
 	}
 	b.WriteString("\nENGINE = " + engine)
+	stated := table.GetClickhouse()
 	if arguments := stated.GetEngineArguments(); arguments != "" {
 		b.WriteString("(" + arguments + ")")
 	}
-	writeClause(b, "PARTITION BY ", stated.GetPartitionBy())
-	writeClause(b, "PRIMARY KEY ", stated.GetPrimaryKey())
-	writeClause(b, "ORDER BY ", stated.GetOrderBy())
+	writeClause(b, "PARTITION BY ", table.GetLayout().GetPartitionBy())
+	writeClause(b, "PRIMARY KEY ", primaryKey(table))
+	if !oldMergeTree.MatchString(stated.GetEngineArguments()) {
+		writeClause(b, "ORDER BY ", keyList(table.GetSortingKeys()))
+	}
 	writeClause(b, "SAMPLE BY ", stated.GetSampleBy())
 	writeClause(b, "TTL ", stated.GetTtl())
-	writeClause(b, "SETTINGS ", settingList(stated.GetSettings()))
+	writeClause(b, "SETTINGS ", settingList(table.GetOptions()))
+}
+
+// oldMergeTree matches the arguments of an old MergeTree(date, key, 8192), which
+// hold the table's keys. No other form has an integer among them, which is the
+// granularity of its index.
+var oldMergeTree = regexp.MustCompile(`, \d+(,|$)`)
+
+// primaryKey returns what follows PRIMARY KEY, or "" for a table whose
+// statement states none: its sorting key is the one it has.
+func primaryKey(table *metadatapb.TableMetadata) string {
+	for _, index := range table.GetIndexes() {
+		if index.GetPrimary() && index.GetIsConstraint() {
+			return keyList(index.GetExpressions())
+		}
+	}
+	return ""
+}
+
+// keyList writes the expressions of a key as ClickHouse does: a tuple that
+// states a direction by the function's name.
+func keyList(keys []string) string {
+	if len(keys) < 2 {
+		return strings.Join(keys, "")
+	}
+	list := "(" + strings.Join(keys, ", ") + ")"
+	if slices.ContainsFunc(keys, func(key string) bool { return strings.HasSuffix(key, " DESC") }) {
+		return "tuple" + list
+	}
+	return list
 }
 
 func writeSecurity(b *strings.Builder, definer, security string) {
@@ -256,11 +274,12 @@ func writeClause(b *strings.Builder, keyword, text string) {
 	}
 }
 
-// settingList writes settings in name order. Their names and values are SQL.
-func settingList(settings map[string]string) string {
-	var list []string
-	for _, name := range slices.Sorted(maps.Keys(settings)) {
-		list = append(list, name+" = "+settings[name])
+// settingList writes settings, each "name=value" in SQL, as SETTINGS lists them.
+func settingList(settings []string) string {
+	list := make([]string, len(settings))
+	for i, setting := range settings {
+		name, value, _ := strings.Cut(setting, "=")
+		list[i] = name + " = " + value
 	}
 	return strings.Join(list, ", ")
 }

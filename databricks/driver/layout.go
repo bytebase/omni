@@ -18,12 +18,45 @@ import (
 )
 
 // objectLayout is what SHOW CREATE TABLE states of a table, a materialized view
-// or a streaming table.
+// or a streaming table, and what a listing states of the same.
 type objectLayout struct {
-	table   *metadatapb.DatabricksTableMetadata
-	columns []*metadatapb.ColumnMetadata
+	table *metadatapb.DatabricksTableMetadata
+	// partitionBy is the columns that partition it, and sortingKeys what it
+	// clusters by, as SQL.
+	partitionBy string
+	sortingKeys []string
+	location    string
+	properties  map[string]string
+	keys        tableKeys
+	columns     []*metadatapb.ColumnMetadata
 	// refresh is when a materialized view is refreshed, and query what it reads.
 	refresh, query string
+}
+
+// tableKeys are the keys of a table.
+type tableKeys struct {
+	indexes     []*metadatapb.IndexMetadata
+	foreignKeys []*metadatapb.ForeignKeyMetadata
+}
+
+// layout returns the part of an object's layout that has a field in every
+// engine, or nil for an object that has none.
+func (o *objectLayout) layout() *metadatapb.TableLayoutMetadata {
+	if o.partitionBy == "" && len(o.properties) == 0 {
+		return nil
+	}
+	return &metadatapb.TableLayoutMetadata{PartitionBy: o.partitionBy, Properties: o.properties}
+}
+
+// setReferences completes the names of the tables that foreign keys of info
+// reference: the database is stated when it is another one.
+func (k *tableKeys) setReferences(info *catalogapi.TableInfo) {
+	for _, key := range k.foreignKeys {
+		key.ReferencedSchema = cmp.Or(key.ReferencedSchema, info.SchemaName)
+		if strings.EqualFold(key.ReferencedDatabase, info.CatalogName) {
+			key.ReferencedDatabase = ""
+		}
+	}
 }
 
 // layoutReader reads the text of one SHOW CREATE TABLE. The server writes it from
@@ -84,32 +117,30 @@ func (r *layoutReader) clause(o *objectLayout) error {
 		format, err = r.name()
 		o.table.Format = strings.ToUpper(format)
 	case r.match("OPTIONS"):
-		o.table.Options, err = r.pairs()
+		o.table.ReaderOptions, err = r.pairs()
 	case r.match("PARTITIONED", "BY"):
-		err = r.list(func() error {
-			name, err := r.name()
-			o.table.PartitionColumns = append(o.table.PartitionColumns, name)
-			return err
-		})
+		var names []string
+		names, err = r.names()
+		o.partitionBy = columnList(names)
 	case r.match("CLUSTER", "BY", "AUTO"):
 		o.table.ClusterByAuto = true
 	case r.match("CLUSTER", "BY"):
 		err = r.list(func() error {
 			path, err := r.path()
-			o.table.ClusterColumns = append(o.table.ClusterColumns, deparse.QualifiedName(path...))
+			o.sortingKeys = append(o.sortingKeys, deparse.QualifiedName(path...))
 			return err
 		})
 	case r.match("COMMENT"):
 		// The listing states it too.
 		_, err = r.stringValue()
 	case r.match("LOCATION"):
-		o.table.Location, err = r.stringValue()
+		o.location, err = r.stringValue()
 	case r.match("DEFAULT", "COLLATION"):
 		o.table.Collation, err = r.name()
 	case r.match("WITH", "ROW", "FILTER"):
 		o.table.RowFilter, err = r.policy("ON")
 	case r.match("TBLPROPERTIES"):
-		o.table.Properties, err = r.pairs()
+		o.properties, err = r.pairs()
 	case r.at("SCHEDULE"), r.at("TRIGGER"):
 		if err = r.schedule(); err == nil {
 			o.refresh = r.slice(start, r.pos)
@@ -158,23 +189,108 @@ func (r *layoutReader) schedule() error {
 
 // element reads a column or a constraint.
 func (r *layoutReader) element(o *objectLayout) error {
-	constraint := &metadatapb.DatabricksConstraintMetadata{}
+	name := ""
 	// A column can be named constraint too.
 	if r.at("CONSTRAINT") && r.atConstraint(2) {
 		r.pos++
 		var err error
-		if constraint.Name, err = r.name(); err != nil {
+		if name, err = r.name(); err != nil {
 			return err
 		}
 	}
 	if !r.atConstraint(0) {
 		return r.column(o)
 	}
-	start := r.pos
-	r.skip("()")
-	constraint.Definition = r.slice(start, r.pos)
-	o.table.Constraints = append(o.table.Constraints, constraint)
+	if r.at("EXPECT") {
+		start := r.pos
+		r.skip("()")
+		o.table.Expectations = append(o.table.Expectations, deparse.ConstraintName(name)+r.slice(start, r.pos))
+		return nil
+	}
+	return r.key(name, &o.keys)
+}
+
+// readKey reads a key out of the text that states it without its name.
+func readKey(name, text string, keys *tableKeys) error {
+	tokens, err := parser.Tokenize(text)
+	if err != nil {
+		return err
+	}
+	r := &layoutReader{text: text, tokens: tokens}
+	if err := r.key(name, keys); err != nil {
+		return err
+	}
+	if !r.atEnd() {
+		return r.unexpected("the end of a key")
+	}
 	return nil
+}
+
+// key reads PRIMARY KEY (columns) [RELY], or FOREIGN KEY (columns) REFERENCES
+// table (columns) [RELY], and adds it to keys.
+func (r *layoutReader) key(name string, keys *tableKeys) error {
+	if r.match("FOREIGN", "KEY") {
+		key := &metadatapb.ForeignKeyMetadata{Name: name}
+		var err error
+		if key.Columns, err = r.names(); err != nil {
+			return err
+		}
+		if !r.match("REFERENCES") {
+			return r.unexpected("a foreign key")
+		}
+		path, err := r.path()
+		if err != nil {
+			return err
+		}
+		if len(path) > 3 {
+			return r.unexpected("a table's name")
+		}
+		parts := append(make([]string, 3-len(path)), path...)
+		key.ReferencedDatabase, key.ReferencedSchema, key.ReferencedTable = parts[0], parts[1], parts[2]
+		if key.ReferencedColumns, err = r.names(); err != nil {
+			return err
+		}
+		key.Rely = r.match("RELY")
+		keys.foreignKeys = append(keys.foreignKeys, key)
+		return nil
+	}
+	index := &metadatapb.IndexMetadata{Name: name, Primary: r.match("PRIMARY", "KEY"), Unique: true, Visible: true, IsConstraint: true}
+	if !index.Primary && !r.match("UNIQUE") {
+		return r.unexpected("a key")
+	}
+	if err := r.list(func() error {
+		column, err := r.name()
+		if r.match("TIMESERIES") {
+			column = deparse.TimeSeriesKey(column)
+		}
+		index.Expressions = append(index.Expressions, column)
+		return err
+	}); err != nil {
+		return err
+	}
+	index.Rely = r.match("RELY")
+	keys.indexes = append(keys.indexes, index)
+	return nil
+}
+
+// names reads a parenthesized list of columns.
+func (r *layoutReader) names() ([]string, error) {
+	var names []string
+	err := r.list(func() error {
+		name, err := r.name()
+		names = append(names, name)
+		return err
+	})
+	return names, err
+}
+
+// columnList writes the names of columns as SQL.
+func columnList(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = deparse.QuoteIdentifier(name)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 func (r *layoutReader) atConstraint(ahead int) bool {
@@ -473,7 +589,8 @@ func (o *objectLayout) complete(info *catalogapi.TableInfo, columns []*metadatap
 		o.table.RowFilter.Arguments = arguments(o.table.RowFilter.Arguments, info.Columns)
 	}
 	o.table.Collation = cmp.Or(o.table.Collation, info.Properties["collation"])
-	o.table.Properties = keepPairs(o.table.Properties, func(name string) (string, bool) { return name, !isServiceProperty(name) })
+	o.properties = keepPairs(o.properties, func(name string) (string, bool) { return name, !isServiceProperty(name) })
+	o.keys.setReferences(info)
 	policy := info.Properties["spark.internal.materialized_view.refresh_policy"]
 	var known bool
 	if o.table.RefreshPolicy, known = refreshPolicies[policy]; !known {
@@ -489,7 +606,7 @@ func (o *objectLayout) complete(info *catalogapi.TableInfo, columns []*metadatap
 		return errors.New("it is not the statement of a table")
 	case o.table.Format == "":
 		return errors.New("it states no format")
-	case isExternal(info) && o.table.Location == "":
+	case isExternal(info) && o.location == "":
 		return errors.New("it states no location")
 	default:
 	}

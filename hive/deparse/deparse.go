@@ -112,13 +112,24 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return b.String(), nil
 }
 
+// stored is what the metadata of everything that keeps rows shares.
+type stored interface {
+	GetHive() *metadatapb.HiveTableMetadata
+	GetLayout() *metadatapb.TableLayoutMetadata
+	GetSortingKeys() []string
+	GetLocation() string
+}
+
 // table is what a managed and an external table's metadata share.
 type table interface {
+	stored
 	GetName() string
 	GetComment() string
 	GetColumns() []*metadatapb.ColumnMetadata
 	GetPartitions() []*metadatapb.TablePartitionMetadata
-	GetHive() *metadatapb.HiveTableMetadata
+	GetIndexes() []*metadatapb.IndexMetadata
+	GetForeignKeys() []*metadatapb.ForeignKeyMetadata
+	GetCheckConstraints() []*metadatapb.CheckConstraintMetadata
 }
 
 // tableObject returns what creates a table: its CREATE TABLE, altered by alters,
@@ -128,7 +139,7 @@ func tableObject(database string, t table, external bool, alters ...string) (*ob
 	if t.GetHive() == nil {
 		return nil, fmt.Errorf("table %q: %w", t.GetName(), errNotStated)
 	}
-	create, constraints, foreignKeys, err := tableStatements(database, t.GetName(), t.GetComment(), external, t.GetColumns(), t.GetHive())
+	create, constraints, foreignKeys, err := tableStatements(database, t, external)
 	if err != nil {
 		return nil, fmt.Errorf("table %q: %w", t.GetName(), err)
 	}

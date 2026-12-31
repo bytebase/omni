@@ -166,19 +166,32 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 
 **A trigger's state needs more than `disabled`.** PostgreSQL also has *always* and *replica only*. The proposal is one field with the values enabled, disabled, always and replica, where empty means *not recorded*. §5 says why that last one matters. SQL Server's `disabled` moves to it.
 
-*As built:* step 2 keeps `disabled` and fills it for PostgreSQL and Oracle too. *Always* and *replica only* are still not recorded, and an older snapshot reads as enabled. A trigger's rare clauses (`DEFERRABLE`, `FOLLOWS`, `EXECUTE AS`, `NOT FOR REPLICATION`) share one text field, `options`, and `UPDATE OF` columns stay in `event`. SQL Server still joins events with a comma.
+*As built:* step 2 keeps `disabled` and fills it for PostgreSQL and Oracle too. *Always* and *replica only* are still not recorded, and an older snapshot reads as enabled. A trigger's rare clauses (`DEFERRABLE`, `FOLLOWS`, `EXECUTE AS`, `NOT FOR REPLICATION`) share one field, `clauses`, and `UPDATE OF` columns stay in `event`. SQL Server still joins events with a comma.
 
-*As built:* step 4 gives a view three fields. `lists_columns` says that a SQL Server view states its columns' names after its own, which `columns` holds. A dump cannot work it out: a list guessed for a `SELECT *` view older than a column of its table is refused. `options` holds SQL Server's `WITH` list, and `mongodb` a MongoDB view's source, stages and other options, such as a collation. A Snowflake task gets `body`, and `options` for the clauses only `GET_DDL` states; the rest come from `SHOW TASKS`. The task's `definition` is deprecated and no sync writes it. A task the role may not read, or whose statement does not parse, has no `body`, and a dump writes a comment in its place. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields.
+*As built:* step 4 gives a view three fields. `lists_columns` says that a SQL Server view states its columns' names after its own, which `columns` holds. A dump cannot work it out: a list guessed for a `SELECT *` view older than a column of its table is refused. `clauses` holds SQL Server's `WITH` list, and `mongodb` a MongoDB view's source, stages and other options, such as a collation. A Snowflake task gets `body`, and `clauses` for those only `GET_DDL` states; the rest come from `SHOW TASKS`. The task's `definition` is deprecated and no sync writes it. A task the role may not read, or whose statement does not parse, has no `body`, and a dump writes a comment in its place. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields.
 
 *As built:* step 3 adds three fields to an index: `collations`, `nulls_first` and `clauses`. No sync writes `definition`, and it is deprecated. An operator class's parameters are part of `opclass_names`. The rest follows one rule, so that a new setting or clause of an engine needs no new field:
 
 | Field | Holds | Structure |
 |---|---|---|
-| `options` | Settings whose names the engine defines | A list of `name=value`, in the server's order |
-| `clauses` | Any other SQL | A list, each clause one entry |
+| `options` | The entries of a list of settings whose names the engine defines, such as `WITH (...)`, `OPTIONS (...)` or `SETTINGS` | A list of `name=value`, in the server's order |
+| `clauses` | Any other SQL, also a setting that is a clause of its own, such as Snowflake's `CHANGE_TRACKING=TRUE` | A list, each clause one entry |
 | `properties` | A table's settings whose names a user may choose, which may hold a `=` | A map |
 
-An index has the first two: `options: fillfactor=70` and `clauses: NULLS NOT DISTINCT`, `options: bucket_count=4` and `clauses: USING HASH`, or `clauses: USING XML INDEX [p] FOR PATH`.
+An index has the first two: `options: fillfactor=70` and `clauses: NULLS NOT DISTINCT`, `options: bucket_count=4` and `clauses: USING HASH`, or `clauses: USING XML INDEX [p] FOR PATH`. Every other object follows the rule too: a trigger's, a view's, and a Snowflake object's and task's rarer SQL is in `clauses`, and so are a column's own clauses, such as ClickHouse's `CODEC(ZSTD(3))` and Hive's named `NOT NULL` and `DEFAULT`. ClickHouse's `SETTINGS` are in `options`. Snowflake's settings stay in `clauses` because its `CREATE` mixes them with other clauses, and one list keeps their order. A MongoDB view's `options` stays one JSON document, since the proto check refuses a new structure under the same name. `engines/stored_statement_test.go` holds each name to its structure. PostgreSQL's `storage_parameters` and MySQL's `create_options` keep their names, because Bytebase releases have stored them.
+
+A table's keys and layout follow the rule as well. ClickHouse, Databricks and Hive kept them in messages of their own, and now use the fields every engine has:
+
+| Fact | Field | Engines moved |
+|---|---|---|
+| Primary and unique keys | `indexes` | ClickHouse, Databricks, Hive |
+| Foreign keys | `foreign_keys` | Databricks, Hive |
+| Checks | `check_constraints` | Hive |
+| What a table orders or clusters by | `sorting_keys` | ClickHouse, Databricks, Hive, Doris, StarRocks |
+| Partitions, buckets, user properties | `layout` | ClickHouse, Databricks, Hive |
+| Where the files are | `location` | Databricks, Hive |
+
+`ClickHouseTableMetadata`, `DatabricksTableMetadata` and `HiveTableMetadata` hold only what no other engine has. A ClickHouse table that states no `PRIMARY KEY` has the key the server derives, with `is_constraint` unset, so a dump does not write it. A Databricks expectation is not a key and stays in `expectations`. A Hive `CHECK` of one column is stored as the table's, so a dump adds it with `ALTER TABLE`; Hive then states the same constraint.
 
 - The parts come from the statement the server returns, split by the function that also reads an old snapshot, so no sync query changed.
 - Each of the 189 PostgreSQL indexes in the sync goldens, built again from its parts, is the string `pg_get_indexdef` returned.

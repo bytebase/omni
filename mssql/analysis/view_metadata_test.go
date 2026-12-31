@@ -28,7 +28,7 @@ func TestViewParts(t *testing.T) {
 				Definition:   "-- the query\nWITH c AS (SELECT 1 x, 2 y, 3 z) SELECT x, y, z FROM c -- done",
 				Columns:      []*metadata.ColumnMetadata{{Name: "a", Position: 1}, {Name: "b]c", Position: 2}, {Name: "AS", Position: 3}},
 				ListsColumns: true,
-				Options:      "WITH VIEW_METADATA, SCHEMABINDING",
+				Clauses:      []string{"WITH VIEW_METADATA, SCHEMABINDING"},
 				CheckOption:  "CASCADED",
 			},
 			statement: "CREATE VIEW [s].[v] ([a], [b]]c], [AS])\nWITH VIEW_METADATA, SCHEMABINDING\nAS\n-- the query\nWITH c AS (SELECT 1 x, 2 y, 3 z) SELECT x, y, z FROM c -- done\nWITH CHECK OPTION",
@@ -75,7 +75,7 @@ func TestViewParts(t *testing.T) {
 		}
 	}
 	// The definition of an encrypted view is a comment, which is written as it is.
-	encrypted := &metadata.ViewMetadata{Name: "v", Definition: "/* Definition of view s.v is encrypted. */", Options: "WITH ENCRYPTION, SCHEMABINDING"}
+	encrypted := &metadata.ViewMetadata{Name: "v", Definition: "/* Definition of view s.v is encrypted. */", Clauses: []string{"WITH ENCRYPTION, SCHEMABINDING"}}
 	if got := ViewStatement("s", encrypted); got != encrypted.Definition || !IsSchemaBound(encrypted) {
 		t.Errorf("encrypted view = %q, schema-bound %v", got, IsSchemaBound(encrypted))
 	}

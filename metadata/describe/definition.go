@@ -90,7 +90,7 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 		}, text: defaultConstraintNames(table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraint) }, text: notNullConstraints(table.GetName(), table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraintComment) }, text: notNullConstraintComments(table.GetColumns())},
-		{strip: clearField[*tablepb]("sorting_keys"), text: plainFact("SORTING KEY", strings.Join(table.GetSortingKeys(), ", "))},
+		{strip: clearField[*tablepb]("sorting_keys"), text: plainSortingKeys(table.GetSortingKeys())},
 		{strip: clearField[*tablepb]("sharding_info"), text: plainFact("SHARDING", table.GetShardingInfo())},
 		{strip: clearField[*tablepb]("snowflake"), text: plainSnowflake(table.GetSnowflake())},
 		{strip: clearField[*tablepb]("primary_key_type"), text: plainFact("PRIMARY KEY TYPE", table.GetPrimaryKeyType())},
@@ -118,7 +118,7 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), plainFact("OPTIONS", view.GetOptions()), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
+	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), strings.Join(view.GetClauses(), "\n"), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
 	if mongodb := view.GetMongodb(); mongodb != nil {
 		plain = join(fmt.Sprintf("VIEW %s ON %s", on, ident(mongodb.GetViewOn())), plainFact("PIPELINE", mongodb.GetPipeline()), plainFact("OPTIONS", mongodb.GetOptions()))
 	}
@@ -130,6 +130,8 @@ func (d *describer) materializedView(schemaName string, view *metadata.Materiali
 	on := qualify(schemaName, view.GetName())
 	parts := []extra[*viewpb]{
 		{strip: clearField[*viewpb]("indexes"), text: plainIndexes(view.GetIndexes(), nil)},
+		{strip: clearField[*viewpb]("foreign_keys"), text: plainForeignKeys(view.GetForeignKeys())},
+		{strip: clearField[*viewpb]("sorting_keys"), text: plainSortingKeys(view.GetSortingKeys())},
 		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
 		{strip: func(view *viewpb) { each(view.GetIndexes(), clearIndexComment) }, text: indexComments(view.GetIndexes())},
@@ -297,8 +299,8 @@ func plainTriggers(on string, triggers []*metadata.TriggerMetadata) string {
 			if trigger.GetLevel() != "" {
 				header += " FOR EACH " + trigger.GetLevel()
 			}
-			if trigger.GetOptions() != "" {
-				header += " " + trigger.GetOptions()
+			for _, clause := range trigger.GetClauses() {
+				header += " " + clause
 			}
 			if trigger.GetCondition() != "" {
 				header += " WHEN (" + trigger.GetCondition() + ")"
@@ -438,6 +440,10 @@ func plainForeignKeys(keys []*metadata.ForeignKeyMetadata) string {
 		}
 		return definition
 	})
+}
+
+func plainSortingKeys(keys []string) string {
+	return plainFact("SORTING KEY", strings.Join(keys, ", "))
 }
 
 // keyColumns lists a foreign key's columns, the last after PERIOD when the
@@ -648,7 +654,7 @@ func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {
 		missing = "INCOMPLETE: the sync could not read the definition"
 	default:
 	}
-	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetOptions(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
+	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetClauses(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
 }
 
 // plainEvent writes a scheduled event. One that an older sync stored as its
@@ -717,7 +723,7 @@ func plainTask(schemaName string, task *metadata.TaskMetadata) string {
 		"TASK "+qualify(schemaName, task.GetName()),
 		plainFact("WAREHOUSE", task.GetWarehouse()),
 		plainFact("SCHEDULE", task.GetSchedule()),
-		strings.Join(task.GetOptions(), "\n"),
+		strings.Join(task.GetClauses(), "\n"),
 		plainFact("AFTER", strings.Join(task.GetPredecessors(), ", ")),
 		plainFact("WHEN", task.GetCondition()),
 		body,
@@ -800,6 +806,12 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	if column.GetIsInvisible() {
 		b.WriteString(" INVISIBLE")
 	}
+	for _, clause := range column.GetClauses() {
+		b.WriteString(" " + clause)
+	}
+	if options := column.GetOptions(); len(options) > 0 {
+		b.WriteString(" " + plainFact("OPTIONS", strings.Join(options, ", ")))
+	}
 	if facts := engineFacts(column, ", "); facts != "" {
 		b.WriteString(" " + facts)
 	}
@@ -810,7 +822,7 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties")
+	return fieldFacts(object, separator, "location", "layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {
