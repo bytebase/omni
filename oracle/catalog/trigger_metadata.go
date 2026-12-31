@@ -43,7 +43,16 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 	body := []string{"BEGIN", "DECLARE", "CALL", "COMPOUND", "<<"}
 
 	keyword := find(0, "TRIGGER")
-	timing := find(keyword, "BEFORE", "AFTER", "INSTEAD", "FOR")
+	// The name may be a word such as BEFORE.
+	header := keyword + 1
+	if header+1 < len(tokens) && word(header) == "IF" && word(header+1) == "NOT" {
+		header += 3
+	}
+	header++
+	for header+1 < len(tokens) && word(header) == "." {
+		header += 2
+	}
+	timing := find(header, "BEFORE", "AFTER", "INSTEAD", "FOR")
 	on := find(timing, "ON")
 	if on+1 >= len(tokens) || word(on+1) == "NESTED" {
 		return nil, false

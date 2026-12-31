@@ -1045,6 +1045,35 @@ func TestTriggerStatementAfterRename(t *testing.T) {
 	}
 }
 
+func TestTriggerNamedLikeItsTiming(t *testing.T) {
+	for _, name := range []string{"before", "APP.after", "IF NOT EXISTS app.before", `"BEFORE"`} {
+		trigger, ok := TriggerParts("CREATE TRIGGER " + name + " BEFORE INSERT ON T BEGIN NULL; END;")
+		if !ok || trigger.Timing != "BEFORE" || trigger.Event != "INSERT" {
+			t.Errorf("%s: %v", name, trigger)
+		}
+	}
+	for _, header := range []string{"TRIGGER", "TRIGGER IF", "TRIGGER IF NOT", "TRIGGER a."} {
+		if _, ok := TriggerParts(header); ok {
+			t.Errorf("%s has parts", header)
+		}
+	}
+}
+
+// The catalog knows the materialized view a trigger is on: a trigger of its
+// name is replaced there and refused elsewhere.
+func TestReplaceMaterializedViewTrigger(t *testing.T) {
+	const setup = `CREATE TABLE t (id NUMBER PRIMARY KEY); CREATE MATERIALIZED VIEW mv AS SELECT id FROM t;
+CREATE TRIGGER trg BEFORE INSERT ON mv BEGIN NULL; END;
+/
+CREATE OR REPLACE TRIGGER trg BEFORE INSERT ON `
+	if _, err := LoadSQL(setup + "mv BEGIN NULL; END;"); err != nil {
+		t.Error(err)
+	}
+	if _, err := LoadSQL(setup + "t BEGIN NULL; END;"); err == nil || !strings.Contains(err.Error(), "already exists on another table") {
+		t.Errorf("got %v, want ORA-04095", err)
+	}
+}
+
 // A disabled trigger with a condition loads from the definition written for it.
 func TestDisabledTriggerWithConditionLoads(t *testing.T) {
 	load := func(script string) *metadatapb.DatabaseSchemaMetadata {

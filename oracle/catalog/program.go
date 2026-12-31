@@ -427,7 +427,7 @@ func TriggerFormError(n *ast.CreateTriggerStmt) *Error {
 	return nil
 }
 
-// triggerTable is the table or view a trigger is on.
+// triggerTable is the table, view or materialized view a trigger is on.
 func (e *oracleMetadataExtractor) triggerTable(name string) string {
 	for tname, t := range e.tables {
 		for _, tr := range t.Triggers {
@@ -437,6 +437,13 @@ func (e *oracleMetadataExtractor) triggerTable(name string) string {
 		}
 	}
 	for vname, v := range e.views {
+		for _, tr := range v.Triggers {
+			if tr.Name == name {
+				return vname
+			}
+		}
+	}
+	for vname, v := range e.materializedViews {
 		for _, tr := range v.Triggers {
 			if tr.Name == name {
 				return vname
