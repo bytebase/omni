@@ -546,12 +546,12 @@ func (p *Parser) parseMviewProperties(stmt *nodes.CreateViewStmt) error {
 			}
 			savedMviewPart := p.createTablePartitionsOfMview
 			p.createTablePartitionsOfMview = true
-			partition, err := p.parsePartitionClause(table, true)
+			var err error
+			stmt.Partition, err = p.parsePartitionClause(table, true)
 			p.createTablePartitionsOfMview = savedMviewPart
 			if err != nil {
 				return err
 			}
-			_ = partition // the AST keeps no partitioning of a view
 		case p.isKeywordStr("CLUSTERING"):
 			p.advance() // consume CLUSTERING
 			if err := p.parseCreateTableClustering(); err != nil {

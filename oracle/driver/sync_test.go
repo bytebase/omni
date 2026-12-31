@@ -737,7 +737,7 @@ CREATE UNIQUE INDEX OMNI_APP.UK_EXPRESSION_IDX ON OMNI_APP.UK_EXPRESSION (UPPER(
 		"PK_INVISIBLE": {{Name: "PK_INVISIBLE_IDX", Expressions: []string{`"ID"`}, Descending: []bool{false}, Type: "NORMAL", Primary: true, IsConstraint: true, Constraints: []*metadatapb.IndexConstraintMetadata{constraint("PK_INVISIBLE_PK", true, `"ID"`)}}},
 		"UK_VIRTUAL":   {{Name: "UK_VIRTUAL_IDX", Expressions: []string{`"UPPER_EMAIL"`}, Descending: []bool{false}, Type: "FUNCTION-BASED NORMAL", Unique: true, Visible: true, IsConstraint: true, Constraints: []*metadatapb.IndexConstraintMetadata{constraint("UK_VIRTUAL_UK", false, `"UPPER_EMAIL"`)}}},
 		// A disabled constraint has no index: the constraint is what is left.
-		"PK_DISABLED": {{Name: "PK_DISABLED_PK", Expressions: []string{`"A"`}, Unique: true, Primary: true, IsConstraint: true, Constraints: []*metadatapb.IndexConstraintMetadata{constraint("PK_DISABLED_PK", true, `"A"`)}}},
+		"PK_DISABLED": {{Name: "PK_DISABLED_PK", Expressions: []string{`"A"`}, Unique: true, Primary: true, IsConstraint: true, NotEnforced: true, NotValidated: true, Constraints: []*metadatapb.IndexConstraintMetadata{constraint("PK_DISABLED_PK", true, `"A"`)}}},
 		// One index enforces two constraints, which Oracle shares between them:
 		// the unique constraint's keys are a subset of the index's.
 		"SHARED": {{Name: "SHARED_IDX", Expressions: []string{`"A"`, `"B"`}, Descending: []bool{false, false}, Type: "NORMAL", Primary: true, Visible: true, IsConstraint: true, Constraints: []*metadatapb.IndexConstraintMetadata{constraint("SHARED_PK", true, `"A"`, `"B"`), constraint("SHARED_UK", false, `"A"`)}}},

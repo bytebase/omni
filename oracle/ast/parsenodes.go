@@ -150,6 +150,8 @@ const (
 	PARTITION_LIST
 	PARTITION_HASH
 	PARTITION_COMPOSITE
+	PARTITION_REFERENCE
+	PARTITION_SYSTEM
 )
 
 // TriggerTiming represents trigger timing.
@@ -1572,9 +1574,13 @@ type TableConstraint struct {
 	OnDelete        string         // ON DELETE action
 	Deferrable      bool           // DEFERRABLE
 	Initially       string         // INITIALLY DEFERRED/IMMEDIATE
+	Rely            bool           // RELY
+	Disabled        bool           // DISABLE
+	NotValidated    bool           // NOVALIDATE, or DISABLE without VALIDATE
 	Tablespace      string         // USING INDEX TABLESPACE
 	UsingIndex      string         // USING INDEX [schema.]index, or the nested CREATE INDEX's name
 	UsingIndexLocal bool           // USING INDEX LOCAL
+	IndexOptions    *List          // the LOCAL, GLOBAL, COMPRESS and REVERSE of USING INDEX (list of *DDLOption)
 	Loc                            // start location
 }
 
@@ -1583,6 +1589,8 @@ type PartitionClause struct {
 	Type         PartitionType    // RANGE/LIST/HASH
 	Columns      *List            // partition columns
 	Interval     ExprNode         // INTERVAL (expr), for range interval partitioning
+	Automatic    bool             // AUTOMATIC, for list partitioning
+	ForeignKey   string           // the constraint of PARTITION BY REFERENCE
 	Partitions   *List            // list of *PartitionDef
 	Subpartition *PartitionClause // subpartition template
 	Loc                           // start location
@@ -1757,11 +1765,12 @@ type CreateViewStmt struct {
 	DisableQuery              bool // DISABLE QUERY REWRITE
 	EnableOnQueryComputation  bool
 	DisableOnQueryComputation bool
-	CacheMode                 string // "CACHE" or "NOCACHE"
-	ParallelMode              string // "PARALLEL" or "NOPARALLEL"
-	ParallelDegree            string // degree number
-	Options                   *List  // remaining generic options
-	Loc                              // start location
+	CacheMode                 string           // "CACHE" or "NOCACHE"
+	ParallelMode              string           // "PARALLEL" or "NOPARALLEL"
+	ParallelDegree            string           // degree number
+	Partition                 *PartitionClause // partitioning of a materialized view
+	Options                   *List            // remaining generic options
+	Loc                                        // start location
 }
 
 func (n *CreateViewStmt) stmtNode() {}
@@ -2064,6 +2073,7 @@ type CreateTriggerStmt struct {
 	Table          *ObjectName   // ON table
 	Referencing    *TriggerReferencingClause
 	ForEachRow     bool     // FOR EACH ROW
+	Ordering       *List    // the triggers FOLLOWS or PRECEDES names (list of *ObjectName)
 	When           ExprNode // WHEN condition
 	Body           StmtNode // trigger body
 	Compound       bool     // COMPOUND TRIGGER

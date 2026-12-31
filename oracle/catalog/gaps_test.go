@@ -70,7 +70,7 @@ func TestDefinitionGaps(t *testing.T) {
 		if strings.Contains(def, "EDITIONING") {
 			t.Fatalf("gap closed: render an editioning view\n%s", def)
 		}
-		if !strings.Contains(def, `CREATE VIEW "EV"`) {
+		if !strings.Contains(def, `CREATE FORCE VIEW "EV"`) {
 			t.Fatalf("an editioning view did not render as a view:\n%s", def)
 		}
 	})

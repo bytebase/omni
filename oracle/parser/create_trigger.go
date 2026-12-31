@@ -127,6 +127,27 @@ func (p *Parser) parseCreateTriggerStmt(start int, orReplace, ifNotExists, editi
 		}
 	}
 
+	// [ { FORWARD | REVERSE } CROSSEDITION ]
+	// [ { FOLLOWS | PRECEDES } [ schema. ] trigger [, ... ] ], in this order.
+	if p.isKeywordStr("FORWARD") || p.cur.Type == kwREVERSE {
+		p.advance()
+		if !p.isKeywordStr("CROSSEDITION") {
+			return nil, p.syntaxErrorAtCur()
+		}
+		p.advance()
+	}
+	if p.isKeywordStr("FOLLOWS") || p.isKeywordStr("PRECEDES") {
+		stmt.Ordering = &nodes.List{}
+		for more := true; more; more = p.cur.Type == ',' {
+			p.advance() // consume the word or ','
+			name, err := p.parseRequiredObjectName()
+			if err != nil {
+				return nil, err
+			}
+			stmt.Ordering.Items = append(stmt.Ordering.Items, name)
+		}
+	}
+
 	// Optional: ENABLE / DISABLE, which Oracle 23.26 refuses after WHEN (ORA-04079)
 	if p.cur.Type == kwENABLE {
 		stmt.Enable = true

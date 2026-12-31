@@ -356,3 +356,24 @@ func TestParseTypeModifierShapes(t *testing.T) {
 		ParseShouldFail(t, "SELECT CAST(NULL AS "+typ+") FROM dual")
 	}
 }
+
+// TestParseTypeVector tests the forms of VECTOR Oracle 23.26 takes and refuses.
+func TestParseTypeVector(t *testing.T) {
+	for typ, mods := range map[string]int{
+		"VECTOR": 0, "VECTOR(3)": 1, "VECTOR(*)": 1, "VECTOR(3, float64)": 2, "VECTOR(*, *)": 2,
+		"VECTOR(3, INT8, DENSE)": 3, "VECTOR(8, FLOAT32, SPARSE)": 3, "VECTOR(8, BINARY, *)": 3,
+	} {
+		tn, err := newTestParser(typ).parseTypeName()
+		if err != nil || tn.TypeMods.Len() != mods {
+			t.Errorf("%s: %v, %v; want %d modifiers", typ, tn, err, mods)
+		}
+	}
+	for _, typ := range []string{
+		"VECTOR()", "VECTOR(0)", "VECTOR(-3)", "VECTOR(3.5)", "VECTOR(x)", `VECTOR("3")`, "VECTOR(FLOAT32)",
+		"VECTOR(3,)", "VECTOR(3, FLEX)", `VECTOR(3, "FLOAT32")`, "VECTOR(3, FLOAT32, FOO)", "VECTOR(3, FLOAT32, DENSE, 1)",
+	} {
+		if _, err := Parse("CREATE TABLE t (a " + typ + ")"); err == nil {
+			t.Errorf("%s parses; Oracle refuses it", typ)
+		}
+	}
+}

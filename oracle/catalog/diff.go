@@ -1,7 +1,9 @@
 package catalog
 
 import (
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -595,7 +597,8 @@ func compareTable(schemaName, tableName string, oldTable, newTable *metadatapb.T
 	tableDiff.ForeignKeyChanges = compareForeignKeys(oldTable.GetForeignKeys(), newTable.GetForeignKeys())
 	tableDiff.CheckConstraintChanges = compareCheckConstraints(oldTable, newTable)
 	tableDiff.TriggerChanges = compareTriggers(oldTable.GetTriggers(), newTable.GetTriggers())
-	if len(tableDiff.IndexChanges) > 0 || len(tableDiff.ForeignKeyChanges) > 0 || len(tableDiff.CheckConstraintChanges) > 0 || len(tableDiff.TriggerChanges) > 0 || oldTable.GetComment() != newTable.GetComment() {
+	if len(tableDiff.IndexChanges) > 0 || len(tableDiff.ForeignKeyChanges) > 0 || len(tableDiff.CheckConstraintChanges) > 0 || len(tableDiff.TriggerChanges) > 0 || oldTable.GetComment() != newTable.GetComment() ||
+		isReadOnly(oldTable) != isReadOnly(newTable) || movesRows(oldTable) != movesRows(newTable) {
 		changed = true
 	}
 
@@ -603,6 +606,16 @@ func compareTable(schemaName, tableName string, oldTable, newTable *metadatapb.T
 		return nil
 	}
 	return tableDiff
+}
+
+// isReadOnly reports a table no statement may change.
+func isReadOnly(table *metadatapb.TableMetadata) bool {
+	return slices.Contains(table.GetAlters(), "READ ONLY")
+}
+
+// movesRows reports a table whose rows may move between its partitions.
+func movesRows(table *metadatapb.TableMetadata) bool {
+	return slices.Contains(table.GetClauses(), "ENABLE ROW MOVEMENT")
 }
 
 func columnEqual(a, b *metadatapb.ColumnMetadata) bool {
@@ -673,7 +686,7 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 				return false
 			}
 		}
-		return descendingEqual(a.GetDescending(), b.GetDescending())
+		return constraintStateEqual(a, b) && indexClausesEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
 	}
 	if a.GetType() != b.GetType() || a.GetUnique() != b.GetUnique() || a.GetPrimary() != b.GetPrimary() || a.GetVisible() != b.GetVisible() {
 		return false
@@ -686,7 +699,55 @@ func indexEqual(a, b *metadatapb.IndexMetadata) bool {
 			return false
 		}
 	}
-	return descendingEqual(a.GetDescending(), b.GetDescending())
+	return indexClausesEqual(a, b) && descendingEqual(a.GetDescending(), b.GetDescending())
+}
+
+// indexClauseToken matches a piece of an index clause: a string literal, a quoted
+// name, the partitions of a hash given as a number, a tablespace, or a word.
+var indexClauseToken = regexp.MustCompile(`(?i)'[^']*'|"[^"]*"|PARTITIONS\s+\d+|TABLESPACE\s+(?:"[^"]*"|[\w$#]+)|[\w$#]+|\s+`)
+
+// generatedPartition matches the name Oracle gives a partition that has none, which
+// differs in every database.
+var generatedPartition = regexp.MustCompile(`^"SYS_P[0-9]+"$`)
+
+// indexClausesEqual compares what two indexes say of themselves, whether it comes
+// from the dictionary, which quotes each name, names each partition and is read
+// without tablespaces, or from DDL.
+func indexClausesEqual(a, b *metadatapb.IndexMetadata) bool {
+	clauses := func(index *metadatapb.IndexMetadata) []string {
+		var out []string
+		for _, clause := range index.GetClauses() {
+			out = append(out, indexClauseToken.ReplaceAllStringFunc(clause, canonicalIndexClauseToken))
+		}
+		slices.Sort(out)
+		return out
+	}
+	return strings.HasSuffix(a.GetType(), "/REV") == strings.HasSuffix(b.GetType(), "/REV") && slices.Equal(clauses(a), clauses(b))
+}
+
+func canonicalIndexClauseToken(token string) string {
+	word := strings.ToUpper(token)
+	switch {
+	case token[0] == '\'':
+		return token
+	case generatedPartition.MatchString(token):
+		return ""
+	case token[0] == '"':
+		if name := unquoteIdentifier(token); isSimpleIdentifier(name) && name == strings.ToUpper(name) {
+			return name
+		}
+		return token
+	case strings.TrimSpace(token) == "", strings.HasPrefix(word, "TABLESPACE") && word != "TABLESPACE":
+		return ""
+	case strings.HasPrefix(word, "PARTITIONS") && word != "PARTITIONS":
+		// Oracle allows up to 1024K - 1 partitions.
+		if n, err := strconv.Atoi(strings.TrimSpace(word[len("PARTITIONS"):])); err == nil && n > 0 && n < 1<<20 {
+			return "(" + strings.Repeat("PARTITION,", n-1) + "PARTITION)"
+		}
+		return word
+	default:
+		return word
+	}
 }
 
 func descendingEqual(a, b []bool) bool {
@@ -757,8 +818,19 @@ func unquoteIdentifiers(identifiers []string) []string {
 	return unquoted
 }
 
+// constraintStateEqual reports two constraints that are deferred, enforced and
+// trusted alike.
+func constraintStateEqual(a, b constraintState) bool {
+	return a.GetDeferrable() == b.GetDeferrable() &&
+		a.GetInitiallyDeferred() == b.GetInitiallyDeferred() &&
+		a.GetRely() == b.GetRely() &&
+		a.GetNotEnforced() == b.GetNotEnforced() &&
+		a.GetNotValidated() == b.GetNotValidated()
+}
+
 func foreignKeyEqual(a, b *metadatapb.ForeignKeyMetadata) bool {
-	return a.GetReferencedSchema() == b.GetReferencedSchema() &&
+	return constraintStateEqual(a, b) &&
+		a.GetReferencedSchema() == b.GetReferencedSchema() &&
 		a.GetReferencedTable() == b.GetReferencedTable() &&
 		a.GetOnDelete() == b.GetOnDelete() &&
 		a.GetOnUpdate() == b.GetOnUpdate() &&
@@ -802,7 +874,8 @@ func compareCheckConstraints(oldTable, newTable *metadatapb.TableMetadata) []*Ch
 		if oldEntry.periodClause != "" || newEntry.periodClause != "" {
 			same = oldEntry.periodClause == newEntry.periodClause
 		} else {
-			same = normalizeExpression(oldEntry.check.GetExpression()) == normalizeExpression(newEntry.check.GetExpression())
+			same = constraintStateEqual(oldEntry.check, newEntry.check) &&
+				normalizeExpression(oldEntry.check.GetExpression()) == normalizeExpression(newEntry.check.GetExpression())
 		}
 		if !same {
 			changes = append(changes, &CheckConstraintDiff{Action: DiffActionDrop, OldCheckConstraint: oldEntry.check})
@@ -928,7 +1001,7 @@ func materializedViewChanged(a, b *metadatapb.MaterializedViewMetadata) bool {
 }
 
 func materializedViewNeedsRecreate(a, b *metadatapb.MaterializedViewMetadata) bool {
-	return !sameMaterializedViewText(a, b) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a.GetIndexes()), materializedViewIndexes(b.GetIndexes()))) > 0
+	return !sameMaterializedViewText(a, b) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a), materializedViewIndexes(b))) > 0
 }
 
 // sameMaterializedViewText reports whether two materialized views have the same

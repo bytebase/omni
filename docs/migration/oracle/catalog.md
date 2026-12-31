@@ -156,6 +156,9 @@ replay tests exercise.
   `CREATE`/`OR REPLACE` on separate lines and `EDITIONABLE`.
 - Triggers extracted from SQL carry their event and timing, and trigger bodies
   compare without schema qualification or `OR REPLACE` spelling differences.
+- `ExtractMetadata` reads a dump back into the fields the sync fills: constraint
+  states, temporary, index-organized and read-only tables, partitioning, and the
+  clauses of an index. `TestDumpRestores` holds it to that.
 - Initial migrations defer function-based indexes until their functions exist.
 - An identity column that becomes ordinary applies its new default after
   `DROP IDENTITY`.
@@ -286,8 +289,9 @@ replay tests exercise.
   change, including comment-only column changes, and a shared dependent is
   dropped and restored once.
 - `DROP ... KEEP INDEX` keeps the backing index as a standalone index.
-- The deparse is byte-for-byte the Bytebase renderer. The fixtures that pin it
-  are the Bytebase fixtures.
+- The fixtures that pin the deparse are the Bytebase fixtures. It writes a view
+  as `CREATE FORCE VIEW`, as Oracle's export does, so a schema holding a view its
+  query does not run for restores.
 
 ## What this catalog restores, and what it does not
 
@@ -305,20 +309,24 @@ It restores, from a synced snapshot:
   backing sequence options (`MINVALUE`, `MAXVALUE`, `CACHE`/`NOCACHE`, `CYCLE`,
   `ORDER`, `KEEP`, `SCALE`/`EXTEND`, `SESSION`, `SHARD`), virtual columns,
   table and column comments, primary keys, unique and check constraints, foreign
-  keys with their `ON DELETE` action, standalone indexes (unique, bitmap,
-  invisible, function-based), and table partitioning (`RANGE`, `LIST`, `HASH`,
-  `INTERVAL`, and composite subpartitions). Tables that reference each other are
-  created first and their foreign keys added afterwards.
+  keys with their `ON DELETE` action, each constraint's state (`DEFERRABLE`,
+  `RELY`, `DISABLE`, `NOVALIDATE`), standalone indexes (unique, bitmap,
+  invisible, function-based, domain, reverse, compressed, unusable, `LOCAL` and
+  `GLOBAL PARTITION BY`), and table partitioning (`RANGE`, `LIST`, `HASH`,
+  `INTERVAL`, `AUTOMATIC`, `REFERENCE`, `SYSTEM`, and composite subpartitions with
+  their template). A global temporary, index-organized or read-only table is one
+  again. Tables that reference each other are created first and their foreign keys
+  added afterwards.
 - Views, with explicit column alias lists (including `INVISIBLE` columns, kept
   in Oracle's `INTERNAL_COLUMN_ID` projection order) whenever aliases or
   visibility differ from the query's output columns, `WITH READ ONLY` and
   `WITH CHECK OPTION`, their comments and triggers, ordered after the relations
   they read and the functions they call; and materialized views, with their
-  `BUILD`/`REFRESH` policy (`BUILD DEFERRED`, `REFRESH
+  column names, partitions, `BUILD`/`REFRESH` policy (`BUILD DEFERRED`, `REFRESH
   COMPLETE`/`FORCE` `ON DEMAND`/`COMMIT`/`STATEMENT`, `NEVER REFRESH`,
-  and schedules), their comments and their own indexes. Oracle's `SYS_C_SNAP$`
-  container index is not written: the view makes Oracle create it again, and its
-  object id differs between snapshots.
+  and schedules), `ENABLE QUERY REWRITE`, their comments and their own indexes.
+  Oracle's `SYS_C_SNAP$` and `I_SNAP$_` container indexes are not written: the view
+  makes Oracle create them again.
 - Functions, procedures, packages (specification and body), triggers, private
   synonyms, and schema-owned public synonyms (excluding Oracle's built-in system
   public synonyms). Routine and package bodies are written as stored text.
@@ -336,7 +344,7 @@ fails when it closes:
   depends on editioning or a session setting is restored only as that text.
 - **Storage clauses, tablespace placement, compression, parallelism and other
   physical attributes** are not emitted, including a constraint's `USING INDEX`
-  storage properties.
+  storage properties and an index-organized table's `INCLUDING`.
 - **External tables** are not carried: `ORGANIZATION EXTERNAL`, its directory,
   access parameters, and location are dropped, so an external table restores as
   an empty heap table.
@@ -345,6 +353,13 @@ fails when it closes:
 - **Object tables and XMLType tables** are skipped: their DDL is their type,
   which is not a synced object. Sync marks them `SkipDump`, and DDL that names
   the type (`CREATE TABLE ... OF`) is refused rather than installed empty.
+- **Clusters** are not in the metadata, so a clustered table restores as a heap
+  table.
+- **Materialized view logs** are not in the metadata, so none is restored and
+  `REFRESH FAST` is written `REFRESH FORCE`. Sync marks the log's table `SkipDump`,
+  as every table Oracle makes for another object.
+- **Vector indexes and XMLIndexes** are not written: the dictionary a user reads
+  gives neither a vector index's distance nor an XMLIndex's column.
 - **Database links** are kept in the snapshot (`LinkedDatabases`) but not
   rendered: Oracle's `ALL_DB_LINKS` withholds link passwords (and rejects
   `CONNECT TO user` without `IDENTIFIED BY`), and `LinkedDatabaseMetadata`

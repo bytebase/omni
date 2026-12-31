@@ -3,6 +3,7 @@ package parser
 import (
 	"math"
 	"math/big"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -265,6 +266,12 @@ func (p *Parser) parseTypeName() (*nodes.TypeName, error) {
 			parseErr1121 := p.parseOptionalPrecisionScale(tn)
 			if parseErr1121 != nil {
 				return nil, parseErr1121
+			}
+		case p.typeMods == typeModsSQL && next.Type == '(' && p.isKeywordStr("VECTOR"):
+			tn.Names.Items = append(tn.Names.Items, &nodes.String{Str: "VECTOR"})
+			p.advance() // consume VECTOR
+			if err := p.parseVectorTypeMods(tn); err != nil {
+				return nil, err
 			}
 		default:
 			// User-defined type or %TYPE/%ROWTYPE reference
@@ -903,6 +910,47 @@ func (p *Parser) parseOptionalPrecisionScale(tn *nodes.TypeName) error {
 		return p.syntaxErrorAtCur()
 	}
 	p.advance()
+	return nil
+}
+
+// parseVectorTypeMods reads the modifiers of VECTOR, from their '('.
+//
+//	( { dimensions | * } [, { format | * } [, { DENSE | SPARSE | * } ] ] )
+//
+// Oracle 23.26 refuses no dimension or 0 of them (ORA-51801), another format than
+// these four (ORA-51802), and another storage (ORA-51818).
+//
+// Ref: https://docs.oracle.com/en/database/oracle/oracle-database/26/sqlrf/Data-Types.html
+func (p *Parser) parseVectorTypeMods(tn *nodes.TypeName) error {
+	p.advance() // consume '('
+	switch {
+	case p.cur.Type == tokICONST && p.cur.Ival > 0:
+		tn.TypeMods.Items = append(tn.TypeMods.Items, &nodes.Integer{Ival: p.cur.Ival})
+	case p.cur.Type == '*':
+		tn.TypeMods.Items = append(tn.TypeMods.Items, &nodes.String{Str: "*"})
+	default:
+		return p.syntaxErrorAtCur()
+	}
+	p.advance()
+	for _, words := range [][]string{{"INT8", "FLOAT32", "FLOAT64", "BINARY"}, {"DENSE", "SPARSE"}} {
+		if p.cur.Type != ',' {
+			break
+		}
+		p.advance() // consume ','
+		word := "*"
+		if p.cur.Type != '*' {
+			if p.cur.Type == tokQIDENT || !slices.Contains(words, p.cur.Str) {
+				return p.syntaxErrorAtCur()
+			}
+			word = p.cur.Str
+		}
+		tn.TypeMods.Items = append(tn.TypeMods.Items, &nodes.String{Str: word})
+		p.advance()
+	}
+	if p.cur.Type != ')' {
+		return p.syntaxErrorAtCur()
+	}
+	p.advance() // consume ')'
 	return nil
 }
 
