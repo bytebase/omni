@@ -22,15 +22,16 @@ Execution APIs.
 | --- | --- |
 | `SyncInstance` (SQL version, catalog names) | verified on the pinned workspace |
 | `SyncDatabase` (schemas; managed and Iceberg tables, shallow clones, external tables; views and metric views; materialized views and streaming tables; functions in SQL and Python, and procedures) | verified on the pinned workspace on 2026-12-30, but for external tables, which need a storage location, and a Python function's `ENVIRONMENT`, whose packages the workspace cannot download; a foreign table is skipped |
+| a table's row count and size | verified on the pinned workspace on 2026-12-30: the listing states them, some seconds after a write, so a sync asks nothing more. External tables and materialized views have no field for them |
 | `Session.Query` (types, NULL, limit, explain, `MaxResultBytes`) | verified on the pinned workspace |
 | a result over 25 MiB (`EXTERNAL_LINKS`) | verified on the pinned workspace on 2026-12-17: 40,000 rows in two chunks of 25 MB and 15 MB, with 30 MiB of live heap added |
 | `Execute` (statement by statement; in one session where a statement sets something for the next) | verified on the pinned workspace on 2026-12-30 |
 | `Dump` (`databricks/deparse`, from the synced metadata) | verified on the pinned workspace on 2026-12-30: `TestDumpRestores` drops what it dumped and restores it |
-| tapes (`testdata/tapes`) | twelve, recorded from the pinned workspace (`TestCountAffectedRows`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestExecuteInOneSession`, `TestQuery` and `TestQueryStreamOverInlineLimit` on 2026-12-30); replay without credentials |
+| tapes (`testdata/tapes`) | twelve, recorded from the pinned workspace (`TestCountAffectedRows`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestExecuteInOneSession`, `TestQuery`, `TestSyncRowCount` and `TestQueryStreamOverInlineLimit` on 2026-12-30); replay without credentials |
 | sync goldens (`testdata/sync`) | `workspace.json`, compared with `proto.Equal` |
 | `driver` row in `databricks/testdata/pins.tsv` | workspace host, SQL release, warehouse ID and catalog |
 | live tests (`live_test.go`) | run against the workspace; skip without `DATABRICKS_DSN` |
-| recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestQuery`, `TestExecute`, `TestExecuteInOneSession`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestPing` |
+| recorded tests (`tape_test.go`) | `TestSyncInstance`, `TestQuery`, `TestExecute`, `TestExecuteInOneSession`, `TestDefinitionsMatchTheServer`, `TestDumpRestores`, `TestSyncRowCount`, `TestPing` |
 | `databricks/catalog` | **does not exist**: the sync stores the fields that define each object, and `databricks/deparse` writes and orders their statements |
 
 The unit tests that do run cover the SDK configuration, the splitter, statement
@@ -177,6 +178,7 @@ The reads first, then the writes, then the sync and its dump.
 | 6 | `TestDumpRestores` | the listings, the constraints, the metadata they build, the dump, and the same after a restore. It lists the whole catalog, so record it while no other test runs |
 | 7 | `TestPing` | `Workspace.ListAll` as the connectivity check |
 | 8 | `TestCountAffectedRows` | the estimate of each kind of DML, then the rows each changes; a plan keeps its logical steps |
+| 9 | `TestSyncRowCount` | the listing of a table that `ANALYZE TABLE` counted |
 
 The live tests `TestLive*` remain for
 a direct run against `DATABRICKS_DSN`. The recordings were made one test at a
@@ -247,7 +249,7 @@ a sync sends:
 | what | requests |
 | --- | --- |
 | catalogs, schemas | one for each page |
-| tables, views and their columns | one for each page of a schema |
+| tables, their row counts and sizes, views, and their columns | one for each page of a schema |
 | which tables have a primary or foreign key | one statement (`information_schema.table_constraints`) |
 | those keys, with RELY and TIMESERIES | one `SHOW TABLE EXTENDED` for 200 such tables of a schema |
 | a materialized view or a streaming table | one `SHOW CREATE TABLE` each: no listing states its `CLUSTER BY` |

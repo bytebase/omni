@@ -293,7 +293,8 @@ func dropCorpus(t *testing.T, d *Driver) {
 }
 
 // syncCorpus syncs the catalog and leaves out any schema the corpus did not
-// create, but for the ones every catalog has.
+// create, but for the ones every catalog has, and the statistics, which the
+// service may not have written yet.
 func syncCorpus(t *testing.T, d *Driver) *metadatapb.DatabaseSchemaMetadata {
 	t.Helper()
 	database := checkSyncDatabase(t, d)
@@ -301,7 +302,33 @@ func syncCorpus(t *testing.T, d *Driver) *metadatapb.DatabaseSchemaMetadata {
 	database.Schemas = slices.DeleteFunc(database.Schemas, func(schema *metadatapb.SchemaMetadata) bool {
 		return !slices.Contains(keep, schema.Name)
 	})
+	for _, schema := range database.Schemas {
+		for _, table := range schema.Tables {
+			table.RowCount, table.DataSize = 0, 0
+		}
+	}
 	return database
+}
+
+// TestSyncRowCount holds that a sync reads a table's rows and size from its
+// listing. The recording creates and drops the schema omni_rows.
+func TestSyncRowCount(t *testing.T) {
+	d := openTape(t)
+	const drop = "DROP SCHEMA IF EXISTS omni_rows CASCADE"
+	execute(t, d, drop)
+	t.Cleanup(func() { execute(t, d, drop) })
+	execute(t, d, `CREATE SCHEMA omni_rows;
+		CREATE TABLE omni_rows.t AS SELECT id FROM range(0, 7000, 1, 1);
+		ANALYZE TABLE omni_rows.t COMPUTE STATISTICS`)
+	database, err := d.SyncDatabase(context.Background())
+	require.NoError(t, err)
+	i := slices.IndexFunc(database.Schemas, func(schema *metadatapb.SchemaMetadata) bool { return schema.Name == "omni_rows" })
+	require.GreaterOrEqual(t, i, 0)
+	require.Len(t, database.Schemas[i].Tables, 1)
+	table := database.Schemas[i].Tables[0]
+	require.EqualValues(t, 7000, table.RowCount)
+	require.Positive(t, table.DataSize)
+	require.Empty(t, table.Databricks.Properties["spark.sql.statistics.numRows"])
 }
 
 func dump(t *testing.T, d *Driver, database *metadatapb.DatabaseSchemaMetadata) string {
