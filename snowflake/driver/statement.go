@@ -84,6 +84,75 @@ func (s *databaseSync) readStated(ctx context.Context) {
 	}
 }
 
+// statedTask is a task and its statement, empty when the role may not read it.
+type statedTask struct {
+	schema    string
+	task      *metadatapb.TaskMetadata
+	statement string
+}
+
+// readTaskParts moves the clauses that only its CREATE states into each task. A
+// task whose CREATE is not visible or does not read is left without a body, which
+// a dump writes as a comment.
+func (s *databaseSync) readTaskParts(ctx context.Context) {
+	for _, stated := range s.tasks {
+		if stated.statement == "" {
+			continue
+		}
+		if err := readTask(stated.task, stated.statement); err != nil {
+			slog.WarnContext(ctx, "cannot read the statement of a task, no dump can write it", slog.String("task", s.qualified(stated.schema, stated.task.Name)), slog.String("error", err.Error()))
+		}
+	}
+}
+
+// readTask reads the body and the options out of a task's statement.
+//
+// https://docs.snowflake.com/en/sql-reference/sql/create-task
+func readTask(task *metadatapb.TaskMetadata, statement string) error {
+	c := &clauses{stmt: statement}
+	file, err := parser.Parse(c.stmt)
+	if err != nil {
+		return err
+	}
+	if len(file.Stmts) != 1 {
+		return errors.New("it is not one statement")
+	}
+	stmt, ok := file.Stmts[0].(*ast.CreateTaskStmt)
+	if !ok || stmt.BodyRaw == "" {
+		return errors.New("it does not create a task")
+	}
+	if attached := taskAttachments(c.stmt[stmt.Name.GetLoc().End:]); attached != "" {
+		c.list = append(c.list, attached)
+	}
+	for _, option := range stmt.Options {
+		if !slices.Contains([]string{"WAREHOUSE", "SCHEDULE", "COMMENT"}, option.Name) {
+			c.list = append(c.list, c.text(option))
+		}
+	}
+	task.Body, task.Options = stmt.BodyRaw, c.list
+	return nil
+}
+
+// taskAttachments returns the WITH TAG (...) and WITH CONTACT (...) that text
+// starts with.
+func taskAttachments(text string) string {
+	tokens, _ := parser.Tokenize(text)
+	depth, end := 0, 0
+	for _, token := range tokens {
+		switch word := strings.ToUpper(text[token.Loc.Start:token.Loc.End]); {
+		case word == "(":
+			depth++
+		case word == ")":
+			if depth--; depth == 0 {
+				end = token.Loc.End
+			}
+		case depth == 0 && word != "WITH" && word != "TAG" && word != "CONTACT":
+			return strings.TrimSpace(text[:end])
+		}
+	}
+	return strings.TrimSpace(text[:end])
+}
+
 // shownOptions are the options readTableOptions reads from SHOW TABLES. GET_DDL
 // states no more than some of them.
 var shownOptions = []string{"DATA_RETENTION_TIME_IN_DAYS", "CHANGE_TRACKING", "ENABLE_SCHEMA_EVOLUTION", "ROW_TIMESTAMP", "ERROR_LOGGING"}

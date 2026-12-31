@@ -1730,9 +1730,7 @@ func getMaterializedViews(txn *sql.Tx, schemaName string, columnMap map[tableKey
 			materializedView.Name,
 			materializedView.Definition,
 		)
-		if prefix := materializedViewRefreshPrefix(buildMode.String, refreshMethod.String, refreshMode.String); prefix != "" && materializedView.Definition != "" {
-			materializedView.Definition = prefix + " AS " + strings.TrimSpace(materializedView.Definition)
-		}
+		materializedView.Refresh = materializedViewRefresh(buildMode.String, refreshMethod.String, refreshMode.String)
 
 		// Ensure the definition ends with a newline to match expected format
 		if materializedView.Definition != "" && !strings.HasSuffix(materializedView.Definition, "\n") {
@@ -2038,30 +2036,19 @@ func ensurePLSQLUnitCreateAndSemicolon(unit string) string {
 	return trimmed
 }
 
-func materializedViewRefreshPrefix(buildMode, refreshMethod, refreshMode string) string {
+// materializedViewRefresh writes when a materialized view is built, unless that is
+// at once, and refreshed.
+func materializedViewRefresh(buildMode, refreshMethod, refreshMode string) string {
 	build := strings.ToUpper(strings.TrimSpace(buildMode))
 	method := strings.ToUpper(strings.TrimSpace(refreshMethod))
 	mode := strings.ToUpper(strings.TrimSpace(refreshMode))
-
-	// Materialized view logs (CREATE MATERIALIZED VIEW LOG) are not synced or
-	// rendered yet, so emitting REFRESH FAST would fail when restoring into an
-	// empty schema (ORA-23413). Fall back to Oracle's default FORCE method.
-	if method == "FAST" {
-		method = "FORCE"
-	}
-
-	// Omit the prefix when the effective clauses match Oracle's default
-	// CREATE MATERIALIZED VIEW AS ... settings (BUILD IMMEDIATE REFRESH FORCE
-	// ON DEMAND). BUILD_MODE='PREBUILT' is intentionally not emitted as
-	// ON PREBUILT TABLE because getTables excludes tables listed in ALL_MVIEWS,
-	// so a dump restored into an empty schema does not recreate the prebuilt
-	// backing table first.
-	if build != "DEFERRED" && (method == "" || method == "FORCE") && (mode == "" || mode == "DEMAND") {
-		return ""
-	}
 	var parts []string
-	if build == "DEFERRED" {
+	switch build {
+	case "DEFERRED":
 		parts = append(parts, "BUILD DEFERRED")
+	case "PREBUILT":
+		parts = append(parts, "ON PREBUILT TABLE")
+	default:
 	}
 	if method == "NEVER" {
 		parts = append(parts, "NEVER REFRESH")

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/bytebase/omni/enginetest/span"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mongo/internal/testcontainer"
 	"github.com/bytebase/omni/mongo/parser"
 )
@@ -67,14 +68,15 @@ func omniSpan(views []testcontainer.SpanView, session, statement string) span.An
 		}
 		return ns
 	}
-	definitions := map[Namespace]string{}
+	stored := map[Namespace]*metadata.ViewMetadata{}
 	for _, v := range views {
-		definitions[Namespace{Database: v.Database, Collection: v.Name}] = v.Definition
+		view := &metadata.ViewMetadata{Name: v.Name}
+		if err := SetViewOptions(view, v.Definition); err != nil {
+			return span.Answer{Error: "omni"}
+		}
+		stored[Namespace{Database: v.Database, Collection: v.Name}] = view
 	}
-	reads, err := ExpandViews(a.Reads, func(ns Namespace) (string, bool) {
-		d, ok := definitions[qualify(ns)]
-		return d, ok
-	})
+	reads, err := ExpandViews(a.Reads, func(ns Namespace) *metadata.ViewMetadata { return stored[qualify(ns)] })
 	if err != nil {
 		return span.Answer{Error: "omni"}
 	}

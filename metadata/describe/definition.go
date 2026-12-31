@@ -118,7 +118,11 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	return complete(schemaName, view, d.renderers.View, join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), engineFacts(view, "\n")), parts...)
+	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), plainFact("OPTIONS", view.GetOptions()), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
+	if mongodb := view.GetMongodb(); mongodb != nil {
+		plain = join(fmt.Sprintf("VIEW %s ON %s", on, ident(mongodb.GetViewOn())), plainFact("PIPELINE", mongodb.GetPipeline()), plainFact("OPTIONS", mongodb.GetOptions()))
+	}
+	return complete(schemaName, view, d.renderers.View, plain, parts...)
 }
 
 func (d *describer) materializedView(schemaName string, view *metadata.MaterializedViewMetadata) string {
@@ -699,6 +703,25 @@ func plainStream(schemaName string, stream *metadata.StreamMetadata) string {
 	default:
 	}
 	return join(definition, plainSnowflake(stream.GetSnowflake()))
+}
+
+func plainTask(schemaName string, task *metadata.TaskMetadata) string {
+	if task.GetBody() == "" && task.GetDefinition() != "" {
+		return task.GetDefinition() // An older sync stored the whole statement.
+	}
+	var body string
+	if task.GetBody() != "" {
+		body = "AS " + task.GetBody()
+	}
+	return join(
+		"TASK "+qualify(schemaName, task.GetName()),
+		plainFact("WAREHOUSE", task.GetWarehouse()),
+		plainFact("SCHEDULE", task.GetSchedule()),
+		strings.Join(task.GetOptions(), "\n"),
+		plainFact("AFTER", strings.Join(task.GetPredecessors(), ", ")),
+		plainFact("WHEN", task.GetCondition()),
+		body,
+	)
 }
 
 func plainExternalTable(e engine.Kind, schemaName string, table *metadata.ExternalTableMetadata) string {

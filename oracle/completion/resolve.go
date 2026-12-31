@@ -1151,8 +1151,8 @@ func (r *resolver) insertColumnsForObject(columnsOut *[]omnianalysis.Candidate, 
 			}
 		}
 		if mv := findMaterializedViewMeta(sm, name, nameQuoted); mv != nil {
-			if mv.GetDefinition() != "" {
-				r.insertResolvedRelationColumns(columnsOut, resolvedSchema, mv.GetName(), mv.GetDefinition())
+			if _, query := analysis.MaterializedViewParts(mv); query != "" {
+				r.insertResolvedRelationColumns(columnsOut, resolvedSchema, mv.GetName(), query)
 			}
 			return
 		}

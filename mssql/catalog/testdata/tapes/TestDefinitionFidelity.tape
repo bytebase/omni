@@ -1099,7 +1099,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1108,6 +1111,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -2392,7 +2398,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -2401,6 +2410,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -3862,7 +3874,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -3871,6 +3886,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -3880,6 +3898,9 @@
 : string
 | CREATE VIEW [fid_routines].[v_item_names] AS
 | SELECT [name] FROM [fid_routines].[v_items];
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -3889,6 +3910,9 @@
 : string
 | CREATE VIEW [fid_routines].[v_items] AS
 | SELECT [id], [name] FROM [fid_routines].[items];
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -4180,12 +4204,14 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -5452,7 +5478,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -5461,6 +5490,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -5468,8 +5500,12 @@
 | v_item_names
 : int64 1557580587
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -5477,8 +5513,12 @@
 | v_items
 : int64 1541580530
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -7170,7 +7210,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -7179,6 +7222,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -7186,8 +7232,12 @@
 | v_item_names
 : int64 1557580587
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -7195,8 +7245,12 @@
 | v_items
 : int64 1541580530
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -7511,12 +7565,14 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -8984,7 +9040,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -8993,6 +9052,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -9000,8 +9062,12 @@
 | v_item_names
 : int64 1989582126
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -9009,8 +9075,12 @@
 | v_items
 : int64 1973582069
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -10817,7 +10887,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -10826,6 +10899,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -10833,8 +10909,12 @@
 | v_item_names
 : int64 1989582126
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -10842,8 +10922,12 @@
 | v_items
 : int64 1973582069
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -11215,12 +11299,14 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -12797,7 +12883,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -12806,6 +12895,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -12813,8 +12905,12 @@
 | v_item_names
 : int64 354100302
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -12822,8 +12918,12 @@
 | v_items
 : int64 338100245
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -14837,7 +14937,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -14846,6 +14949,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -14853,8 +14959,12 @@
 | v_item_names
 : int64 354100302
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -14862,8 +14972,12 @@
 | v_items
 : int64 338100245
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -15279,12 +15393,14 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -17043,7 +17159,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -17052,6 +17171,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_routines
@@ -17059,8 +17181,12 @@
 | v_item_names
 : int64 978102525
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -17068,8 +17194,12 @@
 | v_items
 : int64 962102468
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -19384,7 +19514,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -19393,6 +19526,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_iv
@@ -19404,6 +19540,9 @@
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
 | GROUP BY [customer_id];
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -19411,8 +19550,12 @@
 | v_item_names
 : int64 978102525
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -19420,8 +19563,12 @@
 | v_items
 : int64 962102468
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -19850,10 +19997,12 @@
 | );
 < ok 0 -
 > exec
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_customer_totals] ON
@@ -19867,12 +20016,14 @@
 | ) INCLUDE ([total]);
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -21920,7 +22071,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -21929,6 +22083,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_iv
@@ -21936,10 +22093,15 @@
 | customer_totals
 : int64 1570104634
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -21947,8 +22109,12 @@
 | v_item_names
 : int64 1602104748
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -21956,8 +22122,12 @@
 | v_items
 : int64 1586104691
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -25190,7 +25360,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -25199,6 +25372,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_iv
@@ -25206,10 +25382,15 @@
 | customer_totals
 : int64 1570104634
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -25217,8 +25398,12 @@
 | v_item_names
 : int64 1602104748
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -25226,8 +25411,12 @@
 | v_items
 : int64 1586104691
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -25236,6 +25425,9 @@
 : int64 1730105204
 : string
 | CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -25738,10 +25930,12 @@
 | ALTER TABLE [fid_tmp].[prices] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tmp_hist].[prices], HISTORY_RETENTION_PERIOD = 6 MONTH));
 < ok 0 -
 > exec
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_customer_totals] ON
@@ -25755,15 +25949,19 @@
 | ) INCLUDE ([total]);
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -28711,7 +28909,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -28720,6 +28921,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_iv
@@ -28727,10 +28931,15 @@
 | customer_totals
 : int64 334624235
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -28738,8 +28947,12 @@
 | v_item_names
 : int64 382624406
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -28747,8 +28960,12 @@
 | v_items
 : int64 350624292
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -28756,7 +28973,12 @@
 | prices_all
 : int64 366624349
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -32385,7 +32607,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -32394,6 +32619,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_iv
@@ -32401,10 +32629,15 @@
 | customer_totals
 : int64 334624235
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -32412,8 +32645,12 @@
 | v_item_names
 : int64 382624406
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -32421,8 +32658,12 @@
 | v_items
 : int64 350624292
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -32430,7 +32671,12 @@
 | prices_all
 : int64 366624349
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -32981,10 +33227,12 @@
 | ALTER TABLE [fid_tmp].[prices] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tmp_hist].[prices], HISTORY_RETENTION_PERIOD = 6 MONTH));
 < ok 0 -
 > exec
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_customer_totals] ON
@@ -32998,15 +33246,19 @@
 | ) INCLUDE ([total]);
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_routines].[item_name] (@id INT)
@@ -36364,7 +36616,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -36373,6 +36628,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_iv
@@ -36380,10 +36638,15 @@
 | customer_totals
 : int64 1502628396
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -36391,8 +36654,12 @@
 | v_item_names
 : int64 1550628567
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -36400,8 +36667,12 @@
 | v_items
 : int64 1518628453
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -36409,7 +36680,12 @@
 | prices_all
 : int64 1534628510
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -40490,7 +40766,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -40499,6 +40778,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_cmt
@@ -40507,6 +40789,9 @@
 : int64 1726629194
 : string
 | CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_iv
@@ -40514,10 +40799,15 @@
 | customer_totals
 : int64 1502628396
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -40525,8 +40815,12 @@
 | v_item_names
 : int64 1550628567
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -40534,8 +40828,12 @@
 | v_items
 : int64 1518628453
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -40543,7 +40841,12 @@
 | prices_all
 : int64 1534628510
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -41200,7 +41503,10 @@
 | ALTER TABLE [fid_tmp].[prices] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tmp_hist].[prices], HISTORY_RETENTION_PERIOD = 6 MONTH));
 < ok 0 -
 > exec
-| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+| CREATE VIEW [fid_cmt].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [code] FROM [fid_cmt].[parents]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_v] ON
@@ -41212,10 +41518,12 @@
 | EXEC sp_addextendedproperty 'MS_Description', N'view index', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'INDEX', 'UX_v';
 < ok 2 -
 > exec
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_customer_totals] ON
@@ -41229,15 +41537,19 @@
 | ) INCLUDE ([total]);
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids]
@@ -45054,7 +45366,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -45063,6 +45378,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_cmt
@@ -45070,7 +45388,13 @@
 | v
 : int64 571149080
 : string
-| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+| CREATE VIEW [fid_cmt].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [code] FROM [fid_cmt].[parents]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_iv
@@ -45078,10 +45402,15 @@
 | customer_totals
 : int64 587149137
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -45089,8 +45418,12 @@
 | v_item_names
 : int64 635149308
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -45098,8 +45431,12 @@
 | v_items
 : int64 603149194
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -45107,7 +45444,12 @@
 | prices_all
 : int64 619149251
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -49757,7 +50099,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -49766,6 +50111,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_cmt
@@ -49773,7 +50121,13 @@
 | v
 : int64 571149080
 : string
-| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+| CREATE VIEW [fid_cmt].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [code] FROM [fid_cmt].[parents]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_iv
@@ -49781,10 +50135,15 @@
 | customer_totals
 : int64 587149137
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -49792,8 +50151,12 @@
 | v_item_names
 : int64 635149308
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -49801,8 +50164,12 @@
 | v_items
 : int64 603149194
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -49810,7 +50177,12 @@
 | prices_all
 : int64 619149251
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -50528,7 +50900,10 @@
 | ALTER TABLE [fid_tmp].[prices] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_tmp_hist].[prices], HISTORY_RETENTION_PERIOD = 6 MONTH));
 < ok 0 -
 > exec
-| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+| CREATE VIEW [fid_cmt].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [code] FROM [fid_cmt].[parents]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_v] ON
@@ -50540,10 +50915,12 @@
 | EXEC sp_addextendedproperty 'MS_Description', N'view index', 'SCHEMA', 'fid_cmt', 'VIEW', 'v', 'INDEX', 'UX_v';
 < ok 2 -
 > exec
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_customer_totals] ON
@@ -50557,15 +50934,19 @@
 | ) INCLUDE ([total]);
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
 < ok 0 -
 > exec
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
 < ok 0 -
 > exec
 | CREATE TRIGGER [fid_cmt].[tr_kids_off] ON [fid_cmt].[kids]
@@ -54898,7 +55279,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -54907,6 +55291,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_cmt
@@ -54914,7 +55301,13 @@
 | v
 : int64 1963154039
 : string
-| CREATE VIEW [fid_cmt].[v] WITH SCHEMABINDING AS SELECT [id], [code] FROM [fid_cmt].[parents];
+| CREATE VIEW [fid_cmt].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [code] FROM [fid_cmt].[parents]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_iv
@@ -54922,10 +55315,15 @@
 | customer_totals
 : int64 1979154096
 : string
-| CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
+| CREATE VIEW [fid_iv].[customer_totals]
+| WITH SCHEMABINDING
+| AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
 | FROM [fid_iv].[orders]
-| GROUP BY [customer_id];
+| GROUP BY [customer_id]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -54933,8 +55331,12 @@
 | v_item_names
 : int64 2027154267
 : string
-| CREATE VIEW [fid_routines].[v_item_names] AS
-| SELECT [name] FROM [fid_routines].[v_items];
+| CREATE VIEW [fid_routines].[v_item_names]
+| AS
+| SELECT [name] FROM [fid_routines].[v_items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_routines
@@ -54942,8 +55344,12 @@
 | v_items
 : int64 1995154153
 : string
-| CREATE VIEW [fid_routines].[v_items] AS
-| SELECT [id], [name] FROM [fid_routines].[items];
+| CREATE VIEW [fid_routines].[v_items]
+| AS
+| SELECT [id], [name] FROM [fid_routines].[items]
+: bool false
+: bool false
+: bool false
 < row
 : string
 | fid_tmp
@@ -54951,7 +55357,12 @@
 | prices_all
 : int64 2011154210
 : string
-| CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_tmp].[prices_all]
+| AS
+| SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT

@@ -208,7 +208,7 @@ func (q *querySpanExtractor) tsqlFindTableSchemaByParts(linkedServer, rawDatabas
 	switch {
 	case rel == nil:
 	case rel.view != nil:
-		viewColumns, err := q.getColumnsFromCreateView(rel.view.Definition, rel.database, rel.schema, rel.name, rel.ignoreCase)
+		viewColumns, err := q.getColumnsFromCreateView(ViewStatement(rel.schema, rel.view), rel.database, rel.schema, rel.name, rel.ignoreCase)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get columns for view %s.%s.%s: %w", rel.database, rel.schema, rel.name, err)
 		}
@@ -380,7 +380,7 @@ func (q *querySpanExtractor) addViewReads(rel *catalogRelation, v *viewReads) {
 	}
 	v.seen[key] = true
 	var body ast.Node
-	if list, err := parser.Parse(rel.view.Definition); err == nil {
+	if list, err := parser.Parse(ViewStatement(rel.schema, rel.view)); err == nil {
 		for _, stmt := range list.Items {
 			if cv, ok := stmt.(*ast.CreateViewStmt); ok {
 				body = cv.Query

@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
@@ -1435,12 +1436,12 @@ func blockingSchemaBoundDependentView(from, to *Catalog, diff *SchemaDiff) strin
 		}
 		for _, schema := range catalog.Metadata().Schemas {
 			for _, view := range schema.Views {
-				if !strings.Contains(strings.ToUpper(view.Definition), "SCHEMABINDING") {
+				if !strings.Contains(strings.ToUpper(analysis.ViewStatement(schema.Name, view)), "SCHEMABINDING") {
 					continue
 				}
 				for name := range changed {
 					parts := strings.SplitN(name, ".", 2)
-					if len(parts) == 2 && !strings.EqualFold(view.Name, parts[1]) && strings.Contains(strings.ToLower(view.Definition), strings.ToLower(parts[1])) {
+					if len(parts) == 2 && !strings.EqualFold(view.Name, parts[1]) && strings.Contains(strings.ToLower(analysis.ViewStatement(schema.Name, view)), strings.ToLower(parts[1])) {
 						return quote(schema.Name) + "." + quote(view.Name)
 					}
 				}
@@ -1467,8 +1468,8 @@ func blockingSchemaBoundView(from, to *Catalog, diff *SchemaDiff) string {
 			}
 			for _, schema := range catalog.Metadata().Schemas {
 				for _, view := range schema.Views {
-					if strings.Contains(strings.ToUpper(view.Definition), "SCHEMABINDING") &&
-						strings.Contains(strings.ToLower(view.Definition), strings.ToLower(tableDiff.TableName)) {
+					if strings.Contains(strings.ToUpper(analysis.ViewStatement(schema.Name, view)), "SCHEMABINDING") &&
+						strings.Contains(strings.ToLower(analysis.ViewStatement(schema.Name, view)), strings.ToLower(tableDiff.TableName)) {
 						return quote(schema.Name) + "." + quote(view.Name)
 					}
 				}
@@ -1704,7 +1705,7 @@ func rebuiltSchemaBoundDependencies(from, to *Catalog, diff *SchemaDiff) ([]func
 				}
 			}
 			for _, view := range schema.Views {
-				if view.GetSkipDump() || !isSchemaBound(view.Definition) {
+				if view.GetSkipDump() || !isSchemaBound(analysis.ViewStatement(schema.Name, view)) {
 					continue
 				}
 				vKey := strings.ToLower(objectID(schema.Name, view.Name))
@@ -1717,13 +1718,13 @@ func rebuiltSchemaBoundDependencies(from, to *Catalog, diff *SchemaDiff) ([]func
 				depends := false
 				for _, targetKey := range affectedKeys {
 					target := affected[targetKey]
-					if expressionReferencesFunction(view.Definition, schema.Name, target.schema, target.function.Name) {
+					if expressionReferencesFunction(analysis.ViewStatement(schema.Name, view), schema.Name, target.schema, target.function.Name) {
 						depends = true
 						break
 					}
 				}
 				if !depends && len(rebuiltViewSet) > 0 {
-					for _, dep := range viewTableDependencies(view.Definition, schema.Name) {
+					for _, dep := range viewTableDependencies(analysis.ViewStatement(schema.Name, view), schema.Name) {
 						if rebuiltViewSet[strings.ToLower(dep)] {
 							depends = true
 							break
@@ -1779,23 +1780,23 @@ func blockingSkipDumpSchemaBoundConsumer(from *Catalog, functionDrops []*Functio
 			}
 		}
 		for _, view := range schema.Views {
-			if !view.GetSkipDump() || !isSchemaBound(view.Definition) {
+			if !view.GetSkipDump() || !isSchemaBound(analysis.ViewStatement(schema.Name, view)) {
 				continue
 			}
 			for _, fd := range functionDrops {
-				if expressionReferencesFunction(view.Definition, schema.Name, fd.SchemaName, funcDiffBaseName(fd)) {
+				if expressionReferencesFunction(analysis.ViewStatement(schema.Name, view), schema.Name, fd.SchemaName, funcDiffBaseName(fd)) {
 					return fmt.Sprintf("schema-bound view %s.%s (marked SkipDump) calls %s.%s",
 						quote(schema.Name), quote(view.Name), quote(fd.SchemaName), quote(fd.FunctionName))
 				}
 			}
 			for _, vd := range viewsToDrop {
-				if definitionReferencesTable(view.Definition, schema.Name, vd.SchemaName, vd.ViewName) {
+				if definitionReferencesTable(analysis.ViewStatement(schema.Name, view), schema.Name, vd.SchemaName, vd.ViewName) {
 					return fmt.Sprintf("schema-bound view %s.%s (marked SkipDump) reads view %s.%s",
 						quote(schema.Name), quote(view.Name), quote(vd.SchemaName), quote(vd.ViewName))
 				}
 			}
 			for _, tws := range droppedTables {
-				if definitionReferencesTable(view.Definition, schema.Name, tws.schema, tws.table.Name) {
+				if definitionReferencesTable(analysis.ViewStatement(schema.Name, view), schema.Name, tws.schema, tws.table.Name) {
 					return fmt.Sprintf("schema-bound view %s.%s (marked SkipDump) reads table %s.%s",
 						quote(schema.Name), quote(view.Name), quote(tws.schema), quote(tws.table.Name))
 				}
@@ -2117,17 +2118,17 @@ func dropViewsAndFunctionsInOrder(viewsToDrop []*ViewDiffEntry, funcDrops []*Fun
 	// View depends on View -> dependent view drops first.
 	// View calls Function -> view drops before function.
 	for _, vd := range viewsToDrop {
-		if vd.OldView == nil || vd.OldView.Definition == "" {
+		if vd.OldView == nil {
 			continue
 		}
 		vNode := "V\x00" + objectID(vd.SchemaName, vd.ViewName)
-		for _, dep := range viewTableDependencies(vd.OldView.Definition, vd.SchemaName) {
+		for _, dep := range viewTableDependencies(analysis.ViewStatement(vd.SchemaName, vd.OldView), vd.SchemaName) {
 			if targetNode, ok := viewNodeByFold[strings.ToLower(dep)]; ok && targetNode != vNode {
 				g.addEdge(vNode, targetNode)
 			}
 		}
 		for _, fd := range funcDrops {
-			if expressionReferencesFunction(vd.OldView.Definition, vd.SchemaName, fd.SchemaName, funcDiffBaseName(fd)) {
+			if expressionReferencesFunction(analysis.ViewStatement(vd.SchemaName, vd.OldView), vd.SchemaName, fd.SchemaName, funcDiffBaseName(fd)) {
 				g.addEdge(vNode, "F\x00"+objectID(fd.SchemaName, fd.FunctionName))
 			}
 		}
@@ -2289,17 +2290,17 @@ func createViewsAndFunctionsInOrder(viewsToCreate []*ViewDiffEntry, funcCreates 
 	}
 	// Prerequisite View -> dependent View; Function -> View calling it.
 	for _, vd := range viewsToCreate {
-		if vd.NewView == nil || vd.NewView.Definition == "" {
+		if vd.NewView == nil {
 			continue
 		}
 		vNode := "V\x00" + objectID(vd.SchemaName, vd.ViewName)
-		for _, dep := range viewTableDependencies(vd.NewView.Definition, vd.SchemaName) {
+		for _, dep := range viewTableDependencies(analysis.ViewStatement(vd.SchemaName, vd.NewView), vd.SchemaName) {
 			if targetNode, ok := viewNodeByFold[strings.ToLower(dep)]; ok && targetNode != vNode {
 				g.addEdge(targetNode, vNode)
 			}
 		}
 		for _, fd := range funcCreates {
-			if expressionReferencesFunction(vd.NewView.Definition, vd.SchemaName, fd.SchemaName, funcDiffBaseName(fd)) {
+			if expressionReferencesFunction(analysis.ViewStatement(vd.SchemaName, vd.NewView), vd.SchemaName, fd.SchemaName, funcDiffBaseName(fd)) {
 				g.addEdge("F\x00"+objectID(fd.SchemaName, fd.FunctionName), vNode)
 			}
 		}
@@ -3191,11 +3192,11 @@ func migrationEarlyFunctions(diff *SchemaDiff, rebuiltViews []viewWithSchema, cr
 	var definitions []viewCtx
 	for _, viewDiff := range diff.Views {
 		if viewDiff.NewView != nil {
-			definitions = append(definitions, viewCtx{schema: viewDiff.SchemaName, def: viewDiff.NewView.Definition})
+			definitions = append(definitions, viewCtx{schema: viewDiff.SchemaName, def: analysis.ViewStatement(viewDiff.SchemaName, viewDiff.NewView)})
 		}
 	}
 	for _, vws := range rebuiltViews {
-		definitions = append(definitions, viewCtx{schema: vws.schema, def: vws.view.Definition})
+		definitions = append(definitions, viewCtx{schema: vws.schema, def: analysis.ViewStatement(vws.schema, vws.view)})
 	}
 	referenced := make(map[string]bool)
 	for _, funcDiff := range creates {
@@ -3325,7 +3326,7 @@ func writeConstraintAndIndexComments(buf *strings.Builder, diff *SchemaDiff, reb
 
 // writeViewMigration creates a view with its indexes, comments and triggers.
 func writeViewMigration(buf *strings.Builder, viewDiff *ViewDiffEntry) {
-	buf.WriteString(qualifyModuleDefinition(creationDefinition(viewDiff.NewView.Definition), viewDiff.SchemaName, false))
+	buf.WriteString(analysis.ViewStatement(viewDiff.SchemaName, viewDiff.NewView))
 	buf.WriteString("\nGO\n")
 	for _, index := range viewIndexes(viewDiff.NewView) {
 		buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))
@@ -3551,7 +3552,7 @@ func blockingTemporalConsumer(from, to *Catalog, diff *SchemaDiff) string {
 		for _, schema := range from.schemas {
 			var names, definitions []string
 			for _, view := range schema.Views {
-				names, definitions = append(names, view.Name), append(definitions, view.Definition)
+				names, definitions = append(names, view.Name), append(definitions, analysis.ViewStatement(schema.Name, view))
 			}
 			for _, function := range schema.Functions {
 				names, definitions = append(names, function.Name), append(definitions, function.Definition)
@@ -4007,10 +4008,10 @@ func dropViewsInOrder(diff *SchemaDiff, rebuiltViews []viewWithSchema, buf *stri
 	}
 	for _, viewDiff := range viewsToProcess {
 		viewID := objectID(viewDiff.SchemaName, viewDiff.ViewName)
-		if viewDiff.OldView == nil || viewDiff.OldView.Definition == "" {
+		if viewDiff.OldView == nil {
 			continue
 		}
-		for _, dep := range viewTableDependencies(viewDiff.OldView.Definition, viewDiff.SchemaName) {
+		for _, dep := range viewTableDependencies(analysis.ViewStatement(viewDiff.SchemaName, viewDiff.OldView), viewDiff.SchemaName) {
 			if targetID, ok := viewIDByFold[strings.ToLower(dep)]; ok && targetID != viewID {
 				graph.addEdge(viewID, targetID)
 			}
@@ -4107,10 +4108,10 @@ func createViewsInOrder(diff *SchemaDiff, rebuiltViews []viewWithSchema, buf *st
 	}
 	for _, viewDiff := range viewsToProcess {
 		viewID := objectID(viewDiff.SchemaName, viewDiff.ViewName)
-		if viewDiff.NewView == nil || viewDiff.NewView.Definition == "" {
+		if viewDiff.NewView == nil {
 			continue
 		}
-		for _, dep := range viewTableDependencies(viewDiff.NewView.Definition, viewDiff.SchemaName) {
+		for _, dep := range viewTableDependencies(analysis.ViewStatement(viewDiff.SchemaName, viewDiff.NewView), viewDiff.SchemaName) {
 			if targetID, ok := viewIDByFold[strings.ToLower(dep)]; ok && targetID != viewID {
 				graph.addEdge(targetID, viewID)
 			}

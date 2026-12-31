@@ -376,7 +376,7 @@
           "views": [
             {
               "name": "active_users",
-              "definition": "CREATE VIEW dbo.active_users AS\nSELECT id, name, email\nFROM users\nWHERE is_active = 1;"
+              "definition": "SELECT id, name, email\nFROM users\nWHERE is_active = 1"
             }
           ]
         }

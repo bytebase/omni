@@ -4,6 +4,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mongo/analysis"
 )
 
@@ -64,11 +65,21 @@ func TestExpandViews(t *testing.T) {
 		{Collection: "w"}:                 `{"viewOn": "users", "pipeline": [{"$unionWith": {"coll": "v"}}]}`,
 		{Database: "hr", Collection: "s"}: `{"viewOn": "emp", "pipeline": []}`,
 	}
-	definition := func(ns analysis.Namespace) (string, bool) {
-		d, ok := views[ns]
-		return d, ok
+	// v is stored by its parts, and the others as an older sync stored them.
+	find := func(ns analysis.Namespace) *metadata.ViewMetadata {
+		definition, ok := views[ns]
+		if !ok {
+			return nil
+		}
+		view := &metadata.ViewMetadata{Name: ns.Collection}
+		if ns.Collection != "v" {
+			view.Definition = definition
+		} else if err := analysis.SetViewOptions(view, definition); err != nil {
+			t.Fatal(err)
+		}
+		return view
 	}
-	got, err := analysis.ExpandViews([]analysis.Namespace{{Collection: "v"}, {Database: "hr", Collection: "s"}}, definition)
+	got, err := analysis.ExpandViews([]analysis.Namespace{{Collection: "v"}, {Database: "hr", Collection: "s"}}, find)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,8 +88,8 @@ func TestExpandViews(t *testing.T) {
 		t.Errorf("ExpandViews = %v, want %v", got, want)
 	}
 
-	for _, bad := range []string{`not json`, `{"pipeline": []}`} {
-		_, err := analysis.ExpandViews([]analysis.Namespace{{Collection: "x"}}, func(analysis.Namespace) (string, bool) { return bad, true })
+	for _, bad := range []string{`not json`, `{"pipeline": []}`, ``} {
+		_, err := analysis.ExpandViews([]analysis.Namespace{{Collection: "x"}}, func(analysis.Namespace) *metadata.ViewMetadata { return &metadata.ViewMetadata{Definition: bad} })
 		if err == nil {
 			t.Errorf("ExpandViews(%s): no error", bad)
 		}

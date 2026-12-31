@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/document"
+	"github.com/bytebase/omni/metadata"
 )
 
 // Masking decides how the schemas of an instance's databases mask the
@@ -20,8 +21,7 @@ type Masking struct {
 }
 
 // NewMasking returns the Masking of the statements run in database current.
-// load returns a database of the instance, and runs once per database. A
-// view's definition is its options as ExpandViews reads them.
+// load returns a database of the instance, and runs once per database.
 func NewMasking(current string, load func(database string) (*document.Database, error)) *Masking {
 	return &Masking{current: current, load: load, loaded: map[string]*document.Database{}}
 }
@@ -169,13 +169,13 @@ func (m *Masking) uncoveredRead(a *StatementAnalysis) (*Namespace, error) {
 	for _, read := range a.Reads {
 		read := m.qualify(read)
 		var loadErr error
-		expanded, err := ExpandViews([]Namespace{read}, func(ns Namespace) (string, bool) {
+		expanded, err := ExpandViews([]Namespace{read}, func(ns Namespace) *metadata.ViewMetadata {
 			db, err := m.database(ns.Database)
 			if err != nil {
 				loadErr = err
-				return "", false
+				return nil
 			}
-			return viewDefinition(db, ns.Collection)
+			return findView(db, ns.Collection)
 		})
 		if loadErr != nil {
 			return nil, loadErr
@@ -248,18 +248,17 @@ func (m *Masking) qualify(ns Namespace) Namespace {
 	return ns
 }
 
-// viewDefinition returns the definition of a database's view, false for a
-// collection.
-func viewDefinition(db *document.Database, name string) (string, bool) {
-	definition, ok := "", false
+// findView returns a database's view, nil for a collection.
+func findView(db *document.Database, name string) *metadata.ViewMetadata {
+	var found *metadata.ViewMetadata
 	for _, schema := range db.Metadata.GetSchemas() {
 		for _, view := range schema.GetViews() {
 			if view.GetName() == name {
-				definition, ok = view.GetDefinition(), true
+				found = view
 			}
 		}
 	}
-	return definition, ok
+	return found
 }
 
 // maskable reports whether masking can find every field of the documents a

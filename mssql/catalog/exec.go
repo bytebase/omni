@@ -9,6 +9,7 @@ import (
 	"google.golang.org/protobuf/proto"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 	"github.com/bytebase/omni/mssql/parser"
 )
@@ -317,7 +318,7 @@ func schemaBoundObjectConsumer(c *Catalog, targetSchema, targetObj string, exclu
 			if excluded != nil && excluded(s.Name, v.Name) {
 				continue
 			}
-			if isSchemaBound(v.Definition) && definitionReferencesTable(v.Definition, s.Name, targetSchema, targetObj) {
+			if analysis.IsSchemaBound(v) && definitionReferencesTable(analysis.ViewStatement(s.Name, v), s.Name, targetSchema, targetObj) {
 				return v.Name, true
 			}
 		}
@@ -339,7 +340,7 @@ func schemaBoundObjectConsumer(c *Catalog, targetSchema, targetObj string, exclu
 func schemaBoundFunctionAlterConsumer(c *Catalog, targetSchema, targetFunc string) (string, bool) {
 	for _, s := range c.schemas {
 		for _, v := range s.Views {
-			if isSchemaBound(v.Definition) && definitionReferencesFunction(v.Definition, s.Name, targetSchema, targetFunc) {
+			if analysis.IsSchemaBound(v) && definitionReferencesFunction(analysis.ViewStatement(s.Name, v), s.Name, targetSchema, targetFunc) {
 				return v.Name, true
 			}
 		}
@@ -361,7 +362,7 @@ func schemaBoundFunctionConsumer(c *Catalog, targetSchema, targetFunc string, ex
 			if excluded != nil && excluded(s.Name, v.Name) {
 				continue
 			}
-			if isSchemaBound(v.Definition) && definitionReferencesFunction(v.Definition, s.Name, targetSchema, targetFunc) {
+			if analysis.IsSchemaBound(v) && definitionReferencesFunction(analysis.ViewStatement(s.Name, v), s.Name, targetSchema, targetFunc) {
 				return v.Name, true
 			}
 		}
@@ -402,8 +403,8 @@ func schemaBoundFunctionConsumer(c *Catalog, targetSchema, targetFunc string, ex
 func schemaBoundColumnConsumer(c *Catalog, targetSchema, targetTable, colName string) (string, bool) {
 	for _, s := range c.schemas {
 		for _, v := range s.Views {
-			if isSchemaBound(v.Definition) && definitionReferencesTable(v.Definition, s.Name, targetSchema, targetTable) &&
-				definitionReferencesTableColumn(c, v.Definition, s.Name, targetSchema, targetTable, colName) {
+			if analysis.IsSchemaBound(v) && definitionReferencesTable(analysis.ViewStatement(s.Name, v), s.Name, targetSchema, targetTable) &&
+				definitionReferencesTableColumn(c, analysis.ViewStatement(s.Name, v), s.Name, targetSchema, targetTable, colName) {
 				return v.Name, true
 			}
 		}
@@ -941,7 +942,7 @@ func (c *Catalog) execAlterSchema(n *ast.AlterSchemaStmt) error {
 			return mssqlErr(ErrSecurableNotFound, "Cannot find the object '%s', because it does not exist or you do not have permission.", n.TransferEntity)
 		}
 		v := srcSchema.Views[i]
-		if isSchemaBound(v.Definition) {
+		if analysis.IsSchemaBound(v) {
 			return mssqlErr(ErrTransferSchemaBound, "Cannot transfer a schemabound object.")
 		}
 		if _, bound := schemaBoundObjectConsumer(c, srcSchema.Name, v.Name, nil); bound {
@@ -953,7 +954,6 @@ func (c *Catalog) execAlterSchema(n *ast.AlterSchemaStmt) error {
 			}
 		}
 		srcSchema.Views = append(srcSchema.Views[:i], srcSchema.Views[i+1:]...)
-		v.Definition = qualifyModuleDefinition(v.Definition, targetSchema.Name, true)
 		targetSchema.Views = append(targetSchema.Views, v)
 		return nil
 	case kindProcedure:
@@ -1487,7 +1487,7 @@ func (c *Catalog) createViewIndex(n *ast.CreateIndexStmt, schemaName, viewName, 
 		replaced = viewIndexByName(view, n.Name)
 	}
 	if !c.lenientMetadataLoad {
-		if !isSchemaBound(view.Definition) {
+		if !analysis.IsSchemaBound(view) {
 			return mssqlErr(ErrViewNotSchemaBound, "Cannot create index on view '%s' because the view is not schema bound.", viewName)
 		}
 		qualified := schemaName + "." + view.Name
@@ -1954,9 +1954,9 @@ func (c *Catalog) execCreateOrAlterView(n *ast.CreateViewStmt, source string) er
 	}
 
 	schema = c.getOrCreateSchema(schemaName)
-	definition := definitionText(n, source)
-	if n.OrAlter {
-		definition = dropOrAlter(definition)
+	parts, ok := analysis.ViewParts(definitionText(n, source))
+	if !ok {
+		return mssqlErr(ErrSyntax, "Incorrect syntax near '%s'.", name)
 	}
 	if kind == kindView {
 		if idx, ok := resolveExactOrFoldIndex(schema.Views, func(v *metadata.ViewMetadata) string { return v.Name }, name); ok {
@@ -1964,7 +1964,7 @@ func (c *Catalog) execCreateOrAlterView(n *ast.CreateViewStmt, source string) er
 			if consumer, bound := schemaBoundObjectConsumer(c, schema.Name, v.Name, nil); bound {
 				return mssqlErr(ErrDropSchemaNotEmpty, "Cannot ALTER VIEW '%s' because it is being referenced by object '%s'.", v.Name, consumer)
 			}
-			v.Definition = creationDefinition(definition)
+			v.Definition, v.Columns, v.ListsColumns, v.Options, v.CheckOption = parts.Definition, parts.Columns, parts.ListsColumns, parts.Options, parts.CheckOption
 			// ALTER VIEW drops every index on an indexed view.
 			v.Indexes = nil
 			if bind {
@@ -1976,7 +1976,8 @@ func (c *Catalog) execCreateOrAlterView(n *ast.CreateViewStmt, source string) er
 			return mssqlErr(ErrInvalidObjectName, "Invalid object name '%s'.", name)
 		}
 	}
-	view := &metadata.ViewMetadata{Name: name, Definition: definition}
+	view := parts
+	view.Name = name
 	if bind {
 		keep(view)
 	}

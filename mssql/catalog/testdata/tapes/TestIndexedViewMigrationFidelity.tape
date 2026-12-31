@@ -711,7 +711,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -720,6 +723,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_ivm
@@ -728,6 +734,9 @@
 : int64 933578364
 : string
 | CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
+: bool true
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -907,7 +916,10 @@
 | DROP VIEW [fid_ivm].[v];
 < ok 0 -
 > exec
-| CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
+| CREATE VIEW [fid_ivm].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [v] FROM [fid_ivm].[t]
 < ok 0 -
 > exec
 | CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_ivm].[v] ([id]);
@@ -1644,7 +1656,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1653,6 +1668,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_ivm
@@ -1660,7 +1678,13 @@
 | v
 : int64 949578421
 : string
-| CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
+| CREATE VIEW [fid_ivm].[v]
+| WITH SCHEMABINDING
+| AS
+| SELECT [id], [v] FROM [fid_ivm].[t]
+: bool true
+: bool false
+: bool false
 > query
 |
 | 	SELECT

@@ -623,10 +623,6 @@ create task A_APP.Z_ROOT
 	schedule='60 MINUTE'
 	when SYSTEM$STREAM_HAS_DATA('A_APP.A_STREAM')
 	as INSERT INTO Z_BASE.Z_MAPPING SELECT 'x', WORD FROM A_APP.A_STREAM;
-create task A_APP.A_LAST
-	warehouse=OMNI_WH
-	finalize=A_APP.Z_ROOT
-	as SELECT 1;
 create task A_APP.A_LEAF
  WITH TAG (Z_BASE.Z_TAG='a')
 	warehouse=OMNI_WH
@@ -636,6 +632,15 @@ create task A_APP.A_LEAF
   CALL A_APP.A_CLEAN(1);
   INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');
 END;
+create task A_APP.A_JOIN
+	warehouse=OMNI_WH
+	after A_APP.A_LEAF, A_APP.Z_ROOT
+	when SYSTEM$STREAM_HAS_DATA('A_APP.A_STREAM')
+	as SELECT 1;
+create task A_APP.A_LAST
+	warehouse=OMNI_WH
+	finalize=A_APP.Z_ROOT
+	as SELECT 1;
 create task "mixed Case"."a task"
 	warehouse=OMNI_WH
 	schedule='USING CRON 0 0 * * * UTC'
@@ -644,7 +649,12 @@ create task "mixed Case"."a task"
 	TIMEZONE='UTC'
 	USER_TASK_TIMEOUT_MS=100000
 	allow_overlapping_execution=true
+	COMMENT='it''s \\\\ "quoted"'
 	as SELECT 1;
+create task "mixed Case"."a leaf"
+	warehouse=OMNI_WH
+	after "mixed Case"."a task"
+	as SELECT 'a;b';
 alter table A_APP.A_CLUSTERED add primary key ("a b");
 alter schema A_APP set COMMENT='reads Z_BASE; OMNI_DUMP.Z_BASE.PARENT';
 alter schema A_APP SET TAG Z_BASE.Z_TAG='a';

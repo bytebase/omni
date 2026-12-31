@@ -416,6 +416,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if err := viewRows.Scan(&view.Name, &view.Definition); err != nil {
 			return nil, err
 		}
+		view.Definition, view.CheckOption = catalog.CutViewCheckOption(view.Definition)
 		view.Columns = columnMap[view.Name]
 		viewMap[view.Name] = view
 		viewNames = append(viewNames, view.Name)
@@ -969,15 +970,15 @@ func skipDefinerPart(s string, i int) int {
 	return len(s) + 1
 }
 
-// reconcileViewDefinition fills the view's body, ALGORITHM and SQL SECURITY
-// from SHOW CREATE VIEW. The latter two are kept only when they are not the
+// reconcileViewDefinition fills the view's body, check option, ALGORITHM and SQL
+// SECURITY from SHOW CREATE VIEW. The last two are kept only when they are not the
 // defaults, UNDEFINED and DEFINER, which an empty field stands for.
 func reconcileViewDefinition(view *metadatapb.ViewMetadata, createView string) {
 	matches := viewDefMatcher.FindStringSubmatch(createView)
 	if matches == nil {
 		return
 	}
-	view.Definition = matches[viewDefMatcher.SubexpIndex("def")]
+	view.Definition, view.CheckOption = catalog.CutViewCheckOption(matches[viewDefMatcher.SubexpIndex("def")])
 	if algorithm := matches[1]; algorithm != "UNDEFINED" {
 		view.Algorithm = algorithm
 	}

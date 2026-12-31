@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"maps"
 	"slices"
 	"strings"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mongo/analysis"
 )
 
 // systemDatabase are the databases no instance sync reports: MongoDB's own
@@ -179,11 +181,14 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, err
 	}
 
-	for _, view := range viewsToSync {
-		schemaMetadata.Views = append(schemaMetadata.Views, &metadatapb.ViewMetadata{
-			Name:       view.name,
-			Definition: view.options,
-		})
+	for _, info := range viewsToSync {
+		view := &metadatapb.ViewMetadata{Name: info.name}
+		if info.options != "" {
+			if err := analysis.SetViewOptions(view, info.options); err != nil {
+				slog.WarnContext(ctx, "cannot read the options of a view, no dump can write it", slog.String("database", d.databaseName), slog.String("view", info.name), slog.String("error", err.Error()))
+			}
+		}
+		schemaMetadata.Views = append(schemaMetadata.Views, view)
 	}
 
 	return &metadatapb.DatabaseSchemaMetadata{

@@ -581,7 +581,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -590,6 +593,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_sb_view
@@ -598,6 +604,9 @@
 : int64 917578307
 : string
 | CREATE VIEW [fid_sb_view].[v1] WITH SCHEMABINDING AS SELECT [fid_sb_view].[f]() AS [n];
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_sb_view
@@ -606,6 +615,9 @@
 : int64 933578364
 : string
 | CREATE VIEW [fid_sb_view].[v2] WITH SCHEMABINDING AS SELECT [n] FROM [fid_sb_view].[v1];
+: bool true
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -1375,7 +1387,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1384,6 +1399,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_sb_view
@@ -1392,6 +1410,9 @@
 : int64 965578478
 : string
 | CREATE VIEW [fid_sb_view].[v1] WITH SCHEMABINDING AS SELECT [fid_sb_view].[f]() AS [n];
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_sb_view
@@ -1400,6 +1421,9 @@
 : int64 981578535
 : string
 | CREATE VIEW [fid_sb_view].[v2] WITH SCHEMABINDING AS SELECT [n] FROM [fid_sb_view].[v1];
+: bool true
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -1614,10 +1638,16 @@
 | CREATE FUNCTION [fid_sb_view].[f]() RETURNS INT WITH SCHEMABINDING AS BEGIN RETURN 2 END;
 < ok 0 -
 > exec
-| CREATE VIEW [fid_sb_view].[v1] WITH SCHEMABINDING AS SELECT [fid_sb_view].[f]() AS [n];
+| CREATE VIEW [fid_sb_view].[v1]
+| WITH SCHEMABINDING
+| AS
+| SELECT [fid_sb_view].[f]() AS [n]
 < ok 0 -
 > exec
-| CREATE VIEW [fid_sb_view].[v2] WITH SCHEMABINDING AS SELECT [n] FROM [fid_sb_view].[v1];
+| CREATE VIEW [fid_sb_view].[v2]
+| WITH SCHEMABINDING
+| AS
+| SELECT [n] FROM [fid_sb_view].[v1]
 < ok 0 -
 > begin
 < ok
@@ -2187,7 +2217,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -2196,6 +2229,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_sb_view
@@ -2203,7 +2239,13 @@
 | v1
 : int64 1061578820
 : string
-| CREATE VIEW [fid_sb_view].[v1] WITH SCHEMABINDING AS SELECT [fid_sb_view].[f]() AS [n];
+| CREATE VIEW [fid_sb_view].[v1]
+| WITH SCHEMABINDING
+| AS
+| SELECT [fid_sb_view].[f]() AS [n]
+: bool true
+: bool false
+: bool false
 < row
 : string
 | fid_sb_view
@@ -2211,7 +2253,13 @@
 | v2
 : int64 1077578877
 : string
-| CREATE VIEW [fid_sb_view].[v2] WITH SCHEMABINDING AS SELECT [n] FROM [fid_sb_view].[v1];
+| CREATE VIEW [fid_sb_view].[v2]
+| WITH SCHEMABINDING
+| AS
+| SELECT [n] FROM [fid_sb_view].[v1]
+: bool true
+: bool false
+: bool false
 > query
 |
 | 	SELECT

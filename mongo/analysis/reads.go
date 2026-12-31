@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/mongo/ast"
 )
 
@@ -239,12 +240,9 @@ func field(doc *ast.Document, key string) ast.Node {
 // namespace appears once, the views included, so a policy on a view still
 // applies to a query over it.
 //
-// definition returns a view's options as Bytebase's sync stores them
-// (metadata.ViewMetadata.Definition): the listCollections options, in
-// Extended JSON, {"viewOn": ..., "pipeline": [...]}. It reports false for a
-// collection. A view reads the collection or view it is on, in its own
-// database, and whatever its pipeline reads.
-func ExpandViews(reads []Namespace, definition func(Namespace) (string, bool)) ([]Namespace, error) {
+// find returns a synced view, nil for a collection. A view reads the collection
+// or view it is on, in its own database, and whatever its pipeline reads.
+func ExpandViews(reads []Namespace, find func(Namespace) *metadata.ViewMetadata) ([]Namespace, error) {
 	seen := map[Namespace]bool{}
 	var out []Namespace
 	queue := append([]Namespace(nil), reads...)
@@ -256,22 +254,25 @@ func ExpandViews(reads []Namespace, definition func(Namespace) (string, bool)) (
 		}
 		seen[ns] = true
 		out = append(out, ns)
-		text, ok := definition(ns)
-		if !ok {
+		view := find(ns)
+		if view == nil {
 			continue
 		}
-		var view struct {
-			ViewOn   string `json:"viewOn"`
-			Pipeline any    `json:"pipeline"`
+		view, err := UpgradedView(view)
+		if err != nil {
+			return nil, fmt.Errorf("database %s: %w", ns.Database, err)
 		}
-		if err := json.Unmarshal([]byte(text), &view); err != nil {
-			return nil, fmt.Errorf("view %s.%s: unreadable definition: %w", ns.Database, ns.Collection, err)
+		if view.GetMongodb().GetViewOn() == "" {
+			return nil, fmt.Errorf("view %s.%s: the metadata does not say what it reads", ns.Database, ns.Collection)
 		}
-		if view.ViewOn == "" {
-			return nil, fmt.Errorf("view %s.%s: a definition without viewOn", ns.Database, ns.Collection)
+		var pipeline any
+		if text := view.GetMongodb().GetPipeline(); text != "" {
+			if err := json.Unmarshal([]byte(text), &pipeline); err != nil {
+				return nil, fmt.Errorf("view %s.%s: unreadable pipeline: %w", ns.Database, ns.Collection, err)
+			}
 		}
-		queue = append(queue, Namespace{Database: ns.Database, Collection: view.ViewOn})
-		queue = append(queue, pipelineReads(jsonNode(view.Pipeline), ns.Database)...)
+		queue = append(queue, Namespace{Database: ns.Database, Collection: view.GetMongodb().GetViewOn()})
+		queue = append(queue, pipelineReads(jsonNode(pipeline), ns.Database)...)
 	}
 	return out, nil
 }

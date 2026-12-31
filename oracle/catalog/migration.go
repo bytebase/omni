@@ -3026,16 +3026,7 @@ func writeMigrationView(out *strings.Builder, schema string, view *metadatapb.Vi
 	if viewNeedsColumnList(view) {
 		_ = writeViewColumnList(out, view.Columns)
 	}
-	if materializedViewDefinitionHasClause(view.Definition) {
-		_, _ = out.WriteString(` `)
-	} else {
-		_, _ = out.WriteString(` AS `)
-	}
-	_, _ = out.WriteString(view.Definition)
-	if !strings.HasSuffix(strings.TrimSpace(view.Definition), ";") {
-		_, _ = out.WriteString(`;`)
-	}
-	_, _ = out.WriteString("\n")
+	out.WriteString(` AS ` + endStatement(view.Definition) + "\n")
 
 	// Add comment if present
 	if view.Comment != "" {
@@ -3057,16 +3048,7 @@ func writeMigrationMaterializedView(out *strings.Builder, schema string, view *m
 	_, _ = out.WriteString(`"`)
 	_, _ = out.WriteString(view.Name)
 	_, _ = out.WriteString(`"`)
-	if materializedViewDefinitionHasClause(view.Definition) {
-		_, _ = out.WriteString(` `)
-	} else {
-		_, _ = out.WriteString(` AS `)
-	}
-	_, _ = out.WriteString(view.Definition)
-	if !strings.HasSuffix(strings.TrimSpace(view.Definition), ";") {
-		_, _ = out.WriteString(`;`)
-	}
-	_, _ = out.WriteString("\n")
+	out.WriteString(` ` + endStatement(materializedViewText(view)) + "\n")
 
 	// Add comment if present
 	if view.Comment != "" {

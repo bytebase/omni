@@ -745,7 +745,7 @@
       "materializedViews":  [
         {
           "name":  "PARENT_MV",
-          "definition":  "REFRESH COMPLETE ON DEMAND AS SELECT ID, NAME FROM OMNI_APP.PARENT\n",
+          "definition":  "SELECT ID, NAME FROM OMNI_APP.PARENT\n",
           "comment":  "the parents, kept",
           "dependencyColumns":  [
             {
@@ -797,7 +797,8 @@
               "collation":  "USING_NLS_COMP"
             }
           ],
-          "tablespace":  "USERS"
+          "tablespace":  "USERS",
+          "refresh":  "REFRESH COMPLETE ON DEMAND"
         }
       ],
       "sequences":  [

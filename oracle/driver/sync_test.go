@@ -1141,11 +1141,11 @@ func TestMaterializedViewRefreshPrefix(t *testing.T) {
 		want          string
 	}{
 		{
-			name:          "oracle defaults omitted",
+			name:          "oracle defaults",
 			buildMode:     "IMMEDIATE",
 			refreshMethod: "FORCE",
 			refreshMode:   "DEMAND",
-			want:          "",
+			want:          "REFRESH FORCE ON DEMAND",
 		},
 		{
 			name:          "deferred build with complete refresh",
@@ -1162,45 +1162,45 @@ func TestMaterializedViewRefreshPrefix(t *testing.T) {
 			want:          "NEVER REFRESH",
 		},
 		{
-			name:          "prebuilt with default refresh omits ON PREBUILT TABLE",
+			name:          "prebuilt with default refresh",
 			buildMode:     "PREBUILT",
 			refreshMethod: "FORCE",
 			refreshMode:   "DEMAND",
-			want:          "",
+			want:          "ON PREBUILT TABLE REFRESH FORCE ON DEMAND",
 		},
 		{
-			name:          "prebuilt with non-default refresh preserves refresh policy without ON PREBUILT TABLE",
+			name:          "prebuilt with non-default refresh",
 			buildMode:     "PREBUILT",
 			refreshMethod: "COMPLETE",
 			refreshMode:   "DEMAND",
-			want:          "REFRESH COMPLETE ON DEMAND",
+			want:          "ON PREBUILT TABLE REFRESH COMPLETE ON DEMAND",
 		},
 		{
-			name:          "prebuilt with never refresh preserves NEVER REFRESH without ON PREBUILT TABLE",
+			name:          "prebuilt with never refresh",
 			buildMode:     "PREBUILT",
 			refreshMethod: "NEVER",
 			refreshMode:   "NEVER",
-			want:          "NEVER REFRESH",
+			want:          "ON PREBUILT TABLE NEVER REFRESH",
 		},
 		{
-			name:          "fast refresh on demand falls back to default without MV logs",
+			name:          "fast refresh on demand",
 			buildMode:     "IMMEDIATE",
 			refreshMethod: "FAST",
 			refreshMode:   "DEMAND",
-			want:          "",
+			want:          "REFRESH FAST ON DEMAND",
 		},
 		{
-			name:          "deferred fast refresh falls back to FORCE while keeping BUILD DEFERRED",
+			name:          "deferred fast refresh",
 			buildMode:     "DEFERRED",
 			refreshMethod: "FAST",
 			refreshMode:   "DEMAND",
-			want:          "BUILD DEFERRED REFRESH FORCE ON DEMAND",
+			want:          "BUILD DEFERRED REFRESH FAST ON DEMAND",
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := materializedViewRefreshPrefix(tc.buildMode, tc.refreshMethod, tc.refreshMode); got != tc.want {
-				t.Errorf("materializedViewRefreshPrefix(%q, %q, %q) = %q, want %q", tc.buildMode, tc.refreshMethod, tc.refreshMode, got, tc.want)
+			if got := materializedViewRefresh(tc.buildMode, tc.refreshMethod, tc.refreshMode); got != tc.want {
+				t.Errorf("materializedViewRefresh(%q, %q, %q) = %q, want %q", tc.buildMode, tc.refreshMethod, tc.refreshMode, got, tc.want)
 			}
 		})
 	}
@@ -1221,5 +1221,42 @@ func TestFormatOraclePartitionKeyColumn(t *testing.T) {
 		if got := formatOraclePartitionKeyColumn(tc.in); got != tc.want {
 			t.Errorf("formatOraclePartitionKeyColumn(%q) = %q, want %q", tc.in, got, tc.want)
 		}
+	}
+}
+
+// TestSyncMaterializedViewRefresh reads the build and refresh clause into its own
+// field, the two a dump cannot write included, and the query alone into another.
+func TestSyncMaterializedViewRefresh(t *testing.T) {
+	d := openTestDriver(t)
+	execStatements(t, d.db,
+		`CREATE USER OMNI_APP NO AUTHENTICATION QUOTA UNLIMITED ON USERS`,
+		`GRANT CREATE SESSION, CREATE TABLE, CREATE MATERIALIZED VIEW TO OMNI_APP`,
+		`CREATE TABLE OMNI_APP.BASE (ID NUMBER CONSTRAINT BASE_PK PRIMARY KEY, V NUMBER)`,
+		`CREATE MATERIALIZED VIEW LOG ON OMNI_APP.BASE WITH PRIMARY KEY`,
+		`CREATE TABLE OMNI_APP.PREBUILT (ID NUMBER, V NUMBER)`,
+		`CREATE MATERIALIZED VIEW OMNI_APP.DEFAULTS AS SELECT ID, V FROM OMNI_APP.BASE`,
+		`CREATE MATERIALIZED VIEW OMNI_APP.FAST REFRESH FAST ON COMMIT AS SELECT ID, V FROM OMNI_APP.BASE`,
+		`CREATE MATERIALIZED VIEW OMNI_APP.LATER BUILD DEFERRED REFRESH COMPLETE ON DEMAND AS SELECT ID, V FROM OMNI_APP.BASE`,
+		`CREATE MATERIALIZED VIEW OMNI_APP.PREBUILT ON PREBUILT TABLE NEVER REFRESH AS SELECT ID, V FROM OMNI_APP.BASE`,
+	)
+	metadata, err := d.SyncDatabase(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, mv := range onlySchema(t, metadata).MaterializedViews {
+		got[mv.Name] = mv.Refresh
+		if mv.Definition != "SELECT ID, V FROM OMNI_APP.BASE\n" {
+			t.Errorf("%s: definition %q", mv.Name, mv.Definition)
+		}
+	}
+	want := map[string]string{
+		"DEFAULTS": "REFRESH FORCE ON DEMAND",
+		"FAST":     "REFRESH FAST ON COMMIT",
+		"LATER":    "BUILD DEFERRED REFRESH COMPLETE ON DEMAND",
+		"PREBUILT": "ON PREBUILT TABLE NEVER REFRESH",
+	}
+	if diff := cmp.Diff(want, got); diff != "" {
+		t.Errorf("refresh clauses (-want +got):\n%s", diff)
 	}
 }

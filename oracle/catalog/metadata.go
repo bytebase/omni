@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -28,7 +29,6 @@ func GetDatabaseMetadata(schemaText string) (*metadatapb.DatabaseSchemaMetadata,
 
 	extractor := newMetadataExtractor(schemaText)
 	extractor.allowUsingExistingIndex = true
-	extractor.omitMaterializedViewClauses = true
 	for _, item := range list.Items {
 		raw, ok := item.(*ast.RawStmt)
 		if !ok || raw.Stmt == nil {
@@ -101,39 +101,38 @@ func newMetadataExtractor(schemaText string) *oracleMetadataExtractor {
 }
 
 type oracleMetadataExtractor struct {
-	err                         error
-	units                       *unitBook
-	specItems                   map[string]map[string]*plSym
-	signatures                  map[string][]plSignature
-	serverConfig                ServerConfig
-	allowUsingExistingIndex     bool
-	omitMaterializedViewClauses bool
-	namedNotNull                map[string]bool
-	primaryKeyNotNull           map[string]bool
-	syntheticConstraints        map[string]bool
-	viewConstraints             map[string][]viewConstraint
-	editioningViews             map[string]bool
-	encryptedColumns            map[string]bool
-	domains                     map[string]bool
-	editions                    map[string]bool
-	sequenceCurrent             map[string]*big.Int
-	explicitSchema              bool
-	owner                       string
-	currentDatabase             string
-	currentSchema               string
-	tables                      map[string]*metadatapb.TableMetadata
-	views                       map[string]*metadatapb.ViewMetadata
-	materializedViews           map[string]*metadatapb.MaterializedViewMetadata
-	functions                   map[string]*metadatapb.FunctionMetadata
-	procedures                  map[string]*metadatapb.ProcedureMetadata
-	triggers                    map[string]*metadatapb.TriggerMetadata
-	sequences                   map[string]*metadatapb.SequenceMetadata
-	packages                    map[string]*metadatapb.PackageMetadata
-	synonyms                    map[string]*metadatapb.SynonymMetadata
-	publicSynonyms              map[string]*metadatapb.SynonymMetadata
-	checkNames                  map[string]map[string]bool
-	checkNameNext               map[string]map[string]int
-	schemaText                  string
+	err                     error
+	units                   *unitBook
+	specItems               map[string]map[string]*plSym
+	signatures              map[string][]plSignature
+	serverConfig            ServerConfig
+	allowUsingExistingIndex bool
+	namedNotNull            map[string]bool
+	primaryKeyNotNull       map[string]bool
+	syntheticConstraints    map[string]bool
+	viewConstraints         map[string][]viewConstraint
+	editioningViews         map[string]bool
+	encryptedColumns        map[string]bool
+	domains                 map[string]bool
+	editions                map[string]bool
+	sequenceCurrent         map[string]*big.Int
+	explicitSchema          bool
+	owner                   string
+	currentDatabase         string
+	currentSchema           string
+	tables                  map[string]*metadatapb.TableMetadata
+	views                   map[string]*metadatapb.ViewMetadata
+	materializedViews       map[string]*metadatapb.MaterializedViewMetadata
+	functions               map[string]*metadatapb.FunctionMetadata
+	procedures              map[string]*metadatapb.ProcedureMetadata
+	triggers                map[string]*metadatapb.TriggerMetadata
+	sequences               map[string]*metadatapb.SequenceMetadata
+	packages                map[string]*metadatapb.PackageMetadata
+	synonyms                map[string]*metadatapb.SynonymMetadata
+	publicSynonyms          map[string]*metadatapb.SynonymMetadata
+	checkNames              map[string]map[string]bool
+	checkNameNext           map[string]map[string]int
+	schemaText              string
 }
 
 func (e *oracleMetadataExtractor) databaseMetadata() *metadatapb.DatabaseSchemaMetadata {
@@ -3008,12 +3007,10 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 		definition = strings.TrimSpace(definition) + restriction
 	}
 	if n.Materialized {
-		if prefix := e.materializedViewPrefix(n); !e.omitMaterializedViewClauses && prefix != "" {
-			definition = prefix + " AS " + strings.TrimSpace(definition)
-		}
 		materializedView := &metadatapb.MaterializedViewMetadata{
 			Name:              viewName,
 			Definition:        definition,
+			Refresh:           e.materializedViewRefresh(n),
 			DependencyColumns: viewDependencyColumns(n.Query, e.currentSchema),
 		}
 		if table := e.tables[viewName]; table != nil {
@@ -3101,34 +3098,42 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 	}
 }
 
-func (e *oracleMetadataExtractor) materializedViewPrefix(n *ast.CreateViewStmt) string {
-	var parts []string
+// materializedViewRefresh writes when a materialized view is built and refreshed
+// as the sync does, with Oracle's defaults for what the statement leaves out, and
+// nothing when it states neither.
+func (e *oracleMetadataExtractor) materializedViewRefresh(n *ast.CreateViewStmt) string {
+	scheduled := n.StartWith != nil || n.Next != nil
+	if !n.OnPrebuilt && n.BuildMode == "" && !n.NeverRefresh && n.RefreshMethod == "" && n.RefreshMode == "" && !n.RefreshOnStmt && !scheduled {
+		return ""
+	}
+	var prefix string
 	if n.OnPrebuilt {
-		parts = append(parts, "ON PREBUILT TABLE")
-	} else if n.BuildMode != "" {
-		parts = append(parts, "BUILD "+strings.ToUpper(n.BuildMode))
+		prefix = "ON PREBUILT TABLE "
+	} else if strings.EqualFold(n.BuildMode, "DEFERRED") {
+		prefix = "BUILD DEFERRED "
 	}
 	if n.NeverRefresh {
-		parts = append(parts, "NEVER REFRESH")
-	} else if n.RefreshMethod != "" || n.RefreshMode != "" || n.RefreshOnStmt || n.StartWith != nil || n.Next != nil {
-		refresh := "REFRESH"
-		if n.RefreshMethod != "" {
-			refresh += " " + strings.ToUpper(n.RefreshMethod)
-		}
-		if n.RefreshOnStmt {
-			refresh += " ON STATEMENT"
-		} else if n.RefreshMode != "" {
-			refresh += " " + strings.ToUpper(n.RefreshMode)
-		}
-		if n.StartWith != nil {
-			refresh += " START WITH " + e.nodeText(n.StartWith)
-		}
-		if n.Next != nil {
-			refresh += " NEXT " + e.nodeText(n.Next)
-		}
-		parts = append(parts, refresh)
+		return prefix + "NEVER REFRESH"
 	}
-	return strings.Join(parts, " ")
+	refresh := prefix + "REFRESH"
+	if n.RefreshMethod != "" || !scheduled {
+		refresh += " " + strings.ToUpper(cmp.Or(n.RefreshMethod, "FORCE"))
+	}
+	switch {
+	case n.RefreshOnStmt:
+		refresh += " ON STATEMENT"
+	case n.RefreshMode != "":
+		refresh += " " + strings.ToUpper(n.RefreshMode)
+	case !scheduled:
+		refresh += " ON DEMAND"
+	}
+	if n.StartWith != nil {
+		refresh += " START WITH " + e.nodeText(n.StartWith)
+	}
+	if n.Next != nil {
+		refresh += " NEXT " + e.nodeText(n.Next)
+	}
+	return refresh
 }
 
 func (e *oracleMetadataExtractor) extractCreateSequence(n *ast.CreateSequenceStmt) {

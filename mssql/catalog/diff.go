@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
 
@@ -1137,7 +1138,7 @@ func compareViews(diff *SchemaDiff, schemaName string, oldSchema, newSchema *met
 		}
 		// A view's indexes change with it: the migration drops and recreates
 		// the view, then its indexes.
-		if !oldView.GetSkipDump() && (strings.TrimSpace(oldView.Definition) != strings.TrimSpace(newView.Definition) || oldView.Comment != newView.Comment || !triggerListsEqual(oldView.Triggers, newView.Triggers) || !viewIndexListsEqual(oldView.Indexes, newView.Indexes)) {
+		if !oldView.GetSkipDump() && (analysis.ViewStatement(schemaName, oldView) != analysis.ViewStatement(schemaName, newView) || oldView.Comment != newView.Comment || !triggerListsEqual(oldView.Triggers, newView.Triggers) || !viewIndexListsEqual(oldView.Indexes, newView.Indexes)) {
 			diff.Views = append(diff.Views, &ViewDiffEntry{Action: DiffAlter, SchemaName: schemaName, ViewName: name, OldView: oldView, NewView: newView})
 		}
 	}

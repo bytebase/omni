@@ -573,7 +573,7 @@
       "views": [
         {
           "name": "v_invoker",
-          "definition": "select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0 WITH CASCADED CHECK OPTION",
+          "definition": "select `accounts`.`id` AS `id` from `accounts` where `accounts`.`balance` > 0",
           "columns": [
             {
               "name": "id",
@@ -583,7 +583,8 @@
             }
           ],
           "algorithm": "MERGE",
-          "sqlSecurity": "INVOKER"
+          "sqlSecurity": "INVOKER",
+          "checkOption": "CASCADED"
         },
         {
           "name": "v_named_cols",

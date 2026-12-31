@@ -39,7 +39,7 @@ func TestDatabaseDefinitionStoredModuleText(t *testing.T) {
 
 	got, err := DatabaseDefinition(meta, DefinitionOptions{StoredModuleText: true})
 	require.NoError(t, err)
-	require.Contains(t, got, "\nALTER VIEW [dbo].[v] AS SELECT [dbo].[f]() AS x;;\n\nGO\n\n")
+	require.Contains(t, got, "\nCREATE VIEW [dbo].[v]\nAS\nSELECT [dbo].[f]() AS x\n\nGO\n\n")
 	require.Contains(t, got, function.Definition+"\n\nGO\n\n")
 	require.Contains(t, got, "ALTER PROCEDURE [dbo].[p] AS SELECT 1;\n\nGO\n\n")
 	require.Contains(t, got, "CREATE PROCEDURE [app].[q] AS SELECT 2\n\nGO\n\n")
@@ -48,7 +48,7 @@ func TestDatabaseDefinitionStoredModuleText(t *testing.T) {
 
 	normalized, err := DatabaseDefinition(meta, DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, normalized, "CREATE VIEW [dbo].[v] AS SELECT [dbo].[f]() AS x;\n\nGO\n\n")
+	require.Contains(t, normalized, "CREATE VIEW [dbo].[v]\nAS\nSELECT [dbo].[f]() AS x\n\nGO\n\n")
 	require.Contains(t, normalized, "CREATE PROCEDURE [dbo].[p] AS SELECT 1;\n\nGO\n\n")
 }
 
@@ -61,12 +61,12 @@ func TestEngineDefinitionKeepsStoredModuleText(t *testing.T) {
 	renderers := Engine.Definitions()
 	got, err := renderers.Database(meta, omnianalysis.DefinitionOptions{SDLFormat: true})
 	require.NoError(t, err)
-	require.Contains(t, got, "ALTER VIEW [dbo].[v] AS SELECT 1;;")
+	require.Contains(t, got, "CREATE VIEW [dbo].[v]\nAS\nSELECT 1\n\nGO\n\n")
 	require.Contains(t, got, "ALTER PROCEDURE [dbo].[p] AS SELECT 1;")
 
 	view, err := renderers.View("dbo", &metadata.ViewMetadata{Name: "v", Definition: "CREATE VIEW [dbo].[v] AS SELECT 1;"})
 	require.NoError(t, err)
-	require.Equal(t, "CREATE VIEW [dbo].[v] AS SELECT 1;;\n\nGO\n\n", view)
+	require.Equal(t, "CREATE VIEW [dbo].[v]\nAS\nSELECT 1\n\nGO\n\n", view)
 	function, err := renderers.Function("dbo", &metadata.FunctionMetadata{Name: "f", Definition: "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END"})
 	require.NoError(t, err)
 	require.Equal(t, "ALTER FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END\n\nGO\n\n", function)

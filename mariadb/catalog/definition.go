@@ -539,11 +539,23 @@ func writeView(out io.Writer, view *metadata.ViewMetadata) error {
 	if _, err := io.WriteString(out, createViewPrefix(view)+" AS "); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, view.Definition); err != nil {
+	if _, err := io.WriteString(out, viewBody(view)); err != nil {
 		return err
 	}
 	_, err := io.WriteString(out, ";\n\n")
 	return err
+}
+
+// viewBody is a view's query with its check option.
+func viewBody(view *metadata.ViewMetadata) string {
+	body, option := CutViewCheckOption(view.GetDefinition())
+	if option == "" {
+		option = strings.ToUpper(view.GetCheckOption())
+	}
+	if option != "CASCADED" && option != "LOCAL" {
+		return body
+	}
+	return body + " WITH " + option + " CHECK OPTION"
 }
 
 // createViewPrefix is a view's CREATE OR REPLACE up to its body, with the
@@ -1741,7 +1753,7 @@ func filterCreateOptions(createOptions string) string {
 // pretty-printed by formatViewBodySDL — a whitespace-only, deterministic rewrite, so
 // the omni no-op invariant and the dump-cycle byte stability both hold.
 func writeViewSDL(buf *strings.Builder, dbName string, view *metadata.ViewMetadata) error {
-	body := formatViewBodySDL(stripViewBodyDatabaseQualifier(view.Definition, dbName))
+	body := formatViewBodySDL(stripViewBodyDatabaseQualifier(viewBody(view), dbName))
 	if body == "" {
 		// Defensive: an empty definition keeps the historical inline framing.
 		if _, err := fmt.Fprintf(buf, "CREATE OR REPLACE VIEW %s AS ;\n\n", quoteIdent(view.Name)); err != nil {

@@ -1303,7 +1303,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1312,6 +1315,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -3125,7 +3131,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -3134,6 +3143,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_sv
@@ -3142,6 +3154,9 @@
 : int64 1157579162
 : string
 | CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -3398,7 +3413,9 @@
 | ALTER TABLE [fid_sv].[plain] SET (SYSTEM_VERSIONING = ON (HISTORY_TABLE = [fid_sv].[plain_history]));
 < ok 0 -
 > exec
-| CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_sv].[changed_all]
+| AS
+| SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL
 < ok 0 -
 > begin
 < ok
@@ -4982,7 +4999,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -4991,6 +5011,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_sv
@@ -4998,7 +5021,12 @@
 | changed_all
 : int64 1397580017
 : string
-| CREATE VIEW [fid_sv].[changed_all] AS SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL;
+| CREATE VIEW [fid_sv].[changed_all]
+| AS
+| SELECT [id], [n] FROM [fid_sv].[changed] FOR SYSTEM_TIME ALL
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT

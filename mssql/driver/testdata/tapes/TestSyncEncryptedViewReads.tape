@@ -1842,7 +1842,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1851,6 +1854,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | dbo
@@ -1858,6 +1864,9 @@
 | broken
 : int64 1333579789
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1865,6 +1874,9 @@
 | by_called
 : int64 1157579162
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1872,6 +1884,9 @@
 | by_computed
 : int64 1189579276
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1879,6 +1894,9 @@
 | by_database
 : int64 1253579504
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1886,6 +1904,9 @@
 | by_file
 : int64 1237579447
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1893,6 +1914,9 @@
 | by_inlined
 : int64 1125579048
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1900,6 +1924,9 @@
 | by_query
 : int64 1205579333
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1907,6 +1934,9 @@
 | by_rows_called
 : int64 1173579219
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1914,6 +1944,9 @@
 | by_rows_inlined
 : int64 1141579105
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1921,6 +1954,9 @@
 | by_server
 : int64 1221579390
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1928,6 +1964,9 @@
 | by_server_state
 : int64 1285579618
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1935,6 +1974,9 @@
 | by_synonym
 : int64 1109578991
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1942,6 +1984,9 @@
 | by_system
 : int64 1269579561
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1949,6 +1994,9 @@
 | nested
 : int64 1077578877
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1956,6 +2004,9 @@
 | nothing
 : int64 1301579675
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1963,6 +2014,9 @@
 | one
 : int64 1061578820
 : null
+: bool false
+: bool false
+: bool false
 < row
 : string
 | dbo
@@ -1971,6 +2025,9 @@
 : int64 1045578763
 : string
 | CREATE VIEW dbo.plain AS SELECT id, title FROM dbo.products;
+: bool false
+: bool false
+: bool false
 < row
 : string
 | enc];x
@@ -1978,6 +2035,9 @@
 | v]'w
 : int64 1093578934
 : null
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT

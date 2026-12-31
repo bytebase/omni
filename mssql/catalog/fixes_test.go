@@ -2348,7 +2348,7 @@ func TestMigrationKeepsModuleTextVerbatim(t *testing.T) {
 	sql := GenerateMigration(from, to, Diff(from, to)).SQL()
 	for _, want := range []string{
 		"CREATE TRIGGER [dbo].[tr] ON [dbo].[t]\nAFTER INSERT\nAS\nBEGIN SET NOCOUNT ON; END;\nGO\n",
-		"CREATE VIEW [dbo].[v] AS SELECT [id] FROM [dbo].[t]\nGO\n",
+		"CREATE VIEW [dbo].[v]\nAS\nSELECT [id] FROM [dbo].[t]\nGO\n",
 		"CREATE FUNCTION [dbo].[f]() RETURNS int AS BEGIN RETURN 1 END\nGO\n",
 		"CREATE PROCEDURE [dbo].[p] AS SELECT 1\nGO\n",
 	} {
@@ -2356,7 +2356,9 @@ func TestMigrationKeepsModuleTextVerbatim(t *testing.T) {
 	}
 }
 
-func TestViewComparisonIgnoresSurroundingWhitespace(t *testing.T) {
+// TestViewComparisonReadsTheWholeStatement compares a view stored as its CREATE
+// VIEW, as an older sync did, with one stored by its parts.
+func TestViewComparisonReadsTheWholeStatement(t *testing.T) {
 	view := func(definition string) *Catalog {
 		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name:  "dbo",
@@ -2365,6 +2367,8 @@ func TestViewComparisonIgnoresSurroundingWhitespace(t *testing.T) {
 	}
 	require.True(t, Diff(view("CREATE VIEW [dbo].[v] AS SELECT 1 AS n"), view("\nCREATE VIEW [dbo].[v] AS SELECT 1 AS n\n")).IsEmpty())
 	require.False(t, Diff(view("CREATE VIEW [dbo].[v] AS SELECT 1 AS n"), view("CREATE VIEW [dbo].[v] AS SELECT 2 AS n")).IsEmpty())
+	require.True(t, Diff(view("CREATE VIEW [dbo].[v] AS SELECT 1 AS n;"), view("SELECT 1 AS n")).IsEmpty())
+	require.False(t, Diff(view("CREATE VIEW [dbo].[v] WITH SCHEMABINDING AS SELECT 1 AS n"), view("SELECT 1 AS n")).IsEmpty())
 }
 
 func TestDefinitionTrimsModuleText(t *testing.T) {
@@ -2374,7 +2378,7 @@ func TestDefinitionTrimsModuleText(t *testing.T) {
 		Procedures: []*metadata.ProcedureMetadata{{Name: "p", Definition: "\nCREATE PROCEDURE [dbo].[p] AS SELECT 1;\n"}},
 	}}}, DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, def, "CREATE VIEW [dbo].[v] AS SELECT 1 AS n\n\nGO\n")
+	require.Contains(t, def, "CREATE VIEW [dbo].[v]\nAS\nSELECT 1 AS n\n\nGO\n")
 	require.Contains(t, def, "CREATE PROCEDURE [dbo].[p] AS SELECT 1;\n\nGO\n")
 	require.NotContains(t, def, "\n\n\nCREATE")
 }

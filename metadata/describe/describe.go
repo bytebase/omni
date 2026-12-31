@@ -190,8 +190,7 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 	}
 	for _, task := range s.GetTasks() {
 		add("task", task, func() string {
-			// The definition is the task's DDL, which says neither who owns
-			// it nor whether it is running.
+			// The DDL says neither who owns it nor whether it is running.
 			var state string
 			switch task.GetState() {
 			case metadata.TaskMetadata_STATE_STARTED:
@@ -200,7 +199,7 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 				state = "STATE: suspended"
 			default:
 			}
-			return join(task.GetDefinition(), plainFact("OWNER", task.GetOwner()), state, plainFact("COMMENT", task.GetComment()))
+			return join(plainTask(schemaName, task), plainFact("OWNER", task.GetOwner()), state, plainFact("COMMENT", task.GetComment()))
 		})
 	}
 	for _, object := range s.GetOtherObjects() {

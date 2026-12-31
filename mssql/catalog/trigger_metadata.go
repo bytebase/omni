@@ -92,13 +92,13 @@ func triggerStatement(schema, relation string, trigger *metadata.TriggerMetadata
 	return b.String()
 }
 
-// RenamedModule returns the CREATE statement of a view, procedure or function
+// RenamedModule returns the CREATE statement of a procedure or function
 // with its name of today: SQL Server keeps the text from before a rename.
 func RenamedModule(statement, schema, name string) string {
 	lexer := parser.NewLexer(statement)
 	for token := lexer.NextToken(); token.Type != 0; token = lexer.NextToken() {
 		switch strings.ToUpper(statement[token.Loc:token.End]) {
-		case "VIEW", "PROCEDURE", "PROC", "FUNCTION":
+		case "PROCEDURE", "PROC", "FUNCTION":
 		default:
 			continue
 		}

@@ -8,6 +8,7 @@ import (
 
 	omnianalysis "github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 )
 
 // DefinitionOptions selects the form DatabaseDefinition renders.
@@ -18,9 +19,9 @@ type DefinitionOptions struct {
 	// SDLFormat is not implemented for SQL Server: Bytebase's schema/mssql has
 	// no declarative form, and this catalog keeps that boundary.
 	SDLFormat bool
-	// StoredModuleText writes each view, function and procedure as the sync
-	// stored it, ALTER header and surrounding space kept, and a view with a
-	// semicolon appended, as Bytebase's dump did before this catalog. A module
+	// StoredModuleText writes each function and procedure as the sync stored it,
+	// ALTER header and surrounding space kept, as Bytebase's dump did before this
+	// catalog. A module
 	// whose name the dump requalifies to its schema keeps the CREATE form.
 	StoredModuleText bool
 }
@@ -101,7 +102,7 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		if len(viewFunctions) == 0 && !lastWasFunction && (hasTables(to.Schemas) || hasPreamble) {
 			buf.WriteString("GO\n\n")
 		}
-		writeAllViewsInOrder(&buf, to.Schemas, opts.StoredModuleText)
+		writeAllViewsInOrder(&buf, to.Schemas)
 		lastWasFunction = false
 	}
 
@@ -413,7 +414,7 @@ func functionsReferencedByViews(schemas []*metadata.SchemaMetadata) map[string]b
 			if view.GetSkipDump() {
 				continue
 			}
-			definitions = append(definitions, viewCtx{schema: schema.Name, def: view.Definition})
+			definitions = append(definitions, viewCtx{schema: schema.Name, def: analysis.ViewStatement(schema.Name, view)})
 		}
 	}
 	referenced := make(map[string]bool)
@@ -957,7 +958,7 @@ func sortTablesByDependencies(tables []tableWithSchema) ([]tableWithSchema, bool
 	return result, false
 }
 
-func writeAllViewsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata, stored bool) {
+func writeAllViewsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 	var allViews []viewWithSchema
 	for _, schema := range schemas {
 		for _, view := range schema.Views {
@@ -971,7 +972,7 @@ func writeAllViewsInOrder(out *strings.Builder, schemas []*metadata.SchemaMetada
 		return
 	}
 	for _, vws := range sortViewsByDependencies(allViews) {
-		writeView(out, vws.schema, vws.view, stored)
+		writeView(out, vws.schema, vws.view)
 	}
 }
 
@@ -994,7 +995,7 @@ func sortViewsByDependencies(views []viewWithSchema) []viewWithSchema {
 	}
 	for _, vws := range views {
 		viewID := objectID(vws.schema, vws.view.Name)
-		deps, err := getViewDependencies(vws.view.Definition, vws.schema)
+		deps, err := getViewDependencies(analysis.ViewStatement(vws.schema, vws.view), vws.schema)
 		if err != nil {
 			continue
 		}
@@ -1531,22 +1532,22 @@ func writeModuleBatch(out *strings.Builder, definition string) {
 	fmt.Fprintf(out, "%s\n\nGO\n\n", strings.TrimSpace(definition))
 }
 
-// writeRoutine writes a view, function or procedure in CREATE form, or with
-// stored set as the text stored followed by suffix (see
-// DefinitionOptions.StoredModuleText).
-func writeRoutine(out *strings.Builder, definition, schemaName string, stored bool, suffix string) {
+// writeRoutine writes a function or procedure in CREATE form, or with stored set
+// as the text stored (see DefinitionOptions.StoredModuleText).
+func writeRoutine(out *strings.Builder, definition, schemaName string, stored bool) {
 	created := creationDefinition(definition)
 	qualified := qualifyModuleDefinition(created, schemaName, false)
 	if stored && qualified == created {
-		fmt.Fprintf(out, "%s%s\n\nGO\n\n", definition, suffix)
+		fmt.Fprintf(out, "%s\n\nGO\n\n", definition)
 		return
 	}
 	writeModuleBatch(out, qualified)
 }
 
-func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetadata, stored bool) {
-	writeRoutine(out, view.Definition, schemaName, stored, ";")
-	if schemaName == "" || !hasRestorableDefinition(view.Definition) {
+func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetadata) {
+	statement := analysis.ViewStatement(schemaName, view)
+	writeModuleBatch(out, statement)
+	if schemaName == "" || !hasRestorableDefinition(statement) {
 		return
 	}
 	if len(view.Indexes) > 0 {
@@ -1582,14 +1583,14 @@ func viewIndexes(view *metadata.ViewMetadata) []*metadata.IndexMetadata {
 }
 
 func writeFunction(out *strings.Builder, schemaName string, function *metadata.FunctionMetadata, stored bool) {
-	writeRoutine(out, function.Definition, schemaName, stored, "")
+	writeRoutine(out, function.Definition, schemaName, stored)
 	if schemaName != "" && function.Comment != "" && hasRestorableDefinition(function.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateFunctionCommentSQL("ADD", schemaName, function.Name, function.Comment))
 	}
 }
 
 func writeProcedure(out *strings.Builder, schemaName string, procedure *metadata.ProcedureMetadata, stored bool) {
-	writeRoutine(out, procedure.Definition, schemaName, stored, "")
+	writeRoutine(out, procedure.Definition, schemaName, stored)
 	if schemaName != "" && procedure.Comment != "" && hasRestorableDefinition(procedure.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateExtendedPropertySQL("ADD", "PROCEDURE", schemaName, procedure.Name, procedure.Comment))
 	}
@@ -1615,7 +1616,7 @@ func GetTableDefinition(schemaName string, table *metadata.TableMetadata, _ []*m
 // properties, which DatabaseDefinition emits after it.
 func GetViewDefinition(view *metadata.ViewMetadata) (string, error) {
 	var buf strings.Builder
-	writeView(&buf, "", view, false)
+	writeView(&buf, "", view)
 	return buf.String(), nil
 }
 
@@ -1739,11 +1740,11 @@ func (engine) Definitions() omnianalysis.Definitions {
 	}
 }
 
-// viewDefinition, functionDefinition and procedureDefinition write the module's
-// stored text as the sync read it, a view with a semicolon appended, and end
-// it with a GO batch separator.
-func viewDefinition(_ string, view *metadata.ViewMetadata) (string, error) {
-	return view.GetDefinition() + ";\n\nGO\n\n", nil
+// viewDefinition writes the view's statement, functionDefinition and
+// procedureDefinition the module's stored text as the sync read it, and each
+// ends it with a GO batch separator.
+func viewDefinition(schemaName string, view *metadata.ViewMetadata) (string, error) {
+	return analysis.ViewStatement(schemaName, view) + "\n\nGO\n\n", nil
 }
 
 func functionDefinition(_ string, function *metadata.FunctionMetadata) (string, error) {

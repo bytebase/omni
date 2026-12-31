@@ -682,7 +682,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -691,6 +694,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 > query
 |
 | 	SELECT
@@ -1683,7 +1689,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -1692,6 +1701,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_mod
@@ -1700,6 +1712,9 @@
 : int64 981578535
 : string
 | CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT
@@ -1967,7 +1982,9 @@
 | BEGIN SET NOCOUNT ON; END;
 < ok 0 -
 > exec
-| CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
+| CREATE VIEW [fid_mod].[v]
+| AS
+| SELECT [id] FROM [fid_mod].[t]
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_mod].[f]() RETURNS INT AS BEGIN RETURN 1 END
@@ -2747,7 +2764,10 @@
 | 			SCHEMA_NAME(v.schema_id) AS schema_name,
 | 			v.name AS view_name,
 | 			v.object_id,
-| 			m.definition
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option
 | 		FROM sys.views v
 | 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
 | 		ORDER BY schema_name, view_name;
@@ -2756,6 +2776,9 @@
 < column "view_name" "NVARCHAR"
 < column "object_id" "INT"
 < column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
 < row
 : string
 | fid_mod
@@ -2763,7 +2786,12 @@
 | v
 : int64 1189579276
 : string
-| CREATE VIEW [fid_mod].[v] AS SELECT [id] FROM [fid_mod].[t]
+| CREATE VIEW [fid_mod].[v]
+| AS
+| SELECT [id] FROM [fid_mod].[t]
+: bool false
+: bool false
+: bool false
 > query
 |
 | 	SELECT

@@ -6,6 +6,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	metadatapb "github.com/bytebase/omni/metadata"
+	oracleanalysis "github.com/bytebase/omni/oracle/analysis"
 	"github.com/bytebase/omni/oracle/ast"
 	"github.com/bytebase/omni/oracle/parser"
 )
@@ -1600,43 +1601,43 @@ func virtualColumnClause(generation *metadatapb.GenerationMetadata) string {
 	return " GENERATED ALWAYS AS (" + generation.Expression + ") VIRTUAL"
 }
 
-// writeMaterializedView writes a CREATE MATERIALIZED VIEW statement
-func materializedViewDefinitionHasClause(definition string) bool {
-	upper := strings.ToUpper(strings.TrimSpace(definition))
-	return strings.HasPrefix(upper, "BUILD ") ||
-		strings.HasPrefix(upper, "REFRESH ") ||
-		strings.HasPrefix(upper, "NEVER ") ||
-		strings.HasPrefix(upper, "ON ")
+// endStatement ends text with a semicolon if it has none.
+func endStatement(text string) string {
+	if strings.HasSuffix(strings.TrimSpace(text), ";") {
+		return text
+	}
+	return text + ";"
 }
 
+// materializedViewText is what a CREATE MATERIALIZED VIEW holds after the name,
+// without Oracle's default refresh.
+func materializedViewText(view *metadatapb.MaterializedViewMetadata) string {
+	return materializedViewClauses(oracleanalysis.MaterializedViewParts(view))
+}
+
+// dumpedMaterializedViewText is materializedViewText without the two clauses that
+// a dump run on an empty schema cannot have: REFRESH FAST, which needs a
+// materialized view log (ORA-23413) that is not synced, becomes FORCE, and ON
+// PREBUILT TABLE goes, because the sync leaves out the table under a materialized
+// view.
+func dumpedMaterializedViewText(view *metadatapb.MaterializedViewMetadata) string {
+	refresh, query := oracleanalysis.MaterializedViewParts(view)
+	refresh = strings.TrimSpace(strings.TrimPrefix(refresh, "ON PREBUILT TABLE"))
+	return materializedViewClauses(strings.Replace(refresh, "REFRESH FAST", "REFRESH FORCE", 1), query)
+}
+
+func materializedViewClauses(refresh, query string) string {
+	if refresh != "" && refresh != "REFRESH FORCE ON DEMAND" {
+		refresh += " "
+	} else {
+		refresh = ""
+	}
+	return refresh + "AS " + strings.TrimLeft(query, " \t\r\n")
+}
+
+// writeMaterializedView writes a CREATE MATERIALIZED VIEW statement
 func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedViewMetadata) error {
-	if _, err := buf.WriteString(`CREATE MATERIALIZED VIEW "`); err != nil {
-		return err
-	}
-	if _, err := buf.WriteString(view.Name); err != nil {
-		return err
-	}
-	if _, err := buf.WriteString(`"`); err != nil {
-		return err
-	}
-	if materializedViewDefinitionHasClause(view.Definition) {
-		if _, err := buf.WriteString(` `); err != nil {
-			return err
-		}
-	} else if _, err := buf.WriteString(` AS `); err != nil {
-		return err
-	}
-	if _, err := buf.WriteString(view.Definition); err != nil {
-		return err
-	}
-	if !strings.HasSuffix(strings.TrimSpace(view.Definition), ";") {
-		if _, err := buf.WriteString(`;`); err != nil {
-			return err
-		}
-	}
-	if _, err := buf.WriteString("\n\n"); err != nil {
-		return err
-	}
+	buf.WriteString(`CREATE MATERIALIZED VIEW "` + view.Name + `" ` + endStatement(dumpedMaterializedViewText(view)) + "\n\n")
 	writeTriggers(buf, view.Name, view.Triggers)
 	if err := writeDefinitionComment(buf, "MATERIALIZED VIEW", view.Name, view.Comment); err != nil {
 		return err

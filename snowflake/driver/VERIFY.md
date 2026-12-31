@@ -107,7 +107,8 @@ statement of a table and a view.
 - **Neither `GET_DDL` nor `SHOW TABLES` states an Iceberg table's
   `STORAGE_SERIALIZATION_POLICY`** or its other parameters. `SHOW PARAMETERS` does, one
   table at a time, and the sync does not read it.
-- **`SHOW TASKS` leaves out a task's parameters**, so a task keeps its statement.
+- **`SHOW TASKS` leaves out a task's parameters**, its tags and what it finalizes, so
+  the sync takes those clauses and the body from `GET_DDL` and drops the text.
   `SHOW STREAMS` states all that `GET_DDL` does of a stream, whose
   `SHOW_INITIAL_ROWS` and `AT` nothing states.
 

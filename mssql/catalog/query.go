@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/mssql/analysis"
 	"github.com/bytebase/omni/mssql/ast"
 	mssqlparser "github.com/bytebase/omni/mssql/parser"
 )
@@ -1504,7 +1505,7 @@ func (b *binder) objectRel(ref *ast.TableRef, alias string, hints *ast.List, out
 	}
 	if idx, ok := resolveExactOrFoldIndex(schema.Views, func(v *metadata.ViewMetadata) string { return v.Name }, ref.Object); ok {
 		v := schema.Views[idx]
-		if b.schemaBound && !isSchemaBound(v.Definition) {
+		if b.schemaBound && !analysis.IsSchemaBound(v) {
 			return nil, mssqlErr(4513, "Cannot schema bind view '%s'. '%s.%s' is not schema bound.", b.object, schema.Name, v.Name)
 		}
 		// FOR SYSTEM_TIME on a view applies to the temporal tables it reads.
@@ -1610,7 +1611,8 @@ func (b *binder) viewRel(v *metadata.ViewMetadata, schemaName string) *qrel {
 	if b.depth >= maxBindDepth {
 		return &qrel{opaque: true}
 	}
-	stmts, err := mssqlparser.Parse(v.Definition)
+	statement := analysis.ViewStatement(schemaName, v)
+	stmts, err := mssqlparser.Parse(statement)
 	if err != nil || stmts == nil {
 		return &qrel{opaque: true}
 	}
@@ -1623,7 +1625,7 @@ func (b *binder) viewRel(v *metadata.ViewMetadata, schemaName string) *qrel {
 		if !ok || sel == nil {
 			break
 		}
-		inner := newBinder(b.c, v.Definition, v.Name, b.depth+1)
+		inner := newBinder(b.c, statement, v.Name, b.depth+1)
 		inner.inView = true
 		cols, opaque, err := inner.query(sel, nil)
 		if err != nil || opaque {

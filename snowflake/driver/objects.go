@@ -909,6 +909,7 @@ func (s *databaseSync) readDefinitions(ctx context.Context) error {
 		return err
 	}
 	s.readStated(ctx)
+	s.readTaskParts(ctx)
 	return nil
 }
 
