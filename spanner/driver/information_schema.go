@@ -440,6 +440,7 @@ func (b *builder) readIndexes(ctx context.Context) error {
 			Options:      indexOptions,
 		}
 		partitionBy := strings.Split(row[9], "\x00")
+		var searchPartitionBy, searchOrderBy []string
 		for _, column := range columnsOf[name] {
 			position, name, ordering, columnType := column[0], column[1], column[2], column[3]
 			// The keys of a search index are its TOKENLIST columns, which come
@@ -455,14 +456,20 @@ func (b *builder) readIndexes(ctx context.Context) error {
 				index.Expressions = append(index.Expressions, name)
 				index.Descending = append(index.Descending, ordering == "DESC")
 			case slices.Contains(partitionBy, name):
-				index.SearchPartitionBy = append(index.SearchPartitionBy, name)
+				searchPartitionBy = append(searchPartitionBy, deparse.QuoteIdentifier(name))
 			default:
 				column := deparse.QuoteIdentifier(name)
 				if ordering == "DESC" {
 					column += " DESC"
 				}
-				index.SearchOrderBy = append(index.SearchOrderBy, column)
+				searchOrderBy = append(searchOrderBy, column)
 			}
+		}
+		if len(searchPartitionBy) > 0 {
+			index.Clauses = append(index.Clauses, "PARTITION BY "+strings.Join(searchPartitionBy, ", "))
+		}
+		if len(searchOrderBy) > 0 {
+			index.Clauses = append(index.Clauses, "ORDER BY "+strings.Join(searchOrderBy, ", "))
 		}
 		table.Indexes = append(table.Indexes, index)
 	}

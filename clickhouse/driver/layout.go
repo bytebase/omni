@@ -160,12 +160,13 @@ func (s statement) endsOperand(i int) bool {
 	}
 }
 
-// settings reads name = value pairs, with or without parentheses around them.
-func (s statement) settings(from, to int) (map[string]string, error) {
+// settings reads name = value pairs, with or without parentheses around them,
+// each as "name=value".
+func (s statement) settings(from, to int) ([]string, error) {
 	if s.is(from, chparser.TokLParen) {
 		from, to = from+1, to-1
 	}
-	settings := map[string]string{}
+	var settings []string
 	for _, item := range s.split(from, to) {
 		equals := item[0]
 		for equals < item[1] && s.tokens[equals].Type != chparser.TokEq {
@@ -174,7 +175,7 @@ func (s statement) settings(from, to int) (map[string]string, error) {
 		if equals == item[0] || equals+1 >= item[1] {
 			return nil, fmt.Errorf("%q is not a setting", s.slice(item[0], item[1]))
 		}
-		settings[s.slice(item[0], equals)] = s.slice(equals+1, item[1])
+		settings = append(settings, s.slice(item[0], equals)+"="+s.slice(equals+1, item[1]))
 	}
 	return settings, nil
 }
@@ -395,9 +396,9 @@ func (o *objectLayout) readColumn(s statement, from, to int) error {
 			if err != nil {
 				return err
 			}
-			column.Settings = settings
+			column.Options = settings
 		default:
-			column.DictionaryOptions = append(column.DictionaryOptions, c.keyword)
+			column.Clauses = append(column.Clauses, c.keyword)
 		}
 		if stated {
 			o.columns[name] = column
@@ -446,7 +447,7 @@ func (o *objectLayout) readClauses(s statement, from int) error {
 			if err != nil {
 				return err
 			}
-			t.Settings = settings
+			t.Options = settings
 		case "SAMPLES INNER", "RECENT SAMPLES INNER", "TAGS INNER", "METRICS INNER", "INNER ENGINE":
 			// The inner tables have clauses of their own, up to what the
 			// object states of itself after them.

@@ -35,7 +35,7 @@ func TestDatabaseDefinitionTablesAndViews(t *testing.T) {
 					Name:       "events",
 					Engine:     "MergeTree",
 					Comment:    "raw 'events'\\log",
-					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "(tenant_id, created_at)", PrimaryKey: "tenant_id", Settings: map[string]string{"storage_policy": "'hot'", "index_granularity": "8192"}},
+					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "(tenant_id, created_at)", PrimaryKey: "tenant_id", Options: []string{"index_granularity=8192", "storage_policy='hot'"}},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "id", Type: "UUID", Default: "generateUUIDv4()", Comment: "event's id"},
 						{Name: "tenant_id", Type: "UInt64", Default: "NULL"},

@@ -136,9 +136,9 @@
           "clickhouse":  {
             "primaryKey":  "id",
             "orderBy":  "(id, name)",
-            "settings":  {
-              "index_granularity":  "8192"
-            }
+            "options":  [
+              "index_granularity=8192"
+            ]
           }
         },
         {
@@ -179,9 +179,9 @@
           ],
           "clickhouse":  {
             "orderBy":  "url",
-            "settings":  {
-              "index_granularity":  "8192"
-            }
+            "options":  [
+              "index_granularity=8192"
+            ]
           }
         }
       ],

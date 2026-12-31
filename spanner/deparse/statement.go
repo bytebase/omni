@@ -113,11 +113,8 @@ func indexStatement(schema, table string, index *metadatapb.IndexMetadata) strin
 	if columns := index.GetStoringColumns(); len(columns) > 0 {
 		b.WriteString(" STORING (" + nameList(columns) + ")")
 	}
-	if columns := index.GetSearchPartitionBy(); len(columns) > 0 {
-		b.WriteString(" PARTITION BY " + nameList(columns))
-	}
-	if columns := index.GetSearchOrderBy(); len(columns) > 0 {
-		b.WriteString(" ORDER BY " + strings.Join(columns, ", "))
+	for _, clause := range index.GetClauses() {
+		b.WriteString(" " + clause)
 	}
 	if index.GetPredicate() != "" {
 		b.WriteString(" WHERE " + index.GetPredicate())

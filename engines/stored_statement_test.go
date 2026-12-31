@@ -79,9 +79,10 @@ func TestSyncsStoreNoStatement(t *testing.T) {
 // TestSettingFieldsHaveOneStructure holds a field's name to one meaning and one
 // structure in every message
 // (docs/specs/2026-12-30-metadata-fields-mean-one-thing-design.md): options are
-// settings whose names the engine defines, each "name=value" in the engine's
-// order; clauses are any other SQL, each one entry; properties are settings
-// whose names a user may choose, so a name may hold a "=".
+// the entries of a list of settings whose names the engine defines, each
+// "name=value" in the engine's order; clauses are any other SQL, each one entry,
+// also a setting that is a clause of its own; properties are settings whose
+// names a user may choose, so a name may hold a "=".
 func TestSettingFieldsHaveOneStructure(t *testing.T) {
 	t.Parallel()
 

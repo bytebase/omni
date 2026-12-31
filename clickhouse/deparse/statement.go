@@ -3,8 +3,6 @@ package deparse
 import (
 	"errors"
 	"fmt"
-	"maps"
-	"slices"
 	"strings"
 
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -83,7 +81,7 @@ func dictionaryStatement(database string, table *metadatapb.TableMetadata) strin
 		{"LIFETIME", dictionary.GetLifetime()},
 		{"LAYOUT", dictionary.GetLayout()},
 		{"RANGE", dictionary.GetRange()},
-		{"SETTINGS", settingList(stated.GetSettings())},
+		{"SETTINGS", settingList(stated.GetOptions())},
 	} {
 		if c.text != "" {
 			b.WriteString("\n" + c.keyword + "(" + c.text + ")")
@@ -178,7 +176,7 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	if ttl := stated.GetTtl(); ttl != "" {
 		parts = append(parts, "TTL", ttl)
 	}
-	if settings := stated.GetSettings(); len(settings) > 0 {
+	if settings := stated.GetOptions(); len(settings) > 0 {
 		parts = append(parts, "SETTINGS ("+settingList(settings)+")")
 	}
 	return strings.Join(parts, " ")
@@ -193,7 +191,7 @@ func attributeDefinition(column *metadatapb.ColumnMetadata) string {
 	if expression := stated.GetDictionaryExpression(); expression != "" {
 		parts = append(parts, "EXPRESSION", expression)
 	}
-	return strings.Join(append(parts, stated.GetDictionaryOptions()...), " ")
+	return strings.Join(append(parts, stated.GetClauses()...), " ")
 }
 
 func indexDefinition(index *metadatapb.IndexMetadata) string {
@@ -236,7 +234,7 @@ func writeStorage(b *strings.Builder, engine string, stated *metadatapb.ClickHou
 	writeClause(b, "ORDER BY ", stated.GetOrderBy())
 	writeClause(b, "SAMPLE BY ", stated.GetSampleBy())
 	writeClause(b, "TTL ", stated.GetTtl())
-	writeClause(b, "SETTINGS ", settingList(stated.GetSettings()))
+	writeClause(b, "SETTINGS ", settingList(stated.GetOptions()))
 }
 
 func writeSecurity(b *strings.Builder, definer, security string) {
@@ -256,11 +254,12 @@ func writeClause(b *strings.Builder, keyword, text string) {
 	}
 }
 
-// settingList writes settings in name order. Their names and values are SQL.
-func settingList(settings map[string]string) string {
-	var list []string
-	for _, name := range slices.Sorted(maps.Keys(settings)) {
-		list = append(list, name+" = "+settings[name])
+// settingList writes settings, each "name=value" in SQL, as SETTINGS lists them.
+func settingList(settings []string) string {
+	list := make([]string, len(settings))
+	for i, setting := range settings {
+		name, value, _ := strings.Cut(setting, "=")
+		list[i] = name + " = " + value
 	}
 	return strings.Join(list, ", ")
 }

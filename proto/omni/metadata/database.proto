@@ -1238,6 +1238,9 @@ message TableLayoutMetadata {
 // dictionary, or of a materialized or window view, which it lists as tables.
 // Each string is SQL as ClickHouse states it, without the clause's keywords.
 message ClickHouseTableMetadata {
+  reserved 7;
+  reserved "settings";
+
   // The arguments of the engine TableMetadata.engine names, such as sign for
   // CollapsingMergeTree(sign). ClickHouse states a password in one as
   // '[HIDDEN]'.
@@ -1252,8 +1255,8 @@ message ClickHouseTableMetadata {
   string sample_by = 5;
   string ttl = 6;
 
-  // SETTINGS, by name. A value is SQL: 8192 or 'default'.
-  map<string, string> settings = 7;
+  // SETTINGS, each "name=value" with the value as SQL: 8192 or 'default'.
+  repeated string options = 14;
 
   repeated ClickHouseProjectionMetadata projections = 8;
 
@@ -1324,6 +1327,9 @@ message ClickHouseMaterializedViewMetadata {
 }
 
 message ClickHouseColumnMetadata {
+  reserved 5, 7;
+  reserved "settings", "dictionary_options";
+
   // Whether the column is EPHEMERAL: an INSERT can name it and the table does
   // not store it. ColumnMetadata.default holds its default, if it states one.
   bool ephemeral = 1;
@@ -1336,14 +1342,14 @@ message ClickHouseColumnMetadata {
   // The statistics the column states, such as tdigest, uniq.
   string statistics = 4;
 
-  // SETTINGS, by name. A value is SQL.
-  map<string, string> settings = 5;
+  // SETTINGS, each "name=value" with the value as SQL.
+  repeated string options = 8;
 
   // The expression that computes a dictionary's attribute (EXPRESSION).
   string dictionary_expression = 6;
 
-  // A dictionary attribute's options, such as HIERARCHICAL or INJECTIVE.
-  repeated string dictionary_options = 7;
+  // What else a dictionary's attribute states, such as HIERARCHICAL or INJECTIVE.
+  repeated string clauses = 9;
 }
 
 // DatabricksTableMetadata is what only Databricks states of a table, a view, a
@@ -2515,17 +2521,11 @@ message IndexMetadata {
   // MongoDB's Extended JSON.
   repeated string options = 35;
 
-  // The PARTITION BY and ORDER BY columns of a Spanner search index. An ORDER BY
-  // column is as the clause writes it, quoted where it needs to be and with DESC
-  // after one that descends.
-  repeated string search_partition_by = 36;
-  repeated string search_order_by = 37;
-
   // Whether Snowflake's optimizer relies on the key the index backs (RELY).
   bool rely = 38;
 
-  reserved 39;
-  reserved "properties";
+  reserved 36 to 37, 39;
+  reserved "search_partition_by", "search_order_by", "properties";
 
   // The collation of each key, as SQL, and empty for a key that has its
   // column's (PostgreSQL). The list is empty when every key has.
@@ -2538,8 +2538,9 @@ message IndexMetadata {
   // The index's other clauses, as SQL, each one entry and in the order the engine
   // states them: PostgreSQL's NULLS NOT DISTINCT, CockroachDB's USING HASH,
   // PARTITION BY and visibility, SQL Server's USING XML INDEX ... FOR ... of an
-  // XML index and WITH XMLNAMESPACES and FOR of a selective one, and AS and the
-  // query of a Doris synchronous materialized view.
+  // XML index and WITH XMLNAMESPACES and FOR of a selective one, PARTITION BY and
+  // ORDER BY of a Spanner search index, and AS and the query of a Doris
+  // synchronous materialized view.
   repeated string clauses = 42;
 }
 
