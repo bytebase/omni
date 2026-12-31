@@ -26,6 +26,9 @@ for the fixture. The readings of the account's answers are in `span_test.go`:
   leaves unstated too.
 - A plan reads through a view and does not name it, so the views are left out of
   omni's answer.
+- A plan reads through a SQL function too, so `lineage` holds what omni says a
+  function reads. One in another language, or in Snowflake Scripting, can read no
+  table: the plan shows its arguments alone.
 
 The conversation is on `tapes/TestQuerySpanFidelity.tape` (see
 `snowflake/internal/testcontainer/span.go`), so the test needs no account.
@@ -52,6 +55,11 @@ no changes) states no table, so use another form of it.
   omni names it as a predicate column, not a source.
 - A correlated scalar subquery: the plan scans the columns of its condition.
   omni does not call them sources of the value.
+- The condition in a function's body, for the same reason.
+- The tables a function reads: omni names them as sources of the value, and not
+  in `tables`.
+- Overloads: Snowflake chooses one by the types of the arguments, which omni does
+  not know. omni names what each that takes as many arguments reads.
 - A CTE that nothing reads: Snowflake drops it from the plan. omni names its
   tables, since the statement does.
 - `SELECT mail FROM secured`: the plan hides what a secure view reads. omni names

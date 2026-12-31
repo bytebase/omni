@@ -12,6 +12,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/bytebase/omni/analysis"
+	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/snowflake/ast"
 	"github.com/bytebase/omni/snowflake/parser"
 )
@@ -45,6 +46,7 @@ type resolveOptions struct {
 	// IgnoreCaseSensitive is passed to the system-table check.
 	IgnoreCaseSensitive bool
 	ResolveTable        tableResolver
+	ResolveFunctions    functionResolver
 }
 
 // publicSchema is the schema of an unqualified name when none is selected, and
@@ -188,7 +190,7 @@ func resolveQuerySpan(statement string, opts resolveOptions) (*analysis.Resolved
 
 func (opts resolveOptions) extractor() *querySpanExtractor {
 	q := newQuerySpanExtractor(opts.DefaultDatabase, opts.DefaultSchema, opts.ResolveTable, opts.IgnoreCaseSensitive)
-	q.schemaSelected = opts.DefaultSchema != ""
+	q.schemaSelected, q.resolveFunctions = opts.DefaultSchema != "", opts.ResolveFunctions
 	return q
 }
 
@@ -205,13 +207,18 @@ type querySpanExtractor struct {
 	// https://docs.snowflake.com/en/sql-reference/identifiers-syntax
 	ignoreCaseSensitive bool
 
-	resolveTable tableResolver
-	// views holds the views traced so far, shared with the extractors that
-	// trace them.
+	resolveTable     tableResolver
+	resolveFunctions functionResolver
+	// views holds the views and functions traced so far, shared with the
+	// extractors that trace them.
 	views *tracedViews
-	// inView is set for a view's query, which looks an unqualified name up in
-	// the view's schema alone.
+	// inView is set for the query of a view or a function, which looks an
+	// unqualified table up in the schema of the view or the function alone.
 	inView bool
+	// function is the one whose body is being extracted, or nil, and parameters
+	// its parameters, each of which goes before any column of its name.
+	function   *userFunction
+	parameters map[string]bool
 	// Private fields.
 	// ctes is used to record the common table expressions (CTEs) in the query.
 	// It should be shrunk to 0 after each query span extraction.
@@ -221,6 +228,9 @@ type querySpanExtractor struct {
 	// first. A column reference resolves in the innermost scope that has it,
 	// so an outer scope answers only a correlated reference.
 	fromScopes []fromScope
+	// lambda holds the parameters of the lambdas around the expression being
+	// read. A query inside one is read without them.
+	lambda map[string]bool
 
 	// statementText is the single statement being extracted; expression result
 	// names slice it by node Loc.
@@ -304,7 +314,7 @@ func newQuerySpanExtractor(defaultDatabase, defaultSchema string, resolveTable t
 		defaultSchema:       defaultSchema,
 		ignoreCaseSensitive: ignoreCaseSensitive,
 		resolveTable:        resolveTable,
-		views:               &tracedViews{sources: map[analysis.ColumnResource]tableSource{}, tracing: map[analysis.ColumnResource]bool{}},
+		views:               &tracedViews{sources: map[analysis.ColumnResource]tableSource{}, tracing: map[analysis.ColumnResource]bool{}, functions: map[*metadata.FunctionMetadata]*userFunction{}},
 		tableColumns:        make(map[analysis.ColumnResource]tableSource),
 		predicateColumns:    make(analysis.ColumnSet),
 		ctePredicateColumns: make(map[*derivedTable]analysis.ColumnSet),
@@ -811,10 +821,10 @@ func (q *querySpanExtractor) extractPseudoTableFromSelectStmt(ctx *ast.SelectStm
 	}
 
 	// Every SELECT has a scope, which holds its select list even without FROM.
-	originalScopeCount := len(q.fromScopes)
-	q.fromScopes = append(q.fromScopes, fromScope{})
+	originalScopeCount, lambda := len(q.fromScopes), q.lambda
+	q.fromScopes, q.lambda = append(q.fromScopes, fromScope{}), nil
 	defer func() {
-		q.fromScopes = q.fromScopes[:originalScopeCount]
+		q.fromScopes, q.lambda = q.fromScopes[:originalScopeCount], lambda
 	}()
 	if len(ctx.From) > 0 {
 		tableSourceFrom, err := q.extractTableSourceFromFrom(ctx.From)
@@ -933,7 +943,7 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 	}
 
 	var walkErr error
-	inspectReads(expr, func(node ast.Node) bool {
+	q.inspectReads(expr, func(node ast.Node) bool {
 		if node == nil || walkErr != nil {
 			return false
 		}
@@ -994,6 +1004,15 @@ func (q *querySpanExtractor) collectSourceColumnsFromExpr(expr ast.Node) (analys
 				mergeSourceColumnSetInto(result, column.SourceColumns)
 			}
 			return false
+		case *ast.FuncCallExpr:
+			sources, ok, err := q.scalarFunction(n)
+			if err != nil {
+				// It fails a query whose nested one a condition only reads.
+				q.untraced = cmp.Or(q.untraced, err)
+				walkErr = err
+			}
+			mergeSourceColumnSetInto(result, sources)
+			return !ok
 		default:
 		}
 		return true
@@ -1554,6 +1573,9 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 	if mask == maskNone {
 		return analysis.QuerySpanResult{}, fmt.Errorf(`no object name is specified`)
 	}
+	if mask == maskColumnName && q.parameters[normalizedColumnName] {
+		return analysis.QuerySpanResult{Name: normalizedColumnName, SourceColumns: analysis.ColumnSet{argument: true}}, nil
+	}
 
 	// Within one scope the first match wins. It is safe if two relations of a scope have the same column name, because the executor
 	// will throw a compilation error if the column name is ambiguous.
@@ -1599,7 +1621,8 @@ func (q *querySpanExtractor) getField(normalizedDatabaseName, normalizedSchemaNa
 	return analysis.QuerySpanResult{}, fmt.Errorf(`no matching column %q.%q.%q.%q`, normalizedDatabaseName, normalizedSchemaName, normalizedTableName, normalizedColumnName)
 }
 
-// readsSystemAlone reports whether system views are all that sources names.
+// readsSystemAlone reports whether system views are all that sources names,
+// without a function of a user, which may read any table.
 func (q *querySpanExtractor) readsSystemAlone(sources *namedSources) bool {
 	if len(sources.tables) == 0 {
 		return false
@@ -1609,7 +1632,10 @@ func (q *querySpanExtractor) readsSystemAlone(sources *namedSources) bool {
 			return false
 		}
 	}
-	return true
+	return !slices.ContainsFunc(sources.calls, func(call *ast.FuncCallExpr) bool {
+		functions, err := q.functionsOf(call, false)
+		return len(functions) > 0 || err != nil
+	})
 }
 
 // isSystemResource reports whether r is a system view of its database.

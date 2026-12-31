@@ -19,8 +19,15 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/snowflake/ast"
+	"github.com/bytebase/omni/snowflake/internal/builtins"
 	"github.com/bytebase/omni/snowflake/parser"
 )
+
+// informationSchema is the schema every database has. Its table functions are
+// called with it: TABLE(INFORMATION_SCHEMA.QUERY_HISTORY()).
+//
+// https://docs.snowflake.com/en/sql-reference/info-schema
+const informationSchema = "INFORMATION_SCHEMA"
 
 // caretWord is the word being typed at the caret: the bytes the placeholder
 // replaces and the text typed before the caret, unquoted.
@@ -270,13 +277,13 @@ func nameCandidates(nc *nameContext, cat *catalog, typed string) []name {
 		if len(nc.qualifier) == 2 && nc.qualifier[1] == informationSchema {
 			qualifier = informationSchema // every database has one
 		}
-		for _, f := range builtinFunctions() {
-			if qualifier != "" && f.schema != qualifier {
+		for _, f := range builtins.Functions() {
+			if qualifier != "" && f.Schema != qualifier {
 				continue
 			}
-			n := name{Candidate: analysis.Candidate{Text: f.name, Type: analysis.CandidateFunction, Comment: f.comment}, written: true, builtin: true}
+			n := name{Candidate: analysis.Candidate{Text: f.Name, Type: analysis.CandidateFunction, Comment: f.Comment}, written: true, builtin: true}
 			if qualifier == "" {
-				n.schema = f.schema
+				n.schema = f.Schema
 			}
 			add(n)
 		}

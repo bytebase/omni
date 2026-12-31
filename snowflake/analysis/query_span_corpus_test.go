@@ -140,6 +140,7 @@ func TestQuerySpanCorpus(t *testing.T) {
 						DefaultSchema:       "PUBLIC",
 						IgnoreCaseSensitive: tc.IgnoreCaseSensitive,
 						ResolveTable:        resolveFromMetadata(dbMetadata),
+						ResolveFunctions:    noFunctions,
 					})
 					require.NoErrorf(t, err, "statement: %s", tc.Statement)
 					require.Equalf(t, tc.QuerySpan, renderCorpusSpan(span), "statement: %s", tc.Statement)

@@ -60,6 +60,20 @@ type SpanRelation struct {
 	Definition string `json:"definition,omitempty"`
 }
 
+// SpanFunction is a user-defined function the account stored for a fixture.
+type SpanFunction struct {
+	Schema string `json:"schema"`
+	Name   string `json:"name"`
+	// Definition is what GET_DDL states of it.
+	Definition string `json:"definition"`
+}
+
+// SpanFixture is what a fixture makes.
+type SpanFixture struct {
+	Relations []SpanRelation `json:"relations"`
+	Functions []SpanFunction `json:"functions"`
+}
+
 // SpanAnswer is what the account states about one query.
 type SpanAnswer struct {
 	// Error is the number of the error a refused query has; the rest is empty.
@@ -77,10 +91,10 @@ type SpanAnswer struct {
 }
 
 // Fixture runs ddl, statements ending in ";" at the end of a line, in the test
-// database and returns the relations it then holds.
-func (s *Spans) Fixture(ddl string) ([]SpanRelation, error) {
-	var relations []SpanRelation
-	return relations, s.do("fixture\n"+ddl, &relations)
+// database and returns what it then holds.
+func (s *Spans) Fixture(ddl string) (SpanFixture, error) {
+	var fixture SpanFixture
+	return fixture, s.do("fixture\n"+ddl, &fixture)
 }
 
 // Span returns what the account states of query in schema.
@@ -144,7 +158,7 @@ func (l *spanAccount) ask(request string) (string, error) {
 	return string(text), err
 }
 
-func (l *spanAccount) fixture(ctx context.Context, ddl string) ([]SpanRelation, error) {
+func (l *spanAccount) fixture(ctx context.Context, ddl string) (*SpanFixture, error) {
 	conn, err := l.in("").Conn(ctx)
 	if err != nil {
 		return nil, err
@@ -180,7 +194,34 @@ func (l *spanAccount) fixture(ctx context.Context, ddl string) ([]SpanRelation, 
 		last := &relations[len(relations)-1]
 		last.Columns = append(last.Columns, column)
 	}
-	return relations, rows.Err()
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	functions, err := storedFunctions(ctx, conn)
+	return &SpanFixture{Relations: relations, Functions: functions}, err
+}
+
+func storedFunctions(ctx context.Context, conn *sql.Conn) ([]SpanFunction, error) {
+	rows, err := conn.QueryContext(ctx, `
+		SHOW USER FUNCTIONS IN DATABASE ->>
+		SELECT "schema_name", "name", SPLIT_PART("arguments", ' RETURN ', 1) FROM $1 ORDER BY 1, 3`)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	var functions []SpanFunction
+	for rows.Next() {
+		var f SpanFunction
+		var signature string
+		if err := rows.Scan(&f.Schema, &f.Name, &signature); err != nil {
+			return nil, err
+		}
+		if err := conn.QueryRowContext(ctx, "SELECT GET_DDL('FUNCTION', ?, TRUE)", f.Schema+"."+signature).Scan(&f.Definition); err != nil {
+			return nil, fmt.Errorf("the definition of %s: %w", signature, err)
+		}
+		functions = append(functions, f)
+	}
+	return functions, rows.Err()
 }
 
 func (l *spanAccount) span(ctx context.Context, db *sql.DB, query string) (SpanAnswer, error) {

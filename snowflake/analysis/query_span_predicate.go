@@ -88,7 +88,7 @@ func (q *querySpanExtractor) collectConditionColumns(expr ast.Node) {
 
 // conditionColumns records the columns expr reads.
 func (q *querySpanExtractor) conditionColumns(expr ast.Node) {
-	inspectReads(expr, func(node ast.Node) bool {
+	q.inspectReads(expr, func(node ast.Node) bool {
 		if ref, ok := identifierColumn(node); ok {
 			if ref == nil || !q.recordResolvedColumn(ref) {
 				q.setUntraced(node)
@@ -121,6 +121,9 @@ func (q *querySpanExtractor) conditionColumns(expr ast.Node) {
 		case *ast.ExistsExpr:
 			q.collectNestedQuery(n.Query, false)
 			return false
+		case *ast.FuncCallExpr:
+			q.recordFunction(n)
+			return true
 		default:
 			return true
 		}
@@ -188,11 +191,14 @@ func (q *querySpanExtractor) recordResolvedColumn(ref *ast.ColumnRef) bool {
 // recordColumnsNamedIn over-approximates the columns node reads by name, for
 // a nested query that could not be resolved.
 func (q *querySpanExtractor) recordColumnsNamedIn(node ast.Node) {
-	inspectReads(node, func(n ast.Node) bool {
+	q.inspectReads(node, func(n ast.Node) bool {
 		ref, ok := identifierColumn(n)
 		if ok && ref == nil {
 			q.setUntraced(n)
 			return false
+		}
+		if call, isCall := n.(*ast.FuncCallExpr); isCall && !ok {
+			q.recordFunction(call)
 		}
 		if !ok {
 			ref, ok = n.(*ast.ColumnRef)
@@ -210,6 +216,10 @@ func (q *querySpanExtractor) recordColumnsNamedIn(node ast.Node) {
 // statement names. A qualifier that names a visible relation limits the
 // tables to the ones it names.
 func (q *querySpanExtractor) recordColumnsNamed(table, column string) {
+	if table == "" && q.parameters[column] {
+		q.predicateColumns[argument] = true
+		return
+	}
 	qualifierMatched := false
 	for _, scope := range q.fromScopes {
 		for _, source := range scope.candidates(true) {
