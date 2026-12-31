@@ -5,6 +5,7 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"log/slog"
 	"maps"
@@ -19,8 +20,8 @@ import (
 // Hive has no information_schema. DESCRIBE FORMATTED states an object's columns,
 // comment, location, file formats and constraints. The rest is read out of SHOW
 // CREATE TABLE, whose text is not kept: what readTableStatement returns. A
-// statement that cannot be read leaves the object without its Hive metadata,
-// which a dump then reports, and does not fail the sync.
+// statement that cannot be read leaves the object without clauses, or a view
+// without its query, which a dump then reports, and does not fail the sync.
 
 // readObject reads the object of a name the server lists, and nil for one that
 // is neither a table nor a view: Hive 3 and earlier list the table an index
@@ -55,11 +56,15 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 		partitionColumns, query, err := readViewStatement(stmt)
 		if err != nil {
 			warnUnread(database, name, err)
-			view.Definition = info.viewDef
 			return view, nil
 		}
 		view.Definition = query
-		view.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: columnList(partitionColumns), Properties: viewProperties(info.params)}
+		if len(partitionColumns) > 0 {
+			view.Clauses = append(view.Clauses, "PARTITIONED ON ("+columnList(partitionColumns)+")")
+		}
+		if properties := viewProperties(info.params); len(properties) > 0 {
+			view.Clauses = append(view.Clauses, "TBLPROPERTIES ("+propertyList(properties)+")")
+		}
 		return view, nil
 	}
 
@@ -75,8 +80,8 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 	}
 	if info.tableType == "MATERIALIZED_VIEW" {
 		view := &metadatapb.MaterializedViewMetadata{Name: name, Comment: info.comment, Columns: info.colMetadatas, Definition: info.viewDef,
-			Hive: layout.hive, Layout: layout.shared, SortingKeys: layout.sortingKeys, Location: layout.location}
-		if layout.hive != nil {
+			Clauses: layout.clauses, PartitionBy: layout.partitionBy}
+		if len(layout.clauses) > 0 {
 			view.Definition = deparse.MaterializedViewQuery(info.viewDef, info.expandedViewDef, partitioned)
 		}
 		return view, nil
@@ -93,7 +98,7 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 	if info.tableType == "EXTERNAL_TABLE" {
 		return &metadatapb.ExternalTableMetadata{Name: name, Columns: info.colMetadatas, Comment: info.comment, Partitions: partitions,
 			Indexes: layout.indexes, ForeignKeys: layout.foreignKeys, CheckConstraints: layout.checks,
-			Hive: layout.hive, Layout: layout.shared, SortingKeys: layout.sortingKeys, Location: layout.location}, nil
+			Kind: layout.kind, Clauses: layout.clauses, PartitionBy: layout.partitionBy, Location: info.location}, nil
 	}
 	return &metadatapb.TableMetadata{
 		Engine:           "HDFS",
@@ -106,10 +111,8 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 		Indexes:          layout.indexes,
 		ForeignKeys:      layout.foreignKeys,
 		CheckConstraints: layout.checks,
-		Hive:             layout.hive,
-		Layout:           layout.shared,
-		SortingKeys:      layout.sortingKeys,
-		Location:         layout.location,
+		Clauses:          layout.clauses,
+		PartitionBy:      layout.partitionBy,
 	}, nil
 }
 
@@ -119,10 +122,9 @@ func warnUnread(database, name string, err error) {
 
 // tableLayout is what an object states beside its columns and partitions.
 type tableLayout struct {
-	hive        *metadatapb.HiveTableMetadata
-	shared      *metadatapb.TableLayoutMetadata
-	sortingKeys []string
-	location    string
+	kind        string
+	clauses     []string
+	partitionBy string
 	indexes     []*metadatapb.IndexMetadata
 	foreignKeys []*metadatapb.ForeignKeyMetadata
 	checks      []*metadatapb.CheckConstraintMetadata
@@ -134,39 +136,23 @@ func (info *TableInfo) layout(database string, stated *tableStatement) (*tableLa
 	if err := info.setOptions(stated.constraints); err != nil {
 		return nil, err
 	}
-	hive := &metadatapb.HiveTableMetadata{
-		SkewedColumns:       stated.skewedColumns,
-		SkewedAsDirectories: stated.skewedAsDirectories,
-		Serde:               info.storage.serde,
-		SerdeProperties:     stated.serdeProperties,
-		StorageHandler:      stated.storageHandler,
+	layout := &tableLayout{clauses: info.clauses(stated)}
+	partitioned := "PARTITIONED BY "
+	if info.tableType == "MATERIALIZED_VIEW" {
+		partitioned = "PARTITIONED ON "
 	}
-	if hive.StorageHandler == "" {
-		hive.InputFormat, hive.OutputFormat = info.storage.inputFormat, info.storage.outputFormat
-	}
-	for _, values := range stated.skewedValues {
-		hive.SkewedValues = append(hive.SkewedValues, &metadatapb.HiveSkewedValuesMetadata{Values: values})
-	}
-
-	layout := &tableLayout{hive: hive, location: info.location}
-	shared := &metadatapb.TableLayoutMetadata{PartitionBy: columnList(stated.partitionColumns), Properties: stated.properties}
-	if stated.partitionSpec != "" {
-		shared.PartitionBy = "SPEC (" + stated.partitionSpec + ")"
-	}
-	if len(stated.bucketColumns) > 0 {
-		shared.Distribution = &metadatapb.DistributionMetadata{Type: "HASH", Columns: stated.bucketColumns, Buckets: stated.buckets}
-	}
-	if shared.PartitionBy != "" || shared.Distribution != nil || len(shared.Properties) > 0 {
-		layout.shared = shared
-	}
-	for _, column := range stated.sortColumns {
-		direction := " ASC"
-		if column.descending {
-			direction = " DESC"
-		}
-		layout.sortingKeys = append(layout.sortingKeys, quoteBacktick(column.name)+direction)
+	switch {
+	case stated.partitionSpec != "":
+		layout.partitionBy = partitioned + "SPEC (" + stated.partitionSpec + ")"
+	case len(stated.partitionColumns) > 0:
+		layout.partitionBy = partitioned + "(" + columnList(stated.partitionColumns) + ")"
+	default:
 	}
 
+	// Hive 4 stores a CREATE TABLE as an external table and marks it so. Only
+	// that statement takes a constraint other than DISABLE NOVALIDATE RELY: CREATE
+	// EXTERNAL TABLE refuses it (error 10326).
+	createTable := false
 	for _, c := range info.constraints {
 		switch c.kind {
 		case "PRIMARY KEY", "UNIQUE":
@@ -182,6 +168,7 @@ func (info *TableInfo) layout(database string, stated *tableStatement) (*tableLa
 			}
 			layout.foreignKeys = append(layout.foreignKeys, key)
 		case "CHECK":
+			createTable = createTable || c.enabled || !c.rely
 			layout.checks = append(layout.checks, &metadatapb.CheckConstraintMetadata{
 				Name: c.name, Expression: c.expression, NotEnforced: !c.enabled, Rely: c.rely,
 			})
@@ -191,11 +178,66 @@ func (info *TableInfo) layout(database string, stated *tableStatement) (*tableLa
 			if i < 0 {
 				return nil, fmt.Errorf("constraint %q is on columns %q, which are not one of the table's", c.name, c.columns)
 			}
+			createTable = createTable || c.enabled || !c.rely
 			clause := "CONSTRAINT " + quoteBacktick(c.name) + " " + strings.TrimSpace(c.kind+" "+c.expression) + " " + deparse.ConstraintOptions(c.enabled, c.rely)
 			info.colMetadatas[i].Clauses = append(info.colMetadatas[i].Clauses, clause)
 		}
 	}
+	if createTable && info.tableType == "EXTERNAL_TABLE" && stated.properties["TRANSLATED_TO_EXTERNAL"] == "TRUE" {
+		layout.kind = "TABLE"
+	}
 	return layout, nil
+}
+
+// clauses returns what the statement states after the partitions. An external
+// table's location has a field of its own.
+func (info *TableInfo) clauses(stated *tableStatement) []string {
+	var clauses []string
+	if len(stated.bucketColumns) > 0 {
+		clause := "CLUSTERED BY (" + columnList(stated.bucketColumns) + ")"
+		if len(stated.sortColumns) > 0 {
+			sorted := make([]string, len(stated.sortColumns))
+			for i, column := range stated.sortColumns {
+				sorted[i] = quoteBacktick(column.name) + " ASC"
+				if column.descending {
+					sorted[i] = quoteBacktick(column.name) + " DESC"
+				}
+			}
+			clause += " SORTED BY (" + strings.Join(sorted, ", ") + ")"
+		}
+		clauses = append(clauses, fmt.Sprintf("%s INTO %d BUCKETS", clause, stated.buckets))
+	}
+	if len(stated.skewedColumns) > 0 {
+		lists := make([]string, len(stated.skewedValues))
+		for i, values := range stated.skewedValues {
+			lists[i] = "(" + literalList(values) + ")"
+		}
+		clause := "SKEWED BY (" + columnList(stated.skewedColumns) + ") ON (" + strings.Join(lists, ", ") + ")"
+		if stated.skewedAsDirectories {
+			clause += " STORED AS DIRECTORIES"
+		}
+		clauses = append(clauses, clause)
+	}
+	if info.storage.serde != "" {
+		clauses = append(clauses, "ROW FORMAT SERDE "+deparse.QuoteString(info.storage.serde))
+	}
+	if stated.storageHandler != "" {
+		clauses = append(clauses, "STORED BY "+deparse.QuoteString(stated.storageHandler))
+	}
+	if len(stated.serdeProperties) > 0 {
+		clauses = append(clauses, "WITH SERDEPROPERTIES ("+propertyList(stated.serdeProperties)+")")
+	}
+	// A table that a class stores has no file formats.
+	if stated.storageHandler == "" && info.storage.inputFormat != "" {
+		clauses = append(clauses, "STORED AS INPUTFORMAT "+deparse.QuoteString(info.storage.inputFormat)+"\nOUTPUTFORMAT "+deparse.QuoteString(info.storage.outputFormat))
+	}
+	if info.tableType != "EXTERNAL_TABLE" && info.location != "" {
+		clauses = append(clauses, "LOCATION "+deparse.QuoteString(info.location))
+	}
+	if len(stated.properties) > 0 {
+		clauses = append(clauses, "TBLPROPERTIES ("+propertyList(stated.properties)+")")
+	}
+	return clauses
 }
 
 // setOptions records on the constraints what the statement states of each.
@@ -228,6 +270,24 @@ func columnList(names []string) string {
 		quoted[i] = quoteBacktick(name)
 	}
 	return strings.Join(quoted, ", ")
+}
+
+// literalList writes values as SQL.
+func literalList(values []string) string {
+	quoted := make([]string, len(values))
+	for i, value := range values {
+		quoted[i] = deparse.QuoteString(value)
+	}
+	return strings.Join(quoted, ", ")
+}
+
+// propertyList writes properties as SQL, by name.
+func propertyList(properties map[string]string) string {
+	list := make([]string, 0, len(properties))
+	for _, key := range slices.Sorted(maps.Keys(properties)) {
+		list = append(list, deparse.QuoteString(key)+"="+deparse.QuoteString(properties[key]))
+	}
+	return strings.Join(list, ", ")
 }
 
 // systemProperties are the properties Hive manages on a view itself.
@@ -309,7 +369,12 @@ func (d *Driver) getPartitions(ctx context.Context, database, name string, table
 		if err != nil {
 			return err
 		}
-		partition.Hive = partitionMetadata(location, table, storage)
+		alters, err := partitionAlters(table, storage)
+		if err != nil {
+			warnUnread(database, name+" PARTITION ("+spec+")", err)
+			return nil
+		}
+		partition.Clauses, partition.Alters = []string{"LOCATION " + deparse.QuoteString(location)}, alters
 		return nil
 	}); err != nil {
 		return nil, err
@@ -317,39 +382,50 @@ func (d *Driver) getPartitions(ctx context.Context, database, name string, table
 	return partitions, nil
 }
 
-// partitionMetadata returns where a partition lives and what of its storage is
-// not its table's.
-func partitionMetadata(location string, table, partition storage) *metadatapb.HivePartitionMetadata {
-	hive := &metadatapb.HivePartitionMetadata{Location: location}
-	if partition.serde != table.serde || partition.inputFormat != table.inputFormat || partition.outputFormat != table.outputFormat {
-		hive.Serde, hive.InputFormat, hive.OutputFormat = partition.serde, partition.inputFormat, partition.outputFormat
-	}
-	for _, key := range slices.Sorted(maps.Keys(table.params)) {
-		if _, ok := partition.params[key]; !ok {
-			hive.UnsetSerdeProperties = append(hive.UnsetSerdeProperties, key)
-		}
-	}
-	for key, value := range partition.params {
-		if stated, ok := table.params[key]; !ok || stated != value {
-			if hive.SerdeProperties == nil {
-				hive.SerdeProperties = map[string]string{}
-			}
-			hive.SerdeProperties[key] = value
-		}
-	}
+// partitionAlters returns what sets the storage of a partition that is not its
+// table's. The buckets or the skew of a partition are an error when they are not
+// the table's: no statement sets them.
+func partitionAlters(table, partition storage) ([]string, error) {
 	labels := maps.Clone(table.layout)
 	if labels == nil {
 		labels = map[string]string{}
 	}
 	maps.Copy(labels, partition.layout)
-	var differ []string
 	for _, label := range slices.Sorted(maps.Keys(labels)) {
 		if partition.layout[label] != table.layout[label] {
-			differ = append(differ, strings.TrimSpace(strings.TrimSuffix(label, ":")+" "+partition.layout[label]))
+			return nil, fmt.Errorf("it states its own %s %s, which no statement sets", strings.TrimSuffix(label, ":"), partition.layout[label])
 		}
 	}
-	hive.OwnLayout = strings.Join(differ, ", ")
-	return hive
+
+	var alters []string
+	if partition.serde != table.serde || partition.inputFormat != table.inputFormat || partition.outputFormat != table.outputFormat {
+		if partition.inputFormat == "" || partition.outputFormat == "" {
+			return nil, errors.New("its file format is incomplete")
+		}
+		format := "SET FILEFORMAT INPUTFORMAT " + deparse.QuoteString(partition.inputFormat) + " OUTPUTFORMAT " + deparse.QuoteString(partition.outputFormat)
+		if partition.serde != "" {
+			format += " SERDE " + deparse.QuoteString(partition.serde)
+		}
+		alters = append(alters, format)
+	}
+	var unset []string
+	for _, key := range slices.Sorted(maps.Keys(table.params)) {
+		if _, ok := partition.params[key]; !ok {
+			unset = append(unset, key)
+		}
+	}
+	if len(unset) > 0 {
+		alters = append(alters, "UNSET SERDEPROPERTIES ("+literalList(unset)+")")
+	}
+	set := maps.Clone(partition.params)
+	maps.DeleteFunc(set, func(key, value string) bool {
+		stated, ok := table.params[key]
+		return ok && stated == value
+	})
+	if len(set) > 0 {
+		alters = append(alters, "SET SERDEPROPERTIES ("+propertyList(set)+")")
+	}
+	return alters, nil
 }
 
 // getPartitionStorage reads the location a partition lives at, which DESCRIBE

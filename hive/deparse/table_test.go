@@ -25,114 +25,60 @@ func TestQuoteType(t *testing.T) {
 }
 
 // TestTableStatementsConstraints holds where a constraint goes: the first of a
-// column in its definition, any other after the table, and a constraint Hive
-// enforces in a statement that is not CREATE EXTERNAL TABLE.
+// column in its definition, and any other after the table.
 func TestTableStatementsConstraints(t *testing.T) {
-	table := func(clauses []string, checks ...*metadatapb.CheckConstraintMetadata) *metadatapb.ExternalTableMetadata {
-		return &metadatapb.ExternalTableMetadata{
-			Name:             "t",
-			Columns:          []*metadatapb.ColumnMetadata{{Name: "a", Type: "int", Comment: "c", Clauses: clauses}, {Name: "b", Type: "int"}},
-			CheckConstraints: checks,
-			Hive:             &metadatapb.HiveTableMetadata{},
-			Layout:           &metadatapb.TableLayoutMetadata{Properties: map[string]string{"TRANSLATED_TO_EXTERNAL": "TRUE"}},
-		}
-	}
-
-	create, local, _, err := tableStatements("db", table(
-		[]string{"CONSTRAINT `nn` NOT NULL ENABLE NOVALIDATE RELY", "CONSTRAINT `df` DEFAULT 1 DISABLE NOVALIDATE RELY"},
-		&metadatapb.CheckConstraintMetadata{Name: "ck", Expression: "1", NotEnforced: true, Rely: true},
-	), true)
+	create, local, _, err := tableStatements("db", &metadatapb.ExternalTableMetadata{
+		Name: "t",
+		Columns: []*metadatapb.ColumnMetadata{
+			{Name: "a", Type: "int", Comment: "c", Clauses: []string{"CONSTRAINT `nn` NOT NULL ENABLE NOVALIDATE RELY", "CONSTRAINT `df` DEFAULT 1 DISABLE NOVALIDATE RELY"}},
+			{Name: "b", Type: "int"},
+		},
+		CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "ck", Expression: "1", NotEnforced: true, Rely: true}},
+		Clauses:          []string{"TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE')"},
+	}, "TABLE", "")
 	require.NoError(t, err)
 	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `a` int CONSTRAINT `nn` NOT NULL ENABLE NOVALIDATE RELY COMMENT 'c',\n  `b` int)\nTBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE')", create)
 	require.Equal(t, []string{
 		"ALTER TABLE `db`.`t` CHANGE COLUMN `a` `a` int CONSTRAINT `df` DEFAULT 1 DISABLE NOVALIDATE RELY COMMENT 'c'",
 		"ALTER TABLE `db`.`t` ADD CONSTRAINT `ck` CHECK (1) DISABLE NOVALIDATE RELY",
 	}, local)
-
-	create, _, _, err = tableStatements("db", table([]string{"CONSTRAINT `nn` NOT NULL DISABLE NOVALIDATE RELY"}), true)
-	require.NoError(t, err)
-	require.Contains(t, create, "CREATE EXTERNAL TABLE")
-
-	create, _, _, err = tableStatements("db", table(nil, &metadatapb.CheckConstraintMetadata{Name: "ck", Expression: "1"}), true)
-	require.NoError(t, err)
-	require.Contains(t, create, "CREATE TABLE")
 }
 
-// TestTableStatementsLayout holds the clauses a table's layout states: a
-// partition column is declared in the clause and not among the columns, and an
-// Iceberg table's partitions are of columns the table declares.
-func TestTableStatementsLayout(t *testing.T) {
+// TestTableStatementsClauses holds the clauses of a table: a partition column is
+// declared in the clause and not among the columns, an Iceberg table's partitions
+// are of columns the table declares, and the location goes before the properties.
+func TestTableStatementsClauses(t *testing.T) {
 	table := &metadatapb.TableMetadata{
 		Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "int"}, {Name: "a", Type: "int"}, {Name: "b`c", Type: "int"}},
-		Hive: &metadatapb.HiveTableMetadata{}, SortingKeys: []string{"`id` DESC", "`x` ASC"}, Location: "l",
-		Layout: &metadatapb.TableLayoutMetadata{
-			PartitionBy:  "`a`, `b``c`",
-			Distribution: &metadatapb.DistributionMetadata{Type: "HASH", Columns: []string{"id"}, Buckets: 4},
-		},
+		Clauses: []string{"CLUSTERED BY (`id`) INTO 4 BUCKETS", "TBLPROPERTIES ('k'='v')"}, PartitionBy: "PARTITIONED BY (`a`, `b``c`)",
 	}
-	const storage = "\nCLUSTERED BY (`id`) SORTED BY (`id` DESC, `x` ASC) INTO 4 BUCKETS\nLOCATION 'l'"
-	create, _, _, err := tableStatements("db", table, false)
+	const storage = "\nCLUSTERED BY (`id`) INTO 4 BUCKETS\nLOCATION 'l'\nTBLPROPERTIES ('k'='v')"
+	create, _, _, err := tableStatements("db", table, "EXTERNAL TABLE", "l")
 	require.NoError(t, err)
-	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `id` int)\nPARTITIONED BY (\n  `a` int,\n  `b``c` int)"+storage, create)
+	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`t` (\n  `id` int)\nPARTITIONED BY (\n  `a` int,\n  `b``c` int)"+storage, create)
 
-	table.Layout.PartitionBy = "SPEC (BUCKET(4, `id`))"
-	create, _, _, err = tableStatements("db", table, false)
+	table.PartitionBy = "PARTITIONED BY SPEC (BUCKET(4, `id`))"
+	create, _, _, err = tableStatements("db", table, "EXTERNAL TABLE", "l")
 	require.NoError(t, err)
-	require.Equal(t, "CREATE TABLE `db`.`t` (\n  `id` int,\n  `a` int,\n  `b``c` int)\nPARTITIONED BY SPEC (BUCKET(4, `id`))"+storage, create)
+	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`t` (\n  `id` int,\n  `a` int,\n  `b``c` int)\nPARTITIONED BY SPEC (BUCKET(4, `id`))"+storage, create)
 
-	table.Layout.PartitionBy = "`a`"
-	_, _, _, err = tableStatements("db", table, false)
-	require.EqualError(t, err, "its partition columns `a` are not the last of its columns")
+	table.PartitionBy = "PARTITIONED BY (`a`)"
+	_, _, _, err = tableStatements("db", table, "EXTERNAL TABLE", "l")
+	require.EqualError(t, err, "its partition columns are not the last of its columns: PARTITIONED BY (`a`)")
 }
 
-// TestPartitionStatements holds the statements a partition needs beside the one
-// that adds it: none when it reads its files as the table does, an ALTER for a
-// file format or a SerDe property of its own, and an error for a layout ADD
-// PARTITION does not carry.
+// TestPartitionStatements holds the statement that adds a partition, and the ones
+// after it that set what it does not share with its table.
 func TestPartitionStatements(t *testing.T) {
-	const added = "ALTER TABLE `db`.`t` ADD PARTITION (`dt`='1') LOCATION 'l'"
-	for _, test := range []struct {
-		name    string
-		hive    *metadatapb.HivePartitionMetadata
-		want    []string
-		wantErr string
-	}{
-		{name: "the table's own storage", hive: &metadatapb.HivePartitionMetadata{Location: "l"}, want: []string{added}},
-		{
-			name: "a file format",
-			hive: &metadatapb.HivePartitionMetadata{Location: "l", Serde: "OrcSerDe", InputFormat: "OrcIn", OutputFormat: "OrcOut"},
-			want: []string{added, "ALTER TABLE `db`.`t` PARTITION (`dt`='1') SET FILEFORMAT INPUTFORMAT 'OrcIn' OUTPUTFORMAT 'OrcOut' SERDE 'OrcSerDe'"},
-		},
-		{
-			name: "SerDe properties",
-			hive: &metadatapb.HivePartitionMetadata{
-				Location: "l", UnsetSerdeProperties: []string{"serialization.format"},
-				SerdeProperties: map[string]string{"escape.delim": `\`, "field.delim": "\x01"},
-			},
-			want: []string{
-				added, "ALTER TABLE `db`.`t` PARTITION (`dt`='1') UNSET SERDEPROPERTIES ('serialization.format')",
-				"ALTER TABLE `db`.`t` PARTITION (`dt`='1') SET SERDEPROPERTIES ('escape.delim'='\\\\', 'field.delim'='\\u0001')",
-			},
-		},
-		{
-			name:    "a layout",
-			hive:    &metadatapb.HivePartitionMetadata{Location: "l", OwnLayout: "Num Buckets 8"},
-			wantErr: "it states its own Num Buckets 8, which ADD PARTITION does not carry",
-		},
-		{
-			name:    "a file format without its classes",
-			hive:    &metadatapb.HivePartitionMetadata{Location: "l", Serde: "OrcSerDe"},
-			wantErr: "its file format is incomplete",
-		},
-	} {
-		got, err := partitionStatements("db", "t", &metadatapb.TablePartitionMetadata{Name: "dt=1", Hive: test.hive})
-		if test.wantErr != "" {
-			require.EqualError(t, err, test.wantErr, test.name)
-			continue
-		}
-		require.NoError(t, err, test.name)
-		require.Equal(t, test.want, got, test.name)
-	}
+	got, err := partitionStatements("db", "t", &metadatapb.TablePartitionMetadata{
+		Name: "dt=1", Clauses: []string{"LOCATION 'l'"}, Alters: []string{"UNSET SERDEPROPERTIES ('a')", "SET SERDEPROPERTIES ('b'='c')"},
+	})
+	require.NoError(t, err)
+	require.Equal(t, []string{
+		"ALTER TABLE `db`.`t` ADD PARTITION (`dt`='1') LOCATION 'l'",
+		"ALTER TABLE `db`.`t` PARTITION (`dt`='1') UNSET SERDEPROPERTIES ('a')",
+		"ALTER TABLE `db`.`t` PARTITION (`dt`='1') SET SERDEPROPERTIES ('b'='c')",
+	}, got)
 }
 
 // TestViewStatement holds a view's clauses. Hive states the names a column list
@@ -141,7 +87,7 @@ func TestPartitionStatements(t *testing.T) {
 func TestViewStatement(t *testing.T) {
 	const query = "SELECT `id` AS `id`, `dt` AS `label` FROM (SELECT `t`.`id`, `t`.`dt` FROM `db`.`t`) `v`"
 	view := &metadatapb.ViewMetadata{
-		Name: "v", Definition: query, Layout: &metadatapb.TableLayoutMetadata{},
+		Name: "v", Definition: query,
 		Columns: []*metadatapb.ColumnMetadata{{Name: "id"}, {Name: "label"}},
 	}
 	got, err := viewStatement("db", view)
@@ -150,9 +96,9 @@ func TestViewStatement(t *testing.T) {
 
 	view.Comment = "it's"
 	view.Columns[1].Comment = `a \label`
-	view.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: "`label`", Properties: map[string]string{"team": "core", "a": `b\c`}}
+	view.Clauses = []string{"PARTITIONED ON (`label`)", "TBLPROPERTIES ('team'='core')"}
 	got, err = viewStatement("db", view)
 	require.NoError(t, err)
 	require.Equal(t, "CREATE VIEW `db`.`v` (`id`, `label` COMMENT 'a \\\\label') COMMENT 'it\\'s' PARTITIONED ON (`label`)"+
-		" TBLPROPERTIES ('a'='b\\\\c', 'team'='core') AS SELECT `t`.`id`, `t`.`dt` FROM `db`.`t`", got)
+		" TBLPROPERTIES ('team'='core') AS SELECT `t`.`id`, `t`.`dt` FROM `db`.`t`", got)
 }

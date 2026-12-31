@@ -486,8 +486,8 @@ func plainPartitions(partitions []*metadata.TablePartitionMetadata) string {
 		if count := partition.GetUseDefault(); count != "" && count != "0" {
 			definition += " PARTITIONS " + count
 		}
-		if facts := engineFacts(partition, ", "); facts != "" {
-			definition += " " + facts
+		for _, clause := range slices.Concat(partition.GetClauses(), partition.GetAlters()) {
+			definition += " " + clause
 		}
 		if subpartitions := plainPartitions(partition.GetSubpartitions()); subpartitions != "" {
 			definition += "\n  " + strings.ReplaceAll(subpartitions, "\n", "\n  ")
@@ -744,7 +744,7 @@ func plainTask(schemaName string, task *metadata.TaskMetadata) string {
 
 func plainExternalTable(e engine.Kind, schemaName string, table *metadata.ExternalTableMetadata) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "EXTERNAL TABLE %s", qualify(schemaName, table.GetName()))
+	fmt.Fprintf(&b, "%s %s", cmp.Or(table.GetKind(), "EXTERNAL TABLE"), qualify(schemaName, table.GetName()))
 	if server := table.GetExternalServerName(); server != "" {
 		fmt.Fprintf(&b, " ON SERVER %s", ident(server))
 	}
@@ -752,7 +752,7 @@ func plainExternalTable(e engine.Kind, schemaName string, table *metadata.Extern
 		fmt.Fprintf(&b, " DATABASE %s", ident(database))
 	}
 	fmt.Fprintf(&b, " (%s)", plainColumns(e, table.GetColumns()))
-	return join(b.String(), engineFacts(table, "\n"))
+	return join(b.String(), plainClauses(table.GetPartitionBy(), table.GetClauses()), engineFacts(table, "\n"))
 }
 
 // plainColumns writes the columns of a table on lines of their own.
@@ -836,7 +836,7 @@ func plainClauses(partitionBy string, clauses []string) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "location", "layout", "hive", "databricks", "refresh", "sql_security", "security_barrier", "properties")
+	return fieldFacts(object, separator, "location", "layout", "databricks", "refresh", "sql_security", "security_barrier", "properties")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {

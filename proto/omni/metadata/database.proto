@@ -849,8 +849,8 @@ message StreamMetadata {
 // TableMetadata is a table, and what ClickHouse lists as one: a dictionary, a
 // materialized view and a window view, which engine tells apart.
 message TableMetadata {
-  reserved 13, 14, 52, 58;
-  reserved "partition_all_by", "clickhouse";
+  reserved 13, 14, 52, 58, 59, 61;
+  reserved "partition_all_by", "clickhouse", "hive", "location";
 
   string name = 1;
 
@@ -892,7 +892,7 @@ message TableMetadata {
 
   // What the rows are sorted or clustered by, each key as SQL with its direction,
   // such as `a` or b DESC: ORDER BY of ClickHouse and StarRocks, CLUSTER BY of
-  // Doris and Databricks, SORTED BY of Hive.
+  // Doris and Databricks.
   repeated string sorting_keys = 19;
 
   repeated TriggerMetadata triggers = 20;
@@ -989,20 +989,12 @@ message TableMetadata {
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 56;
 
-  // How the engine lays the table out (Hive and Databricks).
+  // How the engine lays the table out (Databricks).
   TableLayoutMetadata layout = 57;
-
-  // What only Hive states of the table. Unset when the sync could not read the
-  // table's statement.
-  HiveTableMetadata hive = 59;
 
   // What only Databricks states of the table. Unset when the sync could not read
   // it, and for a table nothing creates.
   DatabricksTableMetadata databricks = 60;
-
-  // Where the table's files are, as ExternalTableMetadata.location states them of
-  // an external table (Hive).
-  string location = 61;
 
   // The words between CREATE and the name, when they are not TABLE: EXTERNAL TABLE
   // of StarRocks and Doris; DICTIONARY, MATERIALIZED VIEW and WINDOW VIEW of
@@ -1015,6 +1007,7 @@ message TableMetadata {
 
   // What the CREATE says beyond the other fields, such as:
   //   ClickHouse       ENGINE = CollapsingMergeTree(sign), TTL d, SETTINGS n = 1
+  //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
   //   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
   repeated string clauses = 64;
 
@@ -1022,9 +1015,10 @@ message TableMetadata {
   // numbers(10) (ClickHouse).
   string query = 66;
 
-  // The clause that partitions the table, such as PARTITION BY RANGE(`d`) or AUTO
-  // PARTITION BY LIST(`c`) (ClickHouse, Doris and StarRocks), without the
-  // partitions, which are in partitions. CockroachDB's PARTITION ALL BY holds them.
+  // The clause that partitions the table, such as PARTITION BY RANGE(`d`), AUTO
+  // PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Doris, Hive and
+  // StarRocks), without the partitions, which are in partitions. CockroachDB's
+  // PARTITION ALL BY holds them.
   string partition_by = 67;
 }
 
@@ -1032,20 +1026,15 @@ message TableMetadata {
 // what follows the columns in the statement that creates it. A renderer writes
 // the statement from these parts; no field holds the statement.
 message TableLayoutMetadata {
-  reserved 1, 2, 5, 7;
-  reserved "sort_columns", "key_model", "key_columns", "auto_partition";
+  reserved 1, 2, 4, 5, 7;
+  reserved "sort_columns", "key_model", "key_columns", "auto_partition", "distribution";
 
   // What PARTITION BY partitions by, as SQL: the clause without the words and
-  // without its partitions, such as `a`, `b` for a list of columns. An Iceberg
-  // table of Hive has SPEC (...). The partitions are in
-  // TableMetadata.partitions. Empty for a table that is not partitioned.
+  // without its partitions, such as `a`, `b` for a list of columns. The partitions
+  // are in TableMetadata.partitions. Empty for a table that is not partitioned.
   string partition_by = 3;
 
-  // How rows spread over buckets: CLUSTERED BY of Hive. Unset when the engine
-  // states nothing.
-  DistributionMetadata distribution = 4;
-
-  // The table's properties, by name: TBLPROPERTIES of Hive and Databricks, without
+  // The table's properties, by name: TBLPROPERTIES of Databricks, without
   // the ones the engine keeps for itself.
   map<string, string> properties = 6;
 }
@@ -1112,62 +1101,6 @@ message DatabricksColumnMetadata {
 
   // The function that hides the column's values (MASK).
   DatabricksPolicyMetadata mask = 2;
-}
-
-// HiveTableMetadata is what only Hive states of a table, a view or a
-// materialized view.
-message HiveTableMetadata {
-  reserved 1 to 5, 14 to 16;
-  reserved "partition_columns", "partition_spec", "bucket_columns", "sort_columns", "buckets", "location", "properties", "constraints";
-
-  // SKEWED BY, the values it lists, and STORED AS DIRECTORIES.
-  repeated string skewed_columns = 6;
-  repeated HiveSkewedValuesMetadata skewed_values = 7;
-  bool skewed_as_directories = 8;
-
-  // The classes that read and write the files, and the SerDe's properties.
-  string serde = 9;
-  map<string, string> serde_properties = 10;
-  string input_format = 11;
-  string output_format = 12;
-
-  // The class a table is STORED BY, which then has no file formats.
-  string storage_handler = 13;
-}
-
-message HiveSkewedValuesMetadata {
-  // One value for each skewed column.
-  repeated string values = 1;
-}
-
-message HivePartitionMetadata {
-  string location = 1;
-
-  // The partition's classes, when they are not its table's.
-  string serde = 2;
-  string input_format = 3;
-  string output_format = 4;
-
-  // The SerDe properties the partition states otherwise than its table, and the
-  // table's that it leaves out.
-  map<string, string> serde_properties = 5;
-  repeated string unset_serde_properties = 6;
-
-  // The buckets or skew the partition states otherwise than its table, which no
-  // statement can give it, such as Num Buckets 8.
-  string own_layout = 7;
-}
-
-// DistributionMetadata is CLUSTERED BY of Hive.
-message DistributionMetadata {
-  // HASH or RANDOM.
-  string type = 1;
-
-  // The names of the columns HASH reads.
-  repeated string columns = 2;
-
-  // The number of buckets, or 0 when the engine chooses it.
-  int32 buckets = 3;
 }
 
 // InterleaveMetadata is a Spanner table's INTERLEAVE clause.
@@ -1291,8 +1224,8 @@ message ExcludeConstraintMetadata {
 // PostgreSQL and CockroachDB, and an external table of Databricks, Hive,
 // OceanBase and Snowflake. A field that TableMetadata has too means the same.
 message ExternalTableMetadata {
-  reserved 14;
-  reserved "create_options";
+  reserved 14, 17;
+  reserved "create_options", "hive";
 
   string name = 1;
 
@@ -1340,27 +1273,33 @@ message ExternalTableMetadata {
   // As the keys (Databricks, Hive and Snowflake).
   repeated ForeignKeyMetadata foreign_keys = 20;
 
-  // Databricks and Hive.
+  // Databricks.
   repeated string sorting_keys = 22;
 
   // What only Snowflake states of the table.
   SnowflakeMetadata snowflake = 16;
-
-  // What only Hive states of the table. Unset when the sync could not read the
-  // table's statement.
-  HiveTableMetadata hive = 17;
 
   // What only Databricks states of the table, as TableMetadata.databricks.
   DatabricksTableMetadata databricks = 18;
 
   // How the engine lays the table out, as TableMetadata.layout.
   TableLayoutMetadata layout = 21;
+
+  // TABLE for one that Hive stored as external, and that only CREATE TABLE makes,
+  // as it has a constraint that CREATE EXTERNAL TABLE refuses.
+  string kind = 23;
+
+  // As TableMetadata.clauses, but for the location (Hive).
+  repeated string clauses = 24;
+
+  // As TableMetadata.partition_by (Hive).
+  string partition_by = 26;
 }
 
 // TablePartitionMetadata is a partition or a subpartition.
 message TablePartitionMetadata {
-  reserved 21;
-  reserved "definition";
+  reserved 21, 22;
+  reserved "definition", "hive";
 
   string name = 1;
 
@@ -1436,8 +1375,12 @@ message TablePartitionMetadata {
   // column that is not listed, the partition has its parent's.
   repeated NotNullConstraintMetadata not_null_constraints = 20;
 
-  // Where a Hive partition lives, and how its files differ from the table's.
-  HivePartitionMetadata hive = 22;
+  // What follows the partition where a statement adds it: LOCATION '...' (Hive).
+  repeated string clauses = 23;
+
+  // How its files differ from its table's, such as SET SERDEPROPERTIES ('k'='v')
+  // (Hive).
+  repeated string alters = 24;
 }
 
 // ColumnMetadata is a column.
@@ -1641,7 +1584,8 @@ message ViewMetadata {
   // Whether its own conditions run before a query's (PostgreSQL).
   bool security_barrier = 20;
 
-  // Such as WITH SCHEMABINDING of SQL Server, or DEFINER = u of ClickHouse.
+  // Such as WITH SCHEMABINDING of SQL Server, TBLPROPERTIES ('k'='v') of Hive, or
+  // DEFINER = u of ClickHouse.
   repeated string clauses = 21;
 
   // What only Snowflake states of the view.
@@ -1650,8 +1594,7 @@ message ViewMetadata {
   // What only Databricks states of the view, as TableMetadata.databricks.
   DatabricksTableMetadata databricks = 16;
 
-  // What the view is partitioned on (Hive), and its properties (Hive and
-  // Databricks). Unset for a Hive view whose statement the sync could not read.
+  // The view's properties (Databricks).
   TableLayoutMetadata layout = 22;
 }
 
@@ -1680,6 +1623,9 @@ message DependencyColumn {
 // MaterializedViewMetadata is a materialized view. A field that TableMetadata has
 // too means the same.
 message MaterializedViewMetadata {
+  reserved 15, 19;
+  reserved "hive", "location";
+
   string name = 1;
 
   // The query. An older sync of Oracle stored the refresh clause before it.
@@ -1713,7 +1659,7 @@ message MaterializedViewMetadata {
   // Databricks.
   repeated ForeignKeyMetadata foreign_keys = 17;
 
-  // Databricks, Hive and StarRocks.
+  // Databricks and StarRocks.
   repeated string sorting_keys = 18;
 
   // What only Snowflake states of the view.
@@ -1722,20 +1668,14 @@ message MaterializedViewMetadata {
   // How the engine lays the view's rows out, as TableMetadata.layout.
   TableLayoutMetadata layout = 13;
 
-  // What only Hive states of the view.
-  HiveTableMetadata hive = 15;
-
   // What only Databricks states of the materialized view or streaming table, as
   // TableMetadata.databricks.
   DatabricksTableMetadata databricks = 16;
 
-  // Where the view's files are (Hive).
-  string location = 19;
-
-  // As TableMetadata.clauses (StarRocks and Doris).
+  // As TableMetadata.clauses (Doris, Hive and StarRocks).
   repeated string clauses = 22;
 
-  // Such as PARTITION BY `d` (StarRocks and Doris).
+  // Such as PARTITION BY `d` (Doris and StarRocks) or PARTITIONED ON (`d`) (Hive).
   string partition_by = 24;
 }
 
