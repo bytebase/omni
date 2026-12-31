@@ -44,15 +44,14 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 
 	keyword := find(0, "TRIGGER")
 	// The name may be a word such as BEFORE.
-	header := keyword + 1
-	if header+1 < len(tokens) && word(header) == "IF" && word(header+1) == "NOT" {
-		header += 3
+	name := keyword + 1
+	if name+1 < len(tokens) && word(name) == "IF" && word(name+1) == "NOT" {
+		name += 3
 	}
-	header++
-	for header+1 < len(tokens) && word(header) == "." {
-		header += 2
+	for name+2 < len(tokens) && word(name+1) == "." {
+		name += 2
 	}
-	timing := find(header, "BEFORE", "AFTER", "INSTEAD", "FOR")
+	timing := find(name+1, "BEFORE", "AFTER", "INSTEAD", "FOR")
 	on := find(timing, "ON")
 	if on+1 >= len(tokens) || word(on+1) == "NESTED" {
 		return nil, false
@@ -88,31 +87,41 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 		clause = min(clause, len(tokens))
 		trigger.Referencing = text(first, clause)
 	}
-	start := find(clause, append(body, "WHEN")...)
-	for clause < start {
-		next := clause + 1
-		switch word(clause) {
+	// Each clause is read by its own form: a trigger it names may be called ENABLE.
+header:
+	for clause < len(tokens) {
+		first := clause
+		clause++
+		switch word(first) {
 		case "FOR":
-			next = min(start, clause+3)
+			clause = min(len(tokens), clause+2)
 			trigger.Level = "ROW"
 		case "ENABLE":
 		case "DISABLE":
 			trigger.Disabled = true
+		case "FOLLOWS", "PRECEDES":
+			clause++
+			for clause+1 < len(tokens) && (word(clause) == "." || word(clause) == ",") {
+				clause += 2
+			}
+			clause = min(len(tokens), clause)
+			trigger.Options = strings.TrimSpace(trigger.Options + " " + text(first, clause))
+		case "FORWARD", "REVERSE", "CROSSEDITION":
+			trigger.Options = strings.TrimSpace(trigger.Options + " " + text(first, clause))
 		default:
-			next = min(start, find(next, "ENABLE", "DISABLE"))
-			trigger.Options = text(clause, next)
+			clause = first
+			break header
 		}
-		clause = next
 	}
 	if keyword > 0 && word(keyword-1) == nonEditionable {
 		trigger.Options = strings.TrimSpace(nonEditionable + " " + trigger.Options)
 	}
+	start := clause
 	if start < len(tokens) && word(start) == "WHEN" {
-		when := start
-		start = find(when, body...)
-		trigger.Condition = text(when+2, start-1)
+		start = find(start, body...)
+		trigger.Condition = text(clause+2, start-1)
 	}
-	if start == len(tokens) {
+	if start == len(tokens) || !slices.Contains(body, word(start)) {
 		return nil, false
 	}
 	trigger.Body = strings.TrimSpace(statement[tokens[start].Loc:])

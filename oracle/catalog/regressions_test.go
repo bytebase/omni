@@ -1073,6 +1073,20 @@ func TestTriggerRowNamedLikeAClause(t *testing.T) {
 	}
 }
 
+func TestTriggerOrderNamesALikelyClause(t *testing.T) {
+	for _, options := range []string{"FOLLOWS enable", "PRECEDES app.disable, call", "FORWARD CROSSEDITION FOLLOWS compound"} {
+		trigger, ok := TriggerParts("CREATE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW " + options + " DISABLE WHEN (NEW.ID > 1) BEGIN NULL; END;")
+		if !ok || trigger.Options != options || !trigger.Disabled || trigger.Condition != "NEW.ID > 1" || trigger.Body != "BEGIN NULL; END;" {
+			t.Errorf("%s: %v", options, trigger)
+		}
+	}
+	for _, rest := range []string{" FOR", " FOR EACH ROW FOLLOWS", " FOLLOWS a,", " FOLLOWS a.b", " WHEN", " WHEN (", " NEWCLAUSE BEGIN NULL; END;"} {
+		if _, ok := TriggerParts("CREATE TRIGGER TR BEFORE INSERT ON T" + rest); ok {
+			t.Errorf("%q has parts", rest)
+		}
+	}
+}
+
 // The catalog knows the materialized view a trigger is on: a trigger of its
 // name is replaced there and refused elsewhere.
 func TestReplaceMaterializedViewTrigger(t *testing.T) {
