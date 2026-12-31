@@ -1822,14 +1822,9 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 			return mssqlErr(ErrObjectNotFound, "Cannot find the object \"%s\" because it does not exist or you do not have permissions.", tableName)
 		}
 	}
-	view := targetCat.GetView(schemaName, tableName)
-	indexes := view.GetIndexes()
-	if table != nil {
-		indexes = table.Indexes
-	}
 	if strings.EqualFold(n.IndexName, "ALL") {
 		if table != nil && strings.EqualFold(n.Action, "DISABLE") {
-			targetCat.disableIndexes(table, table.Indexes)
+			targetCat.disableIndexForeignKeys(table, table.Indexes)
 		}
 		if compression, ok := dataCompressionSetting(n.Options); ok && table != nil && strings.EqualFold(n.Action, "REBUILD") && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
 			for _, index := range table.Indexes {
@@ -1838,17 +1833,12 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 				}
 			}
 		}
-		if disable := strings.EqualFold(n.Action, "DISABLE"); disable || strings.EqualFold(n.Action, "REBUILD") {
-			for _, index := range indexes {
-				index.Disabled = disable
-			}
-		}
 		return nil
 	}
 	var idx *metadata.IndexMetadata
 	if table != nil {
 		idx, _ = resolveTableIndex(table, n.IndexName, false)
-	} else if view != nil {
+	} else if view := targetCat.GetView(schemaName, tableName); view != nil {
 		idx = viewIndexByName(view, n.IndexName)
 	}
 	if idx == nil {
@@ -1862,28 +1852,22 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 	case "PAUSE", "ABORT":
 		return mssqlErr(ErrNoResumableIndexOp, "ALTER INDEX '%s' failed. There is no pending resumable index operation for the index '%s' on '%s'.", strings.ToUpper(n.Action), n.IndexName, tableName)
 	case "REBUILD":
-		idx.Disabled = false
 		if compression, ok := dataCompressionSetting(n.Options); ok && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
 			idx.DataCompression = compression
 		}
 	case "DISABLE":
 		if table != nil {
-			targetCat.disableIndexes(table, []*metadata.IndexMetadata{idx})
-			break
-		}
-		// The clustered index of a view takes the others with it too.
-		for _, index := range indexes {
-			index.Disabled = index.Disabled || index == idx || strings.HasPrefix(idx.Type, "CLUSTERED")
+			targetCat.disableIndexForeignKeys(table, []*metadata.IndexMetadata{idx})
 		}
 	}
 	return nil
 }
 
-// disableIndexes disables indexes of a table and what SQL Server disables with
-// them: the foreign keys referencing one of them and, with the clustered index,
-// every index and foreign key of the table. A rebuild enables the index but not
-// them (measured).
-func (c *Catalog) disableIndexes(table *metadata.TableMetadata, indexes []*metadata.IndexMetadata) {
+// disableIndexForeignKeys disables the foreign keys SQL Server disables with
+// a table's indexes: those referencing one of them and, with the clustered
+// index, which disables every index of the table, the table's own. A rebuild
+// enables the index but not them (measured).
+func (c *Catalog) disableIndexForeignKeys(table *metadata.TableMetadata, indexes []*metadata.IndexMetadata) {
 	disable := func(fk *metadata.ForeignKeyMetadata) { fk.NotEnforced, fk.NotValidated = true, false }
 	if clustered := clusteredIndex(table); clustered != nil && slices.Contains(indexes, clustered) {
 		indexes = table.Indexes
@@ -1892,7 +1876,6 @@ func (c *Catalog) disableIndexes(table *metadata.TableMetadata, indexes []*metad
 		}
 	}
 	for _, idx := range indexes {
-		idx.Disabled = true
 		if !idx.Primary && !idx.Unique {
 			continue
 		}

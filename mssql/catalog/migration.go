@@ -688,26 +688,11 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 				writeTriggerMigration(&buf, tableDiff.SchemaName, "TABLE", tableDiff.TableName, trigger)
 			}
 		case DiffAlter:
-			// An event has one first and one last trigger, so every order that
-			// changes is cleared before any is set.
-			for _, triggerDiff := range tableDiff.Triggers {
-				if triggerDiff.Action == DiffAlter && firingOrderChanged(triggerDiff.OldTrigger, triggerDiff.NewTrigger, tableDiff.NewTable.Triggers) {
-					for _, order := range triggerDiff.OldTrigger.FiringOrder {
-						_, event, _ := strings.Cut(order, " ")
-						writeTriggerOrder(&buf, tableDiff.SchemaName, triggerDiff.OldTrigger.Name, "NONE "+event, "")
-					}
-				}
-			}
 			for _, triggerDiff := range tableDiff.Triggers {
 				switch before, after := triggerDiff.OldTrigger, triggerDiff.NewTrigger; triggerDiff.Action {
 				case DiffCreate:
 					writeTriggerMigration(&buf, tableDiff.SchemaName, "TABLE", tableDiff.TableName, after)
 				case DiffAlter:
-					if firingOrderChanged(before, after, tableDiff.NewTable.Triggers) {
-						for _, order := range after.FiringOrder {
-							writeTriggerOrder(&buf, tableDiff.SchemaName, after.Name, order, "")
-						}
-					}
 					if before.Disabled != after.Disabled {
 						fmt.Fprintf(&buf, "%s;\nGO\n", enableTriggerSQL(tableDiff.SchemaName, tableDiff.TableName, after.Name, !after.Disabled))
 					}
@@ -1077,7 +1062,7 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 			if j > 0 {
 				buf.WriteString(", ")
 			}
-			fmt.Fprintf(&buf, "%s", quote(expr))
+			fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 			appendMigrationDirection(&buf, idx.Descending, j)
 		}
 		fmt.Fprintf(&buf, ")%s", indexWithClause(idx))
@@ -1120,7 +1105,7 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 		buf.WriteString("\n")
 		buf.WriteString(strings.TrimSuffix(addCheckSQL(schemaName, tableName, check), "\n"))
 	}
-	return barePseudoColumns(table, buf.String())
+	return buf.String()
 }
 
 func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedChecks, deferredDefaultCols, deferredChecks, rebuilt map[string]bool) string {
@@ -1294,7 +1279,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 					if j > 0 {
 						buf.WriteString(", ")
 					}
-					buf.WriteString(quote(expr))
+					buf.WriteString(quoteIndexColumn(expr))
 					appendMigrationDirection(&buf, index.Descending, j)
 				}
 				fmt.Fprintf(&buf, ")%s;\n", indexWithClause(index))
@@ -1333,7 +1318,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 				if j > 0 {
 					buf.WriteString(", ")
 				}
-				fmt.Fprintf(&buf, "%s", quote(expr))
+				fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 				appendMigrationDirection(&buf, indexDiff.NewIndex.Descending, j)
 			}
 			fmt.Fprintf(&buf, ")%s;\n", indexWithClause(indexDiff.NewIndex))
@@ -1354,7 +1339,7 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 			buf.WriteString(addCheckSQL(tableDiff.SchemaName, tableDiff.TableName, checkDiff.NewCheckConstraint))
 		}
 	}
-	return barePseudoColumns(tableDiff.NewTable, buf.String())
+	return buf.String()
 }
 
 func blockingSchemaBoundViewDrop(from *Catalog, diff *SchemaDiff) string {
@@ -3828,7 +3813,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 				if i > 0 {
 					buf.WriteString(", ")
 				}
-				fmt.Fprintf(&buf, "%s", quote(expr))
+				fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 			}
 			buf.WriteString(")")
 		}
@@ -3854,7 +3839,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 			if i > 0 {
 				buf.WriteString(", ")
 			}
-			fmt.Fprintf(&buf, "%s", quote(expr))
+			fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 			appendMigrationDirection(&buf, index.Descending, i)
 		}
 		buf.WriteString(")")
@@ -3864,7 +3849,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 				if i > 0 {
 					buf.WriteString(", ")
 				}
-				buf.WriteString(quote(column))
+				buf.WriteString(quoteIndexColumn(column))
 			}
 			buf.WriteString(")")
 		}
@@ -3973,8 +3958,7 @@ func indexCommentType(index *metadata.IndexMetadata) string {
 }
 
 // writeTriggerState disables a trigger just created, sets the events it fires
-// first or last for and adds its comment,
-// each in a batch of its own that gap follows.
+// first or last for and adds its comment, each in a batch of its own that gap follows.
 func writeTriggerState(out *strings.Builder, schemaName, parentType, parentName string, trigger *metadata.TriggerMetadata, gap string) {
 	// An encrypted trigger's placeholder body creates nothing to change.
 	if !hasRestorableDefinition(trigger.Body) {
@@ -3984,17 +3968,12 @@ func writeTriggerState(out *strings.Builder, schemaName, parentType, parentName 
 		fmt.Fprintf(out, "%s;\nGO\n%s", enableTriggerSQL(schemaName, parentName, trigger.Name, false), gap)
 	}
 	for _, order := range trigger.FiringOrder {
-		writeTriggerOrder(out, schemaName, trigger.Name, order, gap)
+		position, event, _ := strings.Cut(order, " ")
+		fmt.Fprintf(out, "EXEC sp_settriggerorder @triggername = N'%s', @order = '%s', @stmttype = '%s';\nGO\n%s", literal(quote(schemaName)+"."+quote(trigger.Name)), position, event, gap)
 	}
 	if trigger.Comment != "" {
 		fmt.Fprintf(out, "%s;\nGO\n%s", generateChildCommentSQL("ADD", schemaName, parentType, parentName, "TRIGGER", trigger.Name, trigger.Comment), gap)
 	}
-}
-
-// writeTriggerOrder writes an order as FiringOrder states it, FIRST INSERT.
-func writeTriggerOrder(out *strings.Builder, schemaName, triggerName, order, gap string) {
-	position, event, _ := strings.Cut(order, " ")
-	fmt.Fprintf(out, "EXEC sp_settriggerorder @triggername = N'%s', @order = '%s', @stmttype = '%s';\nGO\n%s", literal(quote(schemaName)+"."+quote(triggerName)), position, event, gap)
 }
 
 func enableTriggerSQL(schemaName, parentName, triggerName string, enable bool) string {
@@ -4201,7 +4180,7 @@ func generateSpatialIndexDDL(index *metadata.IndexMetadata, schemaName, tableNam
 		if i > 0 {
 			buf.WriteString(", ")
 		}
-		fmt.Fprintf(&buf, "%s", quote(expr))
+		fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 	}
 	buf.WriteString(")")
 	if index.SpatialConfig == nil || index.SpatialConfig.Tessellation == nil {

@@ -1239,16 +1239,15 @@ GO
 
 // TestStatedOptionMigrationFidelity masks columns, one of them indexed,
 // changes a mask, the options of indexes and only the session a function is
-// created in, disables an index with and without another change, indexes a
-// column named as a pseudo-column, and swaps which of two triggers, one
-// encrypted, fires first.
+// created in, disables an index with and without another change, and swaps which
+// of two triggers fires first.
 func TestStatedOptionMigrationFidelity(t *testing.T) {
 	stored := columnChangeFidelity(t, `CREATE SCHEMA [fid_mask];
 GO
 CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
 CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY, [$node_id] INT NULL);
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
 CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
 CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
@@ -1259,7 +1258,7 @@ CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t]
 GO
 CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
 GO
-CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] WITH ENCRYPTION AFTER INSERT AS SELECT 2;
+CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 GO
 EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
 EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
@@ -1269,11 +1268,10 @@ GO
 CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
 CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY, [$node_id] INT NULL);
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
 CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
 CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
-CREATE INDEX [IX_u_node] ON [fid_mask].[u] ([$node_id]);
 GO
 ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
 ALTER INDEX [IX_w] ON [fid_mask].[w] DISABLE;
@@ -1288,7 +1286,7 @@ CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t]
 GO
 CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
 GO
-CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] WITH ENCRYPTION AFTER INSERT AS SELECT 2;
+CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 GO
 EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
 EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';

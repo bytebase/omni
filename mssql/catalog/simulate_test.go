@@ -524,14 +524,6 @@ func simulationOmni(fx simulate.Fixture, statement string, engine simulate.Answe
 	if err != nil {
 		return simulate.Omni{Why: fmt.Sprintf("the catalog does not load what SQL Server stores: %v", err)}
 	}
-	// The judge does not read whether an index is disabled.
-	for _, schema := range c.schemas {
-		for _, table := range schema.Tables {
-			for _, index := range table.Indexes {
-				index.Disabled = false
-			}
-		}
-	}
 	there := Diff(c, want)
 	back := Diff(want, c)
 	if there.IsEmpty() && back.IsEmpty() {

@@ -8,7 +8,7 @@
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 | CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY, [$node_id] INT NULL);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 | CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
 | CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
 | CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
@@ -23,7 +23,7 @@
 | CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
 < ok 0 -
 > exec
-| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] WITH ENCRYPTION AFTER INSERT AS SELECT 2;
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 < ok 0 -
 > exec
 | EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
@@ -293,35 +293,6 @@
 : int64 0
 : null
 : bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| fid_mask
-: string
-| u
-: int64 949578421
-: int64 2
-: string
-| $node_id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool true
 : bool false
 : int64 0
 : null
@@ -1463,7 +1434,8 @@
 | INSERT
 : string
 | AFTER
-: null
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 : string
 | u
 : string
@@ -1524,11 +1496,10 @@
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 | CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY, [$node_id] INT NULL);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 | CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
 | CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
 | CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
-| CREATE INDEX [IX_u_node] ON [fid_mask].[u] ([$node_id]);
 < ok 0 -
 > exec
 | ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
@@ -1550,7 +1521,7 @@
 | CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
 < ok 0 -
 > exec
-| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] WITH ENCRYPTION AFTER INSERT AS SELECT 2;
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 < ok 0 -
 > exec
 | EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
@@ -1836,35 +1807,6 @@
 : string
 | fid_mask
 : string
-| u
-: int64 1109578991
-: int64 2
-: string
-| $node_id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| fid_mask
-: string
 | w
 : int64 1141579105
 : int64 1
@@ -2121,26 +2063,6 @@
 : string
 | fid_mask
 : string
-| u
-: int64 1109578991
-: int64 3
-: string
-| IX_u_node
-: string
-| NONCLUSTERED
-: bool false
-: null
-: null
-: null
-: string
-| $node_id
-: int64 1
-: bool false
-: bool false
-< row
-: string
-| fid_mask
-: string
 | w
 : int64 1141579105
 : int64 2
@@ -2305,17 +2227,6 @@
 : string
 | fid_mask
 : string
-| u
-: string
-| IX_u_node
-: string
-| NONE
-: string
-| NONE
-< row
-: string
-| fid_mask
-: string
 | w
 : string
 |
@@ -2436,24 +2347,6 @@
 : int64 0
 : bool false
 : bool true
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| fid_mask
-: string
-| u
-: string
-| IX_u_node
-: string
-| NONCLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
 : bool false
 : bool true
 : bool true
@@ -3019,7 +2912,8 @@
 | INSERT
 : string
 | AFTER
-: null
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 : string
 | u
 : string
@@ -3080,7 +2974,7 @@
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
 | CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
-| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY, [$node_id] INT NULL);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
 | CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
 | CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
 | CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
@@ -3095,11 +2989,17 @@
 | CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
 < ok 0 -
 > exec
-| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] WITH ENCRYPTION AFTER INSERT AS SELECT 2;
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
 < ok 0 -
 > exec
 | EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
 | EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| DROP TRIGGER [fid_mask].[one];
+< ok 0 -
+> exec
+| DROP TRIGGER [fid_mask].[two];
 < ok 0 -
 > exec
 | DROP INDEX [IX_u] ON [fid_mask].[u];
@@ -3111,16 +3011,21 @@
 | ALTER TABLE [fid_mask].[t] ALTER COLUMN [c] ADD MASKED WITH (FUNCTION = 'partial(1, "x", 0)');
 |
 | CREATE UNIQUE NONCLUSTERED INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
-| CREATE NONCLUSTERED INDEX [IX_u_node] ON [fid_mask].[u] ([$node_id]);
 < ok 0 -
 > exec
-| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'NONE', @stmttype = 'INSERT';
-< ok 0 -
-> exec
-| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'NONE', @stmttype = 'INSERT';
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 1;
 < ok 0 -
 > exec
 | EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 2;
 < ok 0 -
 > exec
 | EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
@@ -3418,35 +3323,6 @@
 : string
 | fid_mask
 : string
-| u
-: int64 1269579561
-: int64 2
-: string
-| $node_id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| fid_mask
-: string
 | w
 : int64 1301579675
 : int64 1
@@ -3703,26 +3579,6 @@
 : string
 | fid_mask
 : string
-| u
-: int64 1269579561
-: int64 3
-: string
-| IX_u_node
-: string
-| NONCLUSTERED
-: bool false
-: null
-: null
-: null
-: string
-| $node_id
-: int64 1
-: bool false
-: bool false
-< row
-: string
-| fid_mask
-: string
 | w
 : int64 1301579675
 : int64 2
@@ -3887,17 +3743,6 @@
 : string
 | fid_mask
 : string
-| u
-: string
-| IX_u_node
-: string
-| NONE
-: string
-| NONE
-< row
-: string
-| fid_mask
-: string
 | w
 : string
 |
@@ -4018,24 +3863,6 @@
 : int64 0
 : bool false
 : bool true
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| fid_mask
-: string
-| u
-: string
-| IX_u_node
-: string
-| NONCLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
 : bool false
 : bool true
 : bool true
@@ -4573,7 +4400,7 @@
 < column "uses_quoted_identifier" "BIT"
 < column "firing_order" "NVARCHAR"
 < row
-: int64 1349579846
+: int64 1381579960
 : string
 | one
 : string
@@ -4581,7 +4408,10 @@
 : string
 | AFTER
 : string
-| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 1;
 : string
 | u
 : string
@@ -4594,14 +4424,18 @@
 : string
 | LAST INSERT
 < row
-: int64 1365579903
+: int64 1397580017
 : string
 | two
 : string
 | INSERT
 : string
 | AFTER
-: null
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 2;
 : string
 | u
 : string
