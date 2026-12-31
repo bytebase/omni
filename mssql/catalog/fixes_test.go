@@ -2898,10 +2898,10 @@ func TestDefinitionLeavesEncryptedTriggerStateOut(t *testing.T) {
 	require.NotContains(t, def, "'TRIGGER', 'tr'")
 }
 
-// TestMigrationKeepsAnEncryptedTrigger: nothing can create it again, so another
-// firing order does not drop it.
-func TestMigrationKeepsAnEncryptedTrigger(t *testing.T) {
-	load := func(order string) *Catalog {
+// TestMigrationKeepsEncryptedModules: nothing can create one again, so another
+// firing order or session does not drop it.
+func TestMigrationKeepsEncryptedModules(t *testing.T) {
+	load := func(order, session string) *Catalog {
 		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 			Name: "dbo",
 			Tables: []*metadata.TableMetadata{{
@@ -2909,9 +2909,10 @@ func TestMigrationKeepsAnEncryptedTrigger(t *testing.T) {
 				Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int"}},
 				Triggers: []*metadata.TriggerMetadata{{Name: "tr", Body: "/* Definition of trigger dbo.t.tr is encrypted. */", FiringOrder: []string{order}}},
 			}},
+			Functions: []*metadata.FunctionMetadata{{Name: "f", Definition: "/* Definition of function dbo.f is encrypted. */", SqlMode: session}},
 		}}})
 	}
-	from, to := load("FIRST INSERT"), load("LAST INSERT")
+	from, to := load("FIRST INSERT", ""), load("LAST INSERT", "QUOTED_IDENTIFIER OFF")
 	require.True(t, GenerateMigration(from, to, Diff(from, to)).IsEmpty())
 }
 

@@ -1248,8 +1248,9 @@ func functionsEqual(a, b *metadata.FunctionMetadata) bool {
 	return a.CharacterSetClient == b.CharacterSetClient &&
 		a.CollationConnection == b.CollationConnection &&
 		a.DatabaseCollation == b.DatabaseCollation &&
-		// SQL and an older sync state no session, which says nothing of it.
-		(b.SqlMode == "" || a.SqlMode == b.SqlMode) &&
+		// SQL and an older sync state no session, which says nothing of it, and
+		// nothing can create an encrypted function again.
+		(b.SqlMode == "" || a.SqlMode == b.SqlMode || !hasRestorableDefinition(b.Definition)) &&
 		a.Comment == b.Comment
 }
 
