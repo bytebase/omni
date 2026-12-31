@@ -94,7 +94,7 @@ func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
 		}},
 	})
 	table.Databricks = &metadatapb.DatabricksTableMetadata{
-		Format: "ICEBERG", Options: map[string]string{"o": "1"}, ClusterColumns: []string{"`s`.`x`"},
+		Format: "ICEBERG", ReaderOptions: map[string]string{"o": "1"}, ClusterColumns: []string{"`s`.`x`"},
 		Collation: "UTF8_LCASE", Properties: map[string]string{"b": "2", "a": "1"},
 		RowFilter: &metadatapb.DatabricksPolicyMetadata{Function: "cat.s.f", Arguments: []string{"`i`"}},
 	}

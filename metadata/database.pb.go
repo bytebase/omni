@@ -1521,7 +1521,7 @@ type SnowflakeMetadata struct {
 	// The clauses of the object's CREATE that no other field holds, such as
 	// CLUSTER BY (A) or CHANGE_TRACKING=TRUE. A schema's are the parameters set on
 	// it.
-	Options []string `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty"`
+	Clauses []string `protobuf:"bytes,8,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// The tags and the policies set on the object, each as the ALTER that sets it
 	// writes it after the object's name: SET TAG S.T='v', or ADD ROW ACCESS POLICY
 	// S.P ON (A).
@@ -1580,9 +1580,9 @@ func (x *SnowflakeMetadata) GetKind() string {
 	return ""
 }
 
-func (x *SnowflakeMetadata) GetOptions() []string {
+func (x *SnowflakeMetadata) GetClauses() []string {
 	if x != nil {
-		return x.Options
+		return x.Clauses
 	}
 	return nil
 }
@@ -3685,10 +3685,10 @@ type TriggerMetadata struct {
 	Condition string `protobuf:"bytes,13,opt,name=condition,proto3" json:"condition,omitempty"`
 	// The names it gives the old and new rows, such as OLD TABLE AS o.
 	Referencing string `protobuf:"bytes,14,opt,name=referencing,proto3" json:"referencing,omitempty"`
-	// Its rarer clauses, as the statement writes them: DEFERRABLE INITIALLY
-	// DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle, WITH EXECUTE
-	// AS and NOT FOR REPLICATION of SQL Server.
-	Options       string `protobuf:"bytes,15,opt,name=options,proto3" json:"options,omitempty"`
+	// Its rarer clauses, as the statement writes them, each one entry: DEFERRABLE
+	// INITIALLY DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle,
+	// WITH EXECUTE AS and NOT FOR REPLICATION of SQL Server.
+	Clauses       []string `protobuf:"bytes,16,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -3814,11 +3814,11 @@ func (x *TriggerMetadata) GetReferencing() string {
 	return ""
 }
 
-func (x *TriggerMetadata) GetOptions() string {
+func (x *TriggerMetadata) GetClauses() []string {
 	if x != nil {
-		return x.Options
+		return x.Clauses
 	}
-	return ""
+	return nil
 }
 
 // RuleMetadata is the metadata for PostgreSQL rules.
@@ -3957,7 +3957,7 @@ type TaskMetadata struct {
 	Body string `protobuf:"bytes,11,opt,name=body,proto3" json:"body,omitempty"`
 	// The clauses of the task's CREATE that no other field holds, such as
 	// USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
-	Options       []string `protobuf:"bytes,12,rep,name=options,proto3" json:"options,omitempty"`
+	Clauses       []string `protobuf:"bytes,13,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -4070,9 +4070,9 @@ func (x *TaskMetadata) GetBody() string {
 	return ""
 }
 
-func (x *TaskMetadata) GetOptions() []string {
+func (x *TaskMetadata) GetClauses() []string {
 	if x != nil {
-		return x.Options
+		return x.Clauses
 	}
 	return nil
 }
@@ -5384,7 +5384,7 @@ type DatabricksTableMetadata struct {
 	// Empty for a view, and where the server states none.
 	Format string `protobuf:"bytes,1,opt,name=format,proto3" json:"format,omitempty"`
 	// The options of the format's reader (OPTIONS), by name.
-	Options map[string]string `protobuf:"bytes,2,rep,name=options,proto3" json:"options,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	ReaderOptions map[string]string `protobuf:"bytes,15,rep,name=reader_options,json=readerOptions,proto3" json:"reader_options,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	// The names of the columns the table is partitioned by.
 	PartitionColumns []string `protobuf:"bytes,3,rep,name=partition_columns,json=partitionColumns,proto3" json:"partition_columns,omitempty"`
 	// What the table is clustered by: a column or a field in one, as SQL, such as
@@ -5456,9 +5456,9 @@ func (x *DatabricksTableMetadata) GetFormat() string {
 	return ""
 }
 
-func (x *DatabricksTableMetadata) GetOptions() map[string]string {
+func (x *DatabricksTableMetadata) GetReaderOptions() map[string]string {
 	if x != nil {
-		return x.Options
+		return x.ReaderOptions
 	}
 	return nil
 }
@@ -5999,7 +5999,7 @@ type HiveConstraintMetadata struct {
 	ReferencedColumns  []string `protobuf:"bytes,7,rep,name=referenced_columns,json=referencedColumns,proto3" json:"referenced_columns,omitempty"`
 	// Whether Hive enforces the constraint and plans queries by it, such as
 	// DISABLE NOVALIDATE RELY.
-	Options       string `protobuf:"bytes,8,opt,name=options,proto3" json:"options,omitempty"`
+	Clauses       []string `protobuf:"bytes,9,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6083,11 +6083,11 @@ func (x *HiveConstraintMetadata) GetReferencedColumns() []string {
 	return nil
 }
 
-func (x *HiveConstraintMetadata) GetOptions() string {
+func (x *HiveConstraintMetadata) GetClauses() []string {
 	if x != nil {
-		return x.Options
+		return x.Clauses
 	}
-	return ""
+	return nil
 }
 
 type HivePartitionMetadata struct {
@@ -8024,9 +8024,9 @@ type ViewMetadata struct {
 	Hive *HiveTableMetadata `protobuf:"bytes,15,opt,name=hive,proto3" json:"hive,omitempty"`
 	// What only Databricks states of the view, as TableMetadata.databricks.
 	Databricks *DatabricksTableMetadata `protobuf:"bytes,16,opt,name=databricks,proto3" json:"databricks,omitempty"`
-	// Its rarer clauses, as the statement writes them: WITH SCHEMABINDING,
-	// VIEW_METADATA of SQL Server.
-	Options string `protobuf:"bytes,17,opt,name=options,proto3" json:"options,omitempty"`
+	// Its rarer clauses, as the statement writes them, each one entry: WITH
+	// SCHEMABINDING, VIEW_METADATA of SQL Server.
+	Clauses []string `protobuf:"bytes,21,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// Whether the statement lists the names of the columns after the view's name
 	// (SQL Server). They are those of columns.
 	ListsColumns bool `protobuf:"varint,18,opt,name=lists_columns,json=listsColumns,proto3" json:"lists_columns,omitempty"`
@@ -8181,11 +8181,11 @@ func (x *ViewMetadata) GetDatabricks() *DatabricksTableMetadata {
 	return nil
 }
 
-func (x *ViewMetadata) GetOptions() string {
+func (x *ViewMetadata) GetClauses() []string {
 	if x != nil {
-		return x.Options
+		return x.Clauses
 	}
-	return ""
+	return nil
 }
 
 func (x *ViewMetadata) GetListsColumns() bool {
@@ -10563,10 +10563,10 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x06models\x18\x1a \x03(\v2\x1c.omni.metadata.ModelMetadataR\x06models\x12M\n" +
 	"\x0fproperty_graphs\x18\x1b \x03(\v2$.omni.metadata.PropertyGraphMetadataR\x0epropertyGraphs\x12>\n" +
 	"\tsnowflake\x18\x1c \x01(\v2 .omni.metadata.SnowflakeMetadataR\tsnowflake\x12B\n" +
-	"\rother_objects\x18\x1d \x03(\v2\x1d.omni.metadata.ObjectMetadataR\fotherObjects\"\xde\x02\n" +
+	"\rother_objects\x18\x1d \x03(\v2\x1d.omni.metadata.ObjectMetadataR\fotherObjects\"\xed\x02\n" +
 	"\x11SnowflakeMetadata\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x18\n" +
-	"\aoptions\x18\x02 \x03(\tR\aoptions\x12 \n" +
+	"\aclauses\x18\b \x03(\tR\aclauses\x12 \n" +
 	"\vattachments\x18\x03 \x03(\tR\vattachments\x12\x14\n" +
 	"\x05query\x18\x04 \x01(\tR\x05query\x12B\n" +
 	"\amissing\x18\x05 \x01(\x0e2(.omni.metadata.SnowflakeMetadata.MissingR\amissing\x12'\n" +
@@ -10575,7 +10575,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\aMissing\x12\x17\n" +
 	"\x13MISSING_UNSPECIFIED\x10\x00\x12\x17\n" +
 	"\x13MISSING_NOT_VISIBLE\x10\x01\x12\x14\n" +
-	"\x10MISSING_NOT_READ\x10\x02\"\xb1\x01\n" +
+	"\x10MISSING_NOT_READ\x10\x02J\x04\b\x02\x10\x03R\aoptions\"\xb1\x01\n" +
 	"\x0eObjectMetadata\x12\x12\n" +
 	"\x04type\x18\x01 \x01(\tR\x04type\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1e\n" +
@@ -10759,7 +10759,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bunlogged\x18\x14 \x01(\bR\bunlogged\x12&\n" +
 	"\x0fnode_cache_size\x18\x15 \x01(\tR\rnodeCacheSize\x12\x18\n" +
 	"\avirtual\x18\x16 \x01(\bR\avirtual\x12\x18\n" +
-	"\aoptions\x18\x17 \x03(\tR\aoptions\"\xb0\x03\n" +
+	"\aoptions\x18\x17 \x03(\tR\aoptions\"\xbf\x03\n" +
 	"\x0fTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x03 \x01(\tR\x05event\x12\x16\n" +
@@ -10775,7 +10775,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x05level\x18\f \x01(\tR\x05level\x12\x1c\n" +
 	"\tcondition\x18\r \x01(\tR\tcondition\x12 \n" +
 	"\vreferencing\x18\x0e \x01(\tR\vreferencing\x12\x18\n" +
-	"\aoptions\x18\x0f \x01(\tR\aoptionsJ\x04\b\x02\x10\x03\"\xd0\x01\n" +
+	"\aclauses\x18\x10 \x03(\tR\aclausesJ\x04\b\x02\x10\x03J\x04\b\x0f\x10\x10R\aoptions\"\xd0\x01\n" +
 	"\fRuleMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x1c\n" +
@@ -10787,7 +10787,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"is_enabled\x18\x06 \x01(\bR\tisEnabled\x12\"\n" +
 	"\n" +
 	"definition\x18\a \x01(\tB\x02\x18\x01R\n" +
-	"definition\"\xb1\x03\n" +
+	"definition\"\xc0\x03\n" +
 	"\fTaskMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x0e\n" +
 	"\x02id\x18\x02 \x01(\tR\x02id\x12\x14\n" +
@@ -10803,11 +10803,11 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	" \x01(\tB\x02\x18\x01R\n" +
 	"definition\x12\x12\n" +
 	"\x04body\x18\v \x01(\tR\x04body\x12\x18\n" +
-	"\aoptions\x18\f \x03(\tR\aoptions\"F\n" +
+	"\aclauses\x18\r \x03(\tR\aclauses\"F\n" +
 	"\x05State\x12\x15\n" +
 	"\x11STATE_UNSPECIFIED\x10\x00\x12\x11\n" +
 	"\rSTATE_STARTED\x10\x01\x12\x13\n" +
-	"\x0fSTATE_SUSPENDED\x10\x02\"\x84\x04\n" +
+	"\x0fSTATE_SUSPENDED\x10\x02J\x04\b\f\x10\rR\aoptions\"\x84\x04\n" +
 	"\x0eStreamMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1d\n" +
 	"\n" +
@@ -10974,10 +10974,10 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x12dictionary_options\x18\a \x03(\tR\x11dictionaryOptions\x1a;\n" +
 	"\rSettingsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xb4\x06\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xdc\x06\n" +
 	"\x17DatabricksTableMetadata\x12\x16\n" +
-	"\x06format\x18\x01 \x01(\tR\x06format\x12M\n" +
-	"\aoptions\x18\x02 \x03(\v23.omni.metadata.DatabricksTableMetadata.OptionsEntryR\aoptions\x12+\n" +
+	"\x06format\x18\x01 \x01(\tR\x06format\x12`\n" +
+	"\x0ereader_options\x18\x0f \x03(\v29.omni.metadata.DatabricksTableMetadata.ReaderOptionsEntryR\rreaderOptions\x12+\n" +
 	"\x11partition_columns\x18\x03 \x03(\tR\x10partitionColumns\x12'\n" +
 	"\x0fcluster_columns\x18\x04 \x03(\tR\x0eclusterColumns\x12&\n" +
 	"\x0fcluster_by_auto\x18\x05 \x01(\bR\rclusterByAuto\x12\x1a\n" +
@@ -10995,13 +10995,13 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\vmetric_view\x18\f \x01(\bR\n" +
 	"metricView\x12'\n" +
 	"\x0fstreaming_table\x18\r \x01(\bR\x0estreamingTable\x12%\n" +
-	"\x0erefresh_policy\x18\x0e \x01(\tR\rrefreshPolicy\x1a:\n" +
-	"\fOptionsEntry\x12\x10\n" +
+	"\x0erefresh_policy\x18\x0e \x01(\tR\rrefreshPolicy\x1a@\n" +
+	"\x12ReaderOptionsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a=\n" +
 	"\x0fPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"T\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b\x02\x10\x03R\aoptions\"T\n" +
 	"\x18DatabricksPolicyMetadata\x12\x1a\n" +
 	"\bfunction\x18\x01 \x01(\tR\bfunction\x12\x1c\n" +
 	"\targuments\x18\x02 \x03(\tR\targuments\"R\n" +
@@ -11045,7 +11045,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"descending\x18\x02 \x01(\bR\n" +
 	"descending\"2\n" +
 	"\x18HiveSkewedValuesMetadata\x12\x16\n" +
-	"\x06values\x18\x01 \x03(\tR\x06values\"\x9f\x02\n" +
+	"\x06values\x18\x01 \x03(\tR\x06values\"\xae\x02\n" +
 	"\x16HiveConstraintMetadata\x12\x12\n" +
 	"\x04kind\x18\x01 \x01(\tR\x04kind\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
@@ -11056,7 +11056,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x13referenced_database\x18\x05 \x01(\tR\x12referencedDatabase\x12)\n" +
 	"\x10referenced_table\x18\x06 \x01(\tR\x0freferencedTable\x12-\n" +
 	"\x12referenced_columns\x18\a \x03(\tR\x11referencedColumns\x12\x18\n" +
-	"\aoptions\x18\b \x01(\tR\aoptions\"\x90\x03\n" +
+	"\aclauses\x18\t \x03(\tR\aclausesJ\x04\b\b\x10\tR\aoptions\"\x90\x03\n" +
 	"\x15HivePartitionMetadata\x12\x1a\n" +
 	"\blocation\x18\x01 \x01(\tR\blocation\x12\x14\n" +
 	"\x05serde\x18\x02 \x01(\tR\x05serde\x12!\n" +
@@ -11267,7 +11267,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fTYPE_VIRTUAL\x10\x01\x12\x0f\n" +
-	"\vTYPE_STORED\x10\x02\"\x8d\a\n" +
+	"\vTYPE_STORED\x10\x02\"\x9c\a\n" +
 	"\fViewMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -11290,10 +11290,10 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\n" +
 	"databricks\x18\x10 \x01(\v2&.omni.metadata.DatabricksTableMetadataR\n" +
 	"databricks\x12\x18\n" +
-	"\aoptions\x18\x11 \x01(\tR\aoptions\x12#\n" +
+	"\aclauses\x18\x15 \x03(\tR\aclauses\x12#\n" +
 	"\rlists_columns\x18\x12 \x01(\bR\flistsColumns\x12<\n" +
 	"\amongodb\x18\x13 \x01(\v2\".omni.metadata.MongoDBViewMetadataR\amongodb\x12)\n" +
-	"\x10security_barrier\x18\x14 \x01(\bR\x0fsecurityBarrier\"d\n" +
+	"\x10security_barrier\x18\x14 \x01(\bR\x0fsecurityBarrierJ\x04\b\x11\x10\x12R\aoptions\"d\n" +
 	"\x13MongoDBViewMetadata\x12\x17\n" +
 	"\aview_on\x18\x01 \x01(\tR\x06viewOn\x12\x1a\n" +
 	"\bpipeline\x18\x02 \x01(\tR\bpipeline\x12\x18\n" +
@@ -11641,7 +11641,7 @@ var file_omni_metadata_database_proto_goTypes = []any{
 	nil,                                        // 93: omni.metadata.TableLayoutMetadata.PropertiesEntry
 	nil,                                        // 94: omni.metadata.ClickHouseTableMetadata.SettingsEntry
 	nil,                                        // 95: omni.metadata.ClickHouseColumnMetadata.SettingsEntry
-	nil,                                        // 96: omni.metadata.DatabricksTableMetadata.OptionsEntry
+	nil,                                        // 96: omni.metadata.DatabricksTableMetadata.ReaderOptionsEntry
 	nil,                                        // 97: omni.metadata.DatabricksTableMetadata.PropertiesEntry
 	nil,                                        // 98: omni.metadata.HiveTableMetadata.SerdePropertiesEntry
 	nil,                                        // 99: omni.metadata.HiveTableMetadata.PropertiesEntry
@@ -11736,7 +11736,7 @@ var file_omni_metadata_database_proto_depIdxs = []int32{
 	47,  // 83: omni.metadata.ClickHouseTableMetadata.dictionary:type_name -> omni.metadata.ClickHouseDictionaryMetadata
 	48,  // 84: omni.metadata.ClickHouseTableMetadata.materialized_view:type_name -> omni.metadata.ClickHouseMaterializedViewMetadata
 	95,  // 85: omni.metadata.ClickHouseColumnMetadata.settings:type_name -> omni.metadata.ClickHouseColumnMetadata.SettingsEntry
-	96,  // 86: omni.metadata.DatabricksTableMetadata.options:type_name -> omni.metadata.DatabricksTableMetadata.OptionsEntry
+	96,  // 86: omni.metadata.DatabricksTableMetadata.reader_options:type_name -> omni.metadata.DatabricksTableMetadata.ReaderOptionsEntry
 	51,  // 87: omni.metadata.DatabricksTableMetadata.row_filter:type_name -> omni.metadata.DatabricksPolicyMetadata
 	97,  // 88: omni.metadata.DatabricksTableMetadata.properties:type_name -> omni.metadata.DatabricksTableMetadata.PropertiesEntry
 	52,  // 89: omni.metadata.DatabricksTableMetadata.constraints:type_name -> omni.metadata.DatabricksConstraintMetadata

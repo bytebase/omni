@@ -31,7 +31,7 @@ func tableStatements(database, name, comment string, external bool, columns []*m
 		case "FOREIGN KEY":
 			foreignKeys = append(foreignKeys, "ALTER TABLE "+table+" ADD CONSTRAINT "+quoteIdentifier(c.GetName())+
 				" FOREIGN KEY ("+quoteIdentifiers(c.GetColumns())+") REFERENCES "+quoteIdentifier(c.GetReferencedDatabase())+"."+
-				quoteIdentifier(c.GetReferencedTable())+"("+quoteIdentifiers(c.GetReferencedColumns())+") "+c.GetOptions())
+				quoteIdentifier(c.GetReferencedTable())+"("+quoteIdentifiers(c.GetReferencedColumns())+") "+strings.Join(c.GetClauses(), " "))
 			continue
 		case "NOT NULL", "DEFAULT", "CHECK":
 			if len(c.GetColumns()) == 0 {
@@ -52,14 +52,14 @@ func tableStatements(database, name, comment string, external bool, columns []*m
 		default:
 			return "", nil, nil, fmt.Errorf("constraint %q is of an unknown kind %q", c.GetName(), c.GetKind())
 		}
-		local = append(local, "ALTER TABLE "+table+" ADD CONSTRAINT "+quoteIdentifier(c.GetName())+" "+clause+" "+c.GetOptions())
+		local = append(local, "ALTER TABLE "+table+" ADD CONSTRAINT "+quoteIdentifier(c.GetName())+" "+clause+" "+strings.Join(c.GetClauses(), " "))
 	}
 
 	// Hive 4 stores a CREATE TABLE as an external table and marks it so. Only
 	// that statement takes a constraint that it enforces.
 	if external && hive.GetProperties()["TRANSLATED_TO_EXTERNAL"] == "TRUE" {
 		for _, c := range inline {
-			external = external && c.GetOptions() == disabledRely
+			external = external && strings.Join(c.GetClauses(), " ") == disabledRely
 		}
 	}
 	var b strings.Builder
@@ -106,7 +106,7 @@ func columnList(columns []*metadatapb.ColumnMetadata, constraints map[string]*me
 func columnDefinition(column *metadatapb.ColumnMetadata, constraint *metadatapb.HiveConstraintMetadata) string {
 	definition := quoteIdentifier(column.GetName()) + " " + quoteType(column.GetType())
 	if constraint != nil {
-		definition += " CONSTRAINT " + quoteIdentifier(constraint.GetName()) + " " + constraintClause(constraint) + " " + constraint.GetOptions()
+		definition += " CONSTRAINT " + quoteIdentifier(constraint.GetName()) + " " + constraintClause(constraint) + " " + strings.Join(constraint.GetClauses(), " ")
 	}
 	if column.GetComment() != "" {
 		definition += " COMMENT " + quoteString(column.GetComment())

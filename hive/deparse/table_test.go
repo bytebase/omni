@@ -30,7 +30,7 @@ func TestQuoteType(t *testing.T) {
 func TestTableStatementsConstraints(t *testing.T) {
 	columns := []*metadatapb.ColumnMetadata{{Name: "a", Type: "int", Comment: "c"}, {Name: "b", Type: "int"}}
 	constraint := func(kind, name, options string, columns ...string) *metadatapb.HiveConstraintMetadata {
-		return &metadatapb.HiveConstraintMetadata{Kind: kind, Name: name, Options: options, Columns: columns, Expression: "1"}
+		return &metadatapb.HiveConstraintMetadata{Kind: kind, Name: name, Clauses: []string{options}, Columns: columns, Expression: "1"}
 	}
 	translated := map[string]string{"TRANSLATED_TO_EXTERNAL": "TRUE"}
 

@@ -165,7 +165,7 @@ func writeClauses(b *strings.Builder, r relation) {
 	if format := r.stated.GetFormat(); format != "" {
 		fmt.Fprintf(b, "\nUSING %s", format)
 	}
-	writePairs(b, "OPTIONS", r.stated.GetOptions())
+	writePairs(b, "OPTIONS", r.stated.GetReaderOptions())
 	if columns := r.stated.GetPartitionColumns(); len(columns) > 0 {
 		quoted := make([]string, len(columns))
 		for i, column := range columns {

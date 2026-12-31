@@ -138,7 +138,7 @@ func (info *TableInfo) hiveTable(stated *tableStatement) (*metadatapb.HiveTableM
 		// a CHECK only while it is enabled. What it says of one it leaves out is
 		// taken to be that it is neither: enforcing a constraint the source may
 		// not enforce would refuse rows the source holds.
-		c.Options = "DISABLE NOVALIDATE NORELY"
+		c.Clauses = []string{"DISABLE NOVALIDATE NORELY"}
 	}
 	for _, s := range stated.constraints {
 		i := slices.IndexFunc(hive.Constraints, func(c *metadatapb.HiveConstraintMetadata) bool {
@@ -150,7 +150,7 @@ func (info *TableInfo) hiveTable(stated *tableStatement) (*metadatapb.HiveTableM
 		if i < 0 {
 			return nil, fmt.Errorf("constraint %q of column %q is not described", s.name, s.column)
 		}
-		hive.Constraints[i].Options = s.options
+		hive.Constraints[i].Clauses = []string{s.options}
 	}
 	return hive, nil
 }

@@ -66,7 +66,6 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 		Name:        tokens[name].Str,
 		Timing:      strings.ToUpper(text(name+1, event)),
 		Event:       text(event, on),
-		Options:     text(clauses, referencing),
 		Referencing: text(referencing+1, level),
 		Level:       "STATEMENT",
 		Condition:   text(when+2, execute-1),
@@ -75,9 +74,12 @@ func TriggerParts(statement string) (trigger *metadatapb.TriggerMetadata, ok boo
 	if level < when && tokens[when-1].Type == pgparser.ROW {
 		trigger.Level = "ROW"
 	}
-	if trigger.Options == "" && name > 1 && tokens[name-2].Type == pgparser.CONSTRAINT {
+	switch {
+	case clauses < referencing:
+		trigger.Clauses = []string{text(clauses, referencing)}
+	case name > 1 && tokens[name-2].Type == pgparser.CONSTRAINT:
 		// The default, as the server states it.
-		trigger.Options = "NOT DEFERRABLE INITIALLY IMMEDIATE"
+		trigger.Clauses = []string{"NOT DEFERRABLE INITIALLY IMMEDIATE"}
 	}
 	return trigger, true
 }
@@ -91,14 +93,14 @@ func TriggerStatement(schema, relation string, trigger *metadatapb.TriggerMetada
 	}
 	var b strings.Builder
 	b.WriteString("CREATE ")
-	// A constraint trigger always has options, and no other trigger does.
-	if trigger.GetOptions() != "" {
+	// A constraint trigger always has a clause, and no other trigger does.
+	if len(trigger.GetClauses()) > 0 {
 		b.WriteString("CONSTRAINT ")
 	}
 	b.WriteString("TRIGGER " + quoteIdentifier(trigger.GetName()) + " " + trigger.GetTiming() + " " + trigger.GetEvent())
 	b.WriteString(" ON " + quoteIdentifier(schema) + "." + quoteIdentifier(relation) + " ")
-	if trigger.GetOptions() != "" {
-		b.WriteString(trigger.GetOptions() + " ")
+	for _, clause := range trigger.GetClauses() {
+		b.WriteString(clause + " ")
 	}
 	if trigger.GetReferencing() != "" {
 		b.WriteString("REFERENCING " + trigger.GetReferencing() + " ")

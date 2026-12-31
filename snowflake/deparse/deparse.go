@@ -85,7 +85,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 // addSchema adds a schema and its objects.
 func (d *definition) addSchema(schema *metadatapb.SchemaMetadata) {
 	name := schema.GetName()
-	options := schema.GetSnowflake().GetOptions()
+	options := schema.GetSnowflake().GetClauses()
 	managed := slices.Contains(options, "WITH MANAGED ACCESS")
 	switch {
 	case name != publicSchema:
@@ -302,8 +302,8 @@ func (d *definition) addTable(schema string, table table) {
 			stmt += " (\n\t" + strings.Join(elements, ",\n\t") + "\n)"
 		}
 	}
-	for _, option := range table.GetSnowflake().GetOptions() {
-		stmt += "\n" + option
+	for _, clause := range table.GetSnowflake().GetClauses() {
+		stmt += "\n" + clause
 	}
 	if table.GetComment() != "" {
 		stmt += "\nCOMMENT=" + quoteLiteral(table.GetComment())
@@ -487,8 +487,8 @@ func (d *definition) addView(kind, schema string, v view) {
 	if len(columns) > 0 {
 		stmt += " (\n\t" + strings.Join(columns, ",\n\t") + "\n)"
 	}
-	for _, option := range v.GetSnowflake().GetOptions() {
-		stmt += "\n" + option
+	for _, clause := range v.GetSnowflake().GetClauses() {
+		stmt += "\n" + clause
 	}
 	if v.GetComment() != "" {
 		stmt += "\nCOMMENT=" + quoteLiteral(v.GetComment())
@@ -610,7 +610,7 @@ func task(schema string, task *metadatapb.TaskMetadata) string {
 		return comment("The metadata does not hold the SQL this object runs", "TASK", schema, task.GetName())
 	}
 	var attached, options, runAs string
-	for _, option := range task.GetOptions() {
+	for _, option := range task.GetClauses() {
 		switch upper := strings.ToUpper(option); {
 		case strings.HasPrefix(upper, "WITH "):
 			attached = "\n " + option

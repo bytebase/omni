@@ -216,7 +216,7 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 			ExternalTables: []*metadatapb.ExternalTableMetadata{
 				{Name: "external", Comment: "about external", Columns: typed, Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Location: "s3://bucket/it's"}},
 				{Name: "files", Comment: "about files", Columns: typed, Databricks: &metadatapb.DatabricksTableMetadata{
-					Format: "PARQUET", Options: map[string]string{"mergeSchema": "true"}, Location: "s3://bucket/files",
+					Format: "PARQUET", ReaderOptions: map[string]string{"mergeSchema": "true"}, Location: "s3://bucket/files",
 				}},
 			},
 			Views: []*metadatapb.ViewMetadata{

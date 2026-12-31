@@ -48,11 +48,11 @@ func listedLayout(info *catalogapi.TableInfo, constraints []*metadatapb.Databric
 
 func tableLayout(info *catalogapi.TableInfo, constraints []*metadatapb.DatabricksConstraintMetadata) (*metadatapb.DatabricksTableMetadata, error) {
 	layout := &metadatapb.DatabricksTableMetadata{
-		Format:      "DELTA",
-		Options:     keepPairs(info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") }),
-		Collation:   info.Properties["collation"],
-		RowFilter:   rowFilter(info),
-		Constraints: constraints,
+		Format:        "DELTA",
+		ReaderOptions: keepPairs(info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") }),
+		Collation:     info.Properties["collation"],
+		RowFilter:     rowFilter(info),
+		Constraints:   constraints,
 	}
 	iceberg := isIceberg(info)
 	if iceberg {

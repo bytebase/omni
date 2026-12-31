@@ -300,6 +300,9 @@ message SchemaMetadata {
 // SnowflakeMetadata is what only Snowflake states of an object. Each string is
 // SQL as Snowflake states it, whose names can hold the name of the database.
 message SnowflakeMetadata {
+  reserved 2;
+  reserved "options";
+
   // The words a CREATE states before TABLE, VIEW or SCHEMA, such as TRANSIENT,
   // HYBRID, DYNAMIC or SECURE. Empty for an object that has none.
   string kind = 1;
@@ -307,7 +310,7 @@ message SnowflakeMetadata {
   // The clauses of the object's CREATE that no other field holds, such as
   // CLUSTER BY (A) or CHANGE_TRACKING=TRUE. A schema's are the parameters set on
   // it.
-  repeated string options = 2;
+  repeated string clauses = 8;
 
   // The tags and the policies set on the object, each as the ALTER that sets it
   // writes it after the object's name: SET TAG S.T='v', or ADD ROW ACCESS POLICY
@@ -847,7 +850,8 @@ message SequenceMetadata {
 }
 
 message TriggerMetadata {
-  reserved 2;
+  reserved 2, 15;
+  reserved "options";
   // The name of the trigger.
   string name = 1;
 
@@ -886,10 +890,10 @@ message TriggerMetadata {
   // The names it gives the old and new rows, such as OLD TABLE AS o.
   string referencing = 14;
 
-  // Its rarer clauses, as the statement writes them: DEFERRABLE INITIALLY
-  // DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle, WITH EXECUTE
-  // AS and NOT FOR REPLICATION of SQL Server.
-  string options = 15;
+  // Its rarer clauses, as the statement writes them, each one entry: DEFERRABLE
+  // INITIALLY DEFERRED of a PostgreSQL constraint trigger, FOLLOWS of Oracle,
+  // WITH EXECUTE AS and NOT FOR REPLICATION of SQL Server.
+  repeated string clauses = 16;
 }
 
 // RuleMetadata is the metadata for PostgreSQL rules.
@@ -919,6 +923,9 @@ message RuleMetadata {
 }
 
 message TaskMetadata {
+  reserved 12;
+  reserved "options";
+
   // The name of the task.
   string name = 1;
 
@@ -962,7 +969,7 @@ message TaskMetadata {
 
   // The clauses of the task's CREATE that no other field holds, such as
   // USER_TASK_TIMEOUT_MS=100000 or FINALIZE=D.S.ROOT.
-  repeated string options = 12;
+  repeated string clauses = 13;
 }
 
 message StreamMetadata {
@@ -1343,12 +1350,15 @@ message ClickHouseColumnMetadata {
 // materialized view or a streaming table. Names are unquoted unless a field says
 // it holds SQL.
 message DatabricksTableMetadata {
+  reserved 2;
+  reserved "options";
+
   // The format a table is stored in (USING), such as DELTA, ICEBERG or PARQUET.
   // Empty for a view, and where the server states none.
   string format = 1;
 
   // The options of the format's reader (OPTIONS), by name.
-  map<string, string> options = 2;
+  map<string, string> reader_options = 15;
 
   // The names of the columns the table is partitioned by.
   repeated string partition_columns = 3;
@@ -1469,6 +1479,9 @@ message HiveSkewedValuesMetadata {
 }
 
 message HiveConstraintMetadata {
+  reserved 8;
+  reserved "options";
+
   // PRIMARY KEY, UNIQUE, FOREIGN KEY, NOT NULL, DEFAULT or CHECK.
   string kind = 1;
 
@@ -1487,7 +1500,7 @@ message HiveConstraintMetadata {
 
   // Whether Hive enforces the constraint and plans queries by it, such as
   // DISABLE NOVALIDATE RELY.
-  string options = 8;
+  repeated string clauses = 9;
 }
 
 message HivePartitionMetadata {
@@ -2086,6 +2099,9 @@ message GenerationMetadata {
 
 // ViewMetadata is the metadata for views.
 message ViewMetadata {
+  reserved 17;
+  reserved "options";
+
   // The name of the view.
   string name = 1;
 
@@ -2141,9 +2157,9 @@ message ViewMetadata {
   // What only Databricks states of the view, as TableMetadata.databricks.
   DatabricksTableMetadata databricks = 16;
 
-  // Its rarer clauses, as the statement writes them: WITH SCHEMABINDING,
-  // VIEW_METADATA of SQL Server.
-  string options = 17;
+  // Its rarer clauses, as the statement writes them, each one entry: WITH
+  // SCHEMABINDING, VIEW_METADATA of SQL Server.
+  repeated string clauses = 21;
 
   // Whether the statement lists the names of the columns after the view's name
   // (SQL Server). They are those of columns.

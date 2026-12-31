@@ -118,7 +118,7 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	}
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
-	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), plainFact("OPTIONS", view.GetOptions()), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
+	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), strings.Join(view.GetClauses(), "\n"), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
 	if mongodb := view.GetMongodb(); mongodb != nil {
 		plain = join(fmt.Sprintf("VIEW %s ON %s", on, ident(mongodb.GetViewOn())), plainFact("PIPELINE", mongodb.GetPipeline()), plainFact("OPTIONS", mongodb.GetOptions()))
 	}
@@ -297,8 +297,8 @@ func plainTriggers(on string, triggers []*metadata.TriggerMetadata) string {
 			if trigger.GetLevel() != "" {
 				header += " FOR EACH " + trigger.GetLevel()
 			}
-			if trigger.GetOptions() != "" {
-				header += " " + trigger.GetOptions()
+			for _, clause := range trigger.GetClauses() {
+				header += " " + clause
 			}
 			if trigger.GetCondition() != "" {
 				header += " WHEN (" + trigger.GetCondition() + ")"
@@ -648,7 +648,7 @@ func plainSnowflake(snowflake *metadata.SnowflakeMetadata) string {
 		missing = "INCOMPLETE: the sync could not read the definition"
 	default:
 	}
-	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetOptions(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
+	return join(plainFact("KIND", snowflake.GetKind()), strings.Join(snowflake.GetClauses(), "\n"), strings.Join(snowflake.GetAttachments(), "\n"), plainFact("QUERY", snowflake.GetQuery()), missing)
 }
 
 // plainEvent writes a scheduled event. One that an older sync stored as its
@@ -717,7 +717,7 @@ func plainTask(schemaName string, task *metadata.TaskMetadata) string {
 		"TASK "+qualify(schemaName, task.GetName()),
 		plainFact("WAREHOUSE", task.GetWarehouse()),
 		plainFact("SCHEDULE", task.GetSchedule()),
-		strings.Join(task.GetOptions(), "\n"),
+		strings.Join(task.GetClauses(), "\n"),
 		plainFact("AFTER", strings.Join(task.GetPredecessors(), ", ")),
 		plainFact("WHEN", task.GetCondition()),
 		body,

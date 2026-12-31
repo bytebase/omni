@@ -84,7 +84,7 @@ func (r *layoutReader) clause(o *objectLayout) error {
 		format, err = r.name()
 		o.table.Format = strings.ToUpper(format)
 	case r.match("OPTIONS"):
-		o.table.Options, err = r.pairs()
+		o.table.ReaderOptions, err = r.pairs()
 	case r.match("PARTITIONED", "BY"):
 		err = r.list(func() error {
 			name, err := r.name()

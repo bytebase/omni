@@ -1785,20 +1785,21 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		}
 
 		if parts, ok := analysis.ViewParts(definition.String); ok {
-			view.Definition, view.ListsColumns, view.Options, view.CheckOption = parts.Definition, parts.ListsColumns, parts.Options, parts.CheckOption
+			view.Definition, view.ListsColumns, view.Clauses, view.CheckOption = parts.Definition, parts.ListsColumns, parts.Clauses, parts.CheckOption
 		} else {
 			// Definition is null if the view is encrypted.
 			// https://learn.microsoft.com/en-us/sql/relational-databases/system-catalog-views/sys-all-sql-modules-transact-sql?view=sql-server-ver16
 			// https://www.mssqltips.com/sqlservertip/7465/encrypt-stored-procedure-sql-server/
 			// We will write a pseudo definition in pure comment.
 			view.Definition = encryptedDefinition("view", schemaName+"."+view.Name)
-			view.Options = "WITH ENCRYPTION"
+			clause := "WITH ENCRYPTION"
 			if schemaBound.Bool {
-				view.Options += ", SCHEMABINDING"
+				clause += ", SCHEMABINDING"
 			}
 			if opaqueMetadata.Bool {
-				view.Options += ", VIEW_METADATA"
+				clause += ", VIEW_METADATA"
 			}
+			view.Clauses = []string{clause}
 			if withCheck.Bool {
 				view.CheckOption = "CASCADED"
 			}

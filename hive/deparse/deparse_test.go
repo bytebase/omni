@@ -34,14 +34,14 @@ func TestDatabaseDefinition(t *testing.T) {
 	got, err := DatabaseDefinition(database(&metadatapb.SchemaMetadata{
 		Tables: []*metadatapb.TableMetadata{{
 			Name: "m", Columns: columns("id"),
-			Hive:       hive(&metadatapb.HiveConstraintMetadata{Kind: "PRIMARY KEY", Name: "pk", Columns: []string{"id"}, Options: disabledRely}),
+			Hive:       hive(&metadatapb.HiveConstraintMetadata{Kind: "PRIMARY KEY", Name: "pk", Columns: []string{"id"}, Clauses: []string{disabledRely}}),
 			Partitions: []*metadatapb.TablePartitionMetadata{partition, {Name: "dt=__HIVE_DEFAULT_PARTITION__"}},
 		}},
 		ExternalTables: []*metadatapb.ExternalTableMetadata{
 			{Name: "z", Columns: columns("id"), Hive: hive()},
 			{Name: "a", Columns: columns("id"), Hive: hive(&metadatapb.HiveConstraintMetadata{
 				Kind: "FOREIGN KEY", Name: "fk", Columns: []string{"id"},
-				ReferencedDatabase: "db", ReferencedTable: "m", ReferencedColumns: []string{"id"}, Options: disabledRely,
+				ReferencedDatabase: "db", ReferencedTable: "m", ReferencedColumns: []string{"id"}, Clauses: []string{disabledRely},
 			})},
 			{Name: "skipped", SkipDump: true},
 		},

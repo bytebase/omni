@@ -288,7 +288,7 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 	tracked, err := s.show(ctx, "VIEWS")
 	for _, r := range tracked {
 		if view := views[r.key()]; view != nil && r["change_tracking"] == "ON" {
-			view.Snowflake.Options = []string{"CHANGE_TRACKING=TRUE"}
+			view.Snowflake.Clauses = []string{"CHANGE_TRACKING=TRUE"}
 		}
 	}
 	return err

@@ -1062,7 +1062,7 @@ func TestTriggerNamedLikeItsTiming(t *testing.T) {
 func TestTriggerRowNamedLikeAClause(t *testing.T) {
 	for _, names := range []string{"NEW AS follows", "OLD call NEW AS enable", "OLD AS O NEW AS N PARENT AS P"} {
 		trigger, ok := TriggerParts("CREATE TRIGGER TR AFTER UPDATE ON T REFERENCING " + names + " FOR EACH ROW DISABLE BEGIN NULL; END;")
-		if !ok || trigger.Referencing != names || trigger.Level != "ROW" || trigger.Options != "" || !trigger.Disabled || trigger.Body != "BEGIN NULL; END;" {
+		if !ok || trigger.Referencing != names || trigger.Level != "ROW" || len(trigger.Clauses) != 0 || !trigger.Disabled || trigger.Body != "BEGIN NULL; END;" {
 			t.Errorf("%s: %v", names, trigger)
 		}
 	}
@@ -1074,10 +1074,10 @@ func TestTriggerRowNamedLikeAClause(t *testing.T) {
 }
 
 func TestTriggerOrderNamesALikelyClause(t *testing.T) {
-	for _, options := range []string{"FOLLOWS enable", "PRECEDES app.disable, call", "FORWARD CROSSEDITION FOLLOWS compound"} {
-		trigger, ok := TriggerParts("CREATE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW " + options + " DISABLE WHEN (NEW.ID > 1) BEGIN NULL; END;")
-		if !ok || trigger.Options != options || !trigger.Disabled || trigger.Condition != "NEW.ID > 1" || trigger.Body != "BEGIN NULL; END;" {
-			t.Errorf("%s: %v", options, trigger)
+	for _, clauses := range [][]string{{"FOLLOWS enable"}, {"PRECEDES app.disable, call"}, {"FORWARD CROSSEDITION", "FOLLOWS compound"}} {
+		trigger, ok := TriggerParts("CREATE TRIGGER TR BEFORE INSERT ON T FOR EACH ROW " + strings.Join(clauses, " ") + " DISABLE WHEN (NEW.ID > 1) BEGIN NULL; END;")
+		if !ok || !slices.Equal(trigger.Clauses, clauses) || !trigger.Disabled || trigger.Condition != "NEW.ID > 1" || trigger.Body != "BEGIN NULL; END;" {
+			t.Errorf("%s: %v", clauses, trigger)
 		}
 	}
 	for _, rest := range []string{" FOR", " FOR EACH ROW FOLLOWS", " FOLLOWS a,", " FOLLOWS a.b", " WHEN", " WHEN (", " NEWCLAUSE BEGIN NULL; END;"} {

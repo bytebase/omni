@@ -73,7 +73,7 @@ func TestReadLayout(t *testing.T) {
 			want: &objectLayout{
 				columns: []*metadatapb.ColumnMetadata{typed("a", "INT")},
 				table: &metadatapb.DatabricksTableMetadata{
-					Format: "CSV", Options: map[string]string{"header": "true", "sep": "\t"}, PartitionColumns: []string{"a"}, Collation: "UTF8_LCASE", Location: "s3://b/e",
+					Format: "CSV", ReaderOptions: map[string]string{"header": "true", "sep": "\t"}, PartitionColumns: []string{"a"}, Collation: "UTF8_LCASE", Location: "s3://b/e",
 				},
 			},
 		},

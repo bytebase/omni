@@ -23,11 +23,11 @@ func TriggerParts(statement string) (trigger *metadata.TriggerMetadata, ok bool)
 		return i
 	}
 	on := find(find(0, "TRIGGER"), "ON")
-	options := on + 2
-	for options+1 < len(tokens) && word(options) == "." {
-		options += 2
+	with := on + 2
+	for with+1 < len(tokens) && word(with) == "." {
+		with += 2
 	}
-	timing := find(options, "FOR", "AFTER", "INSTEAD")
+	timing := find(with, "FOR", "AFTER", "INSTEAD")
 	as := find(timing, "AS")
 	if as+1 >= len(tokens) {
 		return nil, false
@@ -39,12 +39,12 @@ func TriggerParts(statement string) (trigger *metadata.TriggerMetadata, ok bool)
 		trigger.Timing = "INSTEAD OF"
 		events++
 	}
-	if options < timing {
-		trigger.Options = statement[tokens[options].Loc:tokens[timing-1].End]
+	if with < timing {
+		trigger.Clauses = []string{statement[tokens[with].Loc:tokens[timing-1].End]}
 	}
 	end := find(events, "NOT", "AS")
 	if end < as {
-		trigger.Options = strings.TrimSpace(trigger.Options + " " + notForReplication)
+		trigger.Clauses = append(trigger.Clauses, notForReplication)
 	}
 	for i := events; i < end; i++ {
 		trigger.Event += word(i)
@@ -78,14 +78,15 @@ func triggerStatement(schema, relation string, trigger *metadata.TriggerMetadata
 	if trigger.GetLevel() == "" {
 		return trigger.GetBody()
 	}
-	options, replication := strings.CutSuffix(trigger.GetOptions(), notForReplication)
 	var b strings.Builder
 	b.WriteString("CREATE TRIGGER " + quote(schema) + "." + quote(trigger.GetName()) + " ON " + quote(schema) + "." + quote(relation))
-	if options = strings.TrimSpace(options); options != "" {
-		b.WriteString("\n" + options)
+	for _, clause := range trigger.GetClauses() {
+		if clause != notForReplication {
+			b.WriteString("\n" + clause)
+		}
 	}
 	b.WriteString("\n" + trigger.GetTiming() + " " + strings.ReplaceAll(trigger.GetEvent(), ",", ", "))
-	if replication {
+	if slices.Contains(trigger.GetClauses(), notForReplication) {
 		b.WriteString("\n" + notForReplication)
 	}
 	b.WriteString("\nAS\n" + trigger.GetBody())

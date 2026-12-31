@@ -15,7 +15,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CLUSTER BY AUTO"
             ]
           }
@@ -134,7 +134,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CLUSTER BY (REGION)",
               "CHANGE_TRACKING=TRUE"
             ],
@@ -179,7 +179,7 @@
           "comment": "x as y",
           "snowflake": {
             "kind": "DYNAMIC",
-            "options": [
+            "clauses": [
               "CLUSTER BY (REGION)",
               "DATA_RETENTION_TIME_IN_DAYS=0",
               "target_lag = '7 days'",
@@ -201,7 +201,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -217,7 +217,7 @@
           ],
           "snowflake": {
             "kind": "DYNAMIC",
-            "options": [
+            "clauses": [
               "target_lag = '7 days'",
               "refresh_mode = AUTO",
               "initialize = ON_SCHEDULE",
@@ -241,7 +241,7 @@
           ],
           "snowflake": {
             "kind": "DYNAMIC ICEBERG",
-            "options": [
+            "clauses": [
               "target_lag = '7 days'",
               "refresh_mode = AUTO",
               "initialize = ON_SCHEDULE",
@@ -353,7 +353,7 @@
           ],
           "snowflake": {
             "kind": "EVENT",
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -369,7 +369,7 @@
           ],
           "snowflake": {
             "kind": "TRANSIENT DYNAMIC",
-            "options": [
+            "clauses": [
               "target_lag = 'DOWNSTREAM'",
               "refresh_mode = AUTO",
               "initialize = ON_SCHEDULE",
@@ -436,7 +436,7 @@
           ],
           "snowflake": {
             "kind": "ICEBERG",
-            "options": [
+            "clauses": [
               "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
               "ICEBERG_VERSION = 2",
               "CATALOG = 'SNOWFLAKE'"
@@ -455,7 +455,7 @@
           ],
           "snowflake": {
             "kind": "INTERACTIVE",
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID)"
             ]
           }
@@ -640,7 +640,7 @@
           ],
           "snowflake": {
             "kind": "ICEBERG",
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID)",
               "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
               "ICEBERG_VERSION = 3",
@@ -713,7 +713,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID, SUBSTR(S, 1, 2))",
               "DATA_RETENTION_TIME_IN_DAYS=0",
               "CHANGE_TRACKING=TRUE",
@@ -737,7 +737,7 @@
           "comment": "refreshed",
           "snowflake": {
             "kind": "INTERACTIVE",
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID)",
               "target_lag = '7 days'",
               "warehouse = OMNI_WH"
@@ -818,7 +818,7 @@
           ],
           "snowflake": {
             "kind": "INTERACTIVE",
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID)"
             ]
           }
@@ -856,7 +856,7 @@
           ],
           "snowflake": {
             "kind": "TRANSIENT",
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -886,7 +886,7 @@
           ],
           "snowflake": {
             "kind": "DYNAMIC",
-            "options": [
+            "clauses": [
               "target_lag = '7 days'",
               "refresh_mode = AUTO",
               "initialize = ON_SCHEDULE",
@@ -911,7 +911,7 @@
           ],
           "snowflake": {
             "kind": "DYNAMIC ICEBERG",
-            "options": [
+            "clauses": [
               "PARTITION BY (ID)",
               "target_lag = '7 days'",
               "refresh_mode = AUTO",
@@ -945,7 +945,7 @@
           ],
           "snowflake": {
             "kind": "INTERACTIVE",
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID)",
               "target_lag = '7 days'",
               "warehouse = OMNI_WH"
@@ -1116,7 +1116,7 @@
           ],
           "snowflake": {
             "kind": "DYNAMIC",
-            "options": [
+            "clauses": [
               "refresh_mode = AUTO",
               "initialize = ON_SCHEDULE",
               "warehouse = OMNI_WH",
@@ -1136,7 +1136,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -1288,7 +1288,7 @@
           ],
           "snowflake": {
             "kind": "ICEBERG",
-            "options": [
+            "clauses": [
               "DATA_RETENTION_TIME_IN_DAYS=0",
               "ENABLE_SCHEMA_EVOLUTION=TRUE",
               "ERROR_LOGGING=TRUE",
@@ -1344,7 +1344,7 @@
           "comment": "served",
           "snowflake": {
             "kind": "INTERACTIVE",
-            "options": [
+            "clauses": [
               "CLUSTER BY (ID)",
               "DATA_RETENTION_TIME_IN_DAYS=0"
             ]
@@ -1364,7 +1364,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
               "refresh_on_create=false",
               "auto_refresh=false",
@@ -1394,7 +1394,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
               "refresh_on_create=false",
               "auto_refresh=false",
@@ -1427,7 +1427,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
               "refresh_on_create=false",
               "auto_refresh=false",
@@ -1481,7 +1481,7 @@
           ],
           "comment": "partitioned",
           "snowflake": {
-            "options": [
+            "clauses": [
               "PARTITION BY (P)",
               "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/",
               "refresh_on_create=false",
@@ -1513,7 +1513,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "PARTITION BY (P)",
               "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
               "file_format=(TYPE=PARQUET NULL_IF=())",
@@ -1557,7 +1557,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "LOCATION=@OMNI_DUMP.PUBLIC.Z_BUCKET/none/",
               "refresh_on_create=false",
               "auto_refresh=false",
@@ -1633,7 +1633,7 @@
           ],
           "snowflake": {
             "kind": "SECURE",
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ],
             "attachments": [
@@ -1682,7 +1682,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -1940,7 +1940,7 @@
           "warehouse": "OMNI_WH",
           "state": "STATE_SUSPENDED",
           "body": "SELECT 1",
-          "options": [
+          "clauses": [
             "finalize=OMNI_DUMP.A_APP.Z_ROOT"
           ]
         },
@@ -1955,7 +1955,7 @@
           ],
           "state": "STATE_SUSPENDED",
           "body": "BEGIN\n  CALL OMNI_DUMP.A_APP.A_CLEAN(1);\n  INSERT INTO A_APP.A_TRANSIENT VALUES ('OMNI_DUMP.A_APP; ');\nEND",
-          "options": [
+          "clauses": [
             "WITH TAG (OMNI_DUMP.Z_BASE.Z_TAG='a')"
           ]
         },
@@ -2125,7 +2125,7 @@
         }
       ],
       "snowflake": {
-        "options": [
+        "clauses": [
           "DATA_RETENTION_TIME_IN_DAYS=0",
           "DEFAULT_DDL_COLLATION='en-ci'"
         ]
@@ -2226,7 +2226,7 @@
           ],
           "snowflake": {
             "kind": "TRANSIENT",
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -2249,7 +2249,7 @@
           ],
           "snowflake": {
             "kind": "TRANSIENT",
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -2274,7 +2274,7 @@
       ],
       "snowflake": {
         "kind": "TRANSIENT",
-        "options": [
+        "clauses": [
           "DATA_RETENTION_TIME_IN_DAYS=0"
         ]
       },
@@ -2404,7 +2404,7 @@
             }
           ],
           "snowflake": {
-            "options": [
+            "clauses": [
               "CHANGE_TRACKING=TRUE"
             ]
           }
@@ -2443,7 +2443,7 @@
           "schedule": "USING CRON 0 0 * * * UTC",
           "state": "STATE_SUSPENDED",
           "body": "SELECT 1",
-          "options": [
+          "clauses": [
             "config='{\"a\":1}'",
             "SUSPEND_TASK_AFTER_NUM_FAILURES=3",
             "TIMEZONE='UTC'",
@@ -2461,7 +2461,7 @@
       ],
       "comment": "managed",
       "snowflake": {
-        "options": [
+        "clauses": [
           "WITH MANAGED ACCESS"
         ]
       },

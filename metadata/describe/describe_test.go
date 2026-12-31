@@ -352,13 +352,13 @@ func TestWritesWhatOnlySnowflakeStates(t *testing.T) {
 		Tables: []*metadata.TableMetadata{{
 			Name:      "LOG",
 			Columns:   []*metadata.ColumnMetadata{{Name: "ID", Type: "NUMBER(38,0)", Nullable: true}},
-			Snowflake: &metadata.SnowflakeMetadata{Kind: "TRANSIENT", Options: []string{"CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG APP.T='v'"}},
+			Snowflake: &metadata.SnowflakeMetadata{Kind: "TRANSIENT", Clauses: []string{"CHANGE_TRACKING=TRUE"}, Attachments: []string{"SET TAG APP.T='v'"}},
 		}, {
 			Name: "DYN", Snowflake: &metadata.SnowflakeMetadata{Kind: "DYNAMIC", Query: "select 1"},
 		}},
 		ExternalTables: []*metadata.ExternalTableMetadata{{
 			Name: "EXT", Columns: []*metadata.ColumnMetadata{{Name: "C", Type: "VARCHAR", Nullable: true}},
-			Snowflake: &metadata.SnowflakeMetadata{Options: []string{"LOCATION=@S/"}, Missing: metadata.SnowflakeMetadata_MISSING_NOT_READ},
+			Snowflake: &metadata.SnowflakeMetadata{Clauses: []string{"LOCATION=@S/"}, Missing: metadata.SnowflakeMetadata_MISSING_NOT_READ},
 		}},
 		Streams: []*metadata.StreamMetadata{{Name: "CHG", TableName: "D.APP.EXT", SourceType: "External Table", Mode: metadata.StreamMetadata_MODE_INSERT_ONLY}},
 		OtherObjects: []*metadata.ObjectMetadata{
@@ -635,7 +635,7 @@ func TestTheSchemaTaskAndAttributeFactsSynced(t *testing.T) {
 	text = definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "PUBLIC",
 		Tasks: []*metadata.TaskMetadata{
-			{Name: "refresh", Schedule: "5 MINUTE", Options: []string{"USER_TASK_TIMEOUT_MS=1000"}, Body: "CALL refresh()", State: metadata.TaskMetadata_STATE_SUSPENDED},
+			{Name: "refresh", Schedule: "5 MINUTE", Clauses: []string{"USER_TASK_TIMEOUT_MS=1000"}, Body: "CALL refresh()", State: metadata.TaskMetadata_STATE_SUSPENDED},
 			{Name: "unknown", Definition: "CREATE TASK unknown AS SELECT 1"},
 		},
 	}}})
