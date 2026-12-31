@@ -248,7 +248,6 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			viewID := getObjectID(schema.Name, view.Name)
 			viewMap[viewID] = view
 			graph.AddNode(viewID)
-			addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 			for _, dependency := range view.DependencyColumns {
 				dependencyID := getObjectID(dependency.Schema, dependency.Table)
 				if parentID, ok := partitionParents[dependencyID]; ok {
@@ -265,7 +264,6 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			viewID := getObjectID(schema.Name, view.Name)
 			materializedViewMap[viewID] = view
 			graph.AddNode(viewID)
-			addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 			for _, dependency := range view.DependencyColumns {
 				dependencyID := getObjectID(dependency.Schema, dependency.Table)
 				if parentID, ok := partitionParents[dependencyID]; ok {
@@ -299,10 +297,10 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			addTypeRefEdge(graph, id, ref, relationIDs, partitionParents)
 		}
 	}
-	addDeferredTypeEdges(graph, rowTypeDomains, tableMap, viewMap, materializedViewMap)
 	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
 	addRelationTypeEdges(graph, foreignTableMap, tableMap, relationIDs, partitionParents)
 	addPartitionRelationTypeEdges(graph, externalTables, partitionParents, relationIDs)
+	addViewEdges(graph, functionIDsByName, viewMap, materializedViewMap)
 
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
@@ -605,7 +603,6 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		viewID := getObjectID(schema.Name, view.Name)
 		viewMap[viewID] = view
 		graph.AddNode(viewID)
-		addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 		for _, dependency := range view.DependencyColumns {
 			dependencyID := getObjectID(dependency.Schema, dependency.Table)
 			graph.AddEdge(dependencyID, viewID)
@@ -619,7 +616,6 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 		viewID := getObjectID(schema.Name, view.Name)
 		materializedViewMap[viewID] = view
 		graph.AddNode(viewID)
-		addViewFunctionEdges(graph, functionMap, functionIDsByName, schema.Name, view.Name, view.Definition)
 		for _, dependency := range view.DependencyColumns {
 			dependencyID := getObjectID(dependency.Schema, dependency.Table)
 			graph.AddEdge(dependencyID, viewID)
@@ -636,8 +632,9 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 			}
 		}
 	}
-	addDeferredTypeEdges(graph, rowTypeDomains, tableMap, viewMap, materializedViewMap)
+	addRelationTypeEdges(graph, nil, tableMap, graph.deferred, nil)
 	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)
+	addViewEdges(graph, functionIDsByName, viewMap, materializedViewMap)
 
 	orderedList, err := graph.TopologicalSort()
 	if err != nil {
@@ -1369,45 +1366,6 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 	return nil
 }
 
-// addDeferredTypeEdges orders each table and view after the deferred types its
-// columns and SQL name, as a cast or as a range's constructor.
-func addDeferredTypeEdges(graph *definitionGraph, deferred map[string]qualifiedType, tables map[string]*metadatapb.TableMetadata, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata) {
-	if len(deferred) == 0 {
-		return
-	}
-	deferredIDs := deferredTypeIDs(deferred)
-	addQuery := func(id, query string) {
-		stmt, err := parseSelect(query)
-		if err != nil {
-			return
-		}
-		functions, _, types := collectExprDeps(stmt)
-		for _, name := range append(functions, types...) {
-			addTypeRefEdge(graph, id, name, deferredIDs, nil)
-		}
-	}
-	for _, id := range sortedMapIDs(tables) {
-		for _, column := range tables[id].Columns {
-			addTypeRefEdge(graph, id, column.Type, deferredIDs, nil)
-			if column.Default != "" {
-				addQuery(id, "SELECT "+column.Default)
-			}
-			if column.Generation.GetExpression() != "" {
-				addQuery(id, "SELECT "+column.Generation.Expression)
-			}
-		}
-		for _, check := range tables[id].CheckConstraints {
-			addQuery(id, "SELECT "+checkExpressionForDependencies(check.Expression))
-		}
-	}
-	for _, id := range sortedMapIDs(views) {
-		addQuery(id, views[id].Definition)
-	}
-	for _, id := range sortedMapIDs(materializedViews) {
-		addQuery(id, materializedViews[id].Definition)
-	}
-}
-
 // addFunctionTypeEdges orders each function after the deferred types its
 // parameters and result name, and a range after its subtype_diff.
 func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, deferred map[string]qualifiedType) {
@@ -1470,8 +1428,9 @@ func deferredTypeIDs(deferred map[string]qualifiedType) map[string]bool {
 // which stands in the graph for what is declared over it and writes nothing.
 func addDeferredType(graph *definitionGraph, id string, t qualifiedType) {
 	graph.AddNode(id)
+	graph.deferred[id] = true
 	if multirange := multirangeID(t); multirange != "" {
-		graph.AddNode(multirange)
+		graph.deferred[multirange] = true
 		graph.AddEdge(id, multirange)
 	}
 }
@@ -2905,9 +2864,13 @@ func addExprRelationTypeEdges(graph *definitionGraph, id, expression string, rel
 	if err != nil {
 		return
 	}
-	_, _, typeRefs := collectExprDeps(node)
+	funcRefs, _, typeRefs := collectExprDeps(node)
 	for _, typeRef := range typeRefs {
 		addTypeRefEdge(graph, id, typeRef, relationIDs, partitionParents)
+	}
+	// A range's constructor has its name.
+	for _, ref := range funcRefs {
+		addTypeRefEdge(graph, id, ref, graph.deferred, partitionParents)
 	}
 }
 
@@ -2978,20 +2941,52 @@ func addCheckFunctionEdgesTo(graph *definitionGraph, functionMap map[string]*met
 	}
 }
 
-// addViewFunctionEdges adds an edge from each user function a view calls to the
-// view, so the function exists first.
-func addViewFunctionEdges(graph *definitionGraph, functionMap map[string]*metadatapb.FunctionMetadata, functionIDsByName map[string][]string, schema, view, query string) {
-	stmt, err := parseSelect(query)
-	if err != nil {
-		return
+// addViewEdges orders each view after the functions it calls and the deferred
+// types it names. A call can be to any function of its name, but not to one that
+// needs the view itself.
+func addViewEdges(graph *definitionGraph, functionIDsByName map[string][]string, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata) {
+	after := make(map[string][]string)
+	for _, edge := range graph.edges {
+		after[edge[0]] = append(after[edge[0]], edge[1])
 	}
-	funcRefs, _, _ := collectExprDeps(stmt)
-	for _, ref := range funcRefs {
-		for _, funcID := range functionIDsByName[ref] {
-			if !functionDependsOnTable(functionMap[funcID], schema, view) {
-				graph.AddEdge(funcID, getObjectID(schema, view))
+	needs := func(id, view string) bool {
+		seen := map[string]bool{view: true}
+		for queue := []string{view}; len(queue) > 0; queue = queue[1:] {
+			for _, next := range after[queue[0]] {
+				if next == id {
+					return true
+				}
+				if !seen[next] {
+					seen[next] = true
+					queue = append(queue, next)
+				}
 			}
 		}
+		return false
+	}
+	addEdges := func(id, query string) {
+		stmt, err := parseSelect(query)
+		if err != nil {
+			return
+		}
+		funcRefs, _, typeRefs := collectExprDeps(stmt)
+		for _, ref := range append(funcRefs, typeRefs...) {
+			addTypeRefEdge(graph, id, ref, graph.deferred, nil)
+		}
+		for _, ref := range funcRefs {
+			for _, funcID := range functionIDsByName[ref] {
+				if !needs(funcID, id) {
+					graph.AddEdge(funcID, id)
+					after[funcID] = append(after[funcID], id)
+				}
+			}
+		}
+	}
+	for _, id := range sortedMapIDs(views) {
+		addEdges(id, views[id].Definition)
+	}
+	for _, id := range sortedMapIDs(materializedViews) {
+		addEdges(id, materializedViews[id].Definition)
 	}
 }
 
@@ -5685,10 +5680,12 @@ func parseDefinition(sql string) ([]ast.Node, error) {
 type definitionGraph struct {
 	nodes map[string]bool
 	edges [][2]string
+	// deferred holds the IDs of the types addDeferredType added.
+	deferred map[string]bool
 }
 
 func newDefinitionGraph() *definitionGraph {
-	return &definitionGraph{nodes: make(map[string]bool)}
+	return &definitionGraph{nodes: make(map[string]bool), deferred: make(map[string]bool)}
 }
 
 func (g *definitionGraph) AddNode(id string) {
