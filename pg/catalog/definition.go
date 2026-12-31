@@ -2872,6 +2872,7 @@ func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]st
 					for _, typeID := range []string{getObjectID(schema, name), getObjectID(schema, strings.TrimPrefix(name, "_"))} {
 						if graph.deferred[typeID] {
 							graph.AddEdge(typeID, id)
+							break
 						}
 					}
 				case *nodes.FuncCall:
