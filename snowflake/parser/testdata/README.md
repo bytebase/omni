@@ -16,10 +16,19 @@ documented forms of other editions and of previews.
 
 | Rows | Total | Agree | Only the account accepts | Only omni accepts |
 | --- | --- | --- | --- | --- |
-| One per alternative | 20,428 | 20,106 | 0 | 322 |
+| One per alternative | 20,428 | 20,108 | 0 | 320 |
 | Near-misses | 55,372 | 55,194 | 138 | 40 |
-| `suite:` | 4 | 4 | 0 | 0 |
-| All | 75,804 | 75,304 | 138 | 362 |
+| `suite:` | 1,496 | 1,496 | 0 | 0 |
+| All | 77,296 | 76,798 | 138 | 360 |
+
+The `suite:combined` rows are what the docs' grammar does not write: queries, DML,
+DDL and scripts that combine several features, and the forms on either side of each
+one the account reads. They come from public Snowflake SQL and from generated
+statements that omni and the account once read apart. What omni still refuses though
+the account reads it is in no page and mostly compiles to nothing: `&`, `|`, `^` and
+`~`, `EXCEPT ALL` and `INTERSECT ALL`, `SEMI JOIN`, `COUNT(*) WITHIN GROUP`,
+`IFF(t.*, ...)`, `CONNECT_BY_ROOT NOT a`, two aliases on one table and names of more
+than three parts.
 
 ## The grammar and its fixes
 

@@ -42,6 +42,7 @@ var dropKinds = []*dropKind{
 	{words: []string{"SEMANTIC", "VIEW"}, kind: ast.DropObject},
 	{words: []string{"DATABASE"}, kind: ast.DropObject}, // an ast.DropDatabaseStmt
 	{words: []string{"SCHEMA"}, kind: ast.DropObject},   // an ast.DropSchemaStmt
+	{words: []string{"DATASET"}, kind: ast.DropObject},
 	{words: []string{"SEQUENCE"}, kind: ast.DropSequence},
 	{words: []string{"STREAM"}, kind: ast.DropStream},
 	{words: []string{"TASK"}, kind: ast.DropTask},
@@ -128,6 +129,9 @@ func (p *Parser) parseDropStmt() (ast.Node, error) {
 		return p.parseDropIndexStmt(start)
 	}
 	d := p.matchDropKind(math.MaxInt)
+	if d == nil && p.startsClass() {
+		return p.parseDropClassInstance(start)
+	}
 	if d == nil {
 		return nil, p.syntaxErrorAtCur()
 	}

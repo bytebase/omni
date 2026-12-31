@@ -8,17 +8,19 @@ import "github.com/bytebase/omni/snowflake/ast"
 
 // parseCreateWarehouseStmt parses the body of a
 //
-//	CREATE [ OR REPLACE | OR ALTER ] WAREHOUSE [ IF NOT EXISTS ] <name>
+//	CREATE [ OR REPLACE | OR ALTER ] [ ADAPTIVE ] WAREHOUSE [ IF NOT EXISTS ] <name>
 //	  [ WITH ] <prop> [ <prop> ... ]
 //	  [ [ WITH ] TAG ( <tag> = '<value>' [ , ... ] ) ]
 //
 // statement. The CREATE keyword and the optional OR REPLACE / OR ALTER
 // modifiers have already been consumed by parseCreateStmt; start is the Loc of
-// the CREATE token, and cur is the WAREHOUSE keyword.
+// the CREATE token, and cur is the first keyword after them.
 func (p *Parser) parseCreateWarehouseStmt(start ast.Loc, orReplace, orAlter bool) (ast.Node, error) {
+	adaptive := p.acceptWords("ADAPTIVE")
 	p.advance() // consume WAREHOUSE
 
 	stmt := &ast.CreateWarehouseStmt{
+		Adaptive:  adaptive,
 		OrReplace: orReplace,
 		OrAlter:   orAlter,
 		Loc:       ast.Loc{Start: start.Start},

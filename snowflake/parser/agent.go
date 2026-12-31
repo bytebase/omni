@@ -1,20 +1,35 @@
 package parser
 
-import "github.com/bytebase/omni/snowflake/ast"
+import (
+	"strings"
+
+	"github.com/bytebase/omni/snowflake/ast"
+)
 
 // ---------------------------------------------------------------------------
 // AGENT and EXTERNAL AGENT (Cortex Agents), read as an ast.ObjectStmt
 // ---------------------------------------------------------------------------
 
 func init() {
+	// CORTEX AGENT is what the server calls an agent, and reads as one.
+	for _, words := range [][]string{{"AGENT"}, {"CORTEX", "AGENT"}} {
+		registerObject(&objectForm{
+			words:  words,
+			with:   true,
+			create: parseCreateAgent,
+			alter:  parseAlterAgent,
+			mods:   modOrReplace | modTemp | modSecure | modTempSecure,
+			// https://docs.snowflake.com/en/sql-reference/sql/drop-agent
+			drop: true,
+		})
+	}
 	registerObject(&objectForm{
-		words:  []string{"AGENT"},
-		with:   true,
-		create: parseCreateAgent,
-		alter:  parseAlterAgent,
-		mods:   modOrReplace | modTemp | modSecure | modTempSecure,
-		// https://docs.snowflake.com/en/sql-reference/sql/drop-agent
-		drop: true,
+		words:  []string{"SNOWFLAKE", "INTELLIGENCE"},
+		create: (*Parser).parseObjectPropertiesAndTags,
+		alter:  parseAlterSnowflakeIntelligence,
+		mods:   modOrReplace,
+		// https://docs.snowflake.com/en/sql-reference/sql/drop-snowflake-intelligence
+		strictDrop: true,
 	})
 	registerObject(&objectForm{
 		words:  []string{"EXTERNAL", "AGENT"},
@@ -24,6 +39,29 @@ func init() {
 		// https://docs.snowflake.com/en/sql-reference/sql/drop-external-agent
 		drop: true,
 	})
+}
+
+// parseAlterSnowflakeIntelligence reads what follows the name of
+//
+//	ALTER SNOWFLAKE INTELLIGENCE [ IF EXISTS ] <name>
+//	  { { ADD | DROP } AGENT <agent> | SET <properties> | UNSET <property> [ , ... ]
+//	  | SET TAG <tag> = <value> [ , ... ] | UNSET TAG <tag> [ , ... ] }
+//
+// https://docs.snowflake.com/en/sql-reference/sql/alter-snowflake-intelligence
+func parseAlterSnowflakeIntelligence(p *Parser, s *ast.ObjectStmt) error {
+	start := p.cur.Loc.Start
+	for _, action := range []string{"ADD", "DROP"} {
+		if !p.acceptWords(action, "AGENT") {
+			continue
+		}
+		agent, err := p.parseObjectName()
+		if err != nil {
+			return err
+		}
+		p.addObjectKeywordsClause(s, action+" AGENT", start).Names = []*ast.ObjectName{agent}
+		return nil
+	}
+	return p.parseAlterObjectActions(s, actSet|actUnset|actTags)
 }
 
 // parseCreateAgent reads what follows the name of
@@ -49,15 +87,17 @@ func init() {
 // option; a FROM clause holds the stage path the same way, verbatim in Words.
 func parseCreateAgent(p *Parser, s *ast.ObjectStmt) error {
 	copyGrants := func() {
-		if start := p.cur.Loc.Start; p.acceptWords("COPY", "GRANTS") {
-			p.addObjectKeywordsClause(s, "COPY GRANTS", start)
+		if start := p.cur.Loc.Start; p.startsGrants() {
+			p.addObjectKeywordsClause(s, strings.ToUpper(p.cur.Str)+" GRANTS", start)
+			p.acceptGrants()
+			s.Clauses[len(s.Clauses)-1].Loc.End = p.prev.Loc.End
 		}
 	}
 	copyGrants()
 	if _, err := p.parseObjectProperties(s, "", false); err != nil {
 		return err
 	}
-	if len(s.Clauses) > 0 && s.Clauses[0].Keywords != "COPY GRANTS" {
+	if len(s.Clauses) > 0 && s.Clauses[0].Keywords == "" {
 		copyGrants()
 	}
 	start := p.cur.Loc.Start

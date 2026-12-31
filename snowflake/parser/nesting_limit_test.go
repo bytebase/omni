@@ -40,12 +40,7 @@ var nestingShapes = []shape{
 	{"unary minus", func(n int) string { return "SELECT " + strings.Repeat("- ", n) + "1" }},
 	{"unary plus", func(n int) string { return "SELECT " + strings.Repeat("+ ", n) + "1" }},
 	{"NOT", func(n int) string { return "SELECT " + strings.Repeat("NOT ", n) + "true" }},
-	{"PRIOR", func(n int) string {
-		return "SELECT a FROM t CONNECT BY " + strings.Repeat("PRIOR ", n) + "a = b"
-	}},
-	{"CONNECT_BY_ROOT", func(n int) string {
-		return "SELECT " + strings.Repeat("CONNECT_BY_ROOT ", n) + "a FROM t CONNECT BY PRIOR a = b"
-	}},
+	{"PRIOR", func(n int) string { return "SELECT a FROM t CONNECT BY " + nest(n, "PRIOR (", "a", ")") + " = b" }},
 	{"right-deep operators", func(n int) string { return "SELECT " + nest(n, "1 + (", "1", ")") }},
 	{"function call", func(n int) string { return "SELECT " + nest(n, "f(", "1", ")") }},
 	{"CAST", func(n int) string { return "SELECT " + nest(n, "CAST(", "1", " AS INT)") }},
@@ -92,6 +87,19 @@ var nestingShapes = []shape{
 	{"query in a scripting block", func(n int) string {
 		return "BEGIN " + nest(n, "SELECT (", "SELECT 1", ")") + "; END"
 	}},
+	{"function in an escape", func(n int) string { return "SELECT " + nest(n, "{fn f(", "1", ")}") }},
+	{"outer join in an escape", func(n int) string {
+		return "SELECT * FROM " + nest(n, "{oj t LEFT JOIN ", "t", " ON true}")
+	}},
+	{"procedure in a subquery", func(n int) string {
+		return "SELECT " + nest(n, "EXISTS (WITH p AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'x' CALL p(", "1", "))")
+	}},
+	{"unclosed escapes", func(n int) string { return "SELECT " + strings.Repeat("{fn f(", n) }},
+	{"unclosed joins in escapes", func(n int) string { return "SELECT * FROM " + strings.Repeat("{oj ", n) }},
+	{"unclosed procedures in subqueries", func(n int) string {
+		return "SELECT " + strings.Repeat("EXISTS (WITH p AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'x' CALL p(", n)
+	}},
+	{"unclosed queries of SET", func(n int) string { return "SET (a) = " + strings.Repeat("(", n) }},
 	{"unclosed parentheses", func(n int) string { return "SELECT " + strings.Repeat("(", n) }},
 	{"unclosed function calls", func(n int) string { return "SELECT " + strings.Repeat("f(", n) }},
 	{"unclosed IDENTIFIER calls", func(n int) string { return "SELECT " + strings.Repeat("IDENTIFIER(", n) }},

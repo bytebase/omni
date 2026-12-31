@@ -39,6 +39,7 @@ func (p *Parser) parseCreateViewStmt(start ast.Loc, orReplace, orAlter, secure, 
 	}
 	stmt.Comment, stmt.Options, stmt.Tags = c.takeComment(), c.Options, c.Tags
 	stmt.CopyGrants, stmt.RowPolicy = c.CopyGrants, c.RowPolicy
+	stmt.IfNotExists = stmt.IfNotExists || c.IfNotExists
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -99,13 +100,14 @@ func (p *Parser) parseCreateMaterializedViewStmt(start ast.Loc, m createMods) (a
 	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-	c := tableClauses{CopyGrants: p.acceptWords("COPY", "GRANTS")}
+	c := tableClauses{CopyGrants: p.acceptGrants()}
 	if stmt.Columns, stmt.Constraints, stmt.Query, err = p.parseViewBody(clausesMaterializedView, columnOfMaterializedView, &c); err != nil {
 		return nil, err
 	}
 	stmt.Comment, stmt.Options, stmt.Tags = c.takeComment(), c.Options, c.Tags
 	stmt.ClusterBy, stmt.Linear = c.ClusterBy, c.Linear
 	stmt.CopyGrants, stmt.RowPolicy = c.CopyGrants, c.RowPolicy
+	stmt.IfNotExists = stmt.IfNotExists || c.IfNotExists
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }

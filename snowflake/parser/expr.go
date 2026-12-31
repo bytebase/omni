@@ -132,15 +132,17 @@ func (p *Parser) parseInfix(left ast.Node, minBP int) (ast.Node, error) {
 }
 
 // takesOperator reports whether an operator that binds with bp may follow left.
-// The account refuses an EXISTS as an operand, and after an IS or an IN another IS
-// and what binds tighter than a comparison: a IS NULL IS NULL, a IN (1) + 1. In
-// parentheses each is an operand.
+// The account refuses an EXISTS as an operand, and after an IS, an IN or the ESCAPE
+// of a LIKE another IS and what binds tighter than a comparison: a IS NULL IS NULL,
+// a IN (1) + 1. In parentheses each is an operand.
 func takesOperator(left ast.Node, bp int, special string) bool {
-	switch left.(type) {
+	switch left := left.(type) {
 	case *ast.ExistsExpr:
 		return bp < bpComparison
 	case *ast.InExpr, *ast.IsExpr:
 		return bp <= bpComparison && special != "IS"
+	case *ast.LikeExpr:
+		return left.Escape == nil || bp <= bpComparison && special != "IS"
 	default:
 		return true
 	}
@@ -299,6 +301,17 @@ func (p *Parser) infixBindingPower() (int, ast.BinaryOp, string, bool) {
 // Prefix dispatch
 // ---------------------------------------------------------------------------
 
+// startsPriorOperand reports whether cur starts what an account reads after PRIOR:
+// a column, a bind, a sign, an array or parentheses, but no literal and no call.
+func (p *Parser) startsPriorOperand() bool {
+	for _, start := range []int{'(', '[', '-', '+', ':', tokVariable, kwCURRENT_DATE, kwCURRENT_TIME, kwCURRENT_TIMESTAMP} {
+		if p.curIs(start) {
+			return true
+		}
+	}
+	return p.isIdentToken() && !p.curIs(kwPRIOR) && !p.nextIs('(') && !p.nextIs(tokString)
+}
+
 // parsePrefixExpr handles prefix unary operators (-, +, NOT) and delegates
 // everything else to parsePrimaryExpr.
 func (p *Parser) parsePrefixExpr() (ast.Node, error) {
@@ -365,6 +378,9 @@ func (p *Parser) parsePrefixExpr() (ast.Node, error) {
 		if p.inConnectBy {
 			start := p.cur.Loc
 			p.advance()
+			if !p.startsPriorOperand() {
+				return nil, p.syntaxErrorAtCur()
+			}
 			operand, err := p.parseExprPrec(bpUnary)
 			if err != nil {
 				return nil, err
@@ -379,30 +395,13 @@ func (p *Parser) parsePrefixExpr() (ast.Node, error) {
 
 	case p.curIs(kwEXISTS):
 		existsTok := p.advance()
-		sub, err := p.parseSubquery()
+		sub, err := p.parseRowsSubquery()
 		if err != nil {
 			return nil, err
 		}
 		return &ast.ExistsExpr{Query: sub.Query, Loc: ast.Loc{Start: existsTok.Loc.Start, End: sub.Loc.End}}, nil
 
 	default:
-		// CONNECT_BY_ROOT <operand> — hierarchical-query prefix operator. It
-		// arrives as a plain identifier (not a reserved keyword). Treat it as a
-		// prefix only when it is NOT immediately followed by '(' (which would
-		// make it an ordinary function call).
-		if p.curIsUnquotedWord("CONNECT_BY_ROOT") && !p.nextIs('(') {
-			start := p.cur.Loc
-			p.advance()
-			operand, err := p.parseExprPrec(bpUnary)
-			if err != nil {
-				return nil, err
-			}
-			return &ast.UnaryExpr{
-				Op:   ast.UnaryConnectByRoot,
-				Expr: operand,
-				Loc:  ast.Loc{Start: start.Start, End: ast.NodeLoc(operand).End},
-			}, nil
-		}
 		return p.parsePrimaryExpr()
 	}
 }
@@ -499,6 +498,9 @@ func (p *Parser) parsePrimaryExpr() (ast.Node, error) {
 		return p.parseArrayLiteral()
 
 	case p.curIs('{'):
+		if p.startsEscape() {
+			return p.parseEscape()
+		}
 		return p.parseJsonLiteral()
 
 	case p.curIs(tokVariable):
@@ -703,6 +705,9 @@ func (p *Parser) isIdentToken() bool {
 // parseIdentExpr parses an identifier that could be a column ref, function
 // call, or a multi-part dotted name followed by function call/star.
 func (p *Parser) parseIdentExpr() (ast.Node, error) {
+	if model := p.acceptModel(); model != nil {
+		return p.parseMethodCall(*model)
+	}
 	first, err := p.parseIdent()
 	if err != nil {
 		return nil, err
@@ -877,6 +882,30 @@ func publicIdent(dot Token) ast.Ident {
 	return ast.Ident{Name: "PUBLIC", Loc: ast.Loc{Start: dot.Loc.Start, End: dot.Loc.Start}}
 }
 
+// acceptModel consumes the MODEL( <name> [ , <version> ] ) that names a version of a
+// model before a !<method>, and returns it as written, as parseIdentifierFuncPart
+// does an IDENTIFIER( ... ). Any other MODEL is a name, for which it returns nil.
+//
+// https://docs.snowflake.com/en/sql-reference/commands-model
+func (p *Parser) acceptModel() *ast.ObjectName {
+	if !p.nextIs('(') || !p.curIsUnquotedWord("MODEL") {
+		return nil
+	}
+	snap := p.snapshot()
+	start := p.advance().Loc.Start
+	p.advance() // consume '('
+	_, err := p.parseObjectName()
+	if _, ok := p.match(','); err == nil && ok {
+		_, err = p.parseIdent()
+	}
+	if _, ok := p.match(')'); err != nil || !ok || !p.curIs(tokBang) {
+		p.restore(snap)
+		return nil
+	}
+	loc := ast.Loc{Start: start, End: p.prev.Loc.End}
+	return &ast.ObjectName{Name: ast.Ident{Name: p.srcSlice(loc.Start, loc.End), Loc: loc}, Loc: loc}
+}
+
 // parseMethodCall parses the !<method>( ... ) after the object it is called on.
 //
 // https://docs.snowflake.com/en/sql-reference/snowflake-db-classes
@@ -1042,14 +1071,16 @@ func (p *Parser) parseCallArgs(builtin string, ofTable bool) ([]ast.Node, error)
 		}
 		if p.curIs(kwIN) {
 			p.advance() // consume IN
-			second, err := p.parseExprPrec(bpComparison + 1)
+			second, err := p.parseExpr()
 			if err != nil {
 				return nil, err
 			}
 			return []ast.Node{first, second}, nil
 		}
-		if first, err = p.parseInfix(first, bpNone+1); err != nil {
-			return nil, err
+		if p.curIs(kwIS) { // the one comparison it reads here
+			if first, err = p.parseInfix(first, bpComparison); err != nil {
+				return nil, err
+			}
 		}
 		if _, err := p.expect(','); err != nil {
 			return nil, err
@@ -1224,6 +1255,45 @@ func (p *Parser) parseParenExpr() (ast.Node, error) {
 	}, nil
 }
 
+// parseRowsSubquery parses the subquery of FROM or EXISTS, which may be a CALL that
+// defines its procedure in place:
+//
+//	( { <query> | WITH <name> AS PROCEDURE ... CALL <name> ( ... ) } )
+//
+// https://docs.snowflake.com/en/sql-reference/sql/call-with
+func (p *Parser) parseRowsSubquery() (*ast.SubqueryExpr, error) {
+	if !p.curIs('(') || !p.nextIs(kwWITH) {
+		return p.parseSubquery()
+	}
+	snap := p.snapshot()
+	start := p.advance().Loc.Start // consume '('
+	if !p.startsCallWith() {
+		p.restore(snap)
+		return p.parseSubquery()
+	}
+	call, err := p.parseWithStmt()
+	if err != nil {
+		return nil, err
+	}
+	end, err := p.expect(')')
+	return &ast.SubqueryExpr{Query: call, Loc: ast.Loc{Start: start, End: end.Loc.End}}, err
+}
+
+// startsCallWith reports whether cur starts WITH <name> AS PROCEDURE.
+func (p *Parser) startsCallWith() bool {
+	if !p.curIs(kwWITH) {
+		return false
+	}
+	snap := p.snapshot()
+	defer p.restore(snap)
+	p.advance() // consume WITH
+	if !isNameToken(p.cur.Type) {
+		return false
+	}
+	p.advance() // consume the name
+	return p.curIs(kwAS) && p.nextIs(kwPROCEDURE)
+}
+
 // parseSubquery parses ( <query> ).
 func (p *Parser) parseSubquery() (*ast.SubqueryExpr, error) {
 	openTok, err := p.expect('(')
@@ -1388,21 +1458,21 @@ func (p *Parser) parseIffExpr() (*ast.IffExpr, error) {
 	if _, err := p.expect('('); err != nil {
 		return nil, err
 	}
-	cond, err := p.parseExpr()
+	cond, err := p.parseArgValue()
 	if err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(','); err != nil {
 		return nil, err
 	}
-	thenExpr, err := p.parseExpr()
+	thenExpr, err := p.parseArgValue()
 	if err != nil {
 		return nil, err
 	}
 	if _, err := p.expect(','); err != nil {
 		return nil, err
 	}
-	elseExpr, err := p.parseExpr()
+	elseExpr, err := p.parseArgValue()
 	if err != nil {
 		return nil, err
 	}
@@ -1441,6 +1511,60 @@ func (p *Parser) parseArrayLiteral() (*ast.ArrayLiteralExpr, error) {
 	arr.Loc.End = closeTok.Loc.End
 
 	return arr, nil
+}
+
+// startsEscape reports whether cur starts an escape of JDBC and ODBC and not an
+// object, whose keys are strings.
+func (p *Parser) startsEscape() bool {
+	if !isNameToken(p.peekNext().Type) {
+		return false
+	}
+	snap := p.snapshot()
+	defer p.restore(snap)
+	p.advance() // consume '{'
+	return p.curIsUnquotedWord("FN") && !p.nextIs('.') ||
+		p.nextIs(tokString) && (p.curIsUnquotedWord("D") || p.curIsUnquotedWord("T") || p.curIsUnquotedWord("TS"))
+}
+
+// parseEscape parses an escape, which JDBC and ODBC leave for the server to read:
+//
+//	{fn <function>( ... )} | {d '<date>'} | {t '<time>'} | {ts '<timestamp>'}
+//
+// https://docs.snowflake.com/en/developer-guide/odbc/odbc-api
+func (p *Parser) parseEscape() (ast.Node, error) {
+	start := p.advance().Loc.Start // consume '{'
+	word := p.advance()
+	if strings.EqualFold(word.Str, "FN") {
+		name := p.advance()
+		if !isNameToken(name.Type) && !keywordFunctions[name.Type] || !p.curIs('(') {
+			return nil, p.syntaxErrorAtCur()
+		}
+		call, err := p.parseFuncCall(ast.ObjectName{Name: ast.Ident{Name: name.Str, Loc: name.Loc}, Loc: name.Loc}, name.Loc)
+		if err != nil {
+			return nil, err
+		}
+		end, err := p.expect('}')
+		return &ast.ParenExpr{Expr: call, Loc: ast.Loc{Start: start, End: end.Loc.End}}, err
+	}
+	typ := &ast.TypeName{Name: word.Str, VectorDim: -1, Loc: word.Loc}
+	switch strings.ToUpper(word.Str) {
+	case "D":
+		typ.Kind = ast.TypeDate
+	case "T":
+		typ.Kind = ast.TypeTime
+	default:
+		typ.Kind = ast.TypeTimestamp
+	}
+	value, err := p.expect(tokString)
+	if err != nil {
+		return nil, err
+	}
+	end, err := p.expect('}')
+	return &ast.TypedLiteral{
+		Type:  typ,
+		Value: &ast.Literal{Kind: ast.LitString, Value: value.Str, Loc: value.Loc},
+		Loc:   ast.Loc{Start: start, End: end.Loc.End},
+	}, err
 }
 
 // parseJsonLiteral parses { key: value, key: value, ... }.
@@ -1844,15 +1968,24 @@ func (p *Parser) parseLikeExpr(left ast.Node, likeOp ast.LikeOp, notFlag bool) (
 		le.Pattern = pattern
 	}
 
-	// Optional ESCAPE clause (only for LIKE and ILIKE)
-	if p.curIs(kwESCAPE) {
-		p.advance() // consume ESCAPE
-		escExpr, err := p.parseExprPrec(bpComparison + 1)
-		if err != nil {
+	// ESCAPE '<char>', or {escape '<char>'} as JDBC and ODBC write it.
+	_, braced := p.match('{')
+	if braced && !p.curIs(kwESCAPE) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	if _, ok := p.match(kwESCAPE); ok {
+		if !p.curIs(tokString) && !p.curIs(tokVariable) && !p.curIs(':') && !p.curIs('?') {
+			return nil, p.syntaxErrorAtCur()
+		}
+		if le.Escape, err = p.parsePrimaryExpr(); err != nil {
 			return nil, err
 		}
-		le.Escape = escExpr
-		le.Loc.End = ast.NodeLoc(escExpr).End
+		if braced {
+			if _, err := p.expect('}'); err != nil {
+				return nil, err
+			}
+		}
+		le.Loc.End = p.prev.Loc.End
 	}
 
 	return le, nil
@@ -2257,9 +2390,12 @@ func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
 		}
 		p.advance() // consume '=>'
 		var value ast.Node
-		if ofTable && p.curIs(kwTABLE) {
+		switch {
+		case ofTable && p.curIs(kwTABLE):
 			value, err = p.parseTableArg()
-		} else {
+		case ofTable && p.curIs(kwSELECT):
+			value, err = p.parseQueryExpr()
+		default:
 			value, err = p.parseExpr()
 		}
 		if err != nil {
@@ -2273,6 +2409,9 @@ func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
 	}
 	if ofTable && p.curIs(kwTABLE) {
 		return p.parseTableArg()
+	}
+	if p.curIs('@') {
+		return p.parseStageArg(ofTable)
 	}
 	if next := p.peekNext().Type; p.curIs('(') || isNameToken(p.cur.Type) && (next == tokArrow || next == tokIdent || next >= 700) {
 		start := p.cur.Loc.Start
@@ -2294,6 +2433,44 @@ func (p *Parser) parseFuncArg(ofTable bool) (ast.Node, error) {
 		return nil, err
 	}
 	return p.parseStarFilter(expr)
+}
+
+// parseArgValue parses a positional argument that is a value or a stage.
+func (p *Parser) parseArgValue() (ast.Node, error) {
+	if p.curIs('@') {
+		return p.parseStageArg(false)
+	}
+	return p.parseExpr()
+}
+
+// parseStageArg parses a stage that is an argument, as in
+//
+//	BUILD_SCOPED_FILE_URL(@<stage>, '<path>')
+//
+// Only a cast and a path into the value may follow it. A path in the stage, which
+// withPath allows, an account reads in TABLE( ... ) and CALL alone.
+//
+// https://docs.snowflake.com/en/sql-reference/functions/build_scoped_file_url
+func (p *Parser) parseStageArg(withPath bool) (ast.Node, error) {
+	parse := p.parseStageName
+	if withPath {
+		parse = p.parseStageRef
+	}
+	stage, err := parse()
+	var arg ast.Node = stage
+	for err == nil {
+		switch {
+		case p.curIs(tokDoubleColon):
+			arg, err = p.parseCastPostfix(arg)
+		case p.curIs(':'):
+			arg, err = p.parseColonAccess(arg)
+		case p.curIs('['):
+			arg, err = p.parseBracketAccess(arg)
+		default:
+			return arg, nil
+		}
+	}
+	return nil, err
 }
 
 // parseTableArg parses a table function's argument that is a table:
@@ -2351,24 +2528,6 @@ func (p *Parser) parseOrderByList() ([]*ast.OrderItem, error) {
 
 // parseOrderItem parses a single ORDER BY item.
 func (p *Parser) parseOrderItem() (*ast.OrderItem, error) {
-	// ORDER BY ALL — the reserved keyword ALL stands for "all columns of the
-	// SELECT list" (Snowflake). It is only the all-columns marker when it is
-	// the entire order term: a lone ALL followed by a sort modifier (ASC/DESC/
-	// NULLS) or a list/clause terminator (`,`, `;`, `)`, EOF). Because ALL is
-	// reserved it can never begin a real ORDER BY expression, so this never
-	// shadows a legitimate `ORDER BY <expr>`.
-	if p.curIs(kwALL) && p.orderByAllFollows() {
-		allTok := p.advance() // consume ALL
-		item := &ast.OrderItem{
-			All: true,
-			Loc: allTok.Loc,
-		}
-		if err := p.parseOrderItemModifiers(item); err != nil {
-			return nil, err
-		}
-		return item, nil
-	}
-
 	expr, err := p.parseExpr()
 	if err != nil {
 		return nil, err
@@ -2384,19 +2543,6 @@ func (p *Parser) parseOrderItem() (*ast.OrderItem, error) {
 	}
 
 	return item, nil
-}
-
-// orderByAllFollows reports whether a `kwALL` at the current position is the
-// `ORDER BY ALL` all-columns marker rather than something else. It is the
-// marker only when, after ALL, the next token is a sort modifier (ASC/DESC/
-// NULLS) or a term/clause terminator (`,`, `;`, `)`, EOF). The caller must
-// already be positioned on the ALL token; this peeks one token ahead.
-func (p *Parser) orderByAllFollows() bool {
-	switch {
-	case p.nextIs(kwASC), p.nextIs(kwDESC), p.nextIs(kwNULLS), p.nextIs(','), p.nextIs(';'), p.nextIs(')'), p.nextIs(tokEOF):
-		return true
-	}
-	return false
 }
 
 // parseOrderItemModifiers consumes the optional [ASC|DESC] and

@@ -57,11 +57,12 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 		Loc: ast.Loc{Start: callTok.Loc.Start},
 	}
 
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
+	var err error
+	if stmt.Name = p.acceptModel(); stmt.Name == nil {
+		if stmt.Name, err = p.parseObjectName(); err != nil {
+			return nil, err
+		}
 	}
-	stmt.Name = name
 	if p.curIs(tokBang) {
 		p.advance() // consume '!'
 		if stmt.Method, err = p.parseIdent(); err != nil {
@@ -86,6 +87,28 @@ func (p *Parser) parseCallStmt() (ast.Node, error) {
 	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
+}
+
+// parseCallEscape parses {call <procedure>( ... )}, as JDBC and ODBC write a CALL.
+// cur is '{'.
+//
+// https://docs.snowflake.com/en/developer-guide/jdbc/jdbc-using
+func (p *Parser) parseCallEscape() (ast.Node, error) {
+	start := p.advance().Loc.Start // consume '{'
+	if !p.curIs(kwCALL) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	node, err := p.parseCallStmt()
+	if err != nil {
+		return nil, err
+	}
+	end, err := p.expect('}')
+	if err != nil {
+		return nil, err
+	}
+	call := node.(*ast.CallStmt)
+	call.Loc = ast.Loc{Start: start, End: end.Loc.End}
+	return call, nil
 }
 
 // parseCallArgList reads ( [ <arg> [ , ... ] ] ), the arguments of CALL and
@@ -126,7 +149,7 @@ func (p *Parser) parseCallArg() (*ast.CallArg, error) {
 			return nil, err
 		}
 		p.advance() // consume '=>'
-		value, err := p.parseCallArgValue()
+		value, err := p.parseCallArgValue(false)
 		if err != nil {
 			return nil, err
 		}
@@ -137,7 +160,7 @@ func (p *Parser) parseCallArg() (*ast.CallArg, error) {
 		}, nil
 	}
 
-	value, err := p.parseCallArgValue()
+	value, err := p.parseCallArgValue(true)
 	if err != nil {
 		return nil, err
 	}
@@ -151,10 +174,16 @@ func (p *Parser) parseCallArg() (*ast.CallArg, error) {
 // expressions; the official docs additionally permit a bare scalar subquery
 // (CALL p(SELECT COUNT(*) FROM t)) without surrounding parentheses, so a leading
 // query is parsed as a query expression. (The legacy expr_list rule does
-// not allow this; docs win.)
-func (p *Parser) parseCallArgValue() (ast.Node, error) {
-	if p.startsQuery() {
+// not allow this; docs win.) A TABLE( ... ) is an argument too,
+// and a positional one may be a stage.
+func (p *Parser) parseCallArgValue(positional bool) (ast.Node, error) {
+	switch {
+	case p.startsQuery():
 		return p.parseQueryExpr()
+	case p.curIs(kwTABLE):
+		return p.parseTableArg()
+	case positional && p.curIs('@'):
+		return p.parseStageArg(true)
 	}
 	return p.parseExpr()
 }
@@ -198,6 +227,13 @@ func (p *Parser) parseExecuteStmt() (ast.Node, error) {
 		}
 		return &ast.ExecuteAlertStmt{Name: name, Loc: ast.Loc{Start: execTok.Loc.Start, End: p.prev.Loc.End}}, nil
 	default:
+		if p.acceptWords("EXPERIMENT") {
+			name, err := p.parseObjectName()
+			if err != nil {
+				return nil, err
+			}
+			return &ast.ObjectStmt{Verb: "EXECUTE", Kind: "EXPERIMENT", Name: name, Loc: ast.Loc{Start: execTok.Loc.Start, End: p.prev.Loc.End}}, nil
+		}
 		if p.atWords("NOTEBOOK") {
 			return p.parseExecuteNotebook(execTok.Loc) // notebook.go
 		}

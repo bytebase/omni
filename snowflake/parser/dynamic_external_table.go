@@ -59,9 +59,7 @@ func (p *Parser) parseCreateDynamicTableStmt(start ast.Loc, orReplace, orAlter, 
 		if stmt.Clone, err = p.parseCloneSource(); err != nil {
 			return nil, err
 		}
-		if p.acceptWords("COPY", "GRANTS") {
-			c.CopyGrants = true
-		}
+		c.CopyGrants = p.acceptGrants() || c.CopyGrants
 		err = p.parseTableClauses(clausesDynamicClone, &c)
 	default:
 		err = p.parseDynamicTableBody(stmt, &c)
@@ -72,6 +70,7 @@ func (p *Parser) parseCreateDynamicTableStmt(start ast.Loc, orReplace, orAlter, 
 	stmt.Options, stmt.Tags = c.Options, c.Tags
 	stmt.ClusterBy, stmt.Linear, stmt.PartitionBy = c.ClusterBy, c.Linear, c.PartitionBy
 	stmt.CopyGrants = c.CopyGrants
+	stmt.IfNotExists = stmt.IfNotExists || c.IfNotExists
 	stmt.ExecuteAs, stmt.RequireUser = c.ExecuteAs, c.RequireUser
 	stmt.ImmutableKind, stmt.ImmutableWhere = c.ImmutableKind, c.ImmutableWhere
 	stmt.StartAt, stmt.Backfill = c.StartAt, c.Backfill
@@ -237,6 +236,7 @@ func (p *Parser) parseCreateExternalTableStmt(start ast.Loc, orReplace, orAlter 
 		}
 	}
 	stmt.PartitionBy, stmt.CopyGrants, stmt.Tags = c.PartitionBy, c.CopyGrants, c.Tags
+	stmt.IfNotExists = stmt.IfNotExists || c.IfNotExists
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -280,6 +280,7 @@ func (p *Parser) parseCreateEventTableStmt(start ast.Loc, orReplace, orAlter boo
 	}
 	stmt.Options, stmt.Tags = c.Options, c.Tags
 	stmt.ClusterBy, stmt.Linear, stmt.CopyGrants = c.ClusterBy, c.Linear, c.CopyGrants
+	stmt.IfNotExists = stmt.IfNotExists || c.IfNotExists
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }

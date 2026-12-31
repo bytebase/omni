@@ -17,7 +17,7 @@ import (
 // grammar is the server's own answer, asked of it form by form:
 //
 //	<properties> ::= <name> = <value> [ [ , ] <name> = <value> ... ]
-//	<value>      ::= <item> | ALL | @<stage> | <scheme>://<path> | ( <list> )
+//	<value>      ::= <item> | ALL | @<stage> | s3://<path> | ( <list> )
 //	<item>       ::= [ - ] <number> | '<string>' | $<variable> | :<bind> | ?
 //	               | <name>[.<name> ... ] of up to four parts | IDENTIFIER( ... )
 //	<list>       ::= [ <item> [ , ... ] ]
@@ -151,12 +151,8 @@ func (p *Parser) parsePropertyValue(opt *ast.CopyOption) error {
 		p.advance()
 		opt.Words = "ALL"
 		return nil
-	case isNameToken(p.cur.Type) && p.lookaheadColonSlashSlash():
-		loc, err := p.scanRawLocation()
-		if err != nil {
-			return err
-		}
-		opt.Words = loc.Raw
+	case p.curIs(tokURL):
+		opt.Words = p.advance().Str
 		return nil
 	}
 	return p.parsePropertyItem(opt)

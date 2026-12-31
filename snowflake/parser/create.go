@@ -33,14 +33,16 @@ const (
 	modSecureTemp                    // SECURE before TEMP or VOLATILE
 	modTempSecure                    // SECURE after TEMP or VOLATILE
 	modRecursive                     // RECURSIVE
+	modScoped                        // [ PROCEDURE ] SCOPED before TEMP or VOLATILE
+	modInline                        // INLINE
 )
 
 const (
 	modScope = modTemp | modVolatile
 	// modsTable are the modifiers of a table, modsRoutine those of a function or
 	// procedure, and modsObject those of most other kinds.
-	modsTable   = modOrReplace | modOrAlter | modOrAlterIfNotExists | modTransient | modScope | modLocal
-	modsRoutine = modOrReplace | modOrAlter | modOrAlterIfNotExists | modScope | modSecure | modTempSecure
+	modsTable   = modOrReplace | modOrAlter | modOrAlterIfNotExists | modTransient | modScope | modScoped | modLocal
+	modsRoutine = modOrReplace | modOrAlter | modOrAlterIfNotExists | modScope | modScoped | modSecure | modTempSecure
 	modsObject  = modOrReplace | modOrAlter
 )
 
@@ -76,7 +78,8 @@ func registerCreateTable(words string, mods createMods, set func(*ast.CreateTabl
 		stmt := &ast.CreateTableStmt{
 			OrReplace: m.has(modOrReplace), OrAlter: m.has(modOrAlter),
 			Transient: m.has(modTransient), Temporary: m.has(modTemp), Volatile: m.has(modVolatile),
-			Loc: ast.Loc{Start: start.Start},
+			ProcedureScoped: m.has(modScoped),
+			Loc:             ast.Loc{Start: start.Start},
 		}
 		set(stmt)
 		p.advance() // consume TABLE
@@ -97,11 +100,7 @@ func init() {
 	registerCreateTable("HYBRID TABLE", modsTable&^(modOrAlter|modOrAlterIfNotExists), func(s *ast.CreateTableStmt) { s.Hybrid = true })
 	registerCreateTable("READ ONLY TABLE", modsTable&^(modOrAlter|modOrAlterIfNotExists), func(s *ast.CreateTableStmt) { s.ReadOnly = true })
 	registerCreateTable("INTERACTIVE TABLE", modOrReplace, func(s *ast.CreateTableStmt) { s.Interactive = true })
-	for _, words := range []string{"PROCEDURE SCOPED TEMP TABLE", "PROCEDURE SCOPED TEMPORARY TABLE"} {
-		registerCreateTable(words, modOrReplace, func(s *ast.CreateTableStmt) { s.Temporary, s.ProcedureScoped = true, true })
-	}
-	registerCreateTable("SCOPED TEMP TABLE", modOrReplace, func(s *ast.CreateTableStmt) { s.Temporary, s.ProcedureScoped = true, true })
-	registerCreateTable("ICEBERG TABLE", modsTable&^modLocal, func(s *ast.CreateTableStmt) { s.Iceberg = true })
+	registerCreateTable("ICEBERG TABLE", modsTable&^(modLocal|modScoped), func(s *ast.CreateTableStmt) { s.Iceberg = true })
 	for _, words := range []string{"DYNAMIC TABLE", "DYNAMIC ICEBERG TABLE"} {
 		registerCreate(words, modsObject|modTransient, func(p *Parser, start ast.Loc, m createMods) (ast.Node, error) {
 			return p.parseCreateDynamicTableStmt(start, m.has(modOrReplace), m.has(modOrAlter), m.has(modTransient))
@@ -110,7 +109,7 @@ func init() {
 	registerCreateObject("EXTERNAL TABLE", modOrReplace, (*Parser).parseCreateExternalTableStmt)
 	registerCreateObject("EVENT TABLE", modOrReplace, (*Parser).parseCreateEventTableStmt)
 
-	registerCreate("VIEW", modsObject|modScope|modLocal|modSecure|modSecureTemp|modRecursive,
+	registerCreate("VIEW", modsObject|modScope|modScoped|modLocal|modSecure|modSecureTemp|modRecursive,
 		func(p *Parser, start ast.Loc, m createMods) (ast.Node, error) {
 			return p.parseCreateViewStmt(start, m.has(modOrReplace), m.has(modOrAlter), m.has(modSecure), m.has(modRecursive))
 		})
@@ -119,14 +118,14 @@ func init() {
 	registerCreateObject("SEMANTIC VIEW", modsObject|modOrAlterIfNotExists, (*Parser).parseCreateSemanticViewStmt)
 
 	registerCreate("DATABASE", modsObject|modTransient|modLocalAlone, (*Parser).parseCreateDatabaseStmt)
-	registerCreate("SCHEMA", modsTable&^modLocal, (*Parser).parseCreateSchemaStmt)
+	registerCreate("SCHEMA", modsTable&^(modLocal|modScoped), (*Parser).parseCreateSchemaStmt)
 	registerCreate("VERSIONED SCHEMA", modsObject|modOrAlterIfNotExists, (*Parser).parseCreateSchemaStmt)
 	registerCreateObject("DATABASE ROLE", modsObject, (*Parser).parseCreateRoleStmt)
 	registerCreateObject("ROLE", modsObject, (*Parser).parseCreateRoleStmt)
 	registerCreateObject("USER", modOrReplace, (*Parser).parseCreateUserStmt)
 
-	registerCreate("STAGE", modsObject|modScope, (*Parser).parseCreateStageStmt)
-	registerCreate("FILE FORMAT", modsObject|modScope, (*Parser).parseCreateFileFormatStmt)
+	registerCreate("STAGE", modsObject|modScope|modScoped, (*Parser).parseCreateStageStmt)
+	registerCreate("FILE FORMAT", modsObject|modScope|modScoped, (*Parser).parseCreateFileFormatStmt)
 	registerCreate("FILE_FORMAT", modsObject, (*Parser).parseCreateFileFormatStmt)
 	registerCreateObject("PIPE", modsObject, (*Parser).parseCreatePipeStmt)
 	registerCreateObject("STREAM", modsObject, (*Parser).parseCreateStreamStmt)
@@ -135,14 +134,15 @@ func init() {
 	registerCreateObject("SEQUENCE", modsObject, (*Parser).parseCreateSequenceStmt)
 	registerCreateObject("NETWORK RULE", modsObject, (*Parser).parseCreateNetworkRuleStmt)
 
-	registerCreate("FUNCTION", modsRoutine, (*Parser).parseCreateRoutineStmt)
-	registerCreate("PROCEDURE", modsRoutine, (*Parser).parseCreateRoutineStmt)
+	registerCreate("FUNCTION", modsRoutine|modInline, (*Parser).parseCreateRoutineStmt)
+	registerCreate("PROCEDURE", modsRoutine|modInline, (*Parser).parseCreateRoutineStmt)
 	registerCreate("EXTERNAL FUNCTION", modsRoutine, (*Parser).parseCreateRoutineStmt)
 	registerCreate("AGGREGATE FUNCTION", modsRoutine, (*Parser).parseCreateRoutineStmt)
 	registerCreate("DATA METRIC FUNCTION", modsRoutine, (*Parser).parseCreateRoutineStmt)
 	registerCreate("AI FUNCTION", modsRoutine, (*Parser).parseCreateRoutineStmt)
 
 	registerCreateObject("WAREHOUSE", modsObject, (*Parser).parseCreateWarehouseStmt)
+	registerCreateObject("ADAPTIVE WAREHOUSE", modOrReplace, (*Parser).parseCreateWarehouseStmt)
 	registerCreateObject("INTERACTIVE WAREHOUSE", modsObject, (*Parser).parseCreateInteractiveWarehouseStmt)
 	registerCreateObject("ACCOUNT", modOrReplace, (*Parser).parseCreateAccountStmt)
 	registerCreateObject("MANAGED ACCOUNT", modOrReplace, (*Parser).parseCreateAccountStmt)
@@ -171,16 +171,53 @@ func (p *Parser) parseCreateStmt() (ast.Node, error) {
 	start := p.advance().Loc // consume CREATE
 	m := p.parseCreateMods()
 	k := p.matchCreateKind(m)
+	if k == nil && m&^modOrReplace == 0 && p.startsClass() {
+		return p.parseCreateClassInstance(start.Start, m.has(modOrReplace))
+	}
 	if k == nil {
 		return p.unsupported("CREATE")
 	}
 	return k.read(p, start, m)
 }
 
+// definedKinds are the kinds DEFINE takes.
+var definedKinds = phraseSet(`
+	AGGREGATE FUNCTION, AI FUNCTION, ALERT, API INTEGRATION, APPLICATION ROLE,
+	AUTHENTICATION POLICY, CATALOG INTEGRATION, DATA METRIC FUNCTION, DATABASE, DATABASE ROLE,
+	DYNAMIC TABLE, EXTERNAL ACCESS INTEGRATION, EXTERNAL FUNCTION, FEATURE POLICY, FILE FORMAT,
+	FUNCTION, ICEBERG TABLE, MASKING POLICY, NETWORK POLICY, NETWORK RULE,
+	NOTIFICATION INTEGRATION, PASSWORD POLICY, PIPE, PROCEDURE, ROLE, ROW ACCESS POLICY, SCHEMA,
+	SECRET, SECURITY INTEGRATION, SEMANTIC VIEW, SEQUENCE, SESSION POLICY, SHARE, STAGE,
+	STORAGE INTEGRATION, STREAM, TABLE, TAG, TASK, VERSIONED SCHEMA, VIEW, WAREHOUSE
+`)
+
+// parseDefineStmt parses the DEFINE of a DCM project's files, which declares an
+// object as CREATE would make it, and returns the CREATE. cur is DEFINE.
+//
+//	DEFINE [ <modifiers> ] <kind> <name> ...
+//
+// https://docs.snowflake.com/en/user-guide/dcm-projects/dcm-projects-files
+func (p *Parser) parseDefineStmt() (ast.Node, error) {
+	start := p.advance().Loc // consume DEFINE
+	if p.curIs(kwOR) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	m := p.parseCreateMods()
+	k := p.matchCreateKind(m)
+	if k == nil || !definedKinds[strings.Join(k.words, " ")] || k.startsIfNotExists(p) {
+		return nil, p.syntaxErrorAtCur()
+	}
+	p.inDefine = true
+	defer func() { p.inDefine = false }()
+	return k.read(p, start, m)
+}
+
 // parseCreateMods reads
 //
 //	[ OR { REPLACE | ALTER } ] [ SECURE ] [ RECURSIVE ]
-//	[ LOCAL | GLOBAL ] [ TRANSIENT | TEMP | TEMPORARY | VOLATILE ] [ SECURE ]
+//	[ LOCAL | GLOBAL ]
+//	[ TRANSIENT | [ [ PROCEDURE ] SCOPED ] { TEMP | TEMPORARY | VOLATILE } ] [ SECURE ]
+//	[ INLINE ]
 func (p *Parser) parseCreateMods() createMods {
 	var m createMods
 	switch {
@@ -196,6 +233,15 @@ func (p *Parser) parseCreateMods() createMods {
 		m |= modRecursive
 	}
 	local := p.acceptWords("LOCAL") || p.acceptWords("GLOBAL")
+	for _, scope := range []string{"TEMP", "TEMPORARY", "VOLATILE"} {
+		if p.atWords("PROCEDURE", "SCOPED", scope) {
+			p.advance() // consume PROCEDURE
+		}
+		if p.atWords("SCOPED", scope) {
+			p.advance() // consume SCOPED
+			m |= modScoped
+		}
+	}
 	switch {
 	case p.acceptWords("TRANSIENT"):
 		m |= modTransient
@@ -215,6 +261,9 @@ func (p *Parser) parseCreateMods() createMods {
 		}
 	} else if m.has(modScope) && p.acceptWords("SECURE") {
 		m |= modSecure | modTempSecure
+	}
+	if p.acceptWords("INLINE") {
+		m |= modInline
 	}
 	return m
 }
@@ -237,9 +286,14 @@ func (p *Parser) matchCreateKind(m createMods) *createKind {
 		return nil
 	}
 	match(createKinds[strings.ToUpper(p.cur.Str)])
-	if best != nil && m.has(modOrAlter) && !best.mods.has(modOrAlterIfNotExists) &&
-		p.atWords(append(best.words[:len(best.words):len(best.words)], "IF", "NOT", "EXISTS")...) {
+	if best != nil && m.has(modOrAlter) && !best.mods.has(modOrAlterIfNotExists) && best.startsIfNotExists(p) {
 		return nil
 	}
 	return best
+}
+
+// startsIfNotExists reports whether IF NOT EXISTS follows the kind's keywords, which
+// start at cur.
+func (k *createKind) startsIfNotExists(p *Parser) bool {
+	return p.atWords(append(k.words[:len(k.words):len(k.words)], "IF", "NOT", "EXISTS")...)
 }

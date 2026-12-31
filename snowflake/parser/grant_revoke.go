@@ -712,6 +712,21 @@ func (p *Parser) parseGrantee() (*ast.Grantee, error) {
 	return grantee, nil
 }
 
+// parsePackageShare reads SHARE IN APPLICATION PACKAGE <package>, the share a
+// package's own content goes to. cur is SHARE.
+//
+// https://docs.snowflake.com/en/sql-reference/sql/grant-privilege-share
+func (p *Parser) parsePackageShare() (*ast.Grantee, error) {
+	grantee := &ast.Grantee{Kind: ast.GranteePackageShare, Loc: ast.Loc{Start: p.cur.Loc.Start}}
+	err := p.expectWords("SHARE", "IN", "APPLICATION", "PACKAGE")
+	if err != nil {
+		return nil, err
+	}
+	grantee.Name, err = p.parseObjectName()
+	grantee.Loc.End = p.prev.Loc.End
+	return grantee, err
+}
+
 // nameFollows reports whether cur starts words and a name comes after them, not
 // a clause of the statement.
 func (p *Parser) nameFollows(words ...string) bool {
@@ -728,6 +743,9 @@ func (p *Parser) nameFollows(words ...string) bool {
 // parsePrivilegeGrantee reads the grantee of privileges or of OWNERSHIP, which
 // is never a class instance's role: those hold the privileges their class gives.
 func (p *Parser) parsePrivilegeGrantee() (*ast.Grantee, error) {
+	if p.atWords("SHARE", "IN", "APPLICATION", "PACKAGE") {
+		return p.parsePackageShare()
+	}
 	g, err := p.parseGrantee()
 	if err == nil && g.Kind == ast.GranteeClassRole {
 		return nil, &ParseError{

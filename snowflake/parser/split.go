@@ -114,6 +114,9 @@ func Split(input string) []Segment {
 		starts = false
 		if started {
 			holdsBody = tok.Type == kwCREATE || tok.Type == kwALTER || tok.Type == kwWITH
+			if prev == kwBEGIN && tokIsWord(tok, "ATOMIC") {
+				startStatement() // BEGIN ATOMIC <statement>
+			}
 		}
 		if tok.Type == kwPROCEDURE && top() == constructDeclare {
 			holdsBody = true // <name> PROCEDURE ... AS BEGIN
