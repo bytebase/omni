@@ -1396,4 +1396,9 @@ CREATE INDEX ix_ch ON ch (a_b);`)
 		execExpectOK(t, c, tc.stmt)
 		require.Equal(t, tc.want, disabled(c), tc.stmt)
 	}
+	// The clustered index takes the others with it, and its rebuild leaves them.
+	c := load()
+	execExpectOK(t, c, "ALTER INDEX PK_p ON p DISABLE; ALTER INDEX PK_p ON p REBUILD")
+	require.False(t, indexByName(c.GetTable("dbo", "p"), "PK_p").Disabled)
+	require.True(t, indexByName(c.GetTable("dbo", "p"), "UQ_p").Disabled)
 }

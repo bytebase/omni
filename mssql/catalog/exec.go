@@ -1824,7 +1824,7 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 	}
 	if strings.EqualFold(n.IndexName, "ALL") {
 		if table != nil && strings.EqualFold(n.Action, "DISABLE") {
-			targetCat.disableIndexForeignKeys(table, table.Indexes)
+			targetCat.disableIndexes(table, table.Indexes)
 		}
 		if compression, ok := dataCompressionSetting(n.Options); ok && table != nil && strings.EqualFold(n.Action, "REBUILD") && (n.Partition == "" || strings.EqualFold(n.Partition, "ALL")) {
 			for _, index := range table.Indexes {
@@ -1833,9 +1833,9 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 				}
 			}
 		}
-		if action := strings.ToUpper(n.Action); table != nil && (action == "DISABLE" || action == "REBUILD") {
+		if table != nil && strings.EqualFold(n.Action, "REBUILD") {
 			for _, index := range table.Indexes {
-				index.Disabled = action == "DISABLE"
+				index.Disabled = false
 			}
 		}
 		return nil
@@ -1864,17 +1864,17 @@ func (c *Catalog) execAlterIndex(n *ast.AlterIndexStmt) error {
 	case "DISABLE":
 		idx.Disabled = true
 		if table != nil {
-			targetCat.disableIndexForeignKeys(table, []*metadata.IndexMetadata{idx})
+			targetCat.disableIndexes(table, []*metadata.IndexMetadata{idx})
 		}
 	}
 	return nil
 }
 
-// disableIndexForeignKeys disables the foreign keys SQL Server disables with
-// a table's indexes: those referencing one of them and, with the clustered
-// index, which disables every index of the table, the table's own. A rebuild
-// enables the index but not them (measured).
-func (c *Catalog) disableIndexForeignKeys(table *metadata.TableMetadata, indexes []*metadata.IndexMetadata) {
+// disableIndexes disables indexes of a table and what SQL Server disables with
+// them: the foreign keys referencing one of them and, with the clustered index,
+// every index and foreign key of the table. A rebuild enables the index but not
+// them (measured).
+func (c *Catalog) disableIndexes(table *metadata.TableMetadata, indexes []*metadata.IndexMetadata) {
 	disable := func(fk *metadata.ForeignKeyMetadata) { fk.NotEnforced, fk.NotValidated = true, false }
 	if clustered := clusteredIndex(table); clustered != nil && slices.Contains(indexes, clustered) {
 		indexes = table.Indexes
@@ -1883,6 +1883,7 @@ func (c *Catalog) disableIndexForeignKeys(table *metadata.TableMetadata, indexes
 		}
 	}
 	for _, idx := range indexes {
+		idx.Disabled = true
 		if !idx.Primary && !idx.Unique {
 			continue
 		}
