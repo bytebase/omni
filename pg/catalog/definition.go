@@ -630,11 +630,7 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	deferredIDs := deferredTypeIDs(rowTypeDomains)
 	for _, id := range sortedMapIDs(tableMap) {
 		for _, column := range tableMap[id].Columns {
-			if refSchema, name, ok := parseQualifiedTypeIdent(column.Type); ok {
-				if deferredIDs[getObjectID(refSchema, name)] {
-					graph.AddEdge(getObjectID(refSchema, name), id)
-				}
-			}
+			addTypeRefEdge(graph, id, column.Type, deferredIDs, nil)
 		}
 	}
 	addFunctionTypeEdges(graph, functionMap, rowTypeDomains)

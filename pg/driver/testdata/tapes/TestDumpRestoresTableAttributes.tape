@@ -14,7 +14,7 @@
 | CREATE TABLE public.typed OF public.pair (x NOT NULL);
 | CREATE UNIQUE INDEX typed_x ON public.typed (x);
 | ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
-| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange);
+| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange, shifts public.timerange[]);
 | ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
 | ALTER TABLE public.a_hours DROP gone;
 | CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
@@ -279,6 +279,38 @@
 | public
 : string
 | timemultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| shifts
+: string
+| ARRAY
+: null
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| _timerange
 : null
 : null
 : string
@@ -2653,7 +2685,8 @@
 |
 | CREATE TABLE "public"."a_hours" (
 |     "id" integer,
-|     "open" public.timemultirange
+|     "open" public.timemultirange,
+|     "shifts" public._timerange
 | );
 |
 | ALTER TABLE "public"."a_hours" OWNER TO "postgres";
@@ -2965,6 +2998,38 @@
 | public
 : string
 | timemultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| shifts
+: string
+| ARRAY
+: null
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| _timerange
 : null
 : null
 : string
@@ -5227,7 +5292,7 @@
 | CREATE TABLE public.typed OF public.pair (x NOT NULL);
 | CREATE UNIQUE INDEX typed_x ON public.typed (x);
 | ALTER TABLE public.typed REPLICA IDENTITY USING INDEX typed_x;
-| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange);
+| CREATE TABLE public.a_hours (id int, gone text COMPRESSION pglz, open public.timemultirange, shifts public.timerange[]);
 | ALTER TABLE public.a_hours ALTER gone SET (n_distinct = 5);
 | ALTER TABLE public.a_hours DROP gone;
 | CREATE TABLE public.t (a numeric(20,-2) PRIMARY KEY, b numeric(10,2)[], c text, d varchar(5)[], e timestamptz(2)[], r public.timerange);
@@ -5492,6 +5557,38 @@
 | public
 : string
 | timemultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| shifts
+: string
+| ARRAY
+: null
+: null
+: null
+: null
+: null
+: int64 4
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| _timerange
 : null
 : null
 : string
@@ -8002,7 +8099,8 @@
 |
 | CREATE TABLE "public"."a_hours" (
 |     "id" integer,
-|     "open" public.timemultirange
+|     "open" public.timemultirange,
+|     "shifts" public._timerange
 | );
 |
 | ALTER TABLE "public"."a_hours" OWNER TO "postgres";
@@ -8314,6 +8412,38 @@
 | public
 : string
 | timemultirange
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| public
+: string
+| a_hours
+: string
+| shifts
+: string
+| ARRAY
+: null
+: null
+: null
+: null
+: null
+: int64 3
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| public
+: string
+| _timerange
 : null
 : null
 : string
