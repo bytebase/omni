@@ -104,6 +104,7 @@
 | 	CASE WHEN pa.atttypid IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
 | 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
 | 		THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS datetime_type,
+| 	CASE WHEN pa.atttypmod >= 0 THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS modified_type,
 | 	cols.ordinal_position,
 | 	cols.column_default,
 | 	pa.attgenerated AS generation_kind,
@@ -138,6 +139,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_type" "TEXT"
+< column "modified_type" "TEXT"
 < column "ordinal_position" "INT4"
 < column "column_default" "VARCHAR"
 < column "generation_kind" "CHAR"
@@ -163,6 +165,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -191,6 +194,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -226,6 +230,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 3
 : null
 : string
@@ -256,6 +261,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -289,6 +295,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -321,6 +328,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 3
 : null
 : string
@@ -351,6 +359,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : string
@@ -385,6 +394,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 5
 : string
 | nextval('app.seq1'::regclass)
@@ -413,6 +423,7 @@
 | c_numeric
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -448,6 +459,8 @@
 : int64 8
 : int64 0
 : null
+: string
+| numeric(8,0)
 : int64 7
 : null
 : string
@@ -479,6 +492,8 @@
 : int64 8
 : int64 0
 : null
+: string
+| numeric(8,0)
 : int64 8
 : null
 : string
@@ -510,6 +525,8 @@
 : int64 10
 : int64 2
 : null
+: string
+| numeric(10,2)
 : int64 9
 : null
 : string
@@ -539,6 +556,7 @@
 | real
 : null
 : int64 24
+: null
 : null
 : null
 : int64 10
@@ -572,6 +590,7 @@
 : int64 53
 : null
 : null
+: null
 : int64 11
 : null
 : string
@@ -599,6 +618,7 @@
 | c_money
 : string
 | money
+: null
 : null
 : null
 : null
@@ -634,6 +654,8 @@
 : null
 : null
 : null
+: string
+| character(1)
 : int64 13
 : null
 : string
@@ -665,6 +687,8 @@
 : null
 : null
 : null
+: string
+| character(5)
 : int64 14
 : null
 : string
@@ -692,6 +716,7 @@
 | c_varchar
 : string
 | character varying
+: null
 : null
 : null
 : null
@@ -727,6 +752,8 @@
 : null
 : null
 : null
+: string
+| character varying(20)
 : int64 16
 : string
 | 'hello'::character varying
@@ -755,6 +782,7 @@
 | c_text
 : string
 | text
+: null
 : null
 : null
 : null
@@ -791,6 +819,7 @@
 : null
 : null
 : null
+: null
 : int64 18
 : null
 : string
@@ -818,6 +847,7 @@
 | c_bool
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -854,6 +884,7 @@
 : null
 : null
 : null
+: null
 : int64 20
 : null
 : string
@@ -886,6 +917,7 @@
 : null
 : string
 | time without time zone
+: null
 : int64 21
 : null
 : string
@@ -916,6 +948,8 @@
 : null
 : null
 : null
+: string
+| time(3) without time zone
 : string
 | time(3) without time zone
 : int64 22
@@ -950,6 +984,7 @@
 : null
 : string
 | time with time zone
+: null
 : int64 23
 : null
 : string
@@ -980,6 +1015,8 @@
 : null
 : null
 : null
+: string
+| time(5) with time zone
 : string
 | time(5) with time zone
 : int64 24
@@ -1014,6 +1051,7 @@
 : null
 : string
 | timestamp without time zone
+: null
 : int64 25
 : null
 : string
@@ -1044,6 +1082,8 @@
 : null
 : null
 : null
+: string
+| timestamp(2) without time zone
 : string
 | timestamp(2) without time zone
 : int64 26
@@ -1078,6 +1118,7 @@
 : null
 : string
 | timestamp with time zone
+: null
 : int64 27
 : string
 | now()
@@ -1109,6 +1150,8 @@
 : null
 : null
 : null
+: string
+| timestamp(4) with time zone
 : string
 | timestamp(4) with time zone
 : int64 28
@@ -1143,6 +1186,7 @@
 : null
 : string
 | interval
+: null
 : int64 29
 : null
 : string
@@ -1175,6 +1219,8 @@
 : null
 : string
 | interval(3)
+: string
+| interval(3)
 : int64 30
 : null
 : string
@@ -1202,6 +1248,7 @@
 | c_uuid
 : string
 | uuid
+: null
 : null
 : null
 : null
@@ -1237,6 +1284,7 @@
 : null
 : null
 : null
+: null
 : int64 32
 : null
 : string
@@ -1264,6 +1312,7 @@
 | c_jsonb
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -1300,6 +1349,7 @@
 : null
 : null
 : null
+: null
 : int64 34
 : null
 : string
@@ -1327,6 +1377,7 @@
 | c_inet
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -1362,6 +1413,7 @@
 : null
 : null
 : null
+: null
 : int64 36
 : null
 : string
@@ -1389,6 +1441,7 @@
 | c_macaddr
 : string
 | macaddr
+: null
 : null
 : null
 : null
@@ -1424,6 +1477,8 @@
 : null
 : null
 : null
+: string
+| bit(1)
 : int64 38
 : null
 : string
@@ -1455,6 +1510,8 @@
 : null
 : null
 : null
+: string
+| bit(3)
 : int64 39
 : null
 : string
@@ -1482,6 +1539,7 @@
 | c_varbit
 : string
 | bit varying
+: null
 : null
 : null
 : null
@@ -1517,6 +1575,8 @@
 : null
 : null
 : null
+: string
+| bit varying(8)
 : int64 41
 : null
 : string
@@ -1544,6 +1604,7 @@
 | c_int_array
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -1579,6 +1640,7 @@
 : null
 : null
 : null
+: null
 : int64 43
 : null
 : string
@@ -1610,6 +1672,8 @@
 : null
 : null
 : null
+: string
+| character varying(5)[]
 : int64 44
 : null
 : string
@@ -1637,6 +1701,7 @@
 | c_enum
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -1673,6 +1738,7 @@
 : null
 : null
 : null
+: null
 : int64 46
 : null
 : string
@@ -1700,6 +1766,7 @@
 | c_enum_array
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -1735,6 +1802,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 48
 : null
 : string
@@ -1763,6 +1831,7 @@
 : string
 | USER-DEFINED
 : int64 10
+: null
 : null
 : null
 : null
@@ -1798,6 +1867,7 @@
 : null
 : null
 : null
+: null
 : int64 50
 : null
 : string
@@ -1828,6 +1898,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 51
 : null
@@ -1860,6 +1931,7 @@
 : null
 : null
 : null
+: null
 : int64 52
 : null
 : string
@@ -1887,6 +1959,7 @@
 | c_domain_recollated
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -1923,6 +1996,7 @@
 : null
 : null
 : null
+: null
 : int64 54
 : null
 : string
@@ -1951,6 +2025,7 @@
 | c_point
 : string
 | point
+: null
 : null
 : null
 : null
@@ -1986,6 +2061,7 @@
 : null
 : null
 : null
+: null
 : int64 56
 : null
 : string
@@ -2013,6 +2089,7 @@
 | c_int4range
 : string
 | int4range
+: null
 : null
 : null
 : null
@@ -2048,6 +2125,7 @@
 : null
 : null
 : null
+: null
 : int64 58
 : null
 : string
@@ -2075,6 +2153,7 @@
 | c_name
 : string
 | name
+: null
 : null
 : null
 : null
@@ -2111,6 +2190,7 @@
 : null
 : null
 : null
+: null
 : int64 60
 : null
 : string
@@ -2141,6 +2221,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 61
 : null
@@ -2174,6 +2255,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -2201,6 +2283,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2236,6 +2319,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -2263,6 +2347,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2298,6 +2383,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -2325,6 +2411,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2360,6 +2447,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -2391,6 +2479,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -2418,6 +2507,7 @@
 | c_text
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2454,6 +2544,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -2482,6 +2573,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2518,10 +2610,12 @@
 | 	END AS data_type,
 | 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 | 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
-| 	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+| 	-- The view reads the scale's 11 bits as unsigned; a negative one (15) has the top bit set.
+| 	(information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) + 1024) % 2048 - 1024 AS numeric_scale,
 | 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
 | 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
 | 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+| 	CASE WHEN a.atttypmod >= 0 THEN pg_catalog.format_type(a.atttypid, a.atttypmod) END AS modified_type,
 | 	a.attnum AS ordinal_position,
 | 	CASE WHEN a.attgenerated = '' THEN pg_catalog.pg_get_expr(ad.adbin, ad.adrelid) END AS column_default,
 | 	a.attgenerated AS generation_kind,
@@ -2561,6 +2655,7 @@
 < column "numeric_precision" "INT4"
 < column "numeric_scale" "INT4"
 < column "datetime_type" "TEXT"
+< column "modified_type" "TEXT"
 < column "ordinal_position" "INT2"
 < column "column_default" "TEXT"
 < column "generation_kind" "CHAR"
@@ -2586,6 +2681,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -2614,6 +2710,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -2649,6 +2746,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 3
 : null
 : string
@@ -2679,6 +2777,7 @@
 : null
 : int64 64
 : int64 0
+: null
 : null
 : int64 1
 : null
@@ -2712,6 +2811,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -2744,6 +2844,7 @@
 : int64 16
 : int64 0
 : null
+: null
 : int64 3
 : null
 : string
@@ -2774,6 +2875,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 4
 : string
@@ -2808,6 +2910,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 5
 : string
 | nextval('app.seq1'::regclass)
@@ -2836,6 +2939,7 @@
 | c_numeric
 : string
 | numeric
+: null
 : null
 : null
 : null
@@ -2871,6 +2975,8 @@
 : int64 8
 : int64 0
 : null
+: string
+| numeric(8,0)
 : int64 7
 : null
 : string
@@ -2902,6 +3008,8 @@
 : int64 8
 : int64 0
 : null
+: string
+| numeric(8,0)
 : int64 8
 : null
 : string
@@ -2933,6 +3041,8 @@
 : int64 10
 : int64 2
 : null
+: string
+| numeric(10,2)
 : int64 9
 : null
 : string
@@ -2962,6 +3072,7 @@
 | real
 : null
 : int64 24
+: null
 : null
 : null
 : int64 10
@@ -2995,6 +3106,7 @@
 : int64 53
 : null
 : null
+: null
 : int64 11
 : null
 : string
@@ -3022,6 +3134,7 @@
 | c_money
 : string
 | money
+: null
 : null
 : null
 : null
@@ -3057,6 +3170,8 @@
 : null
 : null
 : null
+: string
+| character(1)
 : int64 13
 : null
 : string
@@ -3088,6 +3203,8 @@
 : null
 : null
 : null
+: string
+| character(5)
 : int64 14
 : null
 : string
@@ -3115,6 +3232,7 @@
 | c_varchar
 : string
 | character varying
+: null
 : null
 : null
 : null
@@ -3150,6 +3268,8 @@
 : null
 : null
 : null
+: string
+| character varying(20)
 : int64 16
 : string
 | 'hello'::character varying
@@ -3178,6 +3298,7 @@
 | c_text
 : string
 | text
+: null
 : null
 : null
 : null
@@ -3214,6 +3335,7 @@
 : null
 : null
 : null
+: null
 : int64 18
 : null
 : string
@@ -3241,6 +3363,7 @@
 | c_bool
 : string
 | boolean
+: null
 : null
 : null
 : null
@@ -3277,6 +3400,7 @@
 : null
 : null
 : null
+: null
 : int64 20
 : null
 : string
@@ -3309,6 +3433,7 @@
 : null
 : string
 | time without time zone
+: null
 : int64 21
 : null
 : string
@@ -3339,6 +3464,8 @@
 : null
 : null
 : null
+: string
+| time(3) without time zone
 : string
 | time(3) without time zone
 : int64 22
@@ -3373,6 +3500,7 @@
 : null
 : string
 | time with time zone
+: null
 : int64 23
 : null
 : string
@@ -3403,6 +3531,8 @@
 : null
 : null
 : null
+: string
+| time(5) with time zone
 : string
 | time(5) with time zone
 : int64 24
@@ -3437,6 +3567,7 @@
 : null
 : string
 | timestamp without time zone
+: null
 : int64 25
 : null
 : string
@@ -3467,6 +3598,8 @@
 : null
 : null
 : null
+: string
+| timestamp(2) without time zone
 : string
 | timestamp(2) without time zone
 : int64 26
@@ -3501,6 +3634,7 @@
 : null
 : string
 | timestamp with time zone
+: null
 : int64 27
 : string
 | now()
@@ -3532,6 +3666,8 @@
 : null
 : null
 : null
+: string
+| timestamp(4) with time zone
 : string
 | timestamp(4) with time zone
 : int64 28
@@ -3566,6 +3702,7 @@
 : null
 : string
 | interval
+: null
 : int64 29
 : null
 : string
@@ -3598,6 +3735,8 @@
 : null
 : string
 | interval(3)
+: string
+| interval(3)
 : int64 30
 : null
 : string
@@ -3625,6 +3764,7 @@
 | c_uuid
 : string
 | uuid
+: null
 : null
 : null
 : null
@@ -3660,6 +3800,7 @@
 : null
 : null
 : null
+: null
 : int64 32
 : null
 : string
@@ -3687,6 +3828,7 @@
 | c_jsonb
 : string
 | jsonb
+: null
 : null
 : null
 : null
@@ -3723,6 +3865,7 @@
 : null
 : null
 : null
+: null
 : int64 34
 : null
 : string
@@ -3750,6 +3893,7 @@
 | c_inet
 : string
 | inet
+: null
 : null
 : null
 : null
@@ -3785,6 +3929,7 @@
 : null
 : null
 : null
+: null
 : int64 36
 : null
 : string
@@ -3812,6 +3957,7 @@
 | c_macaddr
 : string
 | macaddr
+: null
 : null
 : null
 : null
@@ -3847,6 +3993,8 @@
 : null
 : null
 : null
+: string
+| bit(1)
 : int64 38
 : null
 : string
@@ -3878,6 +4026,8 @@
 : null
 : null
 : null
+: string
+| bit(3)
 : int64 39
 : null
 : string
@@ -3905,6 +4055,7 @@
 | c_varbit
 : string
 | bit varying
+: null
 : null
 : null
 : null
@@ -3940,6 +4091,8 @@
 : null
 : null
 : null
+: string
+| bit varying(8)
 : int64 41
 : null
 : string
@@ -3967,6 +4120,7 @@
 | c_int_array
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -4002,6 +4156,7 @@
 : null
 : null
 : null
+: null
 : int64 43
 : null
 : string
@@ -4033,6 +4188,8 @@
 : null
 : null
 : null
+: string
+| character varying(5)[]
 : int64 44
 : null
 : string
@@ -4060,6 +4217,7 @@
 | c_enum
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -4096,6 +4254,7 @@
 : null
 : null
 : null
+: null
 : int64 46
 : null
 : string
@@ -4123,6 +4282,7 @@
 | c_enum_array
 : string
 | ARRAY
+: null
 : null
 : null
 : null
@@ -4158,6 +4318,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 48
 : null
 : string
@@ -4186,6 +4347,7 @@
 : string
 | USER-DEFINED
 : int64 10
+: null
 : null
 : null
 : null
@@ -4221,6 +4383,7 @@
 : null
 : null
 : null
+: null
 : int64 50
 : null
 : string
@@ -4251,6 +4414,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 51
 : null
@@ -4283,6 +4447,7 @@
 : null
 : null
 : null
+: null
 : int64 52
 : null
 : string
@@ -4310,6 +4475,7 @@
 | c_domain_recollated
 : string
 | USER-DEFINED
+: null
 : null
 : null
 : null
@@ -4346,6 +4512,7 @@
 : null
 : null
 : null
+: null
 : int64 54
 : null
 : string
@@ -4374,6 +4541,7 @@
 | c_point
 : string
 | point
+: null
 : null
 : null
 : null
@@ -4409,6 +4577,7 @@
 : null
 : null
 : null
+: null
 : int64 56
 : null
 : string
@@ -4436,6 +4605,7 @@
 | c_int4range
 : string
 | int4range
+: null
 : null
 : null
 : null
@@ -4471,6 +4641,7 @@
 : null
 : null
 : null
+: null
 : int64 58
 : null
 : string
@@ -4498,6 +4669,7 @@
 | c_name
 : string
 | name
+: null
 : null
 : null
 : null
@@ -4534,6 +4706,7 @@
 : null
 : null
 : null
+: null
 : int64 60
 : null
 : string
@@ -4564,6 +4737,7 @@
 : null
 : int64 32
 : int64 0
+: null
 : null
 : int64 61
 : null
@@ -4597,6 +4771,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4624,6 +4799,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4659,6 +4835,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4686,6 +4863,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4721,6 +4899,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4748,6 +4927,7 @@
 | region
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4783,6 +4963,7 @@
 : int64 64
 : int64 0
 : null
+: null
 : int64 1
 : null
 : string
@@ -4814,6 +4995,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 2
 : null
 : string
@@ -4841,6 +5023,7 @@
 | c_text
 : string
 | text
+: null
 : null
 : null
 : null
@@ -4877,6 +5060,7 @@
 : int64 32
 : int64 0
 : null
+: null
 : int64 1
 : string
 | nextval('public.plain_a_seq'::regclass)
@@ -4905,6 +5089,7 @@
 | b
 : string
 | text
+: null
 : null
 : null
 : null

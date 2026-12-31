@@ -220,12 +220,12 @@ func (f outputForm) for18(t *testing.T) bool {
 }
 
 // view returns m as the form writes it: on its schemas, without foreign
-// tables where it writes none, and with every CHECK valid where it is SDL,
-// whose CREATE TABLE validates the CHECKs it declares (validChecks). SDL,
+// tables where it writes none, and with every CHECK and foreign key valid where it is SDL,
+// whose CREATE TABLE validates the ones it declares (validChecks). SDL,
 // having no ALTER TABLE, drops a key or identity column's NO INHERIT, which
 // the key or identity it declares refuses (42601), and an SDL a server runs
 // as it is makes every NOT NULL constraint valid, which LoadSDL keeps NOT
-// VALID for an SDL migration. A serial column keeps its NO INHERIT: SDL
+// VALID for an SDL migration. It leaves out what only an ALTER sets. A serial column keeps its NO INHERIT: SDL
 // writes it as its sequence and default.
 func (f outputForm) view(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
 	m = onSchemas(m, f.schemas)
@@ -241,6 +241,10 @@ func (f outputForm) view(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.Datab
 			for _, check := range table.CheckConstraints {
 				check.Expression = strings.TrimSuffix(check.Expression, " NOT VALID")
 			}
+			for _, key := range table.ForeignKeys {
+				key.NotValidated = false
+			}
+			table.Alters = nil
 			keys := map[string]bool{}
 			for _, index := range table.Indexes {
 				for _, expression := range index.Expressions {

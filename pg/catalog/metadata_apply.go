@@ -2526,10 +2526,14 @@ func constraintToFKProto(cat *Catalog, rel *Relation, con *Constraint) *metadata
 
 	fk.OnUpdate = wtFKActionToString(con.FKUpdAction)
 	fk.OnDelete = wtFKActionToString(con.FKDelAction)
+	if len(con.FKDelSetCols) > 0 {
+		fk.OnDelete += " (" + strings.Join(quotedNames(resolveAttnumsToNames(cat, con.RelOID, con.FKDelSetCols)), ", ") + ")"
+	}
 	fk.MatchType = wtFKMatchToString(con.FKMatchType)
 	fk.Deferrable = con.Deferrable
 	fk.InitiallyDeferred = con.Deferred
 	fk.NotEnforced = con.NotEnforced
+	fk.NotValidated = !con.Validated && !con.NotEnforced
 	fk.Period = con.Period
 	return fk
 }

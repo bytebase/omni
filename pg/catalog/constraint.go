@@ -672,7 +672,7 @@ func (c *Catalog) resolveForeignKeyColumns(rel *Relation, names []string) ([]int
 //
 // pg: src/backend/commands/tablecmds.c — ATAddForeignKeyConstraint, validateFkOnDeleteSetColumns
 func (c *Catalog) foreignKeyDeleteSetColumns(rel *Relation, names []string, keys []int16) ([]int16, error) {
-	if len(names) == 0 || c.installingSnapshot {
+	if len(names) == 0 {
 		return nil, nil
 	}
 	attnums, err := c.resolveForeignKeyColumns(rel, names)

@@ -80,6 +80,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	isAtLeastPG12 := isAtLeastMajorVersion(engineVersion, 12)
 	isAtLeastPG13 := isAtLeastMajorVersion(engineVersion, 13)
 	isAtLeastPG14 := isAtLeastMajorVersion(engineVersion, 14)
+	isAtLeastPG15 := isAtLeastMajorVersion(engineVersion, 15)
 	isAtLeastPG18 := isAtLeastMajorVersion(engineVersion, 18)
 	searchPath, err := d.SearchPath(ctx)
 	if err != nil {
@@ -140,7 +141,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get exclude constraints from database %q: %w", d.databaseName, err)
 	}
-	tableMap, externalTableMap, tableOidMap, err := getTables(txn, isAtLeastPG10, isAtLeastPG18, columnMap, indexMap, triggerMap, checksMap, excludesMap, extensionDepend)
+	tableMap, externalTableMap, tableOidMap, err := getTables(txn, isAtLeastPG10, isAtLeastPG15, isAtLeastPG18, columnMap, indexMap, triggerMap, checksMap, excludesMap, extensionDepend)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get tables from database %q: %w", d.databaseName, err)
 	}
@@ -149,6 +150,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		tablePartitionMap, err = getTablePartitions(txn, indexMap, checksMap, excludesMap, partitionNotNulls)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get table partitions from database %q: %w", d.databaseName, err)
+		}
+	}
+	alters, err := getTableAlters(txn, isAtLeastPG12, isAtLeastPG13, isAtLeastPG14)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get table attributes from database %q: %w", d.databaseName, err)
+	}
+	for _, partitions := range tablePartitionMap {
+		for _, partition := range partitions {
+			partition.Alters = alters[tableKey{Schema: partition.Schema, Table: partition.Name}]
 		}
 	}
 	viewMap, viewOidMap, err := getViews(txn, columnMap, triggerMap, extensionDepend)
@@ -242,6 +252,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			// Add rules to table
 			key := tableKey{Schema: schemaName, Table: table.Name}
 			table.Rules = ruleMap[key]
+			table.Alters = alters[key]
 		}
 		// Add rules and dependencies to views
 		views := viewMap[schemaName]
@@ -424,7 +435,13 @@ func getExcludeConstraints(txn *sql.Tx) (map[tableKey][]*metadatapb.ExcludeConst
 // listForeignKeyQuery reads every table's foreign keys. On PostgreSQL 18
 // and later it also reads conenforced and conperiod, which no earlier release
 // has.
-func listForeignKeyQuery(isAtLeastPG18 bool) string {
+func listForeignKeyQuery(isAtLeastPG15, isAtLeastPG18 bool) string {
+	deleteColumns := "''"
+	if isAtLeastPG15 {
+		deleteColumns = `(SELECT ' (' || pg_catalog.string_agg(pg_catalog.quote_ident(a.attname), ', ' ORDER BY k.ord) || ')'
+		FROM pg_catalog.unnest(c.confdelsetcols) WITH ORDINALITY AS k(attnum, ord)
+		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.conrelid AND a.attnum = k.attnum)`
+	}
 	notEnforced := ""
 	if isAtLeastPG18 {
 		notEnforced = ",\n\tNOT c.conenforced,\n\tc.conperiod"
@@ -447,7 +464,9 @@ SELECT
 		JOIN pg_catalog.pg_attribute a ON a.attrelid = c.confrelid AND a.attnum = k.attnum ORDER BY k.ord))::text AS fk_ref_columns,
 	pg_catalog.obj_description(c.oid, 'pg_constraint') AS fk_comment,
 	c.condeferrable,
-	c.condeferred` + notEnforced + `
+	c.condeferred,
+	NOT c.convalidated,
+	COALESCE(` + deleteColumns + `, '') AS delete_columns` + notEnforced + `
 FROM
 	pg_constraint c
 	JOIN pg_namespace n ON n.oid = c.connamespace
@@ -466,9 +485,9 @@ ORDER BY fk_schema, fk_table, fk_name;`, pganalysis.SystemSchemaWhereClause)
 
 // getForeignKeys reads every table's foreign keys, NOT ENFORCED and PERIOD
 // (PostgreSQL 18) among their attributes.
-func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
+func getForeignKeys(txn *sql.Tx, isAtLeastPG15, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
 	foreignKeysMap := make(map[tableKey][]*metadatapb.ForeignKeyMetadata)
-	rows, err := txn.Query(listForeignKeyQuery(isAtLeastPG18))
+	rows, err := txn.Query(listForeignKeyQuery(isAtLeastPG15, isAtLeastPG18))
 	if err != nil {
 		return nil, err
 	}
@@ -476,7 +495,7 @@ func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb
 
 	for rows.Next() {
 		var fkMetadata metadatapb.ForeignKeyMetadata
-		var fkSchema, fkTable, columns, referencedColumns string
+		var fkSchema, fkTable, columns, referencedColumns, deleteColumns string
 		var fkRefSchema, fkComment sql.NullString
 		dest := []any{
 			&fkSchema,
@@ -492,6 +511,8 @@ func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb
 			&fkComment,
 			&fkMetadata.Deferrable,
 			&fkMetadata.InitiallyDeferred,
+			&fkMetadata.NotValidated,
+			&deleteColumns,
 		}
 		if isAtLeastPG18 {
 			dest = append(dest, &fkMetadata.NotEnforced, &fkMetadata.Period)
@@ -510,7 +531,9 @@ func getForeignKeys(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb
 			fkMetadata.Comment = fkComment.String
 		}
 
-		fkMetadata.OnDelete = convertForeignKeyActionCode(fkMetadata.OnDelete)
+		// NOT ENFORCED, whose key is never validated, says it already.
+		fkMetadata.NotValidated = fkMetadata.NotValidated && !fkMetadata.NotEnforced
+		fkMetadata.OnDelete = convertForeignKeyActionCode(fkMetadata.OnDelete) + deleteColumns
 		fkMetadata.OnUpdate = convertForeignKeyActionCode(fkMetadata.OnUpdate)
 		fkMetadata.MatchType = convertForeignKeyMatchType(fkMetadata.MatchType)
 		if err := json.Unmarshal([]byte(columns), &fkMetadata.Columns); err != nil {
@@ -806,6 +829,7 @@ func getListTableQuery(isAtLeastPG10 bool) string {
 func getTables(
 	txn *sql.Tx,
 	isAtLeastPG10 bool,
+	isAtLeastPG15 bool,
 	isAtLeastPG18 bool,
 	columnMap map[tableKey][]*metadatapb.ColumnMetadata,
 	indexMap map[tableKey][]*metadatapb.IndexMetadata,
@@ -814,7 +838,7 @@ func getTables(
 	excludesMap map[tableKey][]*metadatapb.ExcludeConstraintMetadata,
 	extensionDepend map[int]bool,
 ) (map[string][]*metadatapb.TableMetadata, map[string][]*metadatapb.ExternalTableMetadata, map[int]*tableKeyWithColumns, error) {
-	foreignKeysMap, err := getForeignKeys(txn, isAtLeastPG18)
+	foreignKeysMap, err := getForeignKeys(txn, isAtLeastPG15, isAtLeastPG18)
 	if err != nil {
 		return nil, nil, nil, fmt.Errorf("failed to get foreign keys: %w", err)
 	}
@@ -1034,6 +1058,79 @@ func getForeignTables(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMe
 	return foreignTablesMap, tableOidMap, nil
 }
 
+// getTableAlters reads what only ALTER TABLE sets on a table or partition, each
+// as it writes it after the name, and how a partition's defaults and triggers
+// differ from its table's.
+func getTableAlters(txn *sql.Tx, isAtLeastPG12, isAtLeastPG13, isAtLeastPG14 bool) (map[tableKey][]string, error) {
+	alters := []string{
+		`SELECT c.oid, 0, 0, 'OF ' || c.reloftype::pg_catalog.regtype::text FROM pg_catalog.pg_class c WHERE c.reloftype <> 0`,
+		`SELECT a.attrelid, 2, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET STORAGE '
+			|| CASE a.attstorage WHEN 'p' THEN 'PLAIN' WHEN 'e' THEN 'EXTERNAL' WHEN 'm' THEN 'MAIN' ELSE 'EXTENDED' END
+		FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_type t ON t.oid = a.atttypid
+		WHERE a.attnum > 0 AND a.attstorage <> t.typstorage`,
+		`SELECT a.attrelid, 3, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET STATISTICS ' || a.attstattarget
+		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND NOT a.attisdropped AND a.attstattarget >= 0`,
+		// n_distinct and n_distinct_inherited are the options a user sets; the
+		// server keeps its own beside them.
+		`SELECT a.attrelid, 4, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET (' || o || ')'
+		FROM pg_catalog.pg_attribute a, pg_catalog.unnest(a.attoptions) o WHERE a.attnum > 0 AND o LIKE 'n_distinct%'`,
+		`SELECT i.indrelid, 6, 0, 'CLUSTER ON ' || pg_catalog.quote_ident(ic.relname)
+		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisclustered`,
+		`SELECT c.oid, 7, 0, 'REPLICA IDENTITY ' || CASE c.relreplident WHEN 'f' THEN 'FULL' ELSE 'NOTHING' END
+		FROM pg_catalog.pg_class c WHERE c.relreplident IN ('f', 'n')`,
+		`SELECT i.indrelid, 7, 0, 'REPLICA IDENTITY USING INDEX ' || pg_catalog.quote_ident(ic.relname)
+		FROM pg_catalog.pg_index i JOIN pg_catalog.pg_class ic ON ic.oid = i.indexrelid WHERE i.indisreplident`,
+	}
+	// A partition is created with the defaults and triggers of the outermost
+	// table, so it is that table's it is compared with.
+	if isAtLeastPG12 {
+		alters = append(alters, `SELECT a.attrelid, 1, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname)
+			|| COALESCE(' SET DEFAULT ' || pg_catalog.pg_get_expr(d.adbin, d.adrelid), ' DROP DEFAULT')
+		FROM pg_catalog.pg_class c
+			JOIN pg_catalog.pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped AND a.attidentity = '' AND a.attgenerated = ''
+			JOIN pg_catalog.pg_attribute ra ON ra.attrelid = pg_catalog.pg_partition_root(c.oid) AND ra.attname = a.attname AND (a.atthasdef OR ra.atthasdef)
+			LEFT JOIN pg_catalog.pg_attrdef d ON d.adrelid = a.attrelid AND d.adnum = a.attnum
+			LEFT JOIN pg_catalog.pg_attrdef rd ON rd.adrelid = ra.attrelid AND rd.adnum = ra.attnum
+		WHERE c.relispartition AND pg_catalog.pg_get_expr(d.adbin, d.adrelid) IS DISTINCT FROM pg_catalog.pg_get_expr(rd.adbin, rd.adrelid)`)
+	}
+	if isAtLeastPG13 {
+		alters = append(alters, `SELECT t.tgrelid, 8, 0, CASE t.tgenabled WHEN 'D' THEN 'DISABLE' WHEN 'R' THEN 'ENABLE REPLICA' WHEN 'A' THEN 'ENABLE ALWAYS' ELSE 'ENABLE' END
+			|| ' TRIGGER ' || pg_catalog.quote_ident(t.tgname)
+		FROM pg_catalog.pg_trigger t
+			JOIN pg_catalog.pg_trigger o ON o.tgname = t.tgname AND o.tgparentid = 0
+				AND o.tgrelid IN (SELECT pg_catalog.pg_partition_ancestors(t.tgrelid))
+		WHERE t.tgparentid <> 0 AND NOT t.tgisinternal AND t.tgenabled <> o.tgenabled`)
+	}
+	if isAtLeastPG14 {
+		alters = append(alters, `SELECT a.attrelid, 5, a.attnum, 'ALTER COLUMN ' || pg_catalog.quote_ident(a.attname) || ' SET COMPRESSION '
+			|| CASE a.attcompression WHEN 'p' THEN 'pglz' ELSE 'lz4' END
+		FROM pg_catalog.pg_attribute a WHERE a.attnum > 0 AND a.attcompression <> ''`)
+	}
+	rows, err := txn.Query(fmt.Sprintf(`
+SELECT n.nspname, c.relname, x.alter
+FROM (%s) AS x(relid, kind, attnum, alter)
+	JOIN pg_catalog.pg_class c ON c.oid = x.relid AND c.relkind IN ('r', 'p')
+	JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+WHERE n.nspname NOT IN (%s)
+	AND n.nspname NOT LIKE 'pg_temp%%'
+	AND n.nspname NOT LIKE 'pg_toast%%'
+ORDER BY n.nspname, c.relname, x.kind, x.attnum, x.alter;`, strings.Join(alters, "\nUNION ALL\n"), pganalysis.SystemSchemaWhereClause))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	result := make(map[tableKey][]string)
+	for rows.Next() {
+		var key tableKey
+		var alter string
+		if err := rows.Scan(&key.Schema, &key.Table, &alter); err != nil {
+			return nil, err
+		}
+		result[key] = append(result[key], alter)
+	}
+	return result, rows.Err()
+}
+
 var listTablePartitionQuery = `
 SELECT
 	n.nspname AS schema_name,
@@ -1202,10 +1299,12 @@ SELECT
 	END AS data_type,
 	information_schema._pg_char_max_length(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS character_maximum_length,
 	information_schema._pg_numeric_precision(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_precision,
-	information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) AS numeric_scale,
+	-- The view reads the scale's 11 bits as unsigned; a negative one (15) has the top bit set.
+	(information_schema._pg_numeric_scale(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) + 1024) %% 2048 - 1024 AS numeric_scale,
 	CASE WHEN information_schema._pg_truetypid(a.*, t.*) IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
 		THEN pg_catalog.format_type(information_schema._pg_truetypid(a.*, t.*), information_schema._pg_truetypmod(a.*, t.*)) END AS datetime_type,
+	CASE WHEN a.atttypmod >= 0 THEN pg_catalog.format_type(a.atttypid, a.atttypmod) END AS modified_type,
 	a.attnum AS ordinal_position,
 	%s AS column_default,
 	%s AS generation_kind,
@@ -1249,9 +1348,9 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 	for rows.Next() {
 		column := &metadatapb.ColumnMetadata{}
 		var schemaName, tableName, nullable, generationKind string
-		var characterMaxLength, numericPrecision, numericScale, datetimeType, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
+		var characterMaxLength, numericPrecision, numericScale, datetimeType, modifiedType, defaultStr, generationExpression, collation, collationSchema, udtSchema, udtName, identityGeneration, comment sql.NullString
 		var columnOptions string
-		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimeType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions, &column.Inherited); err != nil {
+		if err := rows.Scan(&schemaName, &tableName, &column.Name, &column.Type, &characterMaxLength, &numericPrecision, &numericScale, &datetimeType, &modifiedType, &column.Position, &defaultStr, &generationKind, &generationExpression, &nullable, &collation, &collationSchema, &udtSchema, &udtName, &identityGeneration, &comment, &columnOptions, &column.Inherited); err != nil {
 			return nil, err
 		}
 		options, err := decodeOptionList(columnOptions)
@@ -1283,13 +1382,21 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 		switch column.Type {
 		case "USER-DEFINED":
 			column.Type = fmt.Sprintf("%s.%s", udtSchema.String, udtName.String)
+			if modifiedType.Valid {
+				column.Type = modifiedType.String
+			}
 		case "ARRAY":
 			// The array type's own name, such as _int4. A user type's array
 			// lives in that type's schema, which a dump's empty search_path
-			// needs written.
-			column.Type = udtName.String
-			if udtSchema.String != "pg_catalog" {
+			// needs written. That name has no place for the element's
+			// modifier, so numeric(10,2)[] is written out.
+			switch {
+			case modifiedType.Valid:
+				column.Type = modifiedType.String
+			case udtSchema.String != "pg_catalog":
 				column.Type = fmt.Sprintf("%s.%s", udtSchema.String, udtName.String)
+			default:
+				column.Type = udtName.String
 			}
 		case "character", "character varying", "bit", "bit varying":
 			if characterMaxLength.Valid {

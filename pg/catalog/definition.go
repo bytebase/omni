@@ -472,6 +472,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 			return "", err
 		}
 	}
+	for _, schema := range metadata.Schemas {
+		if err := writeSchemaAlters(&buf, schema, tablesMissingColumns); err != nil {
+			return "", err
+		}
+	}
 
 	// Construct row-level security, whose policies can read any table or function.
 	for _, schema := range metadata.Schemas {
@@ -724,7 +729,11 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 	}
 
 	// Construct foreign keys.
-	if err := writeSchemaForeignKeys(&buf, schema, collectTables([]*metadatapb.SchemaMetadata{schema}, tableMissingColumnMetadata), collectTableMap([]*metadatapb.SchemaMetadata{schema})); err != nil {
+	tablesMissingColumns := collectTables(schemas, tableMissingColumnMetadata)
+	if err := writeSchemaForeignKeys(&buf, schema, tablesMissingColumns, collectTableMap(schemas)); err != nil {
+		return "", err
+	}
+	if err := writeSchemaAlters(&buf, schema, tablesMissingColumns); err != nil {
 		return "", err
 	}
 	if err := writeSchemaRowSecurity(&buf, schema); err != nil {
@@ -764,6 +773,9 @@ func TableDefinition(schema string, table *metadatapb.TableMetadata, sequences [
 		if err := writeForeignKey(&buf, schema, table.Name, fk, metadataPeriodFK(fk, map[string]*metadatapb.TableMetadata{getObjectID(schema, table.Name): table})); err != nil {
 			return "", err
 		}
+	}
+	if err := writeTableAlters(&buf, schema, table); err != nil {
+		return "", err
 	}
 	if err := writeRowSecurity(&buf, schema, table); err != nil {
 		return "", err
@@ -1350,7 +1362,7 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 				return err
 			}
 		default:
-			if err := writeRangeType(out, t.Schema, t.RangeType, false); err != nil {
+			if err := writeRangeType(out, t.Schema, t.RangeType); err != nil {
 				return err
 			}
 		}
@@ -1359,12 +1371,25 @@ func writeTypesSection(out io.Writer, types []qualifiedType, deferred io.Writer,
 }
 
 // addFunctionTypeEdges orders each function after the deferred types its
-// parameters and result name.
+// parameters and result name, and a range after its subtype_diff.
 func addFunctionTypeEdges(graph *definitionGraph, functions map[string]*metadatapb.FunctionMetadata, deferred map[string]qualifiedType) {
 	if len(deferred) == 0 {
 		return
 	}
+	diffs := make(map[string][]string)
+	for _, id := range sortedMapIDs(deferred) {
+		if t := deferred[id]; t.RangeType != nil {
+			if schema, name, ok := parseQualifiedTypeIdent(t.RangeType.SubtypeDiff); ok {
+				diffs[schema+"."+name] = append(diffs[schema+"."+name], id)
+			}
+		}
+	}
 	for _, id := range sortedMapIDs(functions) {
+		for _, rangeID := range diffs[getSchemaNameFromID(id)+"."+functions[id].Name] {
+			if subtype := deferred[rangeID].RangeType.Subtype; functionSignatureMatches(functions[id], []string{subtype, subtype}) {
+				graph.AddEdge(id, rangeID)
+			}
+		}
 		stmt, err := parseStatement[*nodes.CreateFunctionStmt](functions[id].Definition)
 		if err != nil {
 			continue
@@ -1454,8 +1479,9 @@ func relationNames(schemas []*metadatapb.SchemaMetadata) map[string]bool {
 }
 
 // splitRowTypeDomains takes out of types the domains over a relation's row
-// type and the types declared over those, keyed by getObjectID: the types
-// section precedes every relation.
+// type, the ranges whose subtype_diff is a user's function, and the types
+// declared over those, keyed by getObjectID: the types section precedes every
+// relation and function.
 func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMetadata) ([]qualifiedType, map[string]qualifiedType) {
 	relations := make(map[string]bool)
 	for _, schema := range schemas {
@@ -1480,12 +1506,18 @@ func splitRowTypeDomains(types []qualifiedType, schemas []*metadatapb.SchemaMeta
 		}
 		return getObjectID(schema, name)
 	}
+	functions := make(map[string]bool)
+	for _, schema := range schemas {
+		for _, f := range schema.Functions {
+			functions[getObjectID(schema.Name, f.Name)] = true
+		}
+	}
 	kept := types
 	for moved := true; moved; {
 		moved = false
 		var rest []qualifiedType
 		for _, t := range kept {
-			deferred := false
+			deferred := t.RangeType != nil && functions[names(t.RangeType.SubtypeDiff)]
 			for _, ref := range typeReferences(t) {
 				id := names(ref)
 				_, isDeferred := rowTypeDomains[id]
@@ -2069,25 +2101,21 @@ func writeCollation(out io.Writer, schema string, collation *metadatapb.Collatio
 // writeRangeType writes CREATE TYPE ... AS RANGE and its comment. The subtype
 // is written as the server states it; the clauses it left out are the ones the
 // server derives, so writing only what pg_range filled keeps the restore to
-// what the source declared. canonical and subtype_diff are not written: a range
-// that declares one is created from a shell type, then the function, then the
-// full type, and that function's definition is a C symbol in a LANGUAGE
-// internal function, which a dump cannot write. The metadata carries both, so a
-// range that declares one shows the loss in the restored snapshot rather than
-// restoring a type that compares differently. SDL states subtype_diff, which
-// needs no shell type, because its loader creates the function first.
-func writeRangeType(out io.Writer, schema string, rangeType *metadatapb.RangeTypeMetadata, withSubtypeDiff bool) error {
-	subtypeDiff := ""
-	if withSubtypeDiff {
-		subtypeDiff = rangeType.SubtypeDiff
-	}
+// what the source declared. canonical is not written: a range that declares one
+// is created from a shell type, then the function, then the full type, and that
+// function's definition is a C symbol in a LANGUAGE internal function, which a
+// dump cannot write. The metadata carries it, so a range that declares one shows
+// the loss in the restored snapshot rather than restoring a type that compares
+// differently. A subtype_diff takes the subtype, so its function precedes the
+// type (splitRowTypeDomains).
+func writeRangeType(out io.Writer, schema string, rangeType *metadatapb.RangeTypeMetadata) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "CREATE TYPE \"%s\".\"%s\" AS RANGE (\n    subtype = %s",
 		escapeIdentifier(schema), escapeIdentifier(rangeType.Name), rangeType.Subtype)
 	for _, clause := range []struct{ key, value string }{
 		{"subtype_opclass", rangeType.SubtypeOpclass},
 		{"collation", rangeType.Collation},
-		{"subtype_diff", subtypeDiff},
+		{"subtype_diff", rangeType.SubtypeDiff},
 		{"multirange_type_name", rangeType.MultirangeName},
 	} {
 		if clause.value == "" {
@@ -4497,8 +4525,63 @@ func writeForeignKey(out io.Writer, schema string, table string, fk *metadatapb.
 		}
 	}
 
-	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+notEnforcedClause(fk.GetNotEnforced())+";\n\n")
+	notValid := ""
+	if fk.NotValidated {
+		notValid = " NOT VALID"
+	}
+	_, err := io.WriteString(out, deferrableClause(fk.Deferrable, fk.InitiallyDeferred)+notEnforcedClause(fk.GetNotEnforced())+notValid+";\n\n")
 	return err
+}
+
+// writeSchemaAlters writes what only an ALTER sets on the schema's tables and
+// their partitions, and the views' column defaults. It follows the indexes,
+// triggers and functions these name.
+func writeSchemaAlters(out io.Writer, schema *metadatapb.SchemaMetadata, tablesMissingColumns map[string]bool) error {
+	for _, table := range schema.Tables {
+		if table.SkipDump || tablesMissingColumns[getObjectID(schema.Name, table.Name)] {
+			continue
+		}
+		if err := writeTableAlters(out, schema.Name, table); err != nil {
+			return err
+		}
+	}
+	for _, view := range schema.Views {
+		if view.SkipDump {
+			continue
+		}
+		if err := writeViewDefaults(out, schema.Name, view); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func writeTableAlters(out io.Writer, schema string, table *metadatapb.TableMetadata) error {
+	var b strings.Builder
+	write := func(schema, name string, alters []string) {
+		for _, alter := range alters {
+			fmt.Fprintf(&b, "ALTER TABLE ONLY \"%s\".\"%s\" %s;\n\n", escapeIdentifier(schema), escapeIdentifier(name), alter)
+		}
+	}
+	write(schema, table.Name, table.Alters)
+	walkPartitions(schema, table.Partitions, func(schema string, partition *metadatapb.TablePartitionMetadata) {
+		write(schema, partition.Name, partition.Alters)
+	})
+	_, err := io.WriteString(out, b.String())
+	return err
+}
+
+func writeViewDefaults(out io.Writer, schema string, view *metadatapb.ViewMetadata) error {
+	for _, column := range view.Columns {
+		if column.Default == "" {
+			continue
+		}
+		if _, err := fmt.Fprintf(out, "ALTER VIEW \"%s\".\"%s\" ALTER COLUMN \"%s\" SET DEFAULT %s;\n\n",
+			escapeIdentifier(schema), escapeIdentifier(view.Name), escapeIdentifier(column.Name), column.Default); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // notEnforcedClause renders a PostgreSQL 18 foreign key's NOT ENFORCED as

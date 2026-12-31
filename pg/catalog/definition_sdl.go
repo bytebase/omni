@@ -889,7 +889,7 @@ func writeDomainsAndRangesSDL(b *strings.Builder, types []qualifiedType) error {
 			b.WriteString(";\n\n")
 			writeDomainComments(b, name, t.Domain)
 		case t.RangeType != nil:
-			if err := writeRangeType(b, t.Schema, t.RangeType, true); err != nil {
+			if err := writeRangeType(b, t.Schema, t.RangeType); err != nil {
 				return err
 			}
 		default:

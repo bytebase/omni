@@ -126,8 +126,8 @@ const (
 	atomicOrder    = everyRelease + "the dump and the SDL write functions by name, so one whose BEGIN ATOMIC body (14) calls a function named after it comes first"
 	atomicLoad     = everyRelease + "the catalog loads the SDL's functions in its order, so a BEGIN ATOMIC body (14) names a function before it exists, and the whole migration is refused"
 	unloadable     = everyRelease + "the catalog cannot load a column of a user multirange type (14), and the whole migration is refused"
-	negativeScale  = everyRelease + "the sync reads numeric(5,-2) (a negative scale, 15) as numeric(5,2046)"
 	sequenceOwner  = everyRelease + "SequenceDefinition writes OWNED BY a table of another owner, and no OWNER TO first"
+	sdlLeavesOut   = everyRelease + "the SDL states no owner, rule, trigger of a view, comment on a partition's index or NOT VALID domain check, and declares an inherited column it changes as the table's own"
 	accessMethod   = everyRelease + "the sync records no access method, so the SDL migration to a DDL that creates one creates it again"
 )
 
@@ -147,8 +147,6 @@ var releaseGaps = map[string][]releaseGap{
 		}},
 		{releases: "15-16", failures: []gapFailure{
 			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END ;"},
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
-			{negativeScale, "[42P01] relation \"r15.money\" does not exist: ALTER TABLE \"r15\".\"money\" OWNER TO \"postgres\";"},
 		}},
 	},
 	"database/multi_file": {
@@ -157,10 +155,16 @@ var releaseGaps = map[string][]releaseGap{
 		}},
 		{releases: "15", failures: []gapFailure{
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer GENERATED ALWAYS AS ((x * 2)) STORED NOT NULL ) INHERITS (\"app\".\"gen_parent\");"},
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 		}},
 		{releases: "16", failures: []gapFailure{
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
+			{sdlLeavesOut, "differs: schemas/app/tables/cub"},
+			{sdlLeavesOut, "differs: schemas/app/tables/customer"},
+			{sdlLeavesOut, "differs: schemas/app/tables/gen_child"},
+			{sdlLeavesOut, "differs: schemas/app/tables/measurement"},
+			{sdlLeavesOut, "differs: schemas/app/views/customer_names"},
+			{sdlLeavesOut, "differs: schemas/app/owner"},
+			{sdlLeavesOut, "differs: schemas/app/domains/code"},
+			{sdlLeavesOut, "differs: schemas/public/tables/plain"},
 		}},
 	},
 	"database/sdl": {
@@ -216,7 +220,6 @@ var releaseGaps = map[string][]releaseGap{
 			{sequenceDomain, "[42704] type \"app.raffle\" does not exist: CREATE TABLE \"app\".\"raffled\" ( \"t\" app.raffle );"},
 			{triggerOrder, "[42883] function r13.stamp() does not exist: CREATE TRIGGER parted_stamp BEFORE INSERT ON r13.parted FOR EACH ROW EXECUTE FUNCTION r13.stamp();"},
 			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END;"},
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 		}},
 		{releases: "16", failures: []gapFailure{
 			{rowTypeDomain, "[42704] type \"app.dog_row\" does not exist: CREATE TYPE \"app\".\"adoption\" AS ( \"pet\" app.dog_row );"},
@@ -230,7 +233,6 @@ var releaseGaps = map[string][]releaseGap{
 			{sequenceDomain, "[42704] type \"app.raffle\" does not exist: CREATE TABLE \"app\".\"raffled\" ( \"t\" app.raffle );"},
 			{triggerOrder, "[42883] function r13.stamp() does not exist: CREATE TRIGGER parted_stamp BEFORE INSERT ON r13.parted FOR EACH ROW EXECUTE FUNCTION r13.stamp();"},
 			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END;"},
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 		}},
 	},
 	"definition/schema/r14": {
@@ -238,21 +240,9 @@ var releaseGaps = map[string][]releaseGap{
 			{atomicOrder, "[42883] function r14.twice(integer) does not exist: CREATE OR REPLACE FUNCTION r14.pair(i integer, OUT a integer, OUT b integer) RETURNS record LANGUAGE sql BEGIN ATOMIC SELECT i AS i, r14.twice(i) AS twice; END ;"},
 		}},
 	},
-	"definition/schema/r15": {
-		{releases: "15-16", failures: []gapFailure{
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
-			{negativeScale, "[42P01] relation \"r15.money\" does not exist: ALTER TABLE \"r15\".\"money\" OWNER TO \"postgres\";"},
-		}},
-	},
 	"definition/sequence/app.owned_seq": {
 		{releases: "12-16", failures: []gapFailure{
 			{sequenceOwner, "[55000] sequence must have same owner as table it is linked to: ALTER SEQUENCE \"app\".\"owned_seq\" OWNED BY \"app\".\"customer\".\"owned\";"},
-		}},
-	},
-	"definition/table/r15.money": {
-		{releases: "15-16", failures: []gapFailure{
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
-			{negativeScale, "[42P01] relation \"r15.money\" does not exist: ALTER TABLE \"r15\".\"money\" OWNER TO \"postgres\";"},
 		}},
 	},
 	"explain/explain_generic_plan/json": {
@@ -400,9 +390,7 @@ var releaseGaps = map[string][]releaseGap{
 	},
 	"migration_from_empty/metadata_loadable": {
 		{releases: "15-16", failures: []gapFailure{
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 			{adoptedMissing, "[42P01] relation \"app.adopted\" does not exist: ALTER TABLE \"app\".\"adopted\" OWNER TO postgres;"},
-			{negativeScale, "[42P01] relation \"r15.money\" does not exist: ALTER TABLE \"r15\".\"money\" OWNER TO postgres;"},
 		}},
 	},
 	"migration_from_empty/sdl": {
@@ -422,11 +410,9 @@ var releaseGaps = map[string][]releaseGap{
 		{releases: "15", failures: []gapFailure{
 			{rowTypeDomain, "[42704] type \"app.dog_row\" does not exist: CREATE TABLE \"app\".\"adopted\" ( \"d\" app.dog_row );"},
 			{childGeneration, "[42611] child column \"y\" specifies generation expression: CREATE TABLE \"app\".\"gen_child\" ( \"y\" integer NOT NULL GENERATED ALWAYS AS ((x * 2)) STORED ) INHERITS (\"app\".\"gen_parent\");"},
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 		}},
 		{releases: "16", failures: []gapFailure{
 			{rowTypeDomain, "[42704] type \"app.dog_row\" does not exist: CREATE TABLE \"app\".\"adopted\" ( \"d\" app.dog_row );"},
-			{negativeScale, "[22023] NUMERIC scale 2046 must be between -1000 and 1000: CREATE TABLE \"r15\".\"money\" ( \"amount\" numeric(5,2046) );"},
 		}},
 	},
 }

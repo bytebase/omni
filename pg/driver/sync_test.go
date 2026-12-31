@@ -533,6 +533,7 @@ SELECT
 	CASE WHEN pa.atttypid IN ('pg_catalog.time'::pg_catalog.regtype, 'pg_catalog.timetz'::pg_catalog.regtype,
 			'pg_catalog.timestamp'::pg_catalog.regtype, 'pg_catalog.timestamptz'::pg_catalog.regtype, 'pg_catalog.interval'::pg_catalog.regtype)
 		THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS datetime_type,
+	CASE WHEN pa.atttypmod >= 0 THEN pg_catalog.format_type(pa.atttypid, pa.atttypmod) END AS modified_type,
 	cols.ordinal_position,
 	cols.column_default,
 	pa.attgenerated AS generation_kind,
@@ -1476,6 +1477,11 @@ func checkSyncedMigrations(t *testing.T, role, name, from, to string, kinds ...s
 			if err != nil {
 				t.Fatal(err)
 			}
+			// A migration sets none of a partition's own defaults, which a table
+			// it drops takes from the partition it detaches.
+			for _, m := range []*metadatapb.DatabaseSchemaMetadata{target.meta, migrated} {
+				clearPartitionAlters(m)
+			}
 			if diff := restoreDiff(target.meta, migrated); diff != "" {
 				t.Errorf("%s %s migration leaves the database different from its target (-target +migrated):\n%s\n%s", dir.name, kind, diff, migration)
 			}
@@ -1944,3 +1950,18 @@ ALTER TABLE enf.r ALTER CONSTRAINT x_fk NOT ENFORCED;
 ALTER TABLE enf.r ALTER CONSTRAINT y_fk ENFORCED;
 CREATE TABLE enf.fresh (x int CONSTRAINT x_nonzero CHECK (x <> 0) NOT ENFORCED REFERENCES enf.t NOT ENFORCED);
 `
+
+func clearPartitionAlters(m *metadatapb.DatabaseSchemaMetadata) {
+	var clear func([]*metadatapb.TablePartitionMetadata)
+	clear = func(partitions []*metadatapb.TablePartitionMetadata) {
+		for _, p := range partitions {
+			p.Alters = nil
+			clear(p.Subpartitions)
+		}
+	}
+	for _, schema := range m.Schemas {
+		for _, table := range schema.Tables {
+			clear(table.Partitions)
+		}
+	}
+}
