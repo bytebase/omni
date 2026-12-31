@@ -541,16 +541,15 @@ func TestClaimsNothingAHiveSyncDoesNotRead(t *testing.T) {
 		ExternalTables: []*metadata.ExternalTableMetadata{{
 			Name:        "raw_events",
 			Columns:     []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
-			Hive:        &metadata.HiveTableMetadata{SerdeProperties: map[string]string{"b": "2", "a": "1"}, SkewedAsDirectories: true},
-			Layout:      &metadata.TableLayoutMetadata{Distribution: &metadata.DistributionMetadata{Type: "HASH", Columns: []string{"payload"}, Buckets: 2}},
+			Clauses:     []string{"CLUSTERED BY (`payload`) INTO 2 BUCKETS", "TBLPROPERTIES ('a'='1')"},
+			PartitionBy: "PARTITIONED BY (`day`)",
 			Location:    "file:/raw",
-			SortingKeys: []string{"`payload` DESC"},
-			Partitions:  []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
+			Partitions:  []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15", Clauses: []string{"LOCATION 'l'"}, Alters: []string{"SET SERDEPROPERTIES ('b'='2')"}}},
 		}},
 	}}})
 
 	require.Equal(t, "TABLE events (\n  id bigint\n)\n\nPARTITION \"day=2026-10-15\"", text[".events"])
-	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)\n\nLOCATION: file:/raw\nDISTRIBUTION: (TYPE: HASH, COLUMNS: payload, BUCKETS: 2)\nSKEWED AS DIRECTORIES\nSERDE PROPERTIES: 'a'='1', 'b'='2'\n\nSORTING KEY: `payload` DESC\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
+	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)\n\nPARTITIONED BY (`day`)\nCLUSTERED BY (`payload`) INTO 2 BUCKETS\nTBLPROPERTIES ('a'='1')\n\nLOCATION: file:/raw\n\nPARTITION \"day=2026-10-15\" LOCATION 'l' SET SERDEPROPERTIES ('b'='2')", text[".raw_events"])
 }
 
 func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {

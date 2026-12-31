@@ -52,7 +52,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			// makes one: with strict managed tables off, Hive 4 stores a CREATE
 			// TABLE as an external table, and only the ALTER makes it managed.
 			managed := "ALTER TABLE " + quoteIdentifier(database) + "." + quoteIdentifier(table.GetName()) + " SET TBLPROPERTIES('EXTERNAL'='FALSE')"
-			o, err := tableObject(database, table, false, managed)
+			o, err := tableObject(database, table, "TABLE", "", managed)
 			if err != nil {
 				return "", err
 			}
@@ -62,7 +62,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			if table.GetSkipDump() {
 				continue
 			}
-			o, err := tableObject(database, table, true)
+			o, err := tableObject(database, table, cmp.Or(table.GetKind(), "EXTERNAL TABLE"), table.GetLocation())
 			if err != nil {
 				return "", err
 			}
@@ -112,34 +112,29 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return b.String(), nil
 }
 
-// stored is what the metadata of everything that keeps rows shares.
-type stored interface {
-	GetHive() *metadatapb.HiveTableMetadata
-	GetLayout() *metadatapb.TableLayoutMetadata
-	GetSortingKeys() []string
-	GetLocation() string
-}
-
 // table is what a managed and an external table's metadata share.
 type table interface {
-	stored
 	GetName() string
 	GetComment() string
 	GetColumns() []*metadatapb.ColumnMetadata
+	GetClauses() []string
+	GetPartitionBy() string
 	GetPartitions() []*metadatapb.TablePartitionMetadata
 	GetIndexes() []*metadatapb.IndexMetadata
 	GetForeignKeys() []*metadatapb.ForeignKeyMetadata
 	GetCheckConstraints() []*metadatapb.CheckConstraintMetadata
 }
 
-// tableObject returns what creates a table: its CREATE TABLE, altered by alters,
-// its partitions, and then its constraints, of which its foreign keys wait for
-// the tables they reference.
-func tableObject(database string, t table, external bool, alters ...string) (*object, error) {
-	if t.GetHive() == nil {
+// tableObject returns what creates a table: the CREATE of its kind, altered by
+// alters, its partitions, and then its constraints, of which its foreign keys wait
+// for the tables they reference. location is empty for a managed table, which
+// states its own among its clauses.
+func tableObject(database string, t table, kind, location string, alters ...string) (*object, error) {
+	// Every table states at least how its files are read.
+	if len(t.GetClauses()) == 0 {
 		return nil, fmt.Errorf("table %q: %w", t.GetName(), errNotStated)
 	}
-	create, constraints, foreignKeys, err := tableStatements(database, t, external)
+	create, constraints, foreignKeys, err := tableStatements(database, t, kind, location)
 	if err != nil {
 		return nil, fmt.Errorf("table %q: %w", t.GetName(), err)
 	}

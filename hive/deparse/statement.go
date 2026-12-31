@@ -30,7 +30,7 @@ func PartitionSpec(partition string) (string, bool) {
 		if value == nullPartition {
 			return "", false
 		}
-		pairs = append(pairs, quoteIdentifier(column)+"="+quoteString(value))
+		pairs = append(pairs, quoteIdentifier(column)+"="+QuoteString(value))
 	}
 	return strings.Join(pairs, ", "), true
 }
@@ -59,11 +59,11 @@ func unescape(value string) string {
 // that separates the fields of a text table.
 var controlCharacter = regexp.MustCompile(`[\x00-\x1f\x7f]`)
 
-// quoteString renders s as a Hive string literal. Hive concatenates adjacent
+// QuoteString renders s as a Hive string literal. Hive concatenates adjacent
 // literals rather than failing on them, so doubling a quote would lose it; the
 // backslash escapes the characters that would otherwise end the literal or the
 // line it is on, which the splitter cuts a statement at.
-func quoteString(s string) string {
+func QuoteString(s string) string {
 	escaped := strings.ReplaceAll(s, `\`, `\\`)
 	escaped = strings.ReplaceAll(escaped, `'`, `\'`)
 	escaped = strings.ReplaceAll(escaped, "\r", `\r`)

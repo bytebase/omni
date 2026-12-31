@@ -27,18 +27,18 @@ func TestDatabaseDefinition(t *testing.T) {
 		}
 		return columns
 	}
-	hive, layout := &metadatapb.HiveTableMetadata{}, &metadatapb.TableLayoutMetadata{}
-	partition := &metadatapb.TablePartitionMetadata{Name: "dt=1", Hive: &metadatapb.HivePartitionMetadata{Location: "l"}}
+	clauses := []string{"STORED BY 'c'"}
+	partition := &metadatapb.TablePartitionMetadata{Name: "dt=1", Clauses: []string{"LOCATION 'l'"}}
 	got, err := DatabaseDefinition(database(&metadatapb.SchemaMetadata{
 		Tables: []*metadatapb.TableMetadata{{
 			Name: "m", Columns: columns("id"),
-			Hive:       hive,
+			Clauses:    clauses,
 			Indexes:    []*metadatapb.IndexMetadata{{Name: "pk", Primary: true, Unique: true, Expressions: []string{"id"}, Rely: true}},
 			Partitions: []*metadatapb.TablePartitionMetadata{partition, {Name: "dt=__HIVE_DEFAULT_PARTITION__"}},
 		}},
 		ExternalTables: []*metadatapb.ExternalTableMetadata{
-			{Name: "z", Columns: columns("id"), Hive: hive},
-			{Name: "a", Columns: columns("id"), Hive: hive, ForeignKeys: []*metadatapb.ForeignKeyMetadata{
+			{Name: "z", Columns: columns("id"), Clauses: clauses},
+			{Name: "a", Columns: columns("id"), Clauses: clauses, ForeignKeys: []*metadatapb.ForeignKeyMetadata{
 				{Name: "fk", Columns: []string{"id"}, ReferencedTable: "m", ReferencedColumns: []string{"id"}, Rely: true},
 				{Name: "fk_other", Columns: []string{"id"}, ReferencedDatabase: "other", ReferencedTable: "m", ReferencedColumns: []string{"id"}},
 			}},
@@ -46,25 +46,25 @@ func TestDatabaseDefinition(t *testing.T) {
 		},
 		Views: []*metadatapb.ViewMetadata{
 			// It reads a view of another database named like one here.
-			{Name: "a_view", Definition: "SELECT 1", Layout: layout, DependencyColumns: []*metadatapb.DependencyColumn{read("db", "m"), read("other", "z_view"), read("db", "b_view")}},
-			{Name: "b_view", Definition: "SELECT 2", Layout: layout},
-			{Name: "z_view", Definition: "SELECT 3", Layout: layout},
+			{Name: "a_view", Definition: "SELECT 1", DependencyColumns: []*metadatapb.DependencyColumn{read("db", "m"), read("other", "z_view"), read("db", "b_view")}},
+			{Name: "b_view", Definition: "SELECT 2"},
+			{Name: "z_view", Definition: "SELECT 3"},
 		},
-		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "a_mv", Definition: "SELECT 4", Hive: hive}},
+		MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "a_mv", Definition: "SELECT 4", Clauses: clauses}},
 	}))
 	require.NoError(t, err)
-	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`a` (\n  `id` int);\n\n"+
-		"CREATE TABLE `db`.`m` (\n  `id` int);\n\n"+
+	require.Equal(t, "CREATE EXTERNAL TABLE `db`.`a` (\n  `id` int)\nSTORED BY 'c';\n\n"+
+		"CREATE TABLE `db`.`m` (\n  `id` int)\nSTORED BY 'c';\n\n"+
 		"ALTER TABLE `db`.`m` SET TBLPROPERTIES('EXTERNAL'='FALSE');\n\n"+
 		"ALTER TABLE `db`.`m` ADD PARTITION (`dt`='1') LOCATION 'l';\n\n"+
 		"ALTER TABLE `db`.`m` ADD CONSTRAINT `pk` PRIMARY KEY (`id`) DISABLE NOVALIDATE RELY;\n\n"+
-		"CREATE EXTERNAL TABLE `db`.`z` (\n  `id` int);\n\n"+
+		"CREATE EXTERNAL TABLE `db`.`z` (\n  `id` int)\nSTORED BY 'c';\n\n"+
 		"ALTER TABLE `db`.`a` ADD CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `db`.`m`(`id`) DISABLE NOVALIDATE RELY;\n\n"+
 		"ALTER TABLE `db`.`a` ADD CONSTRAINT `fk_other` FOREIGN KEY (`id`) REFERENCES `other`.`m`(`id`) DISABLE NOVALIDATE NORELY;\n\n"+
 		"CREATE VIEW `db`.`b_view` AS SELECT 2;\n\n"+
 		"CREATE VIEW `db`.`z_view` AS SELECT 3;\n\n"+
 		"CREATE VIEW `db`.`a_view` AS SELECT 1;\n\n"+
-		"CREATE MATERIALIZED VIEW `db`.`a_mv` DISABLE REWRITE\nAS SELECT 4;\n\n",
+		"CREATE MATERIALIZED VIEW `db`.`a_mv` DISABLE REWRITE\nSTORED BY 'c'\nAS SELECT 4;\n\n",
 		regexp.MustCompile(`(?m)^--.*\n`).ReplaceAllString(got, ""))
 }
 
@@ -78,7 +78,7 @@ func TestDatabaseDefinitionNotStated(t *testing.T) {
 		`view "v"`:               {Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW v"}}},
 		`materialized view "mv"`: {MaterializedViews: []*metadatapb.MaterializedViewMetadata{{Name: "mv", Definition: "CREATE MATERIALIZED VIEW mv"}}},
 		`partition "dt=1" of table "t"`: {Tables: []*metadatapb.TableMetadata{{
-			Name: "t", Hive: &metadatapb.HiveTableMetadata{}, Partitions: []*metadatapb.TablePartitionMetadata{{Name: "dt=1"}},
+			Name: "t", Clauses: []string{"STORED BY 'c'"}, Partitions: []*metadatapb.TablePartitionMetadata{{Name: "dt=1"}},
 		}}},
 	} {
 		_, err := DatabaseDefinition(database(schema))

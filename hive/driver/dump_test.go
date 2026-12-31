@@ -15,6 +15,7 @@ import (
 	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
+	"github.com/bytebase/omni/hive/deparse"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
@@ -351,6 +352,80 @@ func TestQueryRow(t *testing.T) {
 		line, ok := queryRow(row.label, row.dataType, row.comment)
 		require.Equal(t, row.wantOK, ok, row.name)
 		require.Equal(t, row.want, line, row.name)
+	}
+}
+
+// TestPartitionAlters holds what sets a partition's storage: nothing when it reads
+// its files as the table does, an ALTER for a file format or a SerDe property of
+// its own, and an error for a layout no statement sets.
+func TestPartitionAlters(t *testing.T) {
+	table := storage{
+		serde: "serde", inputFormat: "in", outputFormat: "out",
+		layout: map[string]string{"Num Buckets:": "4"}, params: map[string]string{"serialization.format": "1", "escape.delim": "x"},
+	}
+	for _, test := range []struct {
+		name    string
+		change  func(*storage)
+		want    []string
+		wantErr string
+	}{
+		{name: "the table's own storage", change: func(*storage) {}},
+		{
+			name:   "a file format",
+			change: func(s *storage) { s.serde, s.inputFormat, s.outputFormat = "OrcSerDe", "OrcIn", "OrcOut" },
+			want:   []string{"SET FILEFORMAT INPUTFORMAT 'OrcIn' OUTPUTFORMAT 'OrcOut' SERDE 'OrcSerDe'"},
+		},
+		{
+			name:   "SerDe properties",
+			change: func(s *storage) { s.params = map[string]string{"escape.delim": `\`, "field.delim": "\x01"} },
+			want: []string{
+				"UNSET SERDEPROPERTIES ('serialization.format')",
+				`SET SERDEPROPERTIES ('escape.delim'='\\', 'field.delim'='\u0001')`,
+			},
+		},
+		{
+			name:    "a layout",
+			change:  func(s *storage) { s.layout = map[string]string{"Num Buckets:": "8"} },
+			wantErr: "it states its own Num Buckets 8, which no statement sets",
+		},
+		{
+			name:    "a file format without its classes",
+			change:  func(s *storage) { s.serde, s.inputFormat = "OrcSerDe", "" },
+			wantErr: "its file format is incomplete",
+		},
+	} {
+		partition := table
+		test.change(&partition)
+		got, err := partitionAlters(table, partition)
+		if test.wantErr != "" {
+			require.EqualError(t, err, test.wantErr, test.name)
+			continue
+		}
+		require.NoError(t, err, test.name)
+		require.Equal(t, test.want, got, test.name)
+	}
+}
+
+// TestCreateTableKind holds the external table that only CREATE TABLE makes: one
+// Hive translated, with a constraint CREATE EXTERNAL TABLE refuses.
+func TestCreateTableKind(t *testing.T) {
+	for _, test := range []struct {
+		translated    string
+		enabled, rely bool
+		want          string
+	}{
+		{"TRUE", true, true, "TABLE"},
+		{"TRUE", false, false, "TABLE"},
+		{"TRUE", false, true, ""},
+		{"", true, true, ""},
+	} {
+		info := &TableInfo{tableType: "EXTERNAL_TABLE", constraints: []*constraint{{kind: "CHECK", name: "ck", expression: "1"}}}
+		options := deparse.ConstraintOptions(test.enabled, test.rely)
+		layout, err := info.layout("db", &tableStatement{
+			properties: map[string]string{"TRANSLATED_TO_EXTERNAL": test.translated}, constraints: []statedConstraint{{name: "ck", options: options}},
+		})
+		require.NoError(t, err)
+		require.Equal(t, test.want, layout.kind, "%s %s", test.translated, options)
 	}
 }
 

@@ -29,28 +29,18 @@
           "partitions":  [
             {
               "name":  "dt=2024-01-01",
-              "hive":  {
-                "location":  "file:/opt/hive/data/warehouse/omni_sync.db/events/dt=2024-01-01"
-              }
+              "clauses":  [
+                "LOCATION 'file:/opt/hive/data/warehouse/omni_sync.db/events/dt=2024-01-01'"
+              ]
             }
           ],
-          "layout":  {
-            "partitionBy":  "`dt`",
-            "properties":  {
-              "TRANSLATED_TO_EXTERNAL":  "TRUE",
-              "bucketing_version":  "2",
-              "external.table.purge":  "TRUE",
-              "last_modified_by":  "hive",
-              "last_modified_time":  "1000000000",
-              "transient_lastDdlTime":  "1000000000"
-            }
-          },
-          "hive":  {
-            "serde":  "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
-            "inputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
-            "outputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
-          },
-          "location":  "file:/opt/hive/data/warehouse/omni_sync.db/events"
+          "clauses":  [
+            "ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'",
+            "STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'\nOUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'",
+            "LOCATION 'file:/opt/hive/data/warehouse/omni_sync.db/events'",
+            "TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'last_modified_by'='hive', 'last_modified_time'='1000000000', 'transient_lastDdlTime'='1000000000')"
+          ],
+          "partitionBy":  "PARTITIONED BY (`dt`)"
         },
         {
           "name":  "orders",
@@ -75,22 +65,12 @@
           "engine":  "HDFS",
           "rowCount":  "1",
           "dataSize":  "774",
-          "layout":  {
-            "properties":  {
-              "TRANSLATED_TO_EXTERNAL":  "TRUE",
-              "bucketing_version":  "2",
-              "external.table.purge":  "TRUE",
-              "last_modified_by":  "hive",
-              "last_modified_time":  "1000000000",
-              "transient_lastDdlTime":  "1000000000"
-            }
-          },
-          "hive":  {
-            "serde":  "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
-            "inputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
-            "outputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
-          },
-          "location":  "file:/opt/hive/data/warehouse/omni_sync.db/orders"
+          "clauses":  [
+            "ROW FORMAT SERDE 'org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe'",
+            "STORED AS INPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat'\nOUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat'",
+            "LOCATION 'file:/opt/hive/data/warehouse/omni_sync.db/orders'",
+            "TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'last_modified_by'='hive', 'last_modified_time'='1000000000', 'transient_lastDdlTime'='1000000000')"
+          ]
         }
       ],
       "externalTables":  [
@@ -110,21 +90,12 @@
             }
           ],
           "location":  "file:/tmp/omni/ext_users",
-          "hive":  {
-            "serde":  "org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe",
-            "serdeProperties":  {
-              "field.delim":  ",",
-              "serialization.format":  ","
-            },
-            "inputFormat":  "org.apache.hadoop.mapred.TextInputFormat",
-            "outputFormat":  "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat"
-          },
-          "layout":  {
-            "properties":  {
-              "bucketing_version":  "2",
-              "transient_lastDdlTime":  "1000000000"
-            }
-          }
+          "clauses":  [
+            "ROW FORMAT SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe'",
+            "WITH SERDEPROPERTIES ('field.delim'=',', 'serialization.format'=',')",
+            "STORED AS INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat'\nOUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat'",
+            "TBLPROPERTIES ('bucketing_version'='2', 'transient_lastDdlTime'='1000000000')"
+          ]
         }
       ],
       "views":  [
@@ -148,8 +119,7 @@
               "position":  2,
               "type":  "string"
             }
-          ],
-          "layout":  {}
+          ]
         }
       ]
     }
