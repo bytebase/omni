@@ -809,6 +809,13 @@
 : string
 | snapshot log for master table OMNI_APP.BASE
 > query
+| SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = 'OMNI_APP'
+< result
+< column "LOG_TABLE" "NCHAR" "string"
+< row
+: string
+| MLOG$_BASE
+> query
 |
 | 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 | 		FROM all_tables

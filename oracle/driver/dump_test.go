@@ -142,7 +142,7 @@ func TestDumpRestores(t *testing.T) {
 // reads of it. %s is the schema. A name Oracle made is held out, as is the
 // NOT NULL a dump states on a primary key's column.
 var dumpedFacts = []struct{ name, query string }{
-	{"tables", `SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = '%s' AND table_name NOT LIKE 'SYS\_%%' ESCAPE '\' AND table_name NOT LIKE 'MLOG%%'`},
+	{"tables", `SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = '%s' AND table_name NOT LIKE 'SYS\_%%' ESCAPE '\' AND table_name <> 'MLOG$_PARENT'`},
 	{"vectors", `SELECT JSON_ARRAYAGG(column_name || ' ' || vector_info ORDER BY column_name RETURNING CLOB) FROM all_tab_cols WHERE owner = '%s' AND table_name = 'VECTORS'`},
 	{"constraints", `SELECT JSON_ARRAYAGG(constraint_name || ' ' || status || ' ' || validated || ' ' || deferrable || ' ' || deferred || ' ' || rely ORDER BY constraint_name RETURNING CLOB) FROM all_constraints WHERE owner = '%s' AND constraint_name NOT LIKE 'SYS\_%%' ESCAPE '\'`},
 	{"indexes", `SELECT JSON_ARRAYAGG(index_name || ' ' || index_type || ' ' || compression || ' ' || prefix_length || ' ' || status || ' ' || partitioned || ' ' || visibility ORDER BY index_name RETURNING CLOB) FROM all_indexes WHERE owner = '%s' AND index_name NOT LIKE 'SYS\_%%' ESCAPE '\' AND index_name NOT LIKE 'I\_MLOG%%' ESCAPE '\' AND index_name NOT LIKE 'I\_SNAP%%' ESCAPE '\'`},
@@ -170,7 +170,7 @@ func restoreDiff(source, restored *metadatapb.DatabaseSchemaMetadata) string {
 func normalizeSnapshot(m *metadatapb.DatabaseSchemaMetadata) {
 	for _, schema := range m.GetSchemas() {
 		schema.Tables = slices.DeleteFunc(schema.Tables, func(table *metadatapb.TableMetadata) bool {
-			return strings.HasPrefix(table.Name, "SYS_IOT_") || strings.HasPrefix(table.Name, "MLOG$_")
+			return strings.HasPrefix(table.Name, "SYS_IOT_") || table.Name == "MLOG$_PARENT"
 		})
 		for _, table := range schema.GetTables() {
 			for _, column := range table.GetColumns() {

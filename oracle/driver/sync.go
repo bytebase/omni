@@ -539,6 +539,28 @@ func getTables(
 	if err != nil {
 		return nil, fmt.Errorf("failed to get table comments: %w", err)
 	}
+	// The tables that hold a materialized view log. RUPD$_ is the second one some
+	// releases make for a log.
+	isLog := make(map[string]bool)
+	queryLogs := fmt.Sprintf("SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = '%s'", sqlLiteral(schemaName))
+	if err := queryRows(txn, queryLogs, 1, func(row []sql.NullString) {
+		isLog[row[0].String] = true
+		isLog["RUPD$_"+strings.TrimPrefix(row[0].String, "MLOG$_")] = true
+	}); err != nil {
+		return nil, err
+	}
+	// VECTOR$<index>$... are the tables of a vector index.
+	var vectorTables []string
+	for _, indexes := range indexMap {
+		for _, index := range indexes {
+			if index.Type == "VECTOR" {
+				vectorTables = append(vectorTables, "VECTOR$"+index.Name+"$")
+			}
+		}
+	}
+	isVectorTable := func(name string) bool {
+		return slices.ContainsFunc(vectorTables, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
+	}
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
 	// The tables Oracle makes for an index-organized table, by its name: the
 	// one that maps its rows for a bitmap index, and the one its rows overflow
@@ -604,7 +626,7 @@ func getTables(
 			// them again: the storage of a nested table, of an index-organized
 			// table, of a domain or vector index, and a materialized view log.
 			if nested.String == "YES" || iotName.String != "" || secondary.String == "Y" ||
-				strings.HasPrefix(table.Name, "MLOG$_") || strings.HasPrefix(table.Name, "RUPD$_") || strings.HasPrefix(table.Name, "VECTOR$") {
+				isLog[table.Name] || isVectorTable(table.Name) {
 				table.SkipDump = true
 			}
 			movesRows[table.Name] = rowMovement.String == "ENABLED"

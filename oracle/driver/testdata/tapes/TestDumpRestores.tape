@@ -450,6 +450,15 @@
 < ok 0 0
 > exec
 |
+| -- These only have the names of such tables.
+| CREATE TABLE MLOG$_MINE (A NUMBER)
+< ok 0 0
+> exec
+|
+| CREATE TABLE VECTOR$MINE$ (A NUMBER)
+< ok 0 0
+> exec
+|
 | CREATE MATERIALIZED VIEW REWRITE_MV (K, N) ENABLE QUERY REWRITE AS SELECT NAME, COUNT(*) FROM PARENT GROUP BY NAME
 < ok 0 0
 > exec
@@ -1275,6 +1284,37 @@
 | Y
 : string
 | USING_NLS_COMP
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_MINE
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
 : string
 | NO
 : string
@@ -2905,6 +2945,37 @@
 | NO
 : string
 | 10
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTOR$MINE$
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
 : null
 < row
 : string
@@ -7415,6 +7486,13 @@
 : string
 | types the dump reads
 > query
+| SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = 'OMNI_DUMP'
+< result
+< column "LOG_TABLE" "NCHAR" "string"
+< row
+: string
+| MLOG$_PARENT
+> query
 |
 | 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 | 		FROM all_tables
@@ -7682,6 +7760,27 @@
 | N
 : string
 | N/A
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| MLOG$_MINE
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
 : string
 | DISABLED
 < row
@@ -7961,6 +8060,27 @@
 | OMNI_DUMP
 : string
 | TYPES
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTOR$MINE$
 : null
 : string
 | USERS
@@ -72029,12 +72149,12 @@
 : string
 | PARENT_TRG BEFORE EACH ROW INSERT ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_AFTER_IT BEFORE EACH ROW INSERT OR UPDATE ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_CALL AFTER STATEMENT DELETE ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_COMPOUND COMPOUND INSERT OR DELETE ENABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_TRG_OFF AFTER STATEMENT UPDATE DISABLED REFERENCING NEW AS NEW OLD AS OLD , PARENT_VIEW_INSERT_TRG INSTEAD OF INSERT ENABLED REFERENCING NEW AS NEW OLD AS OLD , Parent Trg When AFTER EACH ROW UPDATE ENABLED REFERENCING NEW AS N OLD AS O N.ID > 1 AND O.NAME <> ' ON begin '
 > query
-| SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = 'OMNI_DUMP' AND table_name NOT LIKE 'SYS\_%' ESCAPE '\' AND table_name NOT LIKE 'MLOG%'
+| SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = 'OMNI_DUMP' AND table_name NOT LIKE 'SYS\_%' ESCAPE '\' AND table_name <> 'MLOG$_PARENT'
 < result
 < column "JSON_ARRAYAGG(TABLE_NAME||''||TEMPORARY||''||DURATION||''||IOT_TYPE||''||PARTITIONED||''||READ_ONLY||''||ROW_MOVEMENTORDERBYTABLE_NAMERETURNINGCLOB)" "LongVarChar"
 < row
 : string
-| ["AUTO_PART N   YES N/A DISABLED","CHILD N   NO NO DISABLED","FROZEN N   NO YES DISABLED","HASH_PART N   YES N/A DISABLED","IDENT N   NO NO DISABLED","IDENT_NOCACHE N   NO NO DISABLED","IDENT_OPTS N   NO NO DISABLED","INDEXED N   NO NO DISABLED","INTERVAL_PART N   YES N/A DISABLED","IOT N  IOT NO NO DISABLED","IOT_PART N  IOT YES N/A DISABLED","LIST_PART N   YES N/A DISABLED","PARENT N   NO NO DISABLED","PARENT_MV N   NO NO DISABLED","PARENT_MV_COMPLETE N   NO NO DISABLED","PARENT_MV_DEFERRED N   NO NO DISABLED","PART_CHILD N   YES N/A ENABLED","PART_MV N   YES N/A DISABLED","PART_PARENT N   YES N/A ENABLED","RANGE_PART N   YES N/A DISABLED","REUSED N   NO NO DISABLED","REWRITE_MV N   NO NO DISABLED","SCHEDULED_MV N   NO NO DISABLED","STATES N   NO NO DISABLED","SYSTEM_PART N   YES N/A DISABLED","TEMPLATE_PART N   YES N/A DISABLED","TEMP_SESSION Y SYS$SESSION  NO NO DISABLED","TEMP_TRANSACTION Y SYS$TRANSACTION  NO NO DISABLED","TYPES N   NO NO DISABLED","VECTORS N   NO NO DISABLED"]
+| ["AUTO_PART N   YES N/A DISABLED","CHILD N   NO NO DISABLED","FROZEN N   NO YES DISABLED","HASH_PART N   YES N/A DISABLED","IDENT N   NO NO DISABLED","IDENT_NOCACHE N   NO NO DISABLED","IDENT_OPTS N   NO NO DISABLED","INDEXED N   NO NO DISABLED","INTERVAL_PART N   YES N/A DISABLED","IOT N  IOT NO NO DISABLED","IOT_PART N  IOT YES N/A DISABLED","LIST_PART N   YES N/A DISABLED","MLOG$_MINE N   NO NO DISABLED","PARENT N   NO NO DISABLED","PARENT_MV N   NO NO DISABLED","PARENT_MV_COMPLETE N   NO NO DISABLED","PARENT_MV_DEFERRED N   NO NO DISABLED","PART_CHILD N   YES N/A ENABLED","PART_MV N   YES N/A DISABLED","PART_PARENT N   YES N/A ENABLED","RANGE_PART N   YES N/A DISABLED","REUSED N   NO NO DISABLED","REWRITE_MV N   NO NO DISABLED","SCHEDULED_MV N   NO NO DISABLED","STATES N   NO NO DISABLED","SYSTEM_PART N   YES N/A DISABLED","TEMPLATE_PART N   YES N/A DISABLED","TEMP_SESSION Y SYS$SESSION  NO NO DISABLED","TEMP_TRANSACTION Y SYS$TRANSACTION  NO NO DISABLED","TYPES N   NO NO DISABLED","VECTOR$MINE$ N   NO NO DISABLED","VECTORS N   NO NO DISABLED"]
 > query
 | SELECT JSON_ARRAYAGG(column_name || ' ' || vector_info ORDER BY column_name RETURNING CLOB) FROM all_tab_cols WHERE owner = 'OMNI_DUMP' AND table_name = 'VECTORS'
 < result
@@ -72278,6 +72398,13 @@
 > exec
 |
 |
+| CREATE TABLE "MLOG$_MINE" (
+|   "A" NUMBER
+| )
+< ok 0 0
+> exec
+|
+|
 | CREATE TABLE "PARENT" (
 |   "ID" NUMBER NOT NULL,
 |   "NAME" VARCHAR2(40 BYTE) NOT NULL,
@@ -72466,6 +72593,13 @@
 | COMMENT ON COLUMN "TYPES"."Mixed Case" IS 'a quoted column'
 < ok 0 0
 > exec
+|
+| CREATE TABLE "VECTOR$MINE$" (
+|   "A" NUMBER
+| )
+< ok 0 0
+> exec
+|
 |
 | CREATE TABLE "VECTORS" (
 |   "A" VECTOR,
@@ -73530,6 +73664,37 @@
 : string
 | OMNI_DUMP
 : string
+| MLOG$_MINE
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
+: null
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT
 : string
 | ID
@@ -74479,7 +74644,7 @@
 : string
 | OMNI_DUMP
 : string
-| SYS_IOT_MAP_73526
+| SYS_IOT_MAP_73528
 : string
 | SYS_NC_01
 : string
@@ -74955,6 +75120,37 @@
 | NO
 : string
 | 10
+: null
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTOR$MINE$
+: string
+| A
+: string
+| NUMBER
+: string
+| 22
+: null
+: null
+: null
+: string
+| 0
+: string
+| 1
+: null
+: string
+| Y
+: null
+: string
+| NO
+: string
+| NO
+: string
+| NO
+: string
+| 1
 : null
 < row
 : string
@@ -79438,6 +79634,10 @@
 : string
 | types the dump reads
 > query
+| SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = 'OMNI_DUMP'
+< result
+< column "LOG_TABLE" "NCHAR" "string"
+> query
 |
 | 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
 | 		FROM all_tables
@@ -79711,6 +79911,27 @@
 : string
 | OMNI_DUMP
 : string
+| MLOG$_MINE
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
 | PARENT
 : null
 : string
@@ -79854,7 +80075,7 @@
 : string
 | OMNI_DUMP
 : string
-| SYS_IOT_MAP_73526
+| SYS_IOT_MAP_73528
 : null
 : string
 | USERS
@@ -79877,7 +80098,7 @@
 : string
 | OMNI_DUMP
 : string
-| SYS_IOT_OVER_73526
+| SYS_IOT_OVER_73528
 : null
 : string
 | USERS
@@ -79963,6 +80184,27 @@
 | OMNI_DUMP
 : string
 | TYPES
+: null
+: string
+| USERS
+: string
+| N
+: null
+: null
+: null
+: string
+| NO
+: string
+| N
+: string
+| NO
+: string
+| DISABLED
+< row
+: string
+| OMNI_DUMP
+: string
+| VECTOR$MINE$
 : null
 : string
 | USERS
@@ -144044,12 +144286,12 @@
 : string
 | 1
 > query
-| SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = 'OMNI_DUMP' AND table_name NOT LIKE 'SYS\_%' ESCAPE '\' AND table_name NOT LIKE 'MLOG%'
+| SELECT JSON_ARRAYAGG(table_name || ' ' || temporary || ' ' || duration || ' ' || iot_type || ' ' || partitioned || ' ' || read_only || ' ' || row_movement ORDER BY table_name RETURNING CLOB) FROM all_tables WHERE owner = 'OMNI_DUMP' AND table_name NOT LIKE 'SYS\_%' ESCAPE '\' AND table_name <> 'MLOG$_PARENT'
 < result
 < column "JSON_ARRAYAGG(TABLE_NAME||''||TEMPORARY||''||DURATION||''||IOT_TYPE||''||PARTITIONED||''||READ_ONLY||''||ROW_MOVEMENTORDERBYTABLE_NAMERETURNINGCLOB)" "LongVarChar"
 < row
 : string
-| ["AUTO_PART N   YES N/A DISABLED","CHILD N   NO NO DISABLED","FROZEN N   NO YES DISABLED","HASH_PART N   YES N/A DISABLED","IDENT N   NO NO DISABLED","IDENT_NOCACHE N   NO NO DISABLED","IDENT_OPTS N   NO NO DISABLED","INDEXED N   NO NO DISABLED","INTERVAL_PART N   YES N/A DISABLED","IOT N  IOT NO NO DISABLED","IOT_PART N  IOT YES N/A DISABLED","LIST_PART N   YES N/A DISABLED","PARENT N   NO NO DISABLED","PARENT_MV N   NO NO DISABLED","PARENT_MV_COMPLETE N   NO NO DISABLED","PARENT_MV_DEFERRED N   NO NO DISABLED","PART_CHILD N   YES N/A ENABLED","PART_MV N   YES N/A DISABLED","PART_PARENT N   YES N/A ENABLED","RANGE_PART N   YES N/A DISABLED","REUSED N   NO NO DISABLED","REWRITE_MV N   NO NO DISABLED","SCHEDULED_MV N   NO NO DISABLED","STATES N   NO NO DISABLED","SYSTEM_PART N   YES N/A DISABLED","TEMPLATE_PART N   YES N/A DISABLED","TEMP_SESSION Y SYS$SESSION  NO NO DISABLED","TEMP_TRANSACTION Y SYS$TRANSACTION  NO NO DISABLED","TYPES N   NO NO DISABLED","VECTORS N   NO NO DISABLED"]
+| ["AUTO_PART N   YES N/A DISABLED","CHILD N   NO NO DISABLED","FROZEN N   NO YES DISABLED","HASH_PART N   YES N/A DISABLED","IDENT N   NO NO DISABLED","IDENT_NOCACHE N   NO NO DISABLED","IDENT_OPTS N   NO NO DISABLED","INDEXED N   NO NO DISABLED","INTERVAL_PART N   YES N/A DISABLED","IOT N  IOT NO NO DISABLED","IOT_PART N  IOT YES N/A DISABLED","LIST_PART N   YES N/A DISABLED","MLOG$_MINE N   NO NO DISABLED","PARENT N   NO NO DISABLED","PARENT_MV N   NO NO DISABLED","PARENT_MV_COMPLETE N   NO NO DISABLED","PARENT_MV_DEFERRED N   NO NO DISABLED","PART_CHILD N   YES N/A ENABLED","PART_MV N   YES N/A DISABLED","PART_PARENT N   YES N/A ENABLED","RANGE_PART N   YES N/A DISABLED","REUSED N   NO NO DISABLED","REWRITE_MV N   NO NO DISABLED","SCHEDULED_MV N   NO NO DISABLED","STATES N   NO NO DISABLED","SYSTEM_PART N   YES N/A DISABLED","TEMPLATE_PART N   YES N/A DISABLED","TEMP_SESSION Y SYS$SESSION  NO NO DISABLED","TEMP_TRANSACTION Y SYS$TRANSACTION  NO NO DISABLED","TYPES N   NO NO DISABLED","VECTOR$MINE$ N   NO NO DISABLED","VECTORS N   NO NO DISABLED"]
 > query
 | SELECT JSON_ARRAYAGG(column_name || ' ' || vector_info ORDER BY column_name RETURNING CLOB) FROM all_tab_cols WHERE owner = 'OMNI_DUMP' AND table_name = 'VECTORS'
 < result

@@ -461,7 +461,7 @@
 : string
 | IOT
 : string
-| SYS_IOT_TOP_73402
+| SYS_IOT_TOP_73745
 : string
 | A
 < row
@@ -538,7 +538,7 @@
 : string
 | IOT
 : string
-| SYS_IOT_TOP_73402
+| SYS_IOT_TOP_73745
 : string
 | P
 : null
@@ -548,7 +548,7 @@
 : string
 | OMNI_APP
 : string
-| SYS_IOT_TOP_73402
+| SYS_IOT_TOP_73745
 : string
 | ENABLED
 : string
@@ -698,7 +698,7 @@
 : string
 | IOT
 : string
-| SYS_IOT_TOP_73402
+| SYS_IOT_TOP_73745
 : string
 | A
 : string
@@ -790,7 +790,7 @@
 : string
 | TABLE
 : string
-| SYS_IOT_TOP_73402
+| SYS_IOT_TOP_73745
 : string
 | UNIQUE
 : string
@@ -1003,7 +1003,7 @@
 : string
 | OT_HASHED
 : string
-| SYS_P679
+| SYS_P719
 : null
 : string
 | NO
@@ -1011,7 +1011,7 @@
 : string
 | OT_HASHED
 : string
-| SYS_P680
+| SYS_P720
 : null
 : string
 | NO
@@ -1069,6 +1069,10 @@
 < column "OWNER" "NCHAR" "string"
 < column "TABLE_NAME" "NCHAR" "string"
 < column "COMMENTS" "NCHAR" "string"
+> query
+| SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = 'OMNI_APP'
+< result
+< column "LOG_TABLE" "NCHAR" "string"
 > query
 |
 | 		SELECT OWNER, TABLE_NAME, NUM_ROWS, TABLESPACE_NAME, TEMPORARY, DURATION, IOT_TYPE, IOT_NAME, NESTED, SECONDARY, READ_ONLY, ROW_MOVEMENT
