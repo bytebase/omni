@@ -1,7 +1,6 @@
 package catalog
 
 import (
-	"regexp"
 	"slices"
 	"strings"
 
@@ -11,9 +10,6 @@ import (
 	"github.com/bytebase/omni/oracle/ast"
 	"github.com/bytebase/omni/oracle/parser"
 )
-
-// hiddenColumn finds a column Oracle makes in an expression.
-var hiddenColumn = regexp.MustCompile(`"SYS_NC[0-9]+\$"`)
 
 func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	if len(to.Schemas) == 0 {
@@ -749,8 +745,9 @@ func writeTableWithOptions(buf *strings.Builder, table *metadatapb.TableMetadata
 func writeIndex(buf *strings.Builder, table string, index *metadatapb.IndexMetadata) error {
 	// The dictionary does not say how two indexes are made, so they are left out:
 	// a vector index, whose distance and accuracy are in VECSYS, which a user
-	// cannot read, and an XMLIndex, whose key is a column Oracle hides.
-	if index.Type == "VECTOR" || slices.ContainsFunc(index.Expressions, hiddenColumn.MatchString) {
+	// cannot read, and an XMLIndex, whose key is given as SYS_MAKEXML of a column
+	// Oracle hides.
+	if index.Type == "VECTOR" || index.Type == "FUNCTION-BASED DOMAIN" && len(index.Expressions) > 0 && strings.HasPrefix(index.Expressions[0], "SYS_MAKEXML(") {
 		return nil
 	}
 	writeDirection := func(i int) {

@@ -105,6 +105,10 @@ func TestWriteIndexKinds(t *testing.T) {
 		},
 		{&metadatapb.IndexMetadata{Name: "I", Type: "VECTOR", Expressions: []string{`"C"`}, Visible: true}, ""},
 		{&metadatapb.IndexMetadata{Name: "I", Type: "FUNCTION-BASED DOMAIN", Expressions: []string{`SYS_MAKEXML(0,"SYS_NC00002$")`}, Visible: true}, ""},
+		{
+			&metadatapb.IndexMetadata{Name: "I", Type: "FUNCTION-BASED NORMAL", Expressions: []string{`INSTR("C",'"SYS_NC00002$"')`}, Visible: true},
+			"CREATE INDEX \"I\" ON \"T\" (INSTR(\"C\",'\"SYS_NC00002$\"') ASC);\n\n",
+		},
 	} {
 		var b strings.Builder
 		if err := writeIndex(&b, "T", tc.index); err != nil {
