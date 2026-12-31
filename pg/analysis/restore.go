@@ -8,6 +8,7 @@ import (
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/metadata"
 	"github.com/bytebase/omni/pg/ast"
+	"github.com/bytebase/omni/pg/catalog"
 )
 
 // RestoreOptions configures RestoreSQL.
@@ -251,7 +252,7 @@ func findDisjointUniqueKey(table *metadata.TableMetadata, pk *metadata.IndexMeta
 		if index.IsConstraint {
 			return "ON CONSTRAINT " + quoteIdentifier(index.Name), nil
 		}
-		if index.Definition == "" || strings.Contains(index.Definition, " WHERE ") {
+		if catalog.IndexPredicate(index) != "" {
 			continue
 		}
 		return "(" + quotePGColumns(columns) + ")", nil

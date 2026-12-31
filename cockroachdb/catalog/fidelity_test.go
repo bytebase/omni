@@ -72,6 +72,8 @@ CREATE INDEX customers_lower_email_idx ON fid_cols.customers (lower(email));
 CREATE INVERTED INDEX customers_doc_idx ON fid_cols.customers (doc);
 CREATE INDEX customers_ratio_idx ON fid_cols.customers (ratio) USING HASH WITH (bucket_count = 8);
 CREATE INDEX customers_created_idx ON fid_cols.customers (created) NOT VISIBLE;
+CREATE INDEX customers_half_idx ON fid_cols.customers (upper(email) DESC, (small + 1)) WHERE email != ' WHERE ' VISIBILITY 0.5;
+CREATE INVERTED INDEX customers_small_doc_idx ON fid_cols.customers (small, doc) WHERE small > 1;
 CREATE TABLE fid_cols.order_lines (
     order_id INT8 NOT NULL,
     line INT4 NOT NULL,

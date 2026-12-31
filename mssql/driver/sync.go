@@ -1110,7 +1110,6 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 		return nil, err
 	}
 	defer rows.Close()
-	includeMap := make(map[*metadatapb.IndexMetadata][]string)
 	for rows.Next() {
 		var schemaName, tableName, indexName, typeDesc, colName sql.NullString
 		var objectID, indexID, keyOrdinal sql.NullInt32
@@ -1142,17 +1141,10 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 				index.Type = typeDesc.String
 				if filterDefinition.Valid && strings.TrimSpace(filterDefinition.String) != "" &&
 					typeDesc.String != "XML" && typeDesc.String != "SPATIAL" {
-					index.Definition = "WHERE " + strings.TrimSpace(filterDefinition.String)
+					index.Predicate = strings.TrimSpace(filterDefinition.String)
 				}
-				if typeDesc.String == "XML" {
-					if usingIndexName.Valid {
-						index.Definition = "USING XML INDEX " + usingIndexName.String
-						if secondaryTypeDesc.Valid {
-							index.Definition += " FOR " + secondaryTypeDesc.String
-						}
-					} else {
-						index.Definition = "PRIMARY"
-					}
+				if typeDesc.String == "XML" && usingIndexName.Valid {
+					index.Clauses = []string{catalog.XMLIndexClause(usingIndexName.String, secondaryTypeDesc.String)}
 				}
 				// If this is a spatial index, populate basic spatial config
 				if typeDesc.String == "SPATIAL" {
@@ -1186,7 +1178,7 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 		columnstoreOrXML := typeDesc.String == "CLUSTERED COLUMNSTORE" || typeDesc.String == "NONCLUSTERED COLUMNSTORE" || typeDesc.String == "XML"
 		switch {
 		case isIncluded.Valid && isIncluded.Bool && !columnstoreOrXML:
-			includeMap[index] = append(includeMap[index], colName.String)
+			index.StoringColumns = append(index.StoringColumns, colName.String)
 			continue
 		case keyOrdinal.Valid && keyOrdinal.Int32 > 0, columnstoreOrXML:
 		default:
@@ -1197,19 +1189,6 @@ func getIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatapb.Index
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
-	}
-	for _, indexes := range indexMap {
-		for _, index := range indexes {
-			if len(includeMap[index]) == 0 {
-				continue
-			}
-			include := "INCLUDE:" + strings.Join(includeMap[index], "\x00")
-			if index.Definition != "" {
-				index.Definition = include + " " + index.Definition
-			} else {
-				index.Definition = include
-			}
-		}
 	}
 
 	tableIndexes := make(map[tableKey][]*metadatapb.IndexMetadata)

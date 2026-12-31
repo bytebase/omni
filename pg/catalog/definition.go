@@ -4512,31 +4512,17 @@ func notEnforcedClause(notEnforced bool) string {
 }
 
 // keyConstraintTail renders what a primary key or unique constraint states
-// after its key list: its index's INCLUDE columns and storage parameters,
-// which the index's definition holds, and DEFERRABLE.
+// after its key list: its index's INCLUDE columns and storage parameters, and
+// DEFERRABLE.
 func keyConstraintTail(index *metadatapb.IndexMetadata) string {
-	tail := ""
-	if stmt, err := parseStatement[*ast.IndexStmt](index.GetDefinition()); err == nil {
-		var include []string
-		if stmt.IndexIncludingParams != nil {
-			for _, item := range stmt.IndexIncludingParams.Items {
-				if elem, ok := item.(*ast.IndexElem); ok && elem.Name != "" {
-					include = append(include, quoteIdentifier(elem.Name))
-				}
-			}
-		}
-		if len(include) > 0 {
-			tail = " INCLUDE (" + strings.Join(include, ", ") + ")"
-		}
-		tail += formatWithClause(relOptionStrings(stmt.Options))
-	}
-	return tail + deferrableClause(index.GetDeferrable(), index.GetInitiallyDeferred())
+	index = upgradedIndex(index)
+	return includeClause(index) + formatWithClause(index.GetOptions()) + deferrableClause(index.GetDeferrable(), index.GetInitiallyDeferred())
 }
 
-// uniqueKeyword renders a unique constraint's UNIQUE, with NULLS NOT DISTINCT
-// when its index's definition states it.
+// uniqueKeyword renders a unique constraint's UNIQUE, with its NULLS NOT
+// DISTINCT.
 func uniqueKeyword(index *metadatapb.IndexMetadata) string {
-	if stmt, err := parseStatement[*ast.IndexStmt](index.GetDefinition()); err == nil && stmt.Nulls_not_distinct {
+	if slices.Contains(upgradedIndex(index).GetClauses(), nullsNotDistinct) {
 		return "UNIQUE NULLS NOT DISTINCT"
 	}
 	return "UNIQUE"
@@ -4624,121 +4610,6 @@ func writePartitionIndex(out io.Writer, parentSchema string, partition *metadata
 
 func writeIndex(out io.Writer, schema string, table string, index *metadatapb.IndexMetadata, useOnlyClause bool) error {
 	return writeIndexInternal(out, schema, table, index, useOnlyClause, true)
-}
-
-// indexKeyOpclassSchemas returns the schema each key's operator class is
-// qualified with in a CREATE INDEX definition, "" when unqualified.
-// pg_get_indexdef qualifies an operator class outside the search_path, such as
-// an extension's installed in a schema of its own, which a restore needs.
-func indexKeyOpclassSchemas(definition string) []string {
-	if definition == "" {
-		return nil
-	}
-	stmts, err := parseDefinition(definition)
-	if err != nil || len(stmts) == 0 {
-		return nil
-	}
-	idx, ok := stmts[0].(*ast.IndexStmt)
-	if !ok || idx == nil || idx.IndexParams == nil {
-		return nil
-	}
-	var out []string
-	for _, item := range idx.IndexParams.Items {
-		if elem, ok := item.(*ast.IndexElem); ok {
-			schema := ""
-			if elem.Opclass != nil && len(elem.Opclass.Items) == 2 {
-				schema = stringVal(elem.Opclass.Items[0])
-			}
-			out = append(out, schema)
-		}
-	}
-	return out
-}
-
-func writeIndexKeyList(out io.Writer, index *metadatapb.IndexMetadata) error {
-	if _, err := io.WriteString(out, `(`); err != nil {
-		return err
-	}
-
-	// NULLS ordering is not stored on IndexMetadata; it is read back from the
-	// index definition, which pg_get_indexdef writes only when non-default.
-	nulls := indexKeyNulls(index.Definition)
-	opclassSchemas := indexKeyOpclassSchemas(index.Definition)
-
-	for i, expression := range index.Expressions {
-		if i > 0 {
-			if _, err := io.WriteString(out, ", "); err != nil {
-				return err
-			}
-		}
-
-		if _, err := io.WriteString(out, canonicalIndexKeyExpression(expression)); err != nil {
-			return err
-		}
-
-		// Add opclass if it's not the default
-		if i < len(index.OpclassNames) && i < len(index.OpclassDefaults) {
-			if !index.OpclassDefaults[i] && index.OpclassNames[i] != "" {
-				if _, err := io.WriteString(out, " "); err != nil {
-					return err
-				}
-				opclass := index.OpclassNames[i]
-				if i < len(opclassSchemas) && opclassSchemas[i] != "" {
-					opclass = quoteIdent(opclassSchemas[i]) + "." + quoteIdent(opclass)
-				}
-				if _, err := io.WriteString(out, opclass); err != nil {
-					return err
-				}
-			}
-		}
-
-		// Add DESC if this column is marked as descending
-		if i < len(index.Descending) && index.Descending[i] {
-			if _, err := io.WriteString(out, " DESC"); err != nil {
-				return err
-			}
-		}
-
-		if i < len(nulls) {
-			switch nulls[i] {
-			case ast.SORTBY_NULLS_FIRST:
-				if _, err := io.WriteString(out, " NULLS FIRST"); err != nil {
-					return err
-				}
-			case ast.SORTBY_NULLS_LAST:
-				if _, err := io.WriteString(out, " NULLS LAST"); err != nil {
-					return err
-				}
-			}
-		}
-	}
-
-	_, err := io.WriteString(out, ")")
-	return err
-}
-
-// indexKeyNulls returns the per-key NULLS ordering of a CREATE INDEX
-// definition, aligned with its key expressions. A definition that does not
-// parse yields no orderings, so the key list renders without them.
-func indexKeyNulls(definition string) []ast.SortByNulls {
-	if definition == "" {
-		return nil
-	}
-	stmts, err := parseDefinition(definition)
-	if err != nil || len(stmts) == 0 {
-		return nil
-	}
-	idx, ok := stmts[0].(*ast.IndexStmt)
-	if !ok || idx == nil || idx.IndexParams == nil {
-		return nil
-	}
-	var out []ast.SortByNulls
-	for _, item := range idx.IndexParams.Items {
-		if elem, ok := item.(*ast.IndexElem); ok {
-			out = append(out, elem.NullsOrdering)
-		}
-	}
-	return out
 }
 
 func writeIndexComment(out io.Writer, schema string, index *metadatapb.IndexMetadata) error {
@@ -5552,36 +5423,17 @@ func writeIndexInternal(out io.Writer, schema string, table string, index *metad
 		}
 	}
 
-	if _, err := io.WriteString(out, ` `); err != nil {
+	parts := upgradedIndex(index)
+	if _, err := io.WriteString(out, " "+indexKeyList(parts)+indexClauses(parts)); err != nil {
 		return err
 	}
-	if err := writeIndexKeyList(out, index); err != nil {
-		return err
-	}
-
-	// Write INCLUDE, NULLS NOT DISTINCT, WITH and WHERE clauses from the full
-	// index definition (from pg_get_indexdef), in that order.
-	if index.Definition != "" {
-		includeClause, whereClause, nullsNotDistinct := extractIndexClauses(index.Definition)
-		if includeClause != "" {
-			if _, err := fmt.Fprintf(out, " %s", includeClause); err != nil {
-				return err
-			}
+	if predicate := parts.GetPredicate(); predicate != "" {
+		// pg_get_indexdef parenthesizes an operator expression.
+		if inner, ok := stripMatchedOuterParens(predicate); ok {
+			predicate = strings.TrimSpace(inner)
 		}
-		if nullsNotDistinct {
-			if _, err := io.WriteString(out, " NULLS NOT DISTINCT"); err != nil {
-				return err
-			}
-		}
-		if withClause := extractIndexWith(index.Definition); withClause != "" {
-			if _, err := fmt.Fprintf(out, " %s", withClause); err != nil {
-				return err
-			}
-		}
-		if whereClause != "" {
-			if _, err := fmt.Fprintf(out, " WHERE %s", whereClause); err != nil {
-				return err
-			}
+		if _, err := io.WriteString(out, " WHERE "+predicate); err != nil {
+			return err
 		}
 	}
 
@@ -5636,144 +5488,6 @@ func writeSchemaOwnerAndComment(out io.Writer, schema *metadatapb.SchemaMetadata
 		}
 	}
 	return nil
-}
-
-// extractIndexClauses parses a CREATE INDEX statement using the omni parser and
-// extracts the INCLUDE clause and WHERE clause as strings, and whether the
-// index has NULLS NOT DISTINCT.
-func extractIndexClauses(definition string) (includeClause, whereClause string, nullsNotDistinct bool) {
-	// The definition comes from a synced index; one that does not parse renders
-	// without INCLUDE, NULLS NOT DISTINCT and WHERE clauses.
-	stmts, err := parseDefinition(definition)
-	if err != nil || len(stmts) == 0 {
-		return "", "", false
-	}
-	idx, ok := stmts[0].(*ast.IndexStmt)
-	if !ok || idx == nil {
-		return "", "", false
-	}
-	nullsNotDistinct = idx.Nulls_not_distinct
-
-	// Extract INCLUDE columns using Loc to preserve original quoting.
-	if idx.IndexIncludingParams != nil {
-		var cols []string
-		for _, item := range idx.IndexIncludingParams.Items {
-			if elem, ok := item.(*ast.IndexElem); ok && elem.Loc.Start >= 0 && elem.Loc.End > elem.Loc.Start {
-				cols = append(cols, definition[elem.Loc.Start:elem.Loc.End])
-			}
-		}
-		if len(cols) > 0 {
-			includeClause = "INCLUDE (" + strings.Join(cols, ", ") + ")"
-		}
-	}
-
-	// Extract WHERE clause using AST node Loc for precise extraction.
-	if idx.WhereClause != nil {
-		loc := ast.NodeLoc(idx.WhereClause)
-		if loc.Start >= 0 && loc.End > loc.Start && loc.End <= len(definition) {
-			raw := definition[loc.Start:loc.End]
-			// Strip outer parentheses if the entire predicate is wrapped.
-			if strings.HasPrefix(raw, "(") && strings.HasSuffix(raw, ")") {
-				inner := raw[1 : len(raw)-1]
-				// Only strip if parentheses are balanced.
-				if isBalancedParens(inner) {
-					raw = inner
-				}
-			}
-			whereClause = strings.TrimSpace(raw)
-		}
-	}
-
-	return includeClause, whereClause, nullsNotDistinct
-}
-
-// extractIndexWith returns the storage-parameter clause of a CREATE INDEX
-// definition, such as `WITH (pages_per_range='16')`, or "" when the index has
-// none. It reads the clause verbatim from the definition, which
-// pg_get_indexdef writes between the key list and any WHERE clause. The clause
-// is the `WITH (` keyword at bracket depth zero and outside any quotes, so a
-// `WITH (` inside the quoted index name, a key expression, or an INCLUDE
-// column is not mistaken for it.
-func extractIndexWith(definition string) string {
-	stmts, err := parseDefinition(definition)
-	if err != nil || len(stmts) == 0 {
-		return ""
-	}
-	idx, ok := stmts[0].(*ast.IndexStmt)
-	if !ok || idx == nil || idx.Options == nil || len(idx.Options.Items) == 0 {
-		return ""
-	}
-	inSingle, inDouble, depth := false, false, 0
-	for i := 0; i < len(definition); i++ {
-		c := definition[i]
-		switch {
-		case inSingle:
-			if c == '\'' {
-				inSingle = false
-			}
-		case inDouble:
-			if c == '"' {
-				inDouble = false
-			}
-		case c == '\'':
-			inSingle = true
-		case c == '"':
-			inDouble = true
-		case c == '(':
-			depth++
-		case c == ')':
-			if depth > 0 {
-				depth--
-			}
-		case depth == 0 && (c == 'W' || c == 'w') && (i == 0 || definition[i-1] == ' ') && strings.HasPrefix(definition[i:], "WITH ("):
-			return indexWithClause(definition, i)
-		}
-	}
-	return ""
-}
-
-// indexWithClause returns the `WITH (...)` clause of definition that begins at
-// start, with its parentheses balanced and single-quoted values skipped.
-func indexWithClause(definition string, start int) string {
-	open := start + len("WITH ") // the '(' of the clause
-	depth, inSingle := 0, false
-	for j := open; j < len(definition); j++ {
-		c := definition[j]
-		switch {
-		case inSingle:
-			if c == '\'' {
-				inSingle = false
-			}
-		case c == '\'':
-			inSingle = true
-		case c == '(':
-			depth++
-		case c == ')':
-			depth--
-			if depth == 0 {
-				return definition[start : j+1]
-			}
-		}
-	}
-	return ""
-}
-
-// isBalancedParens checks if a string has balanced parentheses.
-func isBalancedParens(s string) bool {
-	depth := 0
-	for _, c := range s {
-		switch c {
-		case '(':
-			depth++
-		case ')':
-			depth--
-			if depth < 0 {
-				return false
-			}
-		default:
-		}
-	}
-	return depth == 0
 }
 
 // parseDefinition parses sql and returns each statement's node in order.

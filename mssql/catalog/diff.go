@@ -839,16 +839,16 @@ func indexesEqual(a, b *metadata.IndexMetadata) bool {
 	if a.Visible != b.Visible {
 		return false
 	}
-	if a.Type == "XML" && a.Definition != b.Definition {
+	if isXMLIndex(a) && strings.Join(xmlIndexClauses(a), " ") != strings.Join(xmlIndexClauses(b), " ") {
 		return false
 	}
-	if !slices.Equal(indexIncludeColumns(a.Definition), indexIncludeColumns(b.Definition)) {
+	if !slices.Equal(includedColumns(a), includedColumns(b)) {
 		return false
 	}
 	if !spatialConfigsEqual(a.SpatialConfig, b.SpatialConfig) {
 		return false
 	}
-	return whereClausesEqual(a.Definition, b.Definition)
+	return indexPredicate(a) == indexPredicate(b)
 }
 
 func indexTypesEqual(a, b *metadata.IndexMetadata) bool {
@@ -980,10 +980,6 @@ func dimensionalConfigsEqual(a, b *metadata.DimensionalConfig) bool {
 		a.OperatorClass == b.OperatorClass &&
 		a.LayerGtype == b.LayerGtype &&
 		a.ParallelBuild == b.ParallelBuild
-}
-
-func whereClausesEqual(a, b string) bool {
-	return indexWhereClause(a) == indexWhereClause(b)
 }
 
 func compareForeignKeys(oldFKs, newFKs []*metadata.ForeignKeyMetadata) []*ForeignKeyDiffEntry {

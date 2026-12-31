@@ -2,8 +2,10 @@ package driver
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -224,13 +226,22 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		tableName := stringValue(row.Values[0])
 		indexName := stringValue(row.Values[1])
 		kind := stringValue(row.Values[2])
-		options := stringValue(row.Values[3])
-		indexMap[tableName] = append(indexMap[tableName], &metadatapb.IndexMetadata{
-			Name:        indexName,
-			Type:        kind,
-			Expressions: []string{options},
-			Definition:  options,
-		})
+		// The options hold the column, or the expression on it such as
+		// values(tags), as target, and class_name and what the class takes for a
+		// custom index.
+		var options map[string]string
+		if err := json.Unmarshal([]byte(stringValue(row.Values[3])), &options); err != nil {
+			return nil, fmt.Errorf("failed to read the options of index %s: %w", indexName, err)
+		}
+		index := &metadatapb.IndexMetadata{Name: indexName, Type: kind}
+		if target, ok := options["target"]; ok {
+			index.Expressions = []string{target}
+			delete(options, "target")
+		}
+		for _, name := range slices.Sorted(maps.Keys(options)) {
+			index.Options = append(index.Options, name+"="+options[name])
+		}
+		indexMap[tableName] = append(indexMap[tableName], index)
 	}
 
 	_, tableRows, _, err := c.Query(ctx, fmt.Sprintf(`
@@ -269,7 +280,6 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			Expressions: getPKExpressions(pks),
 			Descending:  getPKDescending(pks),
 			Primary:     true,
-			Definition:  getPKDefinition(pks),
 		}
 
 		// Extract the sorted column metadata
@@ -435,24 +445,4 @@ func getPKDescending(pks []primaryKey) []bool {
 		res = append(res, pk.clusteringOrder == "desc")
 	}
 	return res
-}
-
-func getPKDefinition(pks []primaryKey) string {
-	var partition, clustering []string
-	for _, k := range pks {
-		switch k.kind {
-		case "partition_key":
-			partition = append(partition, k.name)
-		case "clustering":
-			clustering = append(clustering, k.name)
-		default:
-			// Ignore other key types
-		}
-	}
-	if len(partition) == 1 {
-		return "(" + strings.Join(append(partition, clustering...), ",") + ")"
-	}
-	return "(" +
-		strings.Join(append([]string{"(" + strings.Join(partition, ",") + ")"}, clustering...), ",") +
-		")"
 }

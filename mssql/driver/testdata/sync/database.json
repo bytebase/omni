@@ -124,7 +124,10 @@
                 false
               ],
               "type":  "NONCLUSTERED",
-              "definition":  "INCLUDE:email WHERE ([status]='open')"
+              "storingColumns":  [
+                "email"
+              ],
+              "predicate":  "([status]='open')"
             },
             {
               "name":  "pxml_accounts_doc",
@@ -134,8 +137,7 @@
               "descending":  [
                 false
               ],
-              "type":  "XML",
-              "definition":  "PRIMARY"
+              "type":  "XML"
             }
           ],
           "comment":  "customer accounts",

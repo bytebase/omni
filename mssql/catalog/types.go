@@ -428,7 +428,7 @@ func createTypeSQL(schemaName string, userType *metadata.UserDefinedTypeMetadata
 		out.WriteString(" (")
 		writeKeyColumns(&out, index)
 		out.WriteString(")")
-		if include := indexIncludeColumns(index.Definition); len(include) > 0 {
+		if include := includedColumns(index); len(include) > 0 {
 			out.WriteString(" INCLUDE (")
 			for i, column := range include {
 				if i != 0 {

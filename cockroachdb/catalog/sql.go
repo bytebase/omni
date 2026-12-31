@@ -386,31 +386,11 @@ func isProcedure(definition string) bool {
 	return ok && routine.IsProcedure
 }
 
-// parseIndex parses a synced index definition, as pg_indexes states it.
-func parseIndex(definition string) (*tree.CreateIndex, bool) {
-	if definition == "" {
-		return nil, false
-	}
-	stmt, err := parseOne(definition)
-	if err != nil {
-		return nil, false
-	}
-	index, ok := stmt.(*tree.CreateIndex)
-	return index, ok
-}
-
-// indexStatement renders a secondary index on schema.table from its synced
-// definition, through CockroachDB's own formatter: the definition carries what
-// IndexMetadata has no field for (STORING, a hash-sharded or inverted index, a
-// partial index's predicate, visibility). A definition that does not parse is
-// rendered from the index's key list.
+// indexStatement renders a secondary index on schema.table through
+// CockroachDB's own formatter, or from its key list alone when its parts do not
+// parse.
 func indexStatement(schema, table string, index *metadataIndex) string {
-	if parsed, ok := parseIndex(index.Definition); ok {
-		parsed.Name = tree.Name(index.Name)
-		parsed.Table = tree.MakeTableNameWithSchema("", tree.Name(schema), tree.Name(table))
-		parsed.Table.ExplicitCatalog = false
-		parsed.IfNotExists = false
-		parsed.Concurrently = false
+	if parsed, ok := parseIndex(schema, table, index); ok {
 		return tree.AsString(parsed)
 	}
 	var buf strings.Builder
@@ -424,10 +404,9 @@ func indexStatement(schema, table string, index *metadataIndex) string {
 }
 
 // primaryKeyClause renders a primary key as the constraint CREATE TABLE
-// declares, with the key's directions and hash sharding from its synced
-// definition.
+// declares, with the key's directions and hash sharding.
 func primaryKeyClause(index *metadataIndex) string {
-	if parsed, ok := parseIndex(index.Definition); ok {
+	if parsed, ok := parseIndex("", "", index); ok {
 		clause := fmt.Sprintf("CONSTRAINT %s PRIMARY KEY (%s)", quoteIdent(index.Name), tree.AsString(&parsed.Columns))
 		if parsed.Sharded != nil {
 			clause += tree.AsString(parsed.Sharded)
@@ -440,25 +419,26 @@ func primaryKeyClause(index *metadataIndex) string {
 	return fmt.Sprintf("CONSTRAINT %s PRIMARY KEY (%s)", quoteIdent(index.Name), keyList(index))
 }
 
-// partitionClause renders a primary key's partitions, which its synced
-// definition holds, as the clause CREATE TABLE states them in.
+// partitionClause renders a primary key's partitions as the clause CREATE TABLE
+// states them in.
 func partitionClause(index *metadataIndex) string {
-	parsed, ok := parseIndex(index.Definition)
-	if !ok || !parsed.PartitionByIndex.ContainsPartitions() {
+	parsed := parseClauses(upgradedIndex(index))
+	if parsed == nil || !parsed.PartitionByIndex.ContainsPartitions() {
 		return ""
 	}
 	return tree.AsString(parsed.PartitionByIndex)
 }
 
-// unpartitioned returns an index without the partitions its definition holds.
+// unpartitioned returns an index without its partitions.
 func unpartitioned(index *metadataIndex) *metadataIndex {
-	parsed, ok := parseIndex(index.Definition)
-	if !ok || !parsed.PartitionByIndex.ContainsPartitions() {
-		return index
+	bare := upgradedIndex(index)
+	parsed := parseClauses(bare)
+	if parsed == nil || !parsed.PartitionByIndex.ContainsPartitions() {
+		return bare
 	}
 	parsed.PartitionByIndex = nil
-	bare := proto.CloneOf(index)
-	bare.Definition = tree.AsString(parsed)
+	bare = proto.CloneOf(bare)
+	setClauses(bare, parsed)
 	return bare
 }
 

@@ -124,8 +124,8 @@ func TestSyncDatabase(t *testing.T) {
 				if len(index.Expressions) != 1 || index.Expressions[0] != "status" {
 					t.Errorf("idx_accounts_status synced its INCLUDE column as a key: %v", index.Expressions)
 				}
-				if !strings.Contains(index.Definition, "INCLUDE:email") || !strings.Contains(index.Definition, "WHERE (") {
-					t.Errorf("idx_accounts_status synced without its INCLUDE or predicate: %q", index.Definition)
+				if !slices.Equal(index.StoringColumns, []string{"email"}) || index.Predicate == "" {
+					t.Errorf("idx_accounts_status synced without its INCLUDE or predicate: %v", index)
 				}
 			}
 		}
@@ -980,7 +980,7 @@ GO
 		t.Fatal("view dbo.v_customer_totals not synced")
 	}
 	want := []*metadatapb.IndexMetadata{
-		{Name: "IX_v_customer_totals_count", Type: "NONCLUSTERED", Expressions: []string{"order_count"}, Descending: []bool{true}, Definition: "INCLUDE:total"},
+		{Name: "IX_v_customer_totals_count", Type: "NONCLUSTERED", Expressions: []string{"order_count"}, Descending: []bool{true}, StoringColumns: []string{"total"}},
 		{Name: "UX_v_customer_totals", Type: "CLUSTERED", Unique: true, Expressions: []string{"customer_id"}, Descending: []bool{false}},
 	}
 	if diff := cmp.Diff(want, view.Indexes, protocmp.Transform()); diff != "" {

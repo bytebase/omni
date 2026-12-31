@@ -242,6 +242,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -303,6 +306,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -5594,6 +5599,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -6035,6 +6164,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -6229,6 +6385,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -6739,6 +6920,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -6752,6 +6958,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -7774,7 +8055,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -8073,6 +8354,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -15653,7 +15970,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -16001,7 +16346,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -21515,6 +21862,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -21956,6 +22427,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -22150,6 +22648,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -22660,6 +23183,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -22673,6 +23221,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -23695,7 +24318,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -23849,6 +24472,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row
@@ -31532,6 +32191,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -31593,6 +32255,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -36832,6 +37496,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -37273,6 +38061,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -37467,6 +38282,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -37977,6 +38817,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -37990,6 +38855,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -39012,7 +39952,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -39311,6 +40251,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -46833,7 +47809,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -47181,7 +48185,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -52643,6 +53649,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -53084,6 +54214,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -53278,6 +54435,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -53788,6 +54970,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -53801,6 +55008,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -54823,7 +56105,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -54977,6 +56259,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row
@@ -62603,6 +63921,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -62664,6 +63985,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -67907,6 +69230,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -68348,6 +69795,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -68542,6 +70016,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -69052,6 +70551,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -69065,6 +70589,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -70087,7 +71686,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -70386,6 +71985,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -77940,7 +79575,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -78288,7 +79951,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -83754,6 +85419,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -84195,6 +85984,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -84389,6 +86205,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -84899,6 +86740,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -84912,6 +86778,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -85934,7 +87875,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -86088,6 +88029,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row
@@ -93746,6 +95723,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -93807,6 +95787,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -99054,6 +101036,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -99495,6 +101601,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -99689,6 +101822,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -100199,6 +102357,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -100212,6 +102395,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -101234,7 +103492,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -101533,6 +103791,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -108959,7 +111253,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -109307,7 +111629,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -114777,6 +117101,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -115218,6 +117666,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -115412,6 +117887,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -115922,6 +118422,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -115935,6 +118460,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -116957,7 +119557,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -117111,6 +119711,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row
@@ -124640,6 +127276,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -124701,6 +127340,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -129972,6 +132613,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -130413,6 +133178,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -130607,6 +133399,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -131117,6 +133934,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -131130,6 +133972,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -132152,7 +135069,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -132451,6 +135368,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -140031,7 +142984,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -140379,7 +143360,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -145873,6 +148856,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -146314,6 +149421,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -146508,6 +149642,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -147018,6 +150177,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -147031,6 +150215,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -148053,7 +151312,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -148207,6 +151466,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row
@@ -155890,6 +159185,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -155951,6 +159249,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -161222,6 +164522,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -161663,6 +165087,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -161857,6 +165308,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -162367,6 +165843,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -162380,6 +165881,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -163402,7 +166978,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -163701,6 +167277,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -171281,7 +174893,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer NOT NULL,
+|     "v" text NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -171629,7 +175269,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -177123,6 +180765,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -177564,6 +181330,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -177758,6 +181551,31 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 < row
@@ -178268,6 +182086,31 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -178281,6 +182124,81 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -179303,7 +183221,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -179457,6 +183375,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row
@@ -187140,6 +191094,9 @@
 | CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 | CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 | COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+| CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+| CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+| CREATE INDEX cross_schema_id ON app.cross_schema (id);
 |
 | -- Views, dependencies, rules, triggers on views.
 | CREATE VIEW app.happy_customer AS
@@ -187201,6 +191158,8 @@
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+| -- Every clause of an index that no other index here states.
+| CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 |
 | -- Event triggers.
 | CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')
@@ -192540,6 +196499,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -193551,6 +197634,62 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| cross_schema_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| cross_schema_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | id
@@ -193691,6 +197830,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -193891,6 +198057,32 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 : bool false
@@ -194422,6 +198614,32 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -194435,6 +198653,84 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -195484,7 +199780,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -195783,6 +200079,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 > query
@@ -203761,7 +208093,35 @@
 |
 | COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 |
+| CREATE TABLE "audit"."cross_schema_b" (
+|     "id" integer CONSTRAINT "cross_schema_id_not_null" NOT NULL,
+|     "v" text CONSTRAINT "cross_schema_v_not_null" NOT NULL
+| ) PARTITION BY RANGE (id);
+|
+| CREATE TABLE "audit"."cross_schema_b1" (
+|     "id" integer CONSTRAINT "cross_schema_id_not_null" NOT NULL,
+|     "v" text CONSTRAINT "cross_schema_v_not_null" NOT NULL
+| );
+|
+| ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+|
 | ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+|
+| ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+|
+| CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+|
+| CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+|
+| CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+|
+| CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+|
+| ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+|
+| ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 |
 | CREATE TABLE "app"."customer" (
 |     "id" bigint NOT NULL,
@@ -204109,7 +208469,9 @@
 |     CYCLE
 | );
 |
-| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+| CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+|
+| CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 |
 | CREATE OR REPLACE FUNCTION app.touch()
 |  RETURNS trigger
@@ -209671,6 +214033,130 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| NO
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| audit
+: string
 | remote_animal
 : string
 | name
@@ -210682,6 +215168,62 @@
 : string
 | audit
 : string
+| cross_schema_b
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| v
+: string
+| cross_schema_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| id
+: string
+| cross_schema_id_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| v
+: string
+| cross_schema_v_not_null
+: bool false
+: bool false
+: bool false
+: bool true
+: null
+< row
+: string
+| audit
+: string
 | remote_orders
 : string
 | id
@@ -210822,6 +215364,33 @@
 | app
 : string
 | measurement_key
+< row
+: string
+| audit
+: string
+| cross_schema_a_id_idx
+: string
+| app
+: string
+| cross_schema_id
+< row
+: string
+| audit
+: string
+| cross_schema_b1_id_idx
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+< row
+: string
+| audit
+: string
+| cross_schema_b_id_idx
+: string
+| app
+: string
+| cross_schema_id
 > query
 |
 | SELECT 
@@ -211022,6 +215591,32 @@
 : null
 : string
 | 0 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| cross_schema
+: string
+| cross_schema_id
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_id ON ONLY app.cross_schema USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
 : bool false
 : bool false
 : bool false
@@ -211553,6 +216148,32 @@
 : string
 | ticket
 : string
+| ticket_mixed
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX ticket_mixed ON app.ticket USING btree (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, ((id + 1)) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE (note <> ' WHERE '::text)
+: string
+| {note,lower(note),"(id + 1)"}
+: string
+| {text_ops,text_pattern_ops,int4_ops}
+: string
+| {t,f,t}
+: bool false
+: null
+: string
+| 1 0 2
+: bool false
+: bool false
+: bool false
+< row
+: string
+| app
+: string
+| ticket
+: string
 | ticket_note_trgm
 : string
 | gin
@@ -211566,6 +216187,84 @@
 | {gin_trgm_ops}
 : string
 | {f}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_a
+: string
+| cross_schema_a_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_a_id_idx ON audit.cross_schema_a USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| cross_schema_b_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b_id_idx ON ONLY audit.cross_schema_b USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
+: bool false
+: null
+: string
+| 0
+: bool false
+: bool false
+: bool false
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| cross_schema_b1_id_idx
+: string
+| btree
+: bool false
+: bool false
+: string
+| CREATE INDEX cross_schema_b1_id_idx ON audit.cross_schema_b1 USING btree (id)
+: string
+| {id}
+: string
+| {int4_ops}
+: string
+| {t}
 : bool false
 : null
 : string
@@ -212615,7 +217314,7 @@
 : string
 | ticket
 : int64 8192
-: int64 16384
+: int64 24576
 : int64 0
 : null
 : string
@@ -212769,6 +217468,42 @@
 | LIST (v)
 : string
 | remote
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| app
+: string
+| cross_schema
+: string
+| l
+: string
+| FOR VALUES IN ('b')
+: string
+| LIST (v)
+: null
+: string
+| []
+< row
+: string
+| audit
+: string
+| cross_schema_b1
+: string
+| audit
+: string
+| cross_schema_b
+: string
+| r
+: string
+| FOR VALUES FROM (1) TO (10)
+: string
+| RANGE (id)
+: null
 : string
 | []
 < row

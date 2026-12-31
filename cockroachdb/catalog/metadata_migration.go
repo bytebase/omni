@@ -1530,7 +1530,7 @@ func retypedColumns(old, new *metadatapb.TableMetadata) map[string]bool {
 }
 
 // indexReads reports whether an index reads any of columns: as a key, a
-// stored column, or in an expression or predicate. A word of its definition
+// stored column, or in an expression or predicate. A word of its statement
 // that names a column counts, which may rebuild an index needlessly but never
 // leaves one in a column's way.
 func indexReads(index *metadatapb.IndexMetadata, columns map[string]bool) bool {
@@ -1542,7 +1542,7 @@ func indexReads(index *metadatapb.IndexMetadata, columns map[string]bool) bool {
 			return true
 		}
 	}
-	return textReads(index.Definition, columns)
+	return textReads(indexStatement("", "", index), columns)
 }
 
 // textReads reports whether a word of a SQL text names one of columns.

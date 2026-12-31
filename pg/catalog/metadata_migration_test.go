@@ -7364,7 +7364,7 @@ func TestRound37Fixes(t *testing.T) {
 	inclUpdated := ApplyDiffToMetadata(inclOrigMeta, inclBefore, inclAfter, Diff(inclBefore, inclAfter))
 	defs := map[string]string{}
 	for _, idx := range inclUpdated.Schemas[0].Tables[0].Indexes {
-		defs[idx.Name] = idx.Definition
+		defs[idx.Name] = IndexStatement("public", "cov", idx)
 	}
 	require.Contains(t, defs["cov_pk"], "INCLUDE (n)")
 	require.Contains(t, defs["cov_uq"], "INCLUDE (n, id)")

@@ -291,7 +291,7 @@ func (l *sdlLoader) load(stmt tree.Statement) error {
 		if skip, err := repeated(exists, n.IfNotExists, string(n.Name)); skip || err != nil {
 			return err
 		}
-		*table = append(*table, sdlIndex(schema, string(n.Table.ObjectName), *table, n))
+		*table = append(*table, sdlIndex(string(n.Table.ObjectName), *table, n))
 	case *tree.CreateView:
 		return l.createView(n)
 	case *tree.CreateRoutine:
@@ -917,7 +917,7 @@ func (l *sdlLoader) addColumn(schema string, table *metadatapb.TableMetadata, co
 	} else if column.Unique.IsUnique && !column.PrimaryKey.IsPrimaryKey {
 		// A key that is also UNIQUE is one index, the primary key.
 		index := &tree.CreateIndex{Unique: true, Columns: tree.IndexElemList{{Column: column.Name}}, Name: column.Unique.ConstraintName}
-		key := sdlIndex(schema, table.Name, table.Indexes, index)
+		key := sdlIndex(table.Name, table.Indexes, index)
 		key.IsConstraint = true
 		table.Indexes = append(table.Indexes, key)
 	}
@@ -992,11 +992,11 @@ func (l *sdlLoader) addTableDef(schema string, table *metadatapb.TableMetadata, 
 			return nil
 		}
 		index.Unique = true
-		key := sdlIndex(schema, table.Name, table.Indexes, index)
+		key := sdlIndex(table.Name, table.Indexes, index)
 		key.IsConstraint = true
 		table.Indexes = append(table.Indexes, key)
 	case *tree.IndexTableDef:
-		table.Indexes = append(table.Indexes, sdlIndex(schema, table.Name, table.Indexes, indexOf(d)))
+		table.Indexes = append(table.Indexes, sdlIndex(table.Name, table.Indexes, indexOf(d)))
 	case *tree.CheckConstraintTableDef:
 		table.CheckConstraints = append(table.CheckConstraints, sdlCheck(table, string(d.Name), d.Expr))
 	case *tree.ForeignKeyConstraintTableDef:
@@ -1022,7 +1022,7 @@ func addPrimaryKey(schema string, table *metadatapb.TableMetadata, name string, 
 	}
 	index.Name = tree.Name(name)
 	index.Unique = true
-	key := sdlIndex(schema, table.Name, table.Indexes, index)
+	key := sdlIndex(table.Name, table.Indexes, index)
 	key.Primary = true
 	table.Indexes = append([]*metadatapb.IndexMetadata{key}, table.Indexes...)
 	for _, elem := range index.Columns {
@@ -1032,55 +1032,32 @@ func addPrimaryKey(schema string, table *metadatapb.TableMetadata, name string, 
 	}
 }
 
-// sdlIndex states an index as the sync does: its key list, and its definition
-// as CockroachDB formats it, with each key's direction written. An unnamed
-// index is named as CockroachDB names it: the table, its keys and _idx or
-// _key, then 1, 2 and on until no index in existing has the name.
-func sdlIndex(schema, table string, existing []*metadatapb.IndexMetadata, n *tree.CreateIndex) *metadatapb.IndexMetadata {
-	index := &tree.CreateIndex{}
-	*index = *n
-	index.Table = tree.MakeTableNameWithSchema("", tree.Name(schema), tree.Name(table))
-	index.Table.ExplicitCatalog = false
-	index.IfNotExists = false
-	index.Concurrently = false
-	if index.Sharded != nil && (index.Sharded.ShardBuckets == nil || index.Sharded.ShardBuckets == tree.DefaultVal{}) && !slices.ContainsFunc(index.StorageParams, func(p tree.StorageParam) bool { return p.Key == "bucket_count" }) {
-		// CockroachDB stores a hash-sharded index's default bucket count.
-		index.StorageParams = append(slices.Clone(index.StorageParams), tree.StorageParam{Key: "bucket_count", Value: tree.NewDInt(16)})
-	}
-	index.Columns = make(tree.IndexElemList, len(n.Columns))
-	copy(index.Columns, n.Columns)
-	var names []string
-	metadata := &metadatapb.IndexMetadata{Unique: index.Unique}
-	for i := range index.Columns {
-		elem := &index.Columns[i]
-		if elem.Direction == tree.DefaultDirection {
-			elem.Direction = tree.Ascending
-		}
-		key := string(elem.Column)
+// sdlIndex states an index as the sync does. An unnamed index is named as
+// CockroachDB names it: the table, its keys and _idx or _key, then 1, 2 and on
+// until no index in existing has the name.
+func sdlIndex(table string, existing []*metadatapb.IndexMetadata, n *tree.CreateIndex) *metadatapb.IndexMetadata {
+	index := &metadatapb.IndexMetadata{Name: string(n.Name)}
+	SetIndexParts(index, n)
+	names := []string{table}
+	for i, elem := range n.Columns {
 		if elem.Expr != nil {
-			key = sdlExpr(elem.Expr)
+			index.Expressions[i] = sdlExpr(elem.Expr)
 			names = append(names, "expr")
 		} else {
 			names = append(names, string(elem.Column))
 		}
-		metadata.Expressions = append(metadata.Expressions, key)
-		metadata.Descending = append(metadata.Descending, elem.Direction == tree.Descending)
 	}
 	if index.Name == "" {
-		suffix := "_idx"
+		base := strings.Join(names, "_") + "_idx"
 		if index.Unique {
-			suffix = "_key"
+			base = strings.Join(names, "_") + "_key"
 		}
-		base := table + "_" + strings.Join(names, "_") + suffix
-		name := base
-		for i := 1; slices.ContainsFunc(existing, func(x *metadatapb.IndexMetadata) bool { return x.Name == name }); i++ {
-			name = base + strconv.Itoa(i)
+		index.Name = base
+		for i := 1; slices.ContainsFunc(existing, func(x *metadatapb.IndexMetadata) bool { return x.Name == index.Name }); i++ {
+			index.Name = base + strconv.Itoa(i)
 		}
-		index.Name = tree.Name(name)
 	}
-	metadata.Name = string(index.Name)
-	metadata.Definition = tree.AsString(index)
-	return metadata
+	return index
 }
 
 // sdlCheck states a check as the sync does, parenthesized, named as

@@ -944,7 +944,7 @@ func inlineIndexMetadata(n *ast.InlineIndexDef, source string) *metadata.IndexMe
 		index.Type = "NONCLUSTERED HASH" // sys.indexes.type_desc
 	}
 	appendIndexColumns(index, n.Columns)
-	index.Definition = indexDefinition(n.IncludeCols, n.WhereClause, source)
+	setIndexClauses(index, n.IncludeCols, n.WhereClause, source)
 	return index
 }
 
@@ -1142,45 +1142,6 @@ func appendIndexColumns(index *metadata.IndexMetadata, columns *ast.List) {
 		index.Expressions = append(index.Expressions, column.Name)
 		index.Descending = append(index.Descending, column.SortDir == ast.SortDesc)
 	}
-}
-
-func indexDefinition(includeCols *ast.List, whereClause ast.ExprNode, source string) string {
-	var parts []string
-	var include []string
-	if includeCols != nil {
-		for _, item := range includeCols.Items {
-			switch column := item.(type) {
-			case *ast.IndexColumn:
-				include = append(include, column.Name)
-			case *ast.String:
-				include = append(include, column.Str)
-			}
-		}
-	}
-	if len(include) > 0 {
-		parts = append(parts, "INCLUDE:"+strings.Join(include, "\x00"))
-	}
-	if whereClause != nil {
-		parts = append(parts, "WHERE "+strings.TrimSpace(nodeText(whereClause, source)))
-	}
-	return strings.Join(parts, " ")
-}
-
-func indexIncludeColumns(definition string) []string {
-	if !strings.Contains(definition, "INCLUDE:") {
-		return nil
-	}
-	after := strings.SplitN(definition, "INCLUDE:", 2)[1]
-	if index := strings.Index(after, " WHERE "); index != -1 {
-		after = after[:index]
-	}
-	var columns []string
-	for _, column := range strings.Split(after, "\x00") {
-		if column = strings.TrimSpace(column); column != "" {
-			columns = append(columns, column)
-		}
-	}
-	return columns
 }
 
 func stringNodeList(list *ast.List) []string {

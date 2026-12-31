@@ -412,7 +412,7 @@ func plainIndexes(indexes []*metadata.IndexMetadata, columns []*metadata.ColumnM
 	}
 	return list(indexes, "\n", func(index *metadata.IndexMetadata) string {
 		// DynamoDB syncs an empty range index for a table with no range key.
-		if index.GetDefinition() == "" && len(index.GetExpressions()) == 0 {
+		if index.GetDefinition() == "" && len(index.GetClauses()) == 0 && len(index.GetExpressions()) == 0 {
 			return ""
 		}
 		return plainIndex(index, columnNames)
@@ -810,9 +810,13 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
+	return fieldFacts(object, separator, "layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties")
+}
+
+func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {
 	m := object.ProtoReflect()
 	var facts []string
-	for _, name := range []protoreflect.Name{"layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties"} {
+	for _, name := range names {
 		switch field := m.Descriptor().Fields().ByName(name); {
 		case field == nil || !m.Has(field):
 		case field.Message() != nil && !field.IsMap():
@@ -884,7 +888,7 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 	default:
 	}
 	if definition := index.GetDefinition(); definition != "" {
-		// Cassandra keeps the options of a secondary index here, as JSON.
+		// Older syncs of Cassandra and MongoDB kept an index's options here, as JSON.
 		if strings.HasPrefix(strings.TrimSpace(definition), "{") {
 			named := fmt.Sprintf("%s %s", kind, ident(index.GetName()))
 			if method != "" {
@@ -911,12 +915,15 @@ func plainIndex(index *metadata.IndexMetadata, columnNames map[string]bool) stri
 	if method != "" {
 		definition += fmt.Sprintf(" USING %s", method)
 	}
-	definition = fmt.Sprintf("%s (%s)", definition, strings.Join(expressions, ", "))
+	// A Doris synchronous materialized view has a query and no keys.
+	if len(expressions) > 0 {
+		definition += " (" + strings.Join(expressions, ", ") + ")"
+	}
 	// Only ClickHouse syncs the granularity of a data-skipping index.
 	if granularity := index.GetGranularity(); granularity > 0 {
 		definition += fmt.Sprintf(" GRANULARITY %d", granularity)
 	}
-	if facts := engineFacts(index, ", "); facts != "" {
+	if facts := fieldFacts(index, ", ", "storing_columns", "clauses", "options", "predicate"); facts != "" {
 		definition += " " + facts
 	}
 	return definition

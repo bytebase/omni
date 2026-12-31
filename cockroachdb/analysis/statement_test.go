@@ -2,8 +2,6 @@ package analysis
 
 import (
 	"testing"
-
-	"github.com/google/go-cmp/cmp"
 )
 
 func TestClassifyExecution(t *testing.T) {
@@ -189,64 +187,5 @@ func TestIsSelectStatement(t *testing.T) {
 		if got := isSelectStatement(tc.stmt); got != tc.want {
 			t.Errorf("IsSelectStatement(%q) = %v, want %v", tc.stmt, got, tc.want)
 		}
-	}
-}
-
-func TestParseIndexDefinition(t *testing.T) {
-	for _, tc := range []struct {
-		name    string
-		stmt    string
-		want    *indexDefinition
-		wantErr bool
-	}{
-		{
-			name: "unique multi-column with direction",
-			stmt: "CREATE UNIQUE INDEX idx_user_email ON public.users (email ASC, created_at DESC)",
-			want: &indexDefinition{
-				Expressions: []string{"email", "created_at"},
-				Descending:  []bool{false, true},
-				Unique:      true,
-			},
-		},
-		{
-			name: "expression index",
-			stmt: "CREATE INDEX idx_lower_name ON public.users (lower(name) DESC)",
-			want: &indexDefinition{
-				Expressions: []string{"lower(name)"},
-				Descending:  []bool{true},
-				Unique:      false,
-			},
-		},
-		{
-			name:    "not a create index",
-			stmt:    "SELECT 1",
-			wantErr: true,
-		},
-		{
-			name:    "multiple statements",
-			stmt:    "CREATE INDEX a ON t (x); CREATE INDEX b ON t (y)",
-			wantErr: true,
-		},
-		{
-			name:    "syntax error",
-			stmt:    "CREATE INDEX",
-			wantErr: true,
-		},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			got, err := ParseIndexDefinition(tc.stmt)
-			if tc.wantErr {
-				if err == nil {
-					t.Fatalf("ParseIndexDefinition(%q) = %+v, want error", tc.stmt, got)
-				}
-				return
-			}
-			if err != nil {
-				t.Fatalf("ParseIndexDefinition(%q): %v", tc.stmt, err)
-			}
-			if diff := cmp.Diff(tc.want, got); diff != "" {
-				t.Errorf("ParseIndexDefinition(%q) mismatch (-want +got):\n%s", tc.stmt, diff)
-			}
-		})
 	}
 }

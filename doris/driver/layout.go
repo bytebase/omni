@@ -77,7 +77,7 @@ func setTableParts(table *metadatapb.TableMetadata, text string) error {
 			Type:        strings.ToUpper(index.IndexType),
 			Expressions: index.Columns,
 			Comment:     index.Comment,
-			Properties:  propertyMap(index.Properties),
+			Options:     indexOptions(index.Properties),
 		})
 	}
 	return setPartitions(table, stmt.PartitionBy, text)
@@ -163,6 +163,15 @@ func argumentOf(text, clause string) string {
 		}
 	}
 	return ""
+}
+
+// indexOptions returns what an index type takes, each name=value.
+func indexOptions(properties []*ast.Property) []string {
+	var options []string
+	for _, property := range properties {
+		options = append(options, property.Key+"="+property.Value)
+	}
+	return options
 }
 
 func propertyMap(properties []*ast.Property) map[string]string {
@@ -251,8 +260,8 @@ func setSyncMaterializedViewParts(index *metadatapb.IndexMetadata, text string) 
 	if err != nil {
 		return err
 	}
-	index.Definition = nodeText(text, stmt.Query)
-	index.Properties = propertyMap(stmt.Properties)
+	index.Clauses = []string{"AS " + nodeText(text, stmt.Query)}
+	index.Options = indexOptions(stmt.Properties)
 	return nil
 }
 

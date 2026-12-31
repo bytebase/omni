@@ -507,8 +507,8 @@ func TestApplyDiffToMetadataRangesTriggersCommentsIndexesSequencesAndTableFuncti
 	require.Equal(t, "t_audit", tbl.Triggers[0].Name)
 	require.Len(t, tbl.Indexes, 1)
 	require.Equal(t, []string{"id"}, tbl.Indexes[0].Expressions)
-	require.Contains(t, tbl.Indexes[0].Definition, "INCLUDE")
-	require.Contains(t, tbl.Indexes[0].Definition, "WHERE")
+	require.NotEmpty(t, tbl.Indexes[0].StoringColumns)
+	require.NotEmpty(t, tbl.Indexes[0].Predicate)
 
 	require.Len(t, sm.Sequences, 1)
 	require.Equal(t, "t", sm.Sequences[0].OwnerTable)
@@ -1886,15 +1886,15 @@ func TestApplyDiffToMetadataRound12Fixes(t *testing.T) {
 
 		ixColl := findIndex(tbl.Indexes, "ix_coll")
 		require.NotNil(t, ixColl)
-		require.Contains(t, ixColl.Definition, `COLLATE "C"`)
+		require.Contains(t, IndexStatement("app", "items", ixColl), `COLLATE "C"`)
 
 		ixNulls := findIndex(tbl.Indexes, "ix_nulls")
 		require.NotNil(t, ixNulls)
-		require.Contains(t, ixNulls.Definition, `NULLS FIRST`)
+		require.Contains(t, IndexStatement("app", "items", ixNulls), `NULLS FIRST`)
 
 		ixDescNullsLast := findIndex(tbl.Indexes, "ix_desc_nulls_last")
 		require.NotNil(t, ixDescNullsLast)
-		require.Contains(t, ixDescNullsLast.Definition, `DESC NULLS LAST`)
+		require.Contains(t, IndexStatement("app", "items", ixDescNullsLast), `DESC NULLS LAST`)
 	})
 
 	// 2. Schema ownership changes from RENAME ROLE / REASSIGN OWNED.

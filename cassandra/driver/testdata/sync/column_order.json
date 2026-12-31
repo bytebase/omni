@@ -35,6 +35,11 @@
               "name":  "beta",
               "nullable":  true,
               "type":  "text"
+            },
+            {
+              "name":  "tags",
+              "nullable":  true,
+              "type":  "map<text, text>"
             }
           ],
           "indexes":  [
@@ -48,8 +53,25 @@
                 false,
                 false
               ],
-              "primary":  true,
-              "definition":  "((sensor,day),seq)"
+              "primary":  true
+            },
+            {
+              "name":  "readings_beta",
+              "expressions":  [
+                "beta"
+              ],
+              "type":  "CUSTOM",
+              "options":  [
+                "case_sensitive=false",
+                "class_name=StorageAttachedIndex"
+              ]
+            },
+            {
+              "name":  "readings_tags",
+              "expressions":  [
+                "entries(tags)"
+              ],
+              "type":  "COMPOSITES"
             }
           ]
         }

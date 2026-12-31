@@ -2383,8 +2383,11 @@ message IndexMetadata {
   // The comment is the comment of an index.
   string comment = 7;
 
-  // The definition of an index.
-  string definition = 8;
+  // What a sync stored of an index before the fields below: the CREATE INDEX
+  // (PostgreSQL, CockroachDB and Redshift), some of its clauses (SQL Server),
+  // its options as JSON (MongoDB and Cassandra), or a query (Doris). No sync
+  // writes it. Every reader takes the parts from it.
+  string definition = 8 [deprecated = true];
 
   // The schema name of the parent index.
   string parent_index_schema = 11;
@@ -2417,7 +2420,9 @@ message IndexMetadata {
   SpatialIndexConfig spatial_config = 15;
 
   // https://www.postgresql.org/docs/current/catalog-pg-opclass.html
-  // Name of the operator class for each column. (PostgreSQL specific).
+  // The operator class of each key, as SQL, with its parameters if it states
+  // any: tsvector_ops (siglen='100') (PostgreSQL and CockroachDB). One outside
+  // the search path is qualified with its schema.
   repeated string opclass_names = 16;
   // True if the operator class is the default. (PostgreSQL specific).
   repeated bool opclass_defaults = 17;
@@ -2431,8 +2436,9 @@ message IndexMetadata {
   // OceanBase index scope ("GLOBAL", "LOCAL", or empty).
   string scope = 21;
 
-  // The columns an index carries beside its keys: OceanBase and Spanner STORING
-  // (...), Snowflake INCLUDE (...).
+  // The columns an index carries beside its keys: OceanBase, Spanner and
+  // CockroachDB STORING (...), PostgreSQL, SQL Server and Snowflake INCLUDE
+  // (...).
   repeated string storing_columns = 22;
 
   // OceanBase VECTOR INDEX ... WITH (...) parameter entries ("KEY=VAL").
@@ -2473,8 +2479,8 @@ message IndexMetadata {
   // the engine keeps it apart from the comment on the index (CockroachDB).
   string constraint_comment = 31;
 
-  // The condition of the rows the index holds (Spanner's WHERE), or empty for
-  // all.
+  // The condition of the rows the index holds (the WHERE of PostgreSQL,
+  // CockroachDB, SQL Server and Spanner), or empty for all.
   string predicate = 32;
 
   // Whether the index leaves out a row with a NULL key (Spanner
@@ -2485,7 +2491,12 @@ message IndexMetadata {
   // schema.
   string interleave_in = 34;
 
-  // Spanner's index options, each "name=value" with the value a SQL literal.
+  // The index's settings, each "name=value", in the order the engine states them:
+  // PostgreSQL's and CockroachDB's WITH, Spanner's OPTIONS, what an index type
+  // takes in StarRocks, Doris and Cassandra, and MongoDB's options other than
+  // unique. PostgreSQL's value is unquoted, as in storage_parameters, and so is
+  // StarRocks', Doris' and Cassandra's. Spanner's and CockroachDB's is SQL, and
+  // MongoDB's Extended JSON.
   repeated string options = 35;
 
   // The PARTITION BY and ORDER BY columns of a Spanner search index. An ORDER BY
@@ -2497,9 +2508,23 @@ message IndexMetadata {
   // Whether Snowflake's optimizer relies on the key the index backs (RELY).
   bool rely = 38;
 
-  // What the index type takes, by name, such as gram_num of an NGRAMBF index
-  // (StarRocks and Doris).
-  map<string, string> properties = 39;
+  reserved 39;
+  reserved "properties";
+
+  // The collation of each key, as SQL, and empty for a key that has its
+  // column's (PostgreSQL). The list is empty when every key has.
+  repeated string collations = 40;
+
+  // Whether each key sorts nulls first (PostgreSQL). The list is empty when
+  // every key has its direction's default: last ascending, first descending.
+  repeated bool nulls_first = 41;
+
+  // The index's other clauses, as SQL, each one entry and in the order the engine
+  // states them: PostgreSQL's NULLS NOT DISTINCT, CockroachDB's USING HASH,
+  // PARTITION BY and visibility, SQL Server's USING XML INDEX ... FOR ... of an
+  // XML index and WITH XMLNAMESPACES and FOR of a selective one, and AS and the
+  // query of a Doris synchronous materialized view.
+  repeated string clauses = 42;
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.

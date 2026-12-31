@@ -2428,39 +2428,45 @@ func indexToProto(cat *Catalog, rel *Relation, idx *Index) *metadatapb.IndexMeta
 		im.OpclassNames = make([]string, len(idx.OpClasses))
 		im.OpclassDefaults = make([]bool, len(idx.OpClasses))
 		for i, oc := range idx.OpClasses {
-			im.OpclassNames[i] = oc
+			if oc != "" {
+				im.OpclassNames[i] = quoteNameParts(strings.Split(oc, "."))
+				if i < len(idx.OpClassOptions) && idx.OpClassOptions[i] != "" {
+					im.OpclassNames[i] += " (" + idx.OpClassOptions[i] + ")"
+				}
+			}
 			im.OpclassDefaults[i] = oc == ""
 		}
 	}
-
-	if !idx.IsPrimary && idx.ConstraintOID == 0 && rel != nil && rel.Schema != nil &&
-		(idx.WhereClause != "" || nKey < len(idx.Columns) || len(idx.OpClasses) > 0 || idx.NullsNotDistinct || len(idx.Options) > 0 || hasUnmodeledIndexOptions(idx)) {
-		im.Definition = buildCreateIndexSQL(idx, rel, rel.Schema.Name)
-	} else if (idx.IsPrimary || idx.ConstraintOID != 0) && (nKey < len(idx.Columns) || idx.NullsNotDistinct || len(idx.Options) > 0) && rel != nil && rel.Schema != nil {
-		// Expressions holds only the key columns; the definition keeps the
-		// INCLUDE columns, NULLS NOT DISTINCT and storage parameters, which
-		// metadataKeyConstraint reads back.
-		im.Definition = buildCreateIndexSQL(idx, rel, rel.Schema.Name)
+	if slices.ContainsFunc(idx.Collations, func(parts []string) bool { return len(parts) > 0 }) {
+		for _, parts := range idx.Collations {
+			im.Collations = append(im.Collations, quoteNameParts(parts))
+		}
 	}
-
+	nullsFirst := make([]bool, len(im.Descending))
+	for i := range nullsFirst {
+		nullsFirst[i] = idx.IndOption[i]&2 != 0
+	}
+	im.NullsFirst = statedNulls(nullsFirst, im.Descending)
+	for _, attnum := range idx.Columns[nKey:] {
+		im.StoringColumns = append(im.StoringColumns, resolveAttNum(rel, attnum))
+	}
+	im.Options = slices.Clone(idx.Options)
+	if idx.NullsNotDistinct {
+		im.Clauses = []string{nullsNotDistinct}
+	}
+	if idx.ConstraintOID == 0 {
+		im.Predicate = idx.WhereClause
+	}
 	return im
 }
 
-func hasUnmodeledIndexOptions(idx *Index) bool {
-	if idx == nil {
-		return false
+// quoteNameParts renders a possibly qualified name as SQL.
+func quoteNameParts(parts []string) string {
+	quoted := make([]string, len(parts))
+	for i, part := range parts {
+		quoted[i] = quoteIdentifier(part)
 	}
-	if slices.ContainsFunc(idx.Collations, func(parts []string) bool { return len(parts) > 0 }) {
-		return true
-	}
-	for _, opt := range idx.IndOption {
-		desc := opt&1 != 0
-		nullsFirst := opt&2 != 0
-		if desc != nullsFirst {
-			return true
-		}
-	}
-	return false
+	return strings.Join(quoted, ".")
 }
 
 func columnCollationProtoSchema(cat *Catalog, col *Column) string {

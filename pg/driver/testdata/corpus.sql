@@ -233,6 +233,9 @@ CREATE INDEX attached_x_id ON app.attached_x (id);
 CREATE TABLE app.cross_schema (id int NOT NULL, v text NOT NULL) PARTITION BY LIST (v);
 CREATE TABLE audit.cross_schema_a PARTITION OF app.cross_schema FOR VALUES IN ('a');
 COMMENT ON TABLE audit.cross_schema_a IS 'remote';
+CREATE TABLE audit.cross_schema_b PARTITION OF app.cross_schema FOR VALUES IN ('b') PARTITION BY RANGE (id);
+CREATE TABLE audit.cross_schema_b1 PARTITION OF audit.cross_schema_b FOR VALUES FROM (1) TO (10);
+CREATE INDEX cross_schema_id ON app.cross_schema (id);
 
 -- Views, dependencies, rules, triggers on views.
 CREATE VIEW app.happy_customer AS
@@ -294,6 +297,8 @@ CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM 
 CREATE SCHEMA trgm;
 CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
+-- Every clause of an index that no other index here states.
+CREATE INDEX ticket_mixed ON app.ticket (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor = 70) WHERE note <> ' WHERE ';
 
 -- Event triggers.
 CREATE EVENT TRIGGER corpus_ddl ON ddl_command_end WHEN TAG IN ('CREATE TABLE', 'ALTER TABLE')

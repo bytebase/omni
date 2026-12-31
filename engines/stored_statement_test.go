@@ -11,6 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/types/descriptorpb"
 
 	"github.com/bytebase/omni/metadata"
 )
@@ -30,15 +31,13 @@ var sourceFields = map[string]bool{
 // (docs/specs/2026-12-30-metadata-fields-mean-one-thing-design.md). An entry
 // that no longer holds fails the test.
 var statementFields = []string{
-	"cockroachdb IndexMetadata.definition",
-	"pg IndexMetadata.definition",
-	"redshift IndexMetadata.definition",
 	"snowflake ObjectMetadata.definition",
 }
 
 // TestSyncsStoreNoStatement holds every engine's sync to parts: no string of
 // the metadata is the CREATE statement its server states. A clause with no
-// field gets a field, which a reader can compare and a dump can write.
+// field gets a field, which a reader can compare and a dump can write. A
+// deprecated field is for reading what an older sync stored.
 func TestSyncsStoreNoStatement(t *testing.T) {
 	t.Parallel()
 
@@ -56,7 +55,10 @@ func TestSyncsStoreNoStatement(t *testing.T) {
 		database := &metadata.DatabaseSchemaMetadata{}
 		require.NoError(t, protojson.UnmarshalOptions{DiscardUnknown: true}.Unmarshal(b, database), golden)
 		engine := strings.Split(filepath.ToSlash(golden), "/")[1]
-		eachString(database.ProtoReflect(), func(field, text string) {
+		eachString(database.ProtoReflect(), func(field, text string, deprecated bool) {
+			if deprecated {
+				t.Errorf("%s: %s is deprecated and no sync writes it: %.80s", golden, field, text)
+			}
 			if !create.MatchString(text) || sourceFields[field] {
 				return
 			}
@@ -76,13 +78,13 @@ func TestSyncsStoreNoStatement(t *testing.T) {
 
 // eachString calls yield with each string m holds at any depth and the field it
 // is in, as Message.field.
-func eachString(m protoreflect.Message, yield func(field, text string)) {
+func eachString(m protoreflect.Message, yield func(field, text string, deprecated bool)) {
 	m.Range(func(fd protoreflect.FieldDescriptor, v protoreflect.Value) bool {
 		name := string(m.Descriptor().Name()) + "." + string(fd.Name())
 		value := func(kind protoreflect.Kind, v protoreflect.Value) {
 			switch kind {
 			case protoreflect.StringKind:
-				yield(name, v.String())
+				yield(name, v.String(), fd.Options().(*descriptorpb.FieldOptions).GetDeprecated())
 			case protoreflect.MessageKind:
 				eachString(v.Message(), yield)
 			default:

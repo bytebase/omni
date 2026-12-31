@@ -279,7 +279,7 @@ func indexReferencedByFK(c *Catalog, targetSchema string, targetTable *metadata.
 }
 
 func indexReferencedByFKExcluding(c *Catalog, targetSchema string, targetTable *metadata.TableMetadata, idx *metadata.IndexMetadata, excluded map[*metadata.IndexMetadata]bool) (string, string, bool) {
-	if idx == nil || (!idx.Primary && !idx.Unique) || indexWhereClause(idx.Definition) != "" {
+	if idx == nil || (!idx.Primary && !idx.Unique) || indexPredicate(idx) != "" {
 		return "", "", false
 	}
 	for _, s := range c.schemas {
@@ -716,7 +716,7 @@ func hasOtherMatchingUniqueIndexExcluding(table *metadata.TableMetadata, exclude
 		if other == exclude || excluded[other] || (!other.Primary && !other.Unique) {
 			continue
 		}
-		if indexWhereClause(other.Definition) != "" {
+		if indexPredicate(other) != "" {
 			continue
 		}
 		if fkMatchesIndex(fk, other) {
@@ -1437,7 +1437,7 @@ func (c *Catalog) execCreateIndex(n *ast.CreateIndexStmt, source string) error {
 		DataCompression: dataCompressionOption(n.Options),
 	}
 	appendIndexColumns(index, n.Columns)
-	index.Definition = indexDefinition(n.IncludeCols, n.WhereClause, source)
+	setIndexClauses(index, n.IncludeCols, n.WhereClause, source)
 	if dropExisting && existingPos >= 0 {
 		if existingIdx.IsConstraint {
 			if !index.Unique || n.Columnstore || n.WhereClause != nil ||
@@ -1541,7 +1541,7 @@ func (c *Catalog) createViewIndex(n *ast.CreateIndexStmt, schemaName, viewName, 
 		index.Type = "NONCLUSTERED"
 	}
 	appendIndexColumns(index, n.Columns)
-	index.Definition = indexDefinition(n.IncludeCols, nil, source)
+	setIndexClauses(index, n.IncludeCols, nil, source)
 	if pos := slices.Index(view.Indexes, replaced); replaced != nil && pos >= 0 {
 		view.Indexes[pos] = index
 		return nil
@@ -1663,13 +1663,9 @@ func (c *Catalog) execCreateXMLIndex(n *ast.CreateXmlIndexStmt) error {
 		Expressions:  []string{n.XmlColumn},
 		Descending:   []bool{false},
 		IsConstraint: false,
-		Definition:   "PRIMARY",
 	}
 	if !n.Primary {
-		index.Definition = "USING XML INDEX " + n.UsingIndex
-		if n.SecondaryFor != "" {
-			index.Definition += " FOR " + n.SecondaryFor
-		}
+		index.Clauses = []string{XMLIndexClause(n.UsingIndex, n.SecondaryFor)}
 	}
 	table.Indexes = append(table.Indexes, index)
 	return nil
@@ -1705,12 +1701,12 @@ func (c *Catalog) execCreateSelectiveXMLIndex(n *ast.CreateSelectiveXmlIndexStmt
 		Type:        "XML",
 		Expressions: []string{n.XmlColumn},
 		Descending:  []bool{false},
-		Definition:  selectiveXMLIndexDefinition(n),
+		Clauses:     selectiveXMLIndexClauses(n),
 	})
 	return nil
 }
 
-func selectiveXMLIndexDefinition(n *ast.CreateSelectiveXmlIndexStmt) string {
+func selectiveXMLIndexClauses(n *ast.CreateSelectiveXmlIndexStmt) []string {
 	var parts []string
 	if n.Namespaces != nil && len(n.Namespaces.Items) > 0 {
 		var ns []string
@@ -1741,10 +1737,7 @@ func selectiveXMLIndexDefinition(n *ast.CreateSelectiveXmlIndexStmt) string {
 			parts = append(parts, "FOR ("+strings.Join(paths, ", ")+")")
 		}
 	}
-	if len(parts) == 0 {
-		return "SELECTIVE"
-	}
-	return "SELECTIVE " + strings.Join(parts, " ")
+	return parts
 }
 
 func (c *Catalog) execCreateSpatialIndex(n *ast.CreateSpatialIndexStmt) error {
@@ -3405,7 +3398,7 @@ func (c *Catalog) validateForeignKeyTarget(srcTable *metadata.TableMetadata, src
 		if !idx.Primary && !idx.Unique {
 			continue
 		}
-		if indexWhereClause(idx.Definition) != "" {
+		if indexPredicate(idx) != "" {
 			continue
 		}
 		if len(idx.Expressions) != len(refCols) {
@@ -3767,14 +3760,14 @@ func alterColumnTypeDependency(c *Catalog, schemaName string, table *metadata.Ta
 				}
 			}
 		}
-		for _, inc := range indexIncludeColumns(idx.Definition) {
+		for _, inc := range includedColumns(idx) {
 			if strings.EqualFold(inc, col.Name) {
 				if !widenOK {
 					return idx.Name, true
 				}
 			}
 		}
-		if where := indexWhereClause(idx.Definition); where != "" && checkExprReferencesColumn(where, table.Name, col.Name) {
+		if where := indexPredicate(idx); where != "" && checkExprReferencesColumn(where, table.Name, col.Name) {
 			return idx.Name, true
 		}
 	}
@@ -3911,12 +3904,12 @@ func columnDependency(c *Catalog, schemaName string, table *metadata.TableMetada
 				return idx.Name, true
 			}
 		}
-		for _, inc := range indexIncludeColumns(idx.Definition) {
+		for _, inc := range includedColumns(idx) {
 			if strings.EqualFold(inc, col.Name) {
 				return idx.Name, true
 			}
 		}
-		if where := indexWhereClause(idx.Definition); where != "" && checkExprReferencesColumn(where, table.Name, col.Name) {
+		if where := indexPredicate(idx); where != "" && checkExprReferencesColumn(where, table.Name, col.Name) {
 			return idx.Name, true
 		}
 	}
@@ -4432,18 +4425,6 @@ func resolveTableIndex(table *metadata.TableMetadata, name string, excludeConstr
 		}
 	}
 	return match, matchPos
-}
-
-func isSecondaryXMLIndexOf(idx *metadata.IndexMetadata, primaryName string) bool {
-	if idx == nil || !strings.EqualFold(idx.Type, "XML") || !strings.HasPrefix(idx.Definition, "USING XML INDEX ") {
-		return false
-	}
-	rest := strings.TrimPrefix(idx.Definition, "USING XML INDEX ")
-	parent := rest
-	if before, _, ok := strings.Cut(rest, " FOR "); ok {
-		parent = before
-	}
-	return strings.EqualFold(strings.TrimSpace(parent), primaryName)
 }
 
 func checkDropIndexOptions(opts *ast.List, tableName, indexName string, isClustered bool) error {

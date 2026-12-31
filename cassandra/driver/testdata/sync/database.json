@@ -45,16 +45,14 @@
                 true,
                 false
               ],
-              "primary":  true,
-              "definition":  "(group_id,bucket,event_id)"
+              "primary":  true
             },
             {
               "name":  "omni_events_payload_idx",
               "expressions":  [
-                "{\"target\": \"payload\"}"
+                "payload"
               ],
-              "type":  "COMPOSITES",
-              "definition":  "{\"target\": \"payload\"}"
+              "type":  "COMPOSITES"
             }
           ]
         },
@@ -196,8 +194,7 @@
               "descending":  [
                 false
               ],
-              "primary": true,
-              "definition":  "(id)"
+              "primary": true
             }
           ]
         },
@@ -224,8 +221,7 @@
               "descending":  [
                 false
               ],
-              "primary":  true,
-              "definition":  "(id)"
+              "primary":  true
             }
           ]
         },
@@ -362,8 +358,7 @@
               "descending":  [
                 false
               ],
-              "primary":  true,
-              "definition":  "(id)"
+              "primary":  true
             }
           ]
         }

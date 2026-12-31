@@ -806,7 +806,8 @@ ALTER TABLE t ADD COLUMN n INT4 NOT NULL GENERATED ALWAYS AS IDENTITY`)
 	})
 	t.Run("hash-sharded index", func(t *testing.T) {
 		s := load(t, "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8); CREATE INDEX i ON t (a) USING HASH")
-		require.Contains(t, s.Tables[0].Indexes[1].Definition, "WITH ('bucket_count' = 16)")
+		require.Equal(t, []string{"USING HASH"}, s.Tables[0].Indexes[1].Clauses)
+		require.Equal(t, []string{"bucket_count=16"}, s.Tables[0].Indexes[1].Options)
 	})
 	t.Run("view columns", func(t *testing.T) {
 		s := load(t, `CREATE TABLE t (a INT8 PRIMARY KEY, b INT8);

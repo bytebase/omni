@@ -542,14 +542,14 @@ func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {
 		Tables: []*metadata.TableMetadata{{
 			Name:    "totals",
 			Columns: []*metadata.ColumnMetadata{{Name: "v", Type: "bigint", Nullable: true, Aggregation: "SUM"}},
-			Indexes: []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Properties: map[string]string{"gram_num": "4"}}},
+			Indexes: []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Options: []string{"gram_num=4"}}},
 			Layout:  &metadata.TableLayoutMetadata{KeyModel: "AGGREGATE", KeyColumns: []string{"k"}},
 		}},
 		Views:             []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1", SqlSecurity: "INVOKER", SecurityBarrier: true}},
 		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT 1", Refresh: "ASYNC"}},
 	}}})
 
-	require.Equal(t, "TABLE totals (\n  v bigint AGGREGATION: SUM\n)\n\nKEY MODEL: AGGREGATE\nKEY COLUMNS: k\n\nINDEX g USING NGRAMBF (v) PROPERTIES: 'gram_num'='4'", text[".totals"])
+	require.Equal(t, "TABLE totals (\n  v bigint AGGREGATION: SUM\n)\n\nKEY MODEL: AGGREGATE\nKEY COLUMNS: k\n\nINDEX g USING NGRAMBF (v) OPTIONS: gram_num=4", text[".totals"])
 	require.Equal(t, "VIEW v AS\nSELECT 1\n\nSQL SECURITY: INVOKER\nSECURITY BARRIER", text[".v"])
 	require.Equal(t, "MATERIALIZED VIEW mv AS\nSELECT 1\n\nREFRESH: ASYNC", text[".mv"])
 }
@@ -570,7 +570,7 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 			want:   "TABLE t (\n  note STRING\n)",
 		},
 		{
-			name:   "index options kept as the definition",
+			name:   "index options an older sync kept as the definition",
 			engine: engine.Cassandra,
 			table: &metadata.TableMetadata{
 				Name:    "t",
@@ -578,6 +578,26 @@ func TestReadsHowEachSyncStoresAFact(t *testing.T) {
 				Indexes: []*metadata.IndexMetadata{{Name: "t_email_idx", Type: "COMPOSITES", Definition: `{"target": "email"}`}},
 			},
 			want: "TABLE t (\n  email text\n)\n\nINDEX t_email_idx USING COMPOSITES OPTIONS {\"target\": \"email\"}",
+		},
+		{
+			name:   "index clauses",
+			engine: engine.Cassandra,
+			table: &metadata.TableMetadata{
+				Name:    "t",
+				Columns: []*metadata.ColumnMetadata{{Name: "email", Type: "text", Nullable: true}},
+				Indexes: []*metadata.IndexMetadata{{Name: "i", Type: "btree", Expressions: []string{"email"}, StoringColumns: []string{"a", "b"}, Clauses: []string{"NULLS NOT DISTINCT"}, Options: []string{"fillfactor=70"}, Predicate: "a > 0"}},
+			},
+			want: "TABLE t (\n  email text\n)\n\nINDEX i USING btree (email) STORING COLUMNS: a, b, CLAUSES: NULLS NOT DISTINCT, OPTIONS: fillfactor=70, PREDICATE: a > 0",
+		},
+		{
+			name:   "synchronous materialized view",
+			engine: engine.Doris,
+			table: &metadata.TableMetadata{
+				Name:    "t",
+				Columns: []*metadata.ColumnMetadata{{Name: "k", Type: "int", Nullable: true}},
+				Indexes: []*metadata.IndexMetadata{{Name: "mv", Type: "MATERIALIZED VIEW", Clauses: []string{"AS SELECT k FROM t"}}},
+			},
+			want: "TABLE t (\n  k int\n)\n\nINDEX mv USING MATERIALIZED VIEW CLAUSES: AS SELECT k FROM t",
 		},
 	}
 	for _, tc := range tests {

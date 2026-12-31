@@ -189,7 +189,7 @@ func indexes(defs []*ast.IndexDef) []*metadatapb.IndexMetadata {
 			Type:        strings.ToUpper(index.IndexType),
 			Expressions: index.Columns,
 			Comment:     index.Comment,
-			Properties:  propertyMap(index.Properties),
+			Options:     indexOptions(index.Properties),
 		})
 	}
 	return list
@@ -217,6 +217,15 @@ func setColumnParts(column *metadatapb.ColumnMetadata, def *ast.ColumnDef, text 
 		}
 	default:
 	}
+}
+
+// indexOptions returns what an index type takes, each name=value.
+func indexOptions(properties []*ast.Property) []string {
+	var options []string
+	for _, property := range properties {
+		options = append(options, property.Key+"="+property.Value)
+	}
+	return options
 }
 
 func propertyMap(properties []*ast.Property) map[string]string {

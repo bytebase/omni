@@ -338,8 +338,8 @@ func (x *corpusCatalog) Read() *enginecorpus.Snapshot {
 			}
 			clustered = clustered || strings.HasPrefix(desc, "CLUSTERED")
 			filter := enginecorpus.Null
-			if _, f, ok := strings.Cut(ix.Definition, "WHERE "); ok {
-				filter = f
+			if ix.Predicate != "" {
+				filter = ix.Predicate
 			}
 			add("indexes", name, "type_desc", desc, "is_unique", flag(ix.Unique), "is_primary_key", flag(ix.Primary),
 				"is_unique_constraint", flag(ix.IsConstraint && !ix.Primary), "filter_definition", filter)
@@ -370,7 +370,7 @@ func (x *corpusCatalog) Read() *enginecorpus.Snapshot {
 				add("index_columns", name+"."+col, "key_ordinal", strconv.Itoa(i+1),
 					"is_descending_key", flag(i < len(ix.Descending) && ix.Descending[i]), "is_included_column", "false")
 			}
-			for _, col := range indexIncludeColumns(ix.Definition) {
+			for _, col := range includedColumns(ix) {
 				add("index_columns", name+"."+col, "key_ordinal", "0", "is_descending_key", "false", "is_included_column", "true")
 			}
 		}

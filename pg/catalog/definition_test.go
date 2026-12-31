@@ -1558,7 +1558,7 @@ func TestDatabaseDefinitionKeepsOpclassSchema(t *testing.T) {
 	}}}
 	result, err := DatabaseDefinition(metadata, DefinitionOptions{})
 	require.NoError(t, err)
-	assert.Contains(t, result, `USING GIN (v "ext"."gin_trgm_ops");`)
+	assert.Contains(t, result, `USING GIN (v ext.gin_trgm_ops);`)
 }
 
 func TestDatabaseDefinitionWritesRowSecurity(t *testing.T) {

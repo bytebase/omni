@@ -106,8 +106,8 @@ func indexDefinition(index *metadatapb.IndexMetadata) string {
 	stmt := fmt.Sprintf("INDEX %s (%s)", quoteIdentifier(index.GetName()), quoteIdentifiers(index.GetExpressions()))
 	if kind := index.GetType(); kind != "" {
 		stmt += " USING " + kind
-		if properties := index.GetProperties(); len(properties) > 0 {
-			stmt += " PROPERTIES(" + strings.Join(propertyList(properties), ", ") + ")"
+		if options := index.GetOptions(); len(options) > 0 {
+			stmt += " PROPERTIES(" + strings.Join(optionList(options), ", ") + ")"
 		}
 	}
 	if comment := index.GetComment(); comment != "" {
@@ -156,14 +156,19 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 // syncMaterializedViewStatement writes a synchronous materialized view's CREATE
 // MATERIALIZED VIEW, or "" when the metadata does not state its query.
 func syncMaterializedViewStatement(index *metadatapb.IndexMetadata) string {
-	if index.GetDefinition() == "" {
+	clauses := index.GetClauses()
+	if query := index.GetDefinition(); query != "" {
+		// An older sync stored the query alone.
+		clauses = []string{"AS " + query}
+	}
+	if len(clauses) == 0 {
 		return ""
 	}
 	stmt := "CREATE MATERIALIZED VIEW " + quoteIdentifier(index.GetName())
-	if properties := index.GetProperties(); len(properties) > 0 {
-		stmt += " PROPERTIES(" + strings.Join(propertyList(properties), ", ") + ")"
+	if options := index.GetOptions(); len(options) > 0 {
+		stmt += " PROPERTIES(" + strings.Join(optionList(options), ", ") + ")"
 	}
-	return stmt + " AS " + index.GetDefinition()
+	return stmt + " " + strings.Join(clauses, " ")
 }
 
 // viewColumns writes a view's column list, which names each column and may
@@ -207,6 +212,15 @@ func writeStorage(b *strings.Builder, layout *metadatapb.TableLayoutMetadata) {
 	if properties := layout.GetProperties(); len(properties) > 0 {
 		b.WriteString("\nPROPERTIES (\n  " + strings.Join(propertyList(properties), ",\n  ") + "\n)")
 	}
+}
+
+func optionList(options []string) []string {
+	list := make([]string, len(options))
+	for i, option := range options {
+		name, value, _ := strings.Cut(option, "=")
+		list[i] = quoteString(name) + " = " + quoteString(value)
+	}
+	return list
 }
 
 func propertyList(properties map[string]string) []string {

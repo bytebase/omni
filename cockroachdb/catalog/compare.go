@@ -489,10 +489,10 @@ func queryKey(query, database string) string {
 // It leaves out the index's partitions, which SDL does not declare, so an index
 // that differs from its SDL only by them is kept.
 func indexKey(schema, table string, index *metadataIndex) string {
-	statement := indexStatement(schema, table, unpartitioned(index))
-	parsed, ok := parseIndex(statement)
+	index = unpartitioned(index)
+	parsed, ok := parseIndex(schema, table, index)
 	if !ok || parsed.Predicate == nil {
-		return statement
+		return indexStatement(schema, table, index)
 	}
 	parsed.Predicate, _ = tree.WalkExpr(literalCastStripper{}, parsed.Predicate)
 	return groupedKey(parsed)

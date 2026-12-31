@@ -273,7 +273,35 @@ CREATE TABLE "audit"."cross_schema_a" (
 
 COMMENT ON TABLE "audit"."cross_schema_a" IS 'remote';
 
+CREATE TABLE "audit"."cross_schema_b" (
+    "id" integer NOT NULL,
+    "v" text NOT NULL
+) PARTITION BY RANGE (id);
+
+CREATE TABLE "audit"."cross_schema_b1" (
+    "id" integer NOT NULL,
+    "v" text NOT NULL
+);
+
+ALTER TABLE ONLY "audit"."cross_schema_b" ATTACH PARTITION "audit"."cross_schema_b1" FOR VALUES FROM (1) TO (10);
+
 ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_a" FOR VALUES IN ('a');
+
+ALTER TABLE ONLY "app"."cross_schema" ATTACH PARTITION "audit"."cross_schema_b" FOR VALUES IN ('b');
+
+CREATE INDEX "cross_schema_id" ON ONLY "app"."cross_schema" (id);
+
+CREATE INDEX "cross_schema_a_id_idx" ON "audit"."cross_schema_a" (id);
+
+CREATE INDEX "cross_schema_b_id_idx" ON ONLY "audit"."cross_schema_b" (id);
+
+CREATE INDEX "cross_schema_b1_id_idx" ON "audit"."cross_schema_b1" (id);
+
+ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_a_id_idx";
+
+ALTER INDEX "app"."cross_schema_id" ATTACH PARTITION "audit"."cross_schema_b_id_idx";
+
+ALTER INDEX "audit"."cross_schema_b_id_idx" ATTACH PARTITION "audit"."cross_schema_b1_id_idx";
 
 CREATE TABLE "app"."customer" (
     "id" bigint NOT NULL,
@@ -623,7 +651,9 @@ ALTER TABLE "app"."ticket" ALTER COLUMN "id" ADD GENERATED ALWAYS AS IDENTITY (
     CYCLE
 );
 
-CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note "trgm"."gin_trgm_ops");
+CREATE INDEX "ticket_mixed" ON "app"."ticket" (note COLLATE "C" DESC NULLS LAST, lower(note) COLLATE "POSIX" text_pattern_ops, (id + 1) NULLS FIRST) INCLUDE (waited) WITH (fillfactor='70') WHERE note <> ' WHERE '::text;
+
+CREATE INDEX "ticket_note_trgm" ON "app"."ticket" USING GIN (note trgm.gin_trgm_ops);
 
 CREATE OR REPLACE FUNCTION app.touch()
  RETURNS trigger

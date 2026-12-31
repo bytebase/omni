@@ -234,16 +234,16 @@ func indexMetadata(indexInfos []bson.M) ([]*metadatapb.IndexMetadata, error) {
 				return nil, errors.New("cannot convert unique to bool")
 			}
 		}
-		definition, err := indexDefinition(indexInfo)
+		options, err := indexOptions(indexInfo)
 		if err != nil {
 			return nil, fmt.Errorf("cannot read the options of index %s: %w", indexName, err)
 		}
 
 		if _, ok := indexMap[indexName]; !ok {
 			indexMap[indexName] = &metadatapb.IndexMetadata{
-				Name:       indexName,
-				Unique:     unique,
-				Definition: definition,
+				Name:    indexName,
+				Unique:  unique,
+				Options: options,
 			}
 		}
 		indexMap[indexName].Expressions = append(indexMap[indexName].Expressions, string(expression))

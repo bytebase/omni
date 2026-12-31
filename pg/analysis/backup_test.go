@@ -198,12 +198,12 @@ func TestRestoreSQLConflictTarget(t *testing.T) {
 	require.NoError(t, err)
 	require.Contains(t, got, ` ON CONFLICT ON CONSTRAINT "t_a_key" DO UPDATE`)
 
-	// No key the UPDATE leaves alone can be named: a partial index, an index
-	// on an expression, or one whose definition is unknown.
+	// No key the UPDATE leaves alone can be named: a partial index, also as an
+	// older sync stored it, or an index on an expression.
 	for _, index := range []*metadata.IndexMetadata{
 		{Name: "t_a", Unique: true, Definition: plainIndex + " WHERE (a > 0)", Expressions: []string{"a"}},
 		{Name: "t_lower", Unique: true, Definition: "CREATE UNIQUE INDEX t_lower ON public.t USING btree (lower(a))", Expressions: []string{"lower(a)"}},
-		{Name: "t_a", Unique: true, Expressions: []string{"a"}},
+		{Name: "t_a", Unique: true, Predicate: "(a > 0)", Expressions: []string{"a"}},
 	} {
 		_, err = restore(table(pk, index))
 		require.EqualError(t, err, "no disjoint unique key found for table", index.Expressions)
