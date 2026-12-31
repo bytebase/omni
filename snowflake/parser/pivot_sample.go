@@ -27,7 +27,7 @@ import "github.com/bytebase/omni/snowflake/ast"
 // a chain instead of the second clause being eaten as alias "PIVOT" and its
 // body discarded. An explicit `AS pivot` alias is still accepted.
 func (p *Parser) parsePivotTrailingAlias() (ast.Ident, bool) {
-	if (p.curIs(kwPIVOT) || p.curIs(kwUNPIVOT)) && p.nextIs('(') {
+	if (p.curIs(kwPIVOT) || p.curIs(kwUNPIVOT) || p.curIs(kwMATCH_RECOGNIZE)) && p.nextIs('(') {
 		return ast.Ident{}, false
 	}
 	return p.parseOptionalAlias()
@@ -171,7 +171,7 @@ func (p *Parser) parsePivotInClause() (*ast.PivotInClause, error) {
 			if _, err := p.expect(kwBY); err != nil {
 				return nil, err
 			}
-			items, err := p.parseOrderByList()
+			items, err := p.parseOrderByAll()
 			if err != nil {
 				return nil, err
 			}

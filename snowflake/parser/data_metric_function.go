@@ -47,7 +47,13 @@ func (p *Parser) parseDataMetricAction(kind ast.DataMetricActionKind) (*ast.Data
 	return act, nil
 }
 
-// parseDataMetricArgs reads ON ( [ <col> [ , ... ] ] [ , TABLE ( <table> ( <col> [ , ... ] ) ) ] ).
+// parseDataMetricArgs reads
+//
+//	ON ( [ <col> [ , ... ] ] [ , TABLE ( <table> ( <col> [ , ... ] ) ) | , <col> -> <expr> ] )
+//
+// where the arrow gives the metric its condition, as in ACCEPTED_VALUES ON (a, a -> a > 0).
+//
+// https://docs.snowflake.com/en/sql-reference/functions/dmf_accepted_values
 func (p *Parser) parseDataMetricArgs(f *ast.DataMetricFunctionClause) error {
 	if _, err := p.expect(kwON); err != nil {
 		return err
@@ -62,6 +68,13 @@ func (p *Parser) parseDataMetricArgs(f *ast.DataMetricFunctionClause) error {
 		col, err := p.parseIdent()
 		if err != nil {
 			return err
+		}
+		if p.curIs(tokArrow) && len(f.Columns) > 0 {
+			p.advance() // consume '->'
+			if f.Condition, err = p.parseExpr(); err != nil {
+				return err
+			}
+			break // the condition ends the list
 		}
 		f.Columns = append(f.Columns, col)
 		if _, ok := p.match(','); !ok {
@@ -98,7 +111,8 @@ func (p *Parser) parseDataMetricArgs(f *ast.DataMetricFunctionClause) error {
 //	[ EXPECTATION <name> ( <expr> ) [ , ... ] ]
 //	[ <properties> ]
 //
-// where a property is ANOMALY_DETECTION, SENSITIVITY or DATA_QUALITY_NOTIFICATION.
+// where a property is ANOMALY_DETECTION, SENSITIVITY, DATA_QUALITY_NOTIFICATION or a
+// schema's EXCLUDE_TABLE_TYPES.
 func (p *Parser) parseDataMetricOptions(f *ast.DataMetricFunctionClause) error {
 	var err error
 	if p.acceptWords("WITHIN", "GROUP") {
@@ -133,7 +147,8 @@ func (p *Parser) parseDataMetricOptions(f *ast.DataMetricFunctionClause) error {
 
 // parseDataMetricProperties reads the few properties a metric has.
 func (p *Parser) parseDataMetricProperties(f *ast.DataMetricFunctionClause) error {
-	for p.curWord("ANOMALY_DETECTION") || p.curWord("SENSITIVITY") || p.curWord("DATA_QUALITY_NOTIFICATION") {
+	for p.curWord("ANOMALY_DETECTION") || p.curWord("SENSITIVITY") || p.curWord("DATA_QUALITY_NOTIFICATION") ||
+		p.curWord("EXCLUDE_TABLE_TYPES") {
 		if !p.startsProperty() {
 			return p.syntaxErrorAtCur()
 		}

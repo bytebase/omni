@@ -48,6 +48,8 @@ var names = sync.OnceValue(func() map[string]bool {
 	set := map[string]bool{
 		"timestampadd": true, "timestampdiff": true, "timediff": true, "json_value": true, "json_exists": true,
 		"json_query": true, "json_array": true, "json_table": true, "unnest": true,
+		// It is an operator that can be called as a function too.
+		"div": true,
 	}
 	for _, f := range Functions() {
 		if f.Scalar || f.Table { // the warehouse lists some that no query can call

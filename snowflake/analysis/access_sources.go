@@ -123,6 +123,7 @@ func (w sourceWalker) Visit(node ast.Node) ast.Visitor {
 			return nil
 		}
 	case *ast.CallStmt:
+		w.sources.elsewhere = true
 		if len(n.With) > 0 {
 			call := *n
 			call.With = nil
@@ -335,6 +336,7 @@ var selectorFunctions = map[string]bool{
 //
 // https://docs.snowflake.com/en/sql-reference/functions-table
 var tablelessFunctions = map[string]bool{
+	"DIRECTORY":             true,
 	"FLATTEN":               true,
 	"GENERATOR":             true,
 	"GETNEXTVAL":            true,

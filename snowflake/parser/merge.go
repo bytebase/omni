@@ -45,17 +45,16 @@ func (p *Parser) parseMergeStmt() (*ast.MergeStmt, error) {
 		return nil, err
 	}
 
-	source, err := p.parseMergeSource()
+	source, err := p.parsePrimarySource()
 	if err != nil {
 		return nil, err
 	}
-	stmt.Source = source
-
-	// Optional source alias
-	sourceAlias, hasSourceAlias := p.parseOptionalAlias()
-	if hasSourceAlias {
-		stmt.SourceAlias = sourceAlias
+	ref, ok := source.(*ast.TableRef)
+	if !ok {
+		return nil, p.syntaxErrorAtCur() // a join
 	}
+	stmt.Source = ref
+	stmt.SourceAlias, ref.Alias = ref.Alias, ast.Ident{}
 
 	// ON condition
 	if _, err := p.expect(kwON); err != nil {
@@ -82,39 +81,6 @@ func (p *Parser) parseMergeStmt() (*ast.MergeStmt, error) {
 
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
-}
-
-// parseMergeSource parses the USING source: either a table reference or
-// a parenthesized subquery. It does NOT parse the alias; the caller parses
-// the optional alias after this function returns.
-func (p *Parser) parseMergeSource() (ast.Node, error) {
-	if p.curIs('(') {
-		startLoc := p.cur.Loc
-		if p.startsParenQuery() {
-			p.advance() // consume '('
-			query, err := p.parseQueryExpr()
-			if err != nil {
-				return nil, err
-			}
-			if _, err := p.expect(')'); err != nil {
-				return nil, err
-			}
-			ref := &ast.TableRef{
-				Subquery: query,
-				Loc:      ast.Loc{Start: startLoc.Start, End: p.prev.Loc.End},
-			}
-			return ref, nil
-		}
-	}
-	// Simple table reference: parse name only, NOT alias.
-	name, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
-	}
-	return &ast.TableRef{
-		Name: name,
-		Loc:  name.Loc,
-	}, nil
 }
 
 // parseMergeWhen parses one WHEN clause:

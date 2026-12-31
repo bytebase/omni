@@ -549,7 +549,8 @@ type UnaryExpr struct {
 	Loc
 }
 
-// ParenExpr represents a parenthesized expression: ( expr ).
+// ParenExpr represents a parenthesized expression, ( expr ), or a JDBC and ODBC
+// escape, {fn <call>}.
 type ParenExpr struct {
 	Expr Node
 	Loc
@@ -950,6 +951,7 @@ type TableRef struct {
 	// documented source order is AT/BEFORE → CHANGES → alias →
 	// MATCH_RECOGNIZE or PIVOT/UNPIVOT → SAMPLE.
 	TimeTravel     *TimeTravelClause     // AT(...) / BEFORE(...); nil if absent
+	TimeTravelEnd  *TimeTravelClause     // END(...) after TimeTravel; nil if absent
 	Changes        *ChangesClause        // CHANGES(...) AT|BEFORE(...); nil if absent
 	MatchRecognize *MatchRecognizeClause // MATCH_RECOGNIZE(...); nil if absent
 	Pivot          *PivotClause          // PIVOT(...); nil if absent
@@ -1400,6 +1402,7 @@ const (
 	TimeTravelOffset                            // OFFSET => expr
 	TimeTravelStatement                         // STATEMENT => expr
 	TimeTravelStream                            // STREAM => expr
+	TimeTravelVersion                           // VERSION => expr
 )
 
 // TimeTravelClause represents { AT | BEFORE } ( <anchor> => <expr> ).
@@ -1420,10 +1423,10 @@ const (
 
 // ChangesClause represents:
 //
-//	CHANGES ( INFORMATION => {DEFAULT|APPEND_ONLY} ) { AT|BEFORE } (…) [END (…)]
+//	CHANGES ( [ INFORMATION => {DEFAULT|APPEND_ONLY} ] ) [ { AT|BEFORE } (…) ] [ END (…) ]
 type ChangesClause struct {
 	Info  ChangesInfo
-	Start *TimeTravelClause // the required AT/BEFORE anchor
+	Start *TimeTravelClause // AT/BEFORE (…); nil if absent
 	End   *TimeTravelClause // optional END (…); nil if absent
 	Loc
 }
@@ -1704,6 +1707,7 @@ const (
 	AlterSchemaUnsetTag                                      // UNSET TAG (...)
 	AlterSchemaEnableManagedAccess                           // ENABLE MANAGED ACCESS
 	AlterSchemaDisableManagedAccess                          // DISABLE MANAGED ACCESS
+	AlterSchemaDataMetric                                    // { ADD | DROP | MODIFY } DATA METRIC FUNCTION
 )
 
 // ---------------------------------------------------------------------------
@@ -1814,6 +1818,7 @@ type AlterSchemaStmt struct {
 	UnsetProps []string         // UNSET property names ("CONTACT <PURPOSE>" for UNSET CONTACT <purpose>, "DCM PROJECT")
 	Tags       []*TagAssignment // SET TAG assignments
 	UnsetTags  []*ObjectName    // UNSET TAG names
+	DataMetric *DataMetricAction
 	Loc
 }
 
@@ -2561,6 +2566,7 @@ type DataMetricFunctionClause struct {
 	GroupLimit   *int64  // GROUP LIMIT n
 	Filter       Node    // FILTER ( expr ); nil for FILTER ( )
 	HasFilter    bool    // a FILTER clause was written
+	Condition    Node    // ON ( col, ..., col -> expr ); nil if absent
 	Expectations []*DataMetricExpectation
 	ExecuteAs    Ident         // EXECUTE AS ROLE r
 	Options      []*CopyOption // ANOMALY_DETECTION / SENSITIVITY / DATA_QUALITY_NOTIFICATION
@@ -2716,6 +2722,7 @@ const (
 	GranteeApplicationRole                    // TO APPLICATION ROLE <name>
 	GranteeClassRole                          // TO <class> ROLE <instance>!<role> (class instance role)
 	GranteeDatabase                           // TO DATABASE <name>, which no page writes
+	GranteePackageShare                       // [TO|FROM] SHARE IN APPLICATION PACKAGE <name>
 )
 
 // String returns the SQL keyword(s) for the grantee kind.
@@ -2737,6 +2744,8 @@ func (k GranteeKind) String() string {
 		return "ROLE"
 	case GranteeDatabase:
 		return "DATABASE"
+	case GranteePackageShare:
+		return "SHARE IN APPLICATION PACKAGE"
 	default:
 		return "UNKNOWN"
 	}
@@ -3106,6 +3115,9 @@ const (
 	UseSchema
 	// UseSecondaryRoles is USE SECONDARY ROLES { ALL | NONE | <roles> }.
 	UseSecondaryRoles
+	// UseApplication is USE APPLICATION [ PACKAGE ] <name>, either of which holds
+	// schemas as a database does.
+	UseApplication
 )
 
 // String returns a human-readable name for the kind.
@@ -3123,6 +3135,8 @@ func (k UseTargetKind) String() string {
 		return "Schema"
 	case UseSecondaryRoles:
 		return "SecondaryRoles"
+	case UseApplication:
+		return "Application"
 	default:
 		return "Unknown"
 	}
@@ -3135,6 +3149,7 @@ func (k UseTargetKind) String() string {
 //	USE [SCHEMA] <name>
 //	USE WAREHOUSE <name>
 //	USE SECONDARY ROLES { ALL | NONE | <role> [, ...] }
+//	USE APPLICATION [PACKAGE] <name>
 //
 // For USE SECONDARY ROLES, SecondaryRoles holds the uppercased option
 // ("ALL" / "NONE") or a comma-joined role-name list; Name is nil.
@@ -3158,14 +3173,16 @@ type SetVar struct {
 // SetStmt represents a SET session-variable assignment:
 //
 //	SET <var> = <expr>
-//	SET ( <var> [, ...] ) = ( <expr> [, ...] )
+//	SET ( <var> [, ...] ) = ( { <expr> [, ...] | <query> } )
 //
 // Single-variable form has exactly one Vars entry. The parenthesized
-// multi-variable form pairs each variable with the value at the same position.
+// multi-variable form pairs each variable with the value at the same position,
+// or with a column of Query, where a Value is nil.
 //
 // SetStmt is a Node; the walker descends into each Vars[i].Value.
 type SetStmt struct {
 	Vars  []*SetVar
+	Query Node // the query whose one row holds the values; nil otherwise
 	Paren bool // true for the SET (...) = (...) parenthesized form
 	Loc
 }
@@ -4286,6 +4303,7 @@ type CreateStreamStmt struct {
 	CopyGrants  bool              // COPY GRANTS
 	SourceKind  StreamSourceKind  // ON { TABLE | VIEW | STAGE | EXTERNAL TABLE }
 	Source      *ObjectName       // the ON <object_name>
+	Directory   *StageLocation    // the stage of ON DIRECTORY( ... ), a StreamOnStage; nil otherwise
 	TimeTravel  *StreamTimeTravel // { AT | BEFORE } (...); nil if absent
 	Options     []*CopyOption     // APPEND_ONLY / INSERT_ONLY / SHOW_INITIAL_ROWS / COMMENT / ...; a CLONE's COPY = ( GRANTS )
 	Clone       *ObjectName       // CLONE <source>; non-nil only for the CLONE form
@@ -5249,6 +5267,7 @@ type CreateWarehouseStmt struct {
 	OrReplace   bool
 	OrAlter     bool // CREATE OR ALTER (mutually exclusive with OrReplace)
 	Interactive bool // CREATE INTERACTIVE WAREHOUSE
+	Adaptive    bool // CREATE ADAPTIVE WAREHOUSE
 	IfNotExists bool
 	Name        *ObjectName
 	Tables      []*ObjectName    // INTERACTIVE ... TABLES ( ... ); nil if absent
@@ -5683,7 +5702,7 @@ type ScriptDeclaration struct {
 
 // ScriptBlockStmt represents a Snowflake Scripting block:
 //
-//	[ DECLARE <decls> ] BEGIN <stmts> [ EXCEPTION <handlers> ] END [ <label> ]
+//	[ DECLARE <decls> ] BEGIN [ ATOMIC ] <stmts> [ EXCEPTION <handlers> ] END [ <label> ]
 //
 // Decls is nil when there is no DECLARE section (elements are
 // *ScriptDeclaration). Handlers is nil when there is no EXCEPTION section
@@ -5691,6 +5710,7 @@ type ScriptDeclaration struct {
 // carries no label.
 type ScriptBlockStmt struct {
 	Decls    []Node // *ScriptDeclaration entries
+	Atomic   bool   // BEGIN ATOMIC
 	Body     []Node // BEGIN ... statements
 	Handlers []Node // *ScriptExceptionHandler entries
 	Label    Ident  // optional label after END; zero Ident when absent

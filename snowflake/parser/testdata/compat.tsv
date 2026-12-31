@@ -75804,3 +75804,1495 @@ reject	reject	engine	suite:snowflake-docs/alter-dynamic-table	ALTER DYNAMIC TABL
 reject	reject	engine	suite:snowflake-docs/alter-dynamic-table	ALTER DYNAMIC TABLE a SUSPEND SEARCH OPTIMIZATION ON a, a
 reject	reject	engine	suite:snowflake-docs/alter-dynamic-table	ALTER DYNAMIC TABLE a RESUME SEARCH OPTIMIZATION ON a
 reject	reject	engine	suite:snowflake-docs/alter-dynamic-table	ALTER DYNAMIC TABLE a RESUME SEARCH OPTIMIZATION ON a, a
+accept	accept	engine	suite:combined	SELECT f(@st)
+accept	accept	engine	suite:combined	SELECT f(@~)
+reject	reject	engine	suite:combined	SELECT f(@~/a)
+accept	accept	engine	suite:combined	SELECT f(@%t)
+accept	accept	engine	suite:combined	SELECT f(@a.b.c, 'x')
+accept	accept	engine	suite:combined	SELECT f('x', @st)
+reject	reject	engine	suite:combined	SELECT f(x => @st)
+reject	reject	engine	suite:combined	SELECT f(@st || 'x')
+reject	reject	engine	suite:combined	SELECT (@st)
+reject	reject	engine	suite:combined	SELECT [@st]
+reject	reject	engine	suite:combined	SELECT f([@st])
+accept	accept	engine	suite:combined	SELECT x.f(@st)
+accept	accept	engine	suite:combined	SELECT f(@st::VARCHAR)
+accept	accept	engine	suite:combined	SELECT TO_FILE(@st, 'x')
+accept	accept	engine	suite:combined	SELECT f(DISTINCT @st)
+accept	accept	engine	suite:combined	SELECT f(@st) OVER ()
+reject	reject	engine	suite:combined	SELECT a FROM t WHERE @st = 1
+accept	accept	engine	suite:combined	CALL p(@st)
+accept	accept	engine	suite:combined	CALL p(@st/a, 1)
+reject	reject	engine	suite:combined	CALL p(x => @st)
+accept	accept	engine	suite:combined	SELECT m!predict(@st)
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(f(@st))
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(f(@st/a/b.csv))
+reject	reject	engine	suite:combined	SELECT * FROM TABLE(INFER_SCHEMA(LOCATION => @st/a, FILE_FORMAT => 'f'))
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(INFER_SCHEMA(LOCATION => '@st/a', FILE_FORMAT => 'f'))
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(VALIDATE(t, JOB_ID => 'x'))
+accept	accept	engine	suite:combined	SELECT IFF(a, @st, 1)
+reject	reject	engine	suite:combined	SELECT CASE WHEN a THEN @st END
+accept	accept	engine	suite:combined	SELECT f(@st, @st2)
+accept	accept	engine	suite:combined	SELECT f(@st /* c */, 'x')
+accept	accept	engine	suite:combined	SELECT f(@db.sch.%t)
+reject	reject	engine	suite:combined	SELECT f(@IDENTIFIER('a'))
+accept	accept	engine	suite:combined	SELECT f(@$v)
+accept	accept	engine	suite:combined	SELECT f(@:v)
+accept	accept	engine	suite:combined	SELECT f(@st.)
+reject	reject	engine	suite:combined	SELECT f(@ st)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@st)
+reject	reject	engine	suite:combined	SELECT * FROM DIRECTORY(@st/a)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@~)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@%t)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY('@st')
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY('st')
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY($v)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(:v)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(?)
+reject	reject	engine	suite:combined	SELECT * FROM DIRECTORY(IDENTIFIER('x'))
+reject	reject	engine	suite:combined	SELECT * FROM DIRECTORY('a' || 'b')
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@st) d
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@st) AS d (a, b)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@st) d JOIN x ON d.a = x.a
+accept	accept	engine	suite:combined	SELECT * FROM x, DIRECTORY(@a.b.c)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@st) SAMPLE (10)
+reject	reject	engine	suite:combined	SELECT * FROM DIRECTORY(@st) AT(OFFSET => -1)
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@st) PIVOT(MAX(a) FOR b IN (1))
+accept	accept	engine	suite:combined	SELECT * FROM LATERAL DIRECTORY(@st)
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(DIRECTORY(@st))
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY d
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY()
+accept	accept	engine	suite:combined	SELECT DIRECTORY(1)
+reject	reject	engine	suite:combined	SELECT * FROM a.DIRECTORY(@st)
+reject	reject	engine	suite:combined	SELECT * FROM DIRECTORY(@st, 1)
+accept	accept	engine	suite:combined	CREATE STREAM s ON DIRECTORY(@st)
+accept	accept	engine	suite:combined	CREATE STREAM s ON DIRECTORY(@a.b.st) COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE STREAM s ON DIRECTORY('@st')
+accept	accept	engine	suite:combined	CREATE STREAM s ON DIRECTORY(@st) APPEND_ONLY = TRUE
+accept	accept	engine	suite:combined	CREATE STREAM s ON DIRECTORY(@st) AT(OFFSET => -1)
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => DEFAULT)
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => APPEND_ONLY) AS e
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES()
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES
+reject	reject	engine	suite:combined	SELECT * FROM t CHANGES(1)
+reject	reject	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => 'x')
+reject	reject	engine	suite:combined	SELECT * FROM t CHANGES(FOO => BAR)
+reject	reject	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => DEFAULT, A => B)
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => DEFAULT) END(OFFSET => 1)
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => DEFAULT) AT(OFFSET => 1) END(OFFSET => 1)
+accept	accept	engine	suite:combined	SELECT * FROM t CHANGES(INFORMATION => DEFAULT) BEFORE(OFFSET => 1) e
+reject	reject	engine	suite:combined	SELECT * FROM t AT(OFFSET => 1) CHANGES(INFORMATION => DEFAULT)
+reject	reject	engine	suite:combined	SELECT * FROM t AT(OFFSET => 1) CHANGES()
+accept	accept	engine	suite:combined	SELECT * FROM t AT(OFFSET => 1) END(OFFSET => 1)
+accept	accept	engine	suite:combined	SELECT * FROM t AT(VERSION => 1)
+accept	accept	engine	suite:combined	SELECT * FROM t AT(VERSION => 'x')
+accept	accept	engine	suite:combined	SELECT * FROM t BEFORE(VERSION => a)
+reject	reject	engine	suite:combined	SELECT * FROM t AT(TAG => 'x')
+reject	reject	engine	suite:combined	SELECT * FROM t AT(FOO => 'x')
+reject	reject	engine	suite:combined	SELECT * FROM t AT(BRANCH => 'x')
+reject	reject	engine	suite:combined	SELECT * FROM t AT(TIMESTAMP => 'x', OFFSET => 1)
+accept	accept	engine	suite:combined	CREATE TABLE a CLONE b AT(VERSION => 1)
+accept	accept	engine	suite:combined	CREATE STREAM s ON TABLE t AT(VERSION => 1)
+reject	reject	engine	suite:combined	CREATE STREAM s ON TABLE t AT(FOO => 1)
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL LIMIT 1
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL FETCH 3
+reject	reject	engine	suite:combined	SELECT a FROM t ORDER BY ALL OFFSET 1
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL OFFSET 1 ROWS FETCH NEXT 1 ROWS ONLY
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL ASC LIMIT 1
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL NULLS LAST LIMIT 1
+accept	accept	engine	suite:combined	SELECT a FROM t ORDER BY ALL FOR UPDATE
+reject	reject	engine	suite:combined	SELECT a FROM t ORDER BY ALL, a
+reject	reject	engine	suite:combined	SELECT a FROM t ORDER BY a, ALL
+accept	accept	engine	suite:combined	SELECT a FROM t GROUP BY ALL LIMIT 1
+accept	accept	engine	suite:combined	SELECT a FROM t GROUP BY ALL ORDER BY ALL
+accept	accept	engine	suite:combined	SELECT a FROM t UNION SELECT a FROM t ORDER BY ALL LIMIT 1
+reject	reject	engine	suite:combined	SELECT RANK() OVER (ORDER BY ALL)
+reject	reject	engine	suite:combined	SELECT ARRAY_AGG(a) WITHIN GROUP (ORDER BY ALL)
+accept	accept	engine	suite:combined	SELECT ALL a FROM t
+accept	accept	engine	suite:combined	SELECT * FROM `a.b`
+accept	accept	engine	suite:combined	SELECT * FROM `a.b.c`.d
+accept	accept	engine	suite:combined	SELECT * FROM `a-b`
+reject	reject	engine	suite:combined	SELECT `a:b`
+reject	reject	engine	suite:combined	SELECT `a b`
+accept	accept	engine	suite:combined	SELECT `.a`
+accept	accept	engine	suite:combined	SELECT `a.`
+accept	accept	engine	suite:combined	SELECT `1a`
+reject	reject	engine	suite:combined	SELECT `a"b`
+reject	reject	engine	suite:combined	SELECT `é`
+accept	accept	engine	suite:combined	SELECT `*`
+reject	reject	engine	suite:combined	SELECT `a/b`
+accept	accept	engine	suite:combined	SELECT 1 AS `a.b`
+accept	accept	engine	suite:combined	PUT file://~/a/b @s
+reject	reject	engine	suite:combined	PUT file:///a~b @s
+accept	accept	engine	suite:combined	PUT file:///~ @s
+accept	accept	engine	suite:combined	PUT file://a{b @s
+accept	accept	engine	suite:combined	PUT file://a}b @s
+accept	accept	engine	suite:combined	PUT file://a^b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a/~b
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a~b/c STORAGE_INTEGRATION = i
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://~/c STORAGE_INTEGRATION = i
+reject	reject	engine	suite:combined	CREATE STAGE s URL = s3://a/~b
+accept	accept	engine	suite:combined	GET @s file://~/a
+reject	reject	engine	suite:combined	GET @s file://a~
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT ? FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT :v FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT [1] FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT {'a': 1} FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT +a FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT 'x' FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT CASE WHEN a THEN 1 END FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT NULL FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT CAST(a AS INT) FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT AS x FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT x, 1 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT = 1 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT.a FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT:a FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT::INT FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT IS NULL FROM t
+reject	reject	engine	suite:combined	SELECT CONNECT_BY_ROOT @s FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT {fn f(1)} FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT .5 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT X'0F' FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT $$a$$ FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT (SELECT 1) FROM t
+accept	accept	engine	suite:combined	SELECT a, CONNECT_BY_ROOT b c FROM t
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = ('VIEW')
+reject	reject	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = ('VIEW') EXPECTATION e (VALUE = 1)
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXPECTATION e (VALUE = 1) EXCLUDE_TABLE_TYPES = ('VIEW')
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXECUTE AS ROLE r EXCLUDE_TABLE_TYPES = ('VIEW')
+reject	reject	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = ('VIEW') EXECUTE AS ROLE r
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = VIEW
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = ()
+reject	reject	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = ('VIEW'), g ON ()
+accept	accept	engine	suite:combined	ALTER SCHEMA s MODIFY DATA METRIC FUNCTION f ON () SET EXCLUDE_TABLE_TYPES = ('VIEW')
+accept	accept	engine	suite:combined	ALTER TABLE s ADD DATA METRIC FUNCTION f ON () EXCLUDE_TABLE_TYPES = ('VIEW')
+reject	reject	engine	suite:combined	ALTER TABLE s ADD DATA METRIC FUNCTION f ON () FOO = ('VIEW')
+accept	accept	engine	suite:combined	ALTER TABLE s ADD DATA METRIC FUNCTION f ON () ANOMALY_DETECTION = TRUE EXCLUDE_TABLE_TYPES = ('VIEW')
+accept	accept	engine	suite:combined	CREATE TABLE t AS (SELECT 1 a) ON COMMIT PRESERVE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t AS SELECT 1 a ON COMMIT PRESERVE ROWS
+reject	reject	engine	suite:combined	CREATE TABLE t AS SELECT 1 a COMMENT = 'x'
+reject	reject	engine	suite:combined	CREATE TABLE t AS (SELECT 1 a) COMMENT = 'x'
+reject	reject	engine	suite:combined	CREATE TABLE t AS SELECT a FROM u COPY GRANTS
+reject	reject	engine	suite:combined	CREATE TABLE t AS (SELECT a FROM u) COPY GRANTS
+accept	accept	engine	suite:combined	CREATE TABLE t AS SELECT a FROM u ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t AS SELECT a FROM u WHERE b ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) AS SELECT a FROM u ON COMMIT DELETE ROWS
+reject	reject	engine	suite:combined	CREATE VIEW v AS SELECT a FROM u ON COMMIT DELETE ROWS
+reject	reject	engine	suite:combined	CREATE TASK t STARTED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t SUSPENDED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t WHEN TRUE STARTED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t STARTED WHEN TRUE AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t STARTED COMMENT = 'x' AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t COMMENT = 'x' STARTED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t RESUMED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t ACTIVE AS SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t AFTER u STARTED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE OR REPLACE TASK IF NOT EXISTS t WAREHOUSE = w SCHEDULE = '1 minute' SUSPENDED AS SELECT 1
+accept	accept	engine	suite:combined	CREATE TASK STARTED AS SELECT 1
+accept	accept	engine	suite:combined	CREATE TASK t STARTED = TRUE AS SELECT 1
+accept	accept	engine	suite:combined	DEFINE TASK t STARTED AS SELECT 1
+accept	accept	engine	suite:combined	DEFINE TASK t SUSPENDED AS SELECT 1
+reject	reject	engine	suite:combined	CREATE ALERT a STARTED IF (EXISTS (SELECT 1)) THEN SELECT 1
+accept	accept	engine	suite:combined	CREATE ALERT a IF (EXISTS (SELECT 1)) THEN SELECT 1 STARTED
+accept	accept	engine	suite:combined	DEFINE ALERT a SCHEDULE = '1 minute' STARTED IF (EXISTS (SELECT 1)) THEN SELECT 1
+reject	reject	engine	suite:combined	CREATE TASK t STARTED
+reject	reject	engine	suite:combined	CREATE TASK GRAPH g STARTED
+reject	reject	engine	suite:combined	CREATE DYNAMIC TABLE t TARGET_LAG = '1 day' WAREHOUSE = w STARTED AS SELECT 1 a
+reject	reject	engine	suite:combined	CREATE PIPE p STARTED AS COPY INTO t FROM @s
+accept	accept	engine	suite:combined	SELECT * FROM t PIVOT(SUM(a) FOR b IN (ANY ORDER BY ALL))
+reject	reject	engine	suite:combined	SELECT * FROM t MATCH_RECOGNIZE(ORDER BY ALL PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	SELECT * FROM t MATCH_RECOGNIZE(ORDER BY a PATTERN (a) DEFINE a AS TRUE)
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v TABLES (t) METRICS (t.x AS SUM(a) OVER (ORDER BY ALL))
+reject	reject	engine	suite:combined	SELECT ALL FROM t
+reject	reject	engine	suite:combined	SELECT a FROM t ORDER BY ALL + 1
+reject	reject	engine	suite:combined	SELECT a FROM t ORDER BY (ALL)
+accept	accept	engine	suite:combined	DEFINE TASK t WHEN TRUE STARTED AS SELECT 1
+reject	reject	engine	suite:combined	DEFINE TASK t STARTED
+reject	reject	engine	suite:combined	DEFINE TASK t STARTED COMMENT = 'x' AS SELECT 1
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT IN (1) FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT AND TRUE FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT LIKE 'a' FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT BETWEEN 1 AND 2 FROM t
+reject	reject	engine	suite:combined	SELECT CASE WHEN a THEN t1.* END FROM t1
+accept	accept	engine	suite:combined	SELECT COALESCE(t1.*) FROM t1
+accept	accept	engine	suite:combined	SELECT offset.a FROM t
+accept	accept	engine	suite:combined	SELECT a, offset.a FROM t
+accept	accept	engine	suite:combined	SELECT NULL, offset.a.b v FROM t
+accept	accept	engine	suite:combined	SELECT offset FROM t
+accept	accept	engine	suite:combined	SELECT offset + 1 FROM t
+accept	accept	engine	suite:combined	SELECT 1 FROM offset.a
+accept	accept	engine	suite:combined	SELECT 1 FROM c, offset.rank
+accept	accept	engine	suite:combined	SELECT 1 FROM a offset
+accept	accept	engine	suite:combined	SELECT 1 FROM a offset WHERE TRUE
+accept	accept	engine	suite:combined	SELECT 1 FROM a offset PIVOT(SUM(a) FOR b IN (1))
+accept	accept	engine	suite:combined	SELECT 1 FROM a offset JOIN b ON TRUE
+accept	accept	engine	suite:combined	SELECT 1 FROM a offset, b
+reject	reject	engine	suite:combined	SELECT 1 FROM a offset 1
+accept	accept	engine	suite:combined	SELECT 1 FROM a offset 1 ROWS FETCH NEXT 1 ROWS ONLY
+accept	accept	engine	suite:combined	SELECT 1 FROM a WHERE offset.a = 1
+accept	accept	engine	suite:combined	SELECT 1 FROM a AS offset
+accept	accept	engine	suite:combined	SELECT 1 FROM a AT(OFFSET => 1) groups
+accept	accept	engine	suite:combined	SELECT 1 FROM a AT(OFFSET => 1) g MATCH_RECOGNIZE(ORDER BY a PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	SELECT 1 FROM a AT(OFFSET => 1) MATCH_RECOGNIZE(ORDER BY a PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	SELECT 1 FROM a groups
+reject	reject	engine	suite:combined	SELECT 1 FROM a rows
+accept	accept	engine	suite:combined	SELECT 1 FROM a range MATCH_RECOGNIZE(ORDER BY a PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	SELECT over FROM t
+accept	accept	engine	suite:combined	SELECT over, a FROM t
+reject	reject	engine	suite:combined	SELECT (a) over FROM t
+reject	reject	engine	suite:combined	SELECT (SELECT 1) over FROM t
+reject	reject	engine	suite:combined	SELECT (SELECT 1) over, GET(a, 1) FROM t
+reject	reject	engine	suite:combined	SELECT (a) over, GET(a, 1) FROM t
+reject	reject	engine	suite:combined	SELECT f(a) over, 1 FROM t
+reject	reject	engine	suite:combined	SELECT f(a) over FROM t
+reject	reject	engine	suite:combined	SELECT a over FROM t
+reject	reject	engine	suite:combined	SELECT 1 over, 2 FROM t
+reject	reject	engine	suite:combined	SELECT POSITION(a = b, c)
+reject	reject	engine	suite:combined	SELECT POSITION(a AND b, c)
+reject	reject	engine	suite:combined	SELECT POSITION(NOT a, c)
+accept	accept	engine	suite:combined	SELECT POSITION(a IS NULL, c)
+reject	reject	engine	suite:combined	SELECT POSITION(a LIKE 'b', c)
+reject	reject	engine	suite:combined	SELECT POSITION(a BETWEEN 1 AND 2, c)
+accept	accept	engine	suite:combined	SELECT POSITION(a || b, c)
+accept	accept	engine	suite:combined	SELECT POSITION(a + 1, c)
+accept	accept	engine	suite:combined	SELECT POSITION(a::INT, c)
+accept	accept	engine	suite:combined	SELECT POSITION(a COLLATE 'x', c)
+accept	accept	engine	suite:combined	SELECT POSITION((a = b), c)
+reject	reject	engine	suite:combined	SELECT POSITION(a < b, c)
+reject	reject	engine	suite:combined	SELECT POSITION(a OR b, c)
+reject	reject	engine	suite:combined	SELECT POSITION(a IN (1), c)
+reject	reject	engine	suite:combined	SELECT POSITION(a = b IN c)
+reject	reject	engine	suite:combined	SELECT POSITION(a AND b IN c)
+accept	accept	engine	suite:combined	SELECT POSITION(-a, c)
+reject	reject	engine	suite:combined	SELECT POSITION(PRIOR a, c)
+accept	accept	engine	suite:combined	SELECT POSITION(CASE WHEN a THEN b END, c)
+reject	reject	engine	suite:combined	SELECT POSITION(x -> 1, c)
+accept	accept	engine	suite:combined	SELECT POSITION(a, c = d)
+accept	accept	engine	suite:combined	SELECT POSITION('a' IN 'b' LIKE 'c')
+accept	accept	engine	suite:combined	SELECT POSITION('a' IN b AND c)
+accept	accept	engine	suite:combined	SELECT POSITION(a || 'x' IN c)
+accept	accept	engine	suite:combined	SELECT POSITION(a + 1 IN c OR d)
+accept	accept	engine	suite:combined	SELECT top:field FROM t
+accept	accept	engine	suite:combined	SELECT top FROM t
+accept	accept	engine	suite:combined	SELECT top, a FROM t
+accept	accept	engine	suite:combined	SELECT top.a FROM t
+accept	accept	engine	suite:combined	SELECT TOP a FROM t
+accept	accept	engine	suite:combined	SELECT TOP 5 a FROM t
+accept	accept	engine	suite:combined	SELECT TOP (5) a FROM t
+accept	accept	engine	suite:combined	SELECT top + 1 FROM t
+accept	accept	engine	suite:combined	SELECT TOP -1 a FROM t
+accept	accept	engine	suite:combined	SELECT top AS x FROM t
+accept	accept	engine	suite:combined	SELECT DISTINCT top FROM t
+accept	accept	engine	suite:combined	SELECT a, top FROM t
+reject	reject	engine	suite:combined	SELECT TOP ? a FROM t
+reject	reject	engine	suite:combined	SELECT TOP $v a FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v a FROM t
+accept	accept	engine	suite:combined	SELECT top::INT FROM t
+accept	accept	engine	suite:combined	SELECT top[0] FROM t
+accept	accept	engine	suite:combined	SELECT top = 1 FROM t
+accept	accept	engine	suite:combined	SELECT top(1) FROM t
+accept	accept	engine	suite:combined	SELECT {fn NOW()}
+reject	reject	engine	suite:combined	SELECT {FN CEILING(a) + 1}
+accept	accept	engine	suite:combined	SELECT {fn LCASE({fn UCASE('a')})}
+accept	accept	engine	suite:combined	SELECT {d '2020-01-01'}
+accept	accept	engine	suite:combined	SELECT {ts '2020-01-01 00:00:00'}
+accept	accept	engine	suite:combined	SELECT {t '10:00:00'}
+reject	reject	engine	suite:combined	SELECT {fn a}
+reject	reject	engine	suite:combined	SELECT {fn CURRENT_DATE}
+reject	reject	engine	suite:combined	SELECT { call p() }
+accept	accept	engine	suite:combined	{ call p(1) }
+reject	reject	engine	suite:combined	{call p}
+reject	reject	engine	suite:combined	{? = call p(1)}
+accept	accept	engine	suite:combined	SELECT * FROM {oj a LEFT OUTER JOIN b ON a.x = b.x}
+accept	accept	engine	suite:combined	SELECT {fn CONVERT(123, SQL_VARCHAR)}
+accept	accept	engine	suite:combined	SELECT {fn CONVERT(123, VARCHAR)}
+accept	accept	engine	suite:combined	SELECT CONVERT(123, SQL_VARCHAR)
+accept	accept	engine	suite:combined	SELECT {fn TIMESTAMPDIFF(SQL_TSI_DAY, a, b)}
+accept	accept	engine	suite:combined	SELECT {fn EXTRACT(YEAR FROM a)}
+reject	reject	engine	suite:combined	SELECT {fn x.f(1)}
+reject	reject	engine	suite:combined	SELECT {fn f(1) OVER ()}
+reject	reject	engine	suite:combined	SELECT {interval '1' DAY}
+accept	accept	engine	suite:combined	SELECT f(SELECT 1)
+reject	reject	engine	suite:combined	SELECT f(x => SELECT 1)
+accept	accept	engine	suite:combined	SELECT f(SELECT 1, 2)
+reject	reject	engine	suite:combined	SELECT f(1, SELECT 1)
+reject	reject	engine	suite:combined	SELECT f(x => SELECT a FROM t WHERE b, y => 2)
+reject	reject	engine	suite:combined	SELECT f(x => WITH a AS (SELECT 1) SELECT * FROM a)
+accept	accept	engine	suite:combined	SELECT f(SELECT 1 UNION SELECT 2)
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(f(SELECT 1))
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(f(x => SELECT 1))
+accept	accept	engine	suite:combined	SELECT ARRAY(SELECT 1)
+reject	reject	engine	suite:combined	SELECT f(x => VALUES (1))
+reject	reject	engine	suite:combined	SELECT CAST(SELECT 1 AS INT)
+accept	accept	engine	suite:combined	CALL p(SELECT 1)
+accept	accept	engine	suite:combined	CALL p(x => SELECT 1)
+accept	accept	engine	suite:combined	SELECT * FROM a JOIN b USING (a.x)
+reject	reject	engine	suite:combined	SELECT * FROM a JOIN b USING (a.b.x, y)
+accept	accept	engine	suite:combined	SELECT * FROM a ASOF JOIN b MATCH_CONDITION (a.x > b.x) USING (a.y)
+reject	reject	engine	suite:combined	SELECT * FROM a JOIN b USING (x) AS c
+accept	accept	engine	suite:combined	SELECT * FROM (VALUES (0) foo(bar))
+accept	accept	engine	suite:combined	SELECT * FROM (VALUES (0) foo)
+accept	accept	engine	suite:combined	SELECT * FROM (VALUES (0) AS foo(bar))
+accept	accept	engine	suite:combined	SELECT * FROM (VALUES (0), (1) foo(bar) JOIN x)
+accept	accept	engine	suite:combined	SELECT * FROM VALUES (0) foo(bar)
+reject	reject	engine	suite:combined	SELECT * FROM (SELECT 1 foo(bar))
+reject	reject	engine	suite:combined	VALUES (0) foo(bar)
+reject	reject	engine	suite:combined	SELECT * FROM (TABLE a b)
+accept	accept	engine	suite:combined	SELECT MODEL(a)!predict(1)
+accept	accept	engine	suite:combined	SELECT MODEL(a, V1)!predict(1)
+accept	accept	engine	suite:combined	SELECT MODEL(a.b.c, V1)!predict(1):x::INT
+reject	reject	engine	suite:combined	SELECT MODEL(a, VERSION V1)!predict(1)
+reject	reject	engine	suite:combined	SELECT MODEL(a, 'V1')!predict(1)
+accept	accept	engine	suite:combined	SELECT MODEL(a, V1)
+accept	accept	engine	suite:combined	SELECT MODEL(a, LAST)!predict(*)
+reject	reject	engine	suite:combined	SELECT f(a)!predict(1)
+accept	accept	engine	suite:combined	SELECT a!b(1)
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(MODEL(a, V1)!explain(1))
+accept	accept	engine	suite:combined	SELECT MODEL(a, V1)!predict(1) OVER (PARTITION BY a)
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(MODEL(a, V1)!explain(1) OVER (PARTITION BY a))
+accept	accept	engine	suite:combined	CALL MODEL(a, V1)!p(1)
+accept	accept	engine	suite:combined	SELECT MODEL(IDENTIFIER('a'), V1)!p(1)
+reject	reject	engine	suite:combined	SELECT IDENTIFIER('a')!p(1)
+accept	accept	engine	suite:combined	UPDATE t FROM s SET a = 1
+accept	accept	engine	suite:combined	UPDATE t FROM s SET a = 1 WHERE b
+reject	reject	engine	suite:combined	UPDATE t FROM s SET a = 1 FROM u
+accept	accept	engine	suite:combined	UPDATE t x FROM (SELECT 1) s SET a = 1
+accept	accept	engine	suite:combined	UPDATE t SET a = 1 FROM s
+accept	accept	engine	suite:combined	UPDATE t FROM s, u SET a = 1
+reject	reject	engine	suite:combined	UPDATE FROM s SET a = 1
+accept	accept	engine	suite:combined	MERGE INTO x USING ((SELECT 1)) s ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING (SELECT 1) ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING (VALUES (1)) s ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING VALUES (1) s ON a WHEN MATCHED THEN DELETE
+reject	reject	engine	suite:combined	MERGE INTO x USING a JOIN b ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING TABLE(f()) s ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING @st s ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING DIRECTORY(@st) s ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	MERGE INTO x USING a CHANGES(INFORMATION => DEFAULT) s ON a WHEN MATCHED THEN DELETE
+accept	accept	engine	suite:combined	SELECT a FROM x WHERE EXISTS (WITH p AS PROCEDURE() RETURNS TABLE() LANGUAGE SQL AS 'x' CALL p())
+accept	accept	engine	suite:combined	SELECT * FROM (WITH p AS PROCEDURE() RETURNS TABLE() LANGUAGE SQL AS 'x' CALL p())
+reject	reject	engine	suite:combined	SELECT * FROM (CALL p())
+reject	reject	engine	suite:combined	SELECT EXISTS (CALL p())
+reject	reject	engine	suite:combined	SELECT (CALL p())
+reject	reject	engine	suite:combined	SELECT a IN (CALL p())
+accept	accept	engine	suite:combined	CREATE ALERT a SCHEDULE = '1 minute' IF (EXISTS (CALL p())) THEN CALL q()
+accept	accept	engine	suite:combined	CREATE ALERT a SCHEDULE = '1 minute' IF (EXISTS (SHOW TABLES)) THEN CALL q()
+accept	accept	engine	suite:combined	CREATE ALERT a SCHEDULE = '1 minute' IF (EXISTS (WITH p AS PROCEDURE() RETURNS TABLE() LANGUAGE SQL AS 'x' CALL p())) THEN CALL q()
+accept	accept	engine	suite:combined	SELECT * FROM (SHOW TABLES)
+reject	reject	engine	suite:combined	SELECT EXISTS (SHOW TABLES)
+accept	accept	engine	suite:combined	SELECT * FROM t UNPIVOT (a FOR m IN (b, c)) MATCH_RECOGNIZE (PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	SELECT * FROM t PIVOT (SUM(a) FOR m IN (b, c)) MATCH_RECOGNIZE (PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	SELECT * FROM t PIVOT (SUM(a) FOR m IN (b, c)) UNPIVOT (a FOR m IN (b, c))
+accept	accept	engine	suite:combined	SELECT * FROM t UNPIVOT (a FOR m IN (b, c)) PIVOT (SUM(a) FOR m IN (b, c)) p
+accept	accept	engine	suite:combined	SELECT * FROM t UNPIVOT (a FOR m IN (b, c)) SAMPLE (10)
+reject	reject	engine	suite:combined	SELECT * FROM t SAMPLE (10) PIVOT (SUM(a) FOR m IN (b, c))
+accept	accept	engine	suite:combined	SELECT * FROM t UNPIVOT (a FOR m IN (b, c)) x MATCH_RECOGNIZE (PATTERN (a) DEFINE a AS TRUE)
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(INPUT_DATA => 'x', TIMESTAMP_COLNAME => 'd')
+accept	accept	engine	suite:combined	CREATE OR REPLACE SNOWFLAKE.ML.FORECAST IF NOT EXISTS a.b.m(INPUT_DATA => SYSTEM$REFERENCE('TABLE', 't')) COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE OR REPLACE SNOWFLAKE.ML.FORECAST m() WITH TAG (a = 'b') COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE OR REPLACE SNOWFLAKE.ML.FORECAST m() TAG (a = 'b')
+reject	reject	engine	suite:combined	CREATE OR REPLACE SNOWFLAKE.ML.FORECAST m
+accept	accept	engine	suite:combined	CREATE OR REPLACE FORECAST m()
+accept	accept	engine	suite:combined	CREATE FORECAST m(1)
+accept	accept	engine	suite:combined	CREATE foo.bar m(1)
+accept	accept	engine	suite:combined	CREATE a.b.c m(1)
+accept	accept	engine	suite:combined	CREATE a.b.c m(TABLE(t))
+accept	accept	engine	suite:combined	CREATE a.b.c m(TABLE(SELECT 1))
+accept	accept	engine	suite:combined	CREATE a.b.c m({'a': 1})
+accept	accept	engine	suite:combined	CREATE a.b.c m(SELECT 1)
+accept	accept	engine	suite:combined	CREATE a.b.c m() foo = 1
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.CORE.BUDGET IF NOT EXISTS b()
+accept	accept	engine	suite:combined	DROP SNOWFLAKE.ML.FORECAST m
+accept	accept	engine	suite:combined	DROP SNOWFLAKE.ML.FORECAST IF EXISTS a.b.m
+accept	accept	engine	suite:combined	DROP a.b.c m
+accept	accept	engine	suite:combined	DROP FORECAST m
+accept	accept	engine	suite:combined	DROP foo.bar m
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m RENAME TO n
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST IF EXISTS m SET COMMENT = 'x'
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m UNSET COMMENT
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m SET TAG a = 'x'
+accept	accept	engine	suite:combined	SHOW SNOWFLAKE.ML.FORECAST
+accept	accept	engine	suite:combined	SHOW SNOWFLAKE.ML.FORECAST INSTANCES
+accept	accept	engine	suite:combined	SHOW SNOWFLAKE.ML.FORECAST LIKE 'x' IN SCHEMA a
+accept	accept	engine	suite:combined	SHOW a.b.c INSTANCES IN ACCOUNT
+accept	accept	engine	suite:combined	GRANT SNOWFLAKE.ML.FORECAST ROLE m!mladmin TO ROLE r
+accept	accept	engine	suite:combined	GRANT CREATE SNOWFLAKE.ML.FORECAST ON SCHEMA s TO ROLE r
+accept	accept	engine	suite:combined	GRANT USAGE ON SNOWFLAKE.ML.FORECAST m TO ROLE r
+accept	accept	engine	suite:combined	CREATE TASK t SCHEDULE = '1 minute' AS CREATE OR REPLACE SNOWFLAKE.ML.FORECAST m(a => 1)
+accept	accept	engine	suite:combined	CREATE CORTEX AGENT a MODEL = 'x' PROMPT = 'y'
+accept	accept	engine	suite:combined	CREATE CORTEX AGENT a
+accept	accept	engine	suite:combined	CREATE CORTEX AGENT a FOO = 1
+accept	accept	engine	suite:combined	CREATE OR REPLACE AGENT a FROM SPECIFICATION 'x'
+accept	accept	engine	suite:combined	DROP CORTEX AGENT a
+accept	accept	engine	suite:combined	ALTER CORTEX AGENT a SET COMMENT = 'x'
+accept	accept	engine	suite:combined	SHOW CORTEX AGENTS
+accept	accept	engine	suite:combined	DESCRIBE CORTEX AGENT a
+accept	accept	engine	suite:combined	GRANT USAGE ON CORTEX AGENT a TO ROLE r
+accept	accept	engine	suite:combined	GRANT USAGE ON AGENT a TO ROLE r
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE INTELLIGENCE IF NOT EXISTS a
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE INTELLIGENCE a
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a ADD AGENT b.c.d
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a DROP AGENT b
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a SET COMMENT = 'x'
+accept	accept	engine	suite:combined	SHOW SNOWFLAKE INTELLIGENCES
+accept	accept	engine	suite:combined	DROP SNOWFLAKE INTELLIGENCE a
+accept	accept	engine	suite:combined	DESCRIBE SNOWFLAKE INTELLIGENCE a
+accept	accept	engine	suite:combined	GRANT USAGE ON SNOWFLAKE INTELLIGENCE a TO ROLE r
+accept	accept	engine	suite:combined	GRANT CREATE SNOWFLAKE INTELLIGENCE ON ACCOUNT TO ROLE r
+accept	accept	engine	suite:combined	CREATE ADAPTIVE WAREHOUSE w
+accept	accept	engine	suite:combined	CREATE OR REPLACE ADAPTIVE WAREHOUSE IF NOT EXISTS w WITH MAX_QUERY_PERFORMANCE_LEVEL = MEDIUM QUERY_THROUGHPUT_MULTIPLIER = 2 COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE INTERACTIVE WAREHOUSE w
+accept	accept	engine	suite:combined	CREATE OR REPLACE INTERACTIVE WAREHOUSE w TABLES (a, b) WAREHOUSE_SIZE = 'XSMALL'
+accept	accept	engine	suite:combined	CREATE INLINE PROCEDURE p() RETURNS INT LANGUAGE SQL AS 'x'
+accept	accept	engine	suite:combined	CREATE INLINE FUNCTION p() RETURNS INT AS 'x'
+accept	accept	engine	suite:combined	CREATE SECURE INLINE PROCEDURE p() RETURNS INT LANGUAGE SQL AS 'x'
+accept	accept	engine	suite:combined	CREATE TEMPORARY INLINE PROCEDURE p() RETURNS INT LANGUAGE SQL AS 'x'
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY TABLE t (a INT)
+accept	accept	engine	suite:combined	CREATE SCOPED TEMP TABLE t (a INT)
+reject	reject	engine	suite:combined	CREATE SCOPED TABLE t (a INT)
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY VIEW v AS SELECT 1
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY STAGE v
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY FILE FORMAT f TYPE = CSV
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY PROCEDURE f() RETURNS INT LANGUAGE SQL AS '1'
+accept	accept	engine	suite:combined	EXECUTE EXPERIMENT a.b.c
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a TYPE = 'X' FROM SPECIFICATION $$a$$
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a TYPE = 'X'
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a FROM SPECIFICATION $$a$$
+reject	reject	engine	suite:combined	CREATE EXPERIMENT a FROM SPECIFICATION 'a' COMMENT = 'x'
+accept	accept	engine	suite:combined	DROP DATASET IF EXISTS a.b
+accept	accept	engine	suite:combined	ALTER DATASET a ADD VERSION 'v1' FROM (SELECT 1)
+accept	accept	engine	suite:combined	ALTER DATASET a DROP VERSION 'v1'
+accept	accept	engine	suite:combined	GRANT MONITOR ON AI GATEWAY SNOWFLAKE TO ROLE r
+accept	accept	engine	suite:combined	USE APPLICATION a
+accept	accept	engine	suite:combined	USE APPLICATION PACKAGE a
+reject	reject	engine	suite:combined	USE NAMESPACE a
+accept	accept	engine	suite:combined	GRANT SELECT ON VIEW a TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	GRANT USAGE ON SCHEMA a TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	GRANT REFERENCE_USAGE ON DATABASE a TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	REVOKE SELECT ON VIEW a FROM SHARE IN APPLICATION PACKAGE p
+reject	reject	engine	suite:combined	GRANT DATABASE ROLE r TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE a ENABLE PRIVATELINK
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE a DISABLE PRIVATELINK
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE a AUTHORIZE PRIVATELINK CONNECTIONS = ('a', 'b')
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE a REVOKE PRIVATELINK CONNECTIONS = ('a')
+accept	accept	engine	suite:combined	SHOW PRIVATELINK CONNECTIONS IN POSTGRES INSTANCE a
+reject	reject	engine	suite:combined	SHOW PRIVATELINK CONNECTIONS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE OR REPLACE TABLE t (a INT) IGNORE GRANTS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE OR REPLACE TABLE t (a INT) COPY GRANTS
+accept	accept	engine	suite:combined	CREATE OR REPLACE VIEW v IGNORE GRANTS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE OR REPLACE VIEW v (a) IGNORE GRANTS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE OR REPLACE FUNCTION f() IGNORE GRANTS RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE OR REPLACE FUNCTION f() COPY GRANTS RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE OR REPLACE PROCEDURE f() IGNORE GRANTS RETURNS INT LANGUAGE SQL AS '1'
+accept	accept	engine	suite:combined	CREATE OR REPLACE MATERIALIZED VIEW v IGNORE GRANTS (a) AS SELECT a FROM t
+accept	accept	engine	suite:combined	CREATE OR REPLACE MATERIALIZED VIEW v COPY GRANTS (a) AS SELECT a FROM t
+accept	accept	engine	suite:combined	CREATE OR REPLACE VIEW v COPY GRANTS (a) AS SELECT a FROM t
+accept	accept	engine	suite:combined	CREATE OR REPLACE VIEW v IGNORE GRANTS (a) AS SELECT a FROM t
+accept	accept	engine	suite:combined	CREATE OR REPLACE EXTERNAL TABLE t LOCATION = @s FILE_FORMAT = (TYPE = CSV) IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE OR REPLACE DYNAMIC TABLE t IGNORE GRANTS TARGET_LAG = '1 day' WAREHOUSE = w AS SELECT 1 a
+accept	accept	engine	suite:combined	CREATE OR REPLACE STREAM s IGNORE GRANTS ON TABLE t
+accept	accept	engine	suite:combined	CREATE OR REPLACE TABLE t CLONE u IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE OR REPLACE TABLE t LIKE u IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IF NOT EXISTS COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE TABLE t IF NOT EXISTS (a INT)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TEMPORARY TABLE t (a INT) ON COMMIT PRESERVE ROWS
+accept	accept	engine	suite:combined	CREATE TEMPORARY TABLE t ON COMMIT PRESERVE ROWS AS SELECT 1 a
+accept	accept	engine	suite:combined	CREATE TEMPORARY TABLE t LIKE u ON COMMIT PRESERVE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a))
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a), g ON (a) EXPECTATION e (VALUE = 0))
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) DATA_METRIC_SCHEDULE = '5 MINUTE'
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) DATA_METRIC_SCHEDULE = '5 MINUTE' WITH DATA METRIC FUNCTION (f ON (a))
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a)) COMMENT = 'x'
+reject	reject	engine	suite:combined	CREATE TABLE t (a INT) DATA METRIC FUNCTION (f ON (a))
+accept	accept	engine	suite:combined	CREATE VIEW v WITH DATA METRIC FUNCTION (f ON (a)) AS SELECT 1 a
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON ()
+reject	reject	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON (TABLE ())
+accept	accept	engine	suite:combined	ALTER SCHEMA s DROP DATA METRIC FUNCTION f ON ()
+accept	accept	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a, a -> a IN ('x'))
+accept	accept	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a, a -> a IN ('x')) EXPECTATION e (VALUE = 0)
+accept	accept	engine	suite:combined	ALTER TABLE t DROP DATA METRIC FUNCTION f ON (a, a -> a IN ('x'))
+accept	accept	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a, TABLE(u(b)))
+reject	reject	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a -> TRUE)
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) NOT ENFORCED NOVALIDATE NORELY
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENFORCED VALIDATE RELY
+reject	reject	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) VALIDATE
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENABLE VALIDATE
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENABLE NOVALIDATE
+reject	reject	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) NOVALIDATE
+reject	reject	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) RELY VALIDATE
+reject	reject	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) VALIDATE RELY
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENFORCED VALIDATE NORELY
+accept	accept	engine	suite:combined	ALTER TABLE t ALTER CONSTRAINT c ENFORCED VALIDATE RELY
+reject	reject	engine	suite:combined	ALTER TABLE t ALTER CONSTRAINT c VALIDATE
+accept	accept	engine	suite:combined	ALTER TABLE t ALTER CONSTRAINT c NORELY
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT PRIMARY KEY ENABLE ENFORCED VALIDATE RELY)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT PRIMARY KEY NOT ENFORCED ENABLE)
+accept	accept	engine	suite:combined	SELECT `a`
+accept	accept	engine	suite:combined	SELECT 1 AS `a`
+reject	reject	engine	suite:combined	SELECT a`b
+reject	reject	engine	suite:combined	SELECT `
+reject	reject	engine	suite:combined	SELECT ``
+accept	accept	engine	suite:combined	SELECT `a`.`b` FROM `c`
+reject	reject	engine	suite:combined	SELECT 1 AS _
+reject	reject	engine	suite:combined	SELECT _ FROM t
+accept	accept	engine	suite:combined	SELECT _a FROM t
+accept	accept	engine	suite:combined	SELECT __ FROM t
+accept	accept	engine	suite:combined	SELECT _1 FROM t
+accept	accept	engine	suite:combined	SELECT _$ FROM t
+reject	reject	engine	suite:combined	SELECT t._ FROM t
+reject	reject	engine	suite:combined	SELECT * FROM _
+reject	reject	engine	suite:combined	SELECT a:_ FROM t
+accept	accept	engine	suite:combined	SELECT a:_b FROM t
+reject	reject	engine	suite:combined	LET _ := 1
+accept	accept	engine	suite:combined	PUT file:///tmp/a--b"c.csv @stg
+accept	accept	engine	suite:combined	PUT file://a.csv @stg;
+accept	accept	engine	suite:combined	LIST @stg/a--b
+accept	accept	engine	suite:combined	LIST @stg/a//b
+accept	accept	engine	suite:combined	LIST @stg/a/*b*/
+reject	reject	engine	suite:combined	LIST @stg/a'b
+reject	reject	engine	suite:combined	LIST @stg/a(b)
+reject	reject	engine	suite:combined	LIST @stg/a,b
+accept	accept	engine	suite:combined	LIST '@stg/a--b'
+accept	accept	engine	suite:combined	SELECT * FROM @stg/a--b
+accept	accept	engine	suite:combined	SELECT * FROM @stg/a(FILE_FORMAT => 'f')
+accept	accept	engine	suite:combined	SELECT * FROM @stg/a/*c*/
+accept	accept	engine	suite:combined	SELECT 1 FROM t WHERE a = 1 // c
+reject	reject	engine	suite:combined	SELECT 1 # c
+accept	accept	engine	suite:combined	SELECT 5%2, 5%$1
+accept	accept	engine	suite:combined	SELECT a%b FROM t
+reject	reject	engine	suite:combined	SELECT %b FROM t
+reject	reject	engine	suite:combined	SELECT %s
+reject	reject	engine	suite:combined	SELECT %(x)s
+accept	accept	engine	suite:combined	SELECT 'a%s'
+reject	reject	engine	suite:combined	SELECT * FROM t WHERE a = %s
+reject	reject	engine	suite:combined	SELECT * FROM t WHERE a = %(x)s
+reject	reject	engine	suite:combined	SELECT {{ x }}
+reject	reject	engine	suite:combined	SELECT * FROM {{ x }}
+reject	reject	engine	suite:combined	SELECT <% x %>
+reject	reject	engine	suite:combined	SELECT &x
+reject	reject	engine	suite:combined	SELECT &{x}
+accept	accept	engine	suite:combined	SELECT $x, $1, $$a$$, $x.y
+reject	reject	engine	suite:combined	SELECT 0x1F, 1e5, 1., .5, 1e, 1.e5
+accept	accept	engine	suite:combined	SELECT 1_000
+accept	accept	engine	suite:combined	SELECT 1a
+accept	accept	engine	suite:combined	SELECT 1 a1, 1a1 FROM t
+accept	accept	engine	suite:combined	SELECT X'ab', x'AB', b'01', N'x', E'x', R'x'
+reject	reject	engine	suite:combined	SELECT "ａ", ａ FROM t
+reject	reject	engine	suite:combined	SELECT é FROM t
+reject	reject	engine	suite:combined	SELECT 名前 FROM 表
+reject	reject	engine	suite:combined	SELECT “a”
+accept	accept	engine	suite:combined	SELECT ''''
+reject	reject	engine	suite:combined	SELECT 'a' 'b'
+reject	reject	engine	suite:combined	SELECT /* /* a */ */ 1
+reject	reject	engine	suite:combined	SELECT /* a
+accept	accept	engine	suite:combined	SELECT 1 ; ;
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b/a.csv
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b/a.csv FILE_FORMAT = (TYPE = CSV)
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b/a/ FILES = ('x')
+reject	reject	engine	suite:combined	COPY INTO t FROM gcs://b/a.csv
+reject	reject	engine	suite:combined	COPY INTO t FROM azure://b/a.csv
+reject	reject	engine	suite:combined	COPY INTO t FROM https://b/a.csv
+accept	accept	engine	suite:combined	COPY INTO t FROM 's3://b/a.csv'
+accept	accept	engine	suite:combined	COPY INTO s3://b/a.csv FROM t
+accept	accept	engine	suite:combined	COPY INTO 's3://b/a.csv' FROM t
+accept	accept	engine	suite:combined	COPY INTO t FROM (SELECT $1 FROM s3://b/a.csv)
+accept	accept	engine	suite:combined	CREATE STAGE s URL = s3://b/a
+accept	accept	engine	suite:combined	CREATE STAGE s URL = 's3://b/a'
+accept	accept	engine	suite:combined	SET (a, b) = (SELECT 1, 2)
+accept	accept	engine	suite:combined	SET (a, b) = (SELECT 1, 2 FROM t)
+accept	accept	engine	suite:combined	SET (a, b) = ((SELECT 1), 2)
+accept	accept	engine	suite:combined	SET a = (SELECT 1)
+accept	accept	engine	suite:combined	SET (a, b) = (1, 2)
+accept	accept	engine	suite:combined	SET (a) = (1)
+accept	accept	engine	suite:combined	SET (a) = (SELECT 1)
+reject	reject	engine	suite:combined	SET a = SELECT 1
+reject	reject	engine	suite:combined	SET (a, b) = SELECT 1, 2
+accept	accept	engine	suite:combined	SET (a, b) = (WITH x AS (SELECT 1) SELECT * FROM x)
+accept	accept	engine	suite:combined	SET (a, b) = (SELECT 1, 2 UNION SELECT 3, 4)
+reject	reject	engine	suite:combined	SET (a, b) = (VALUES (1, 2))
+accept	accept	engine	suite:combined	SET (a, b) = ((SELECT 1, 2))
+reject	reject	engine	suite:combined	SET a = 1, b = 2
+accept	accept	engine	suite:combined	SELECT * FROM x ASOF JOIN y LIMIT MATCH_CONDITION (x.a > y.a)
+accept	accept	engine	suite:combined	SELECT * FROM x ASOF JOIN y OFFSET MATCH_CONDITION (x.a > y.a)
+accept	accept	engine	suite:combined	SELECT * FROM x ASOF JOIN y FETCH MATCH_CONDITION (x.a > y.a)
+accept	accept	engine	suite:combined	SELECT * FROM x ASOF JOIN y z MATCH_CONDITION (x.a > y.a)
+accept	accept	engine	suite:combined	SELECT * FROM x JOIN y LIMIT ON x.a = y.a
+reject	reject	engine	suite:combined	SELECT * FROM x LIMIT ON
+accept	accept	engine	suite:combined	SELECT * FROM x LIMIT JOIN y
+accept	accept	engine	suite:combined	SELECT * FROM x OFFSET JOIN y
+accept	accept	engine	suite:combined	SELECT * FROM x OFFSET
+accept	accept	engine	suite:combined	SELECT * FROM x LIMIT
+accept	accept	engine	suite:combined	SELECT * FROM x AS LIMIT
+accept	accept	engine	suite:combined	SELECT * FROM x AS OFFSET
+accept	accept	engine	suite:combined	SELECT * FROM x AS LIMIT LIMIT 1
+accept	accept	engine	suite:combined	SELECT 1 LIMIT
+accept	accept	engine	suite:combined	SELECT 1 AS LIMIT
+accept	accept	engine	suite:combined	SELECT 1 OFFSET
+accept	accept	engine	suite:combined	SELECT 1 LIMIT FROM t
+accept	accept	engine	suite:combined	SELECT 1 OFFSET FROM t
+accept	accept	engine	suite:combined	DECLARE a INT; BEGIN RETURN 1; END
+accept	accept	engine	suite:combined	BEGIN ATOMIC SELECT 1; END
+accept	accept	engine	suite:combined	BEGIN ATOMIC LET r RESULTSET := (SELECT 1); RETURN TABLE(r); END
+reject	reject	engine	suite:combined	BEGIN NOT ATOMIC SELECT 1; END
+accept	accept	engine	suite:combined	DECLARE x INT; BEGIN ATOMIC RETURN 1; END
+accept	accept	engine	suite:combined	SELECT * FROM (a)  c
+accept	accept	engine	suite:combined	SELECT * FROM (a JOIN b)
+accept	accept	engine	suite:combined	SELECT * FROM ((SELECT 1) a)
+accept	accept	engine	suite:combined	SELECT * FROM a CROSS JOIN (b) c
+reject	reject	engine	suite:combined	PUT file:///tmp/a;b @s
+reject	reject	engine	suite:combined	PUT file:///tmp/a;SELECT 1
+reject	reject	engine	suite:combined	PUT file:///tmp/a,b @s
+reject	reject	engine	suite:combined	PUT file:///tmp/a(b) @s
+reject	reject	engine	suite:combined	PUT file:///tmp/a'b @s
+accept	accept	engine	suite:combined	PUT file:///tmp/a"b @s
+reject	reject	engine	suite:combined	PUT file:///tmp/a"b c" @s
+accept	accept	engine	suite:combined	PUT file:///tmp/a%b=c&d#e @s
+accept	accept	engine	suite:combined	PUT file:///tmp/a/*b*/ @s
+reject	reject	engine	suite:combined	PUT file:///tmp/a@s
+reject	reject	engine	suite:combined	PUT file:///tmp/é @s
+accept	accept	engine	suite:combined	PUT file:// @s
+reject	reject	engine	suite:combined	PUT file:/a @s
+reject	reject	engine	suite:combined	PUT FILE:///a @s
+reject	reject	engine	suite:combined	PUT File:///a @s
+reject	reject	engine	suite:combined	PUT "file:///a b" @s
+reject	reject	engine	suite:combined	GET @s file:///tmp/a)
+accept	accept	engine	suite:combined	SELECT file:a FROM t
+reject	reject	engine	suite:combined	SELECT x:/a
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://b/a,b
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://b/a'b
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b/a--b
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b/a/*b
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b/a//b
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://b
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://
+accept	accept	engine	suite:combined	COPY INTO t FROM S3://b/a
+reject	reject	engine	suite:combined	COPY INTO t FROM s3gov://b/a
+reject	reject	engine	suite:combined	COPY INTO t FROM s3china://b/a
+reject	reject	engine	suite:combined	COPY INTO t FROM s3compat://b/a
+reject	reject	engine	suite:combined	COPY INTO t FROM gs://b/a
+accept	accept	engine	suite:combined	COPY INTO t FROM file:///a
+reject	reject	engine	suite:combined	COPY INTO t FROM "s3://b/a"
+reject	reject	engine	suite:combined	COPY INTO t FROM s3 ://b/a
+accept	accept	engine	suite:combined	COPY INTO t (a) FROM s3://b/a PATTERN = 'x'
+accept	accept	engine	suite:combined	COPY INTO t FROM (SELECT $1 FROM s3://b/a) FILE_FORMAT = (TYPE = CSV)
+accept	accept	engine	suite:combined	COPY INTO t FROM (SELECT $1 FROM s3://b/a )
+accept	accept	engine	suite:combined	COPY INTO t FROM (SELECT $1 FROM s3://b/a x)
+accept	accept	engine	suite:combined	SELECT * FROM s3://b/a
+accept	accept	engine	suite:combined	SELECT * FROM s3://b/a (FILE_FORMAT => 'x')
+accept	accept	engine	suite:combined	SELECT * FROM s3://b/a(FILE_FORMAT => 'x')
+accept	accept	engine	suite:combined	SELECT * FROM file:///a
+accept	accept	engine	suite:combined	LIST s3://b/a
+accept	accept	engine	suite:combined	LIST 's3://b/a'
+accept	accept	engine	suite:combined	CREATE EXTERNAL TABLE t LOCATION = s3://b/a FILE_FORMAT = (TYPE = CSV)
+accept	accept	engine	suite:combined	CREATE STAGE s URL = s3://b/a CREDENTIALS = (AWS_KEY_ID = 'x')
+reject	reject	engine	suite:combined	CREATE STAGE s URL = gcs://b/a
+reject	reject	engine	suite:combined	CREATE STAGE s URL = https://b/a
+reject	reject	engine	suite:combined	CREATE STAGE s URL = azure://b/a--b COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE STAGE s URL = s3://b/a//b COMMENT = 'x'
+accept	accept	engine	suite:combined	COPY FILES INTO s3://b/a FROM @s
+reject	reject	engine	suite:combined	UNLOAD
+reject	reject	engine	suite:combined	SELECT f(s3://a)
+reject	reject	engine	suite:combined	SELECT {a: 1}
+reject	reject	engine	suite:combined	SELECT "x"://a
+reject	reject	engine	suite:combined	SELECT f(@st/a, 1) FROM TABLE(g(@st/a))
+reject	reject	engine	suite:combined	SELECT * FROM TABLE(f(1, g(@st/a)))
+accept	accept	engine	suite:combined	SELECT * FROM TABLE(f(@st/a)) t, TABLE(f(@st/b))
+accept	accept	engine	suite:combined	SELECT f(g(@st))
+reject	reject	engine	suite:combined	SELECT f(g(@st/a))
+reject	reject	engine	suite:combined	CALL p(f(@st/a))
+accept	accept	engine	suite:combined	CALL p(f(@st), 1)
+accept	accept	engine	suite:combined	CALL p('x', @st/a/b.csv)
+reject	reject	engine	suite:combined	SELECT m!predict(@st/a)
+reject	reject	engine	suite:combined	SELECT f(@st/, 1)
+accept	accept	engine	suite:combined	SELECT f(ALL @st)
+accept	accept	engine	suite:combined	SELECT f(@st):x::INT
+accept	accept	engine	suite:combined	SELECT f(@st::VARCHAR, 1)
+reject	reject	engine	suite:combined	SELECT f(@st AS x)
+accept	accept	engine	suite:combined	SELECT f(@st, x => 1)
+accept	accept	engine	suite:combined	SELECT f(@st) WITHIN GROUP (ORDER BY a)
+reject	reject	engine	suite:combined	SELECT f(@st IGNORE NULLS)
+accept	accept	engine	suite:combined	SELECT f(@st:a)
+accept	accept	engine	suite:combined	SELECT f(@st[0])
+reject	reject	engine	suite:combined	SELECT f(@st COLLATE 'x')
+reject	reject	engine	suite:combined	SELECT f(@st = 1)
+accept	accept	engine	suite:combined	SELECT f(@a.b.c.d)
+accept	accept	engine	suite:combined	SELECT f(@"a".b)
+accept	accept	engine	suite:combined	SELECT f(@a."b", 1)
+accept	accept	engine	suite:combined	SELECT f(@"a"."b".c, 1)
+accept	accept	engine	suite:combined	SELECT f(@a.b."c" , 1)
+accept	accept	engine	suite:combined	SELECT f(@"a")
+accept	accept	engine	suite:combined	SELECT f(@"a" )
+accept	accept	engine	suite:combined	SELECT f(@"a" , 1)
+accept	accept	engine	suite:combined	SELECT f(@"a",1)
+reject	reject	engine	suite:combined	SELECT f(@'a')
+accept	accept	engine	suite:combined	SELECT * FROM @"a"
+accept	accept	engine	suite:combined	SELECT * FROM @"a"/b
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@"a")
+accept	accept	engine	suite:combined	SELECT * FROM DIRECTORY(@"a" )
+accept	accept	engine	suite:combined	CALL p(@"a")
+accept	accept	engine	suite:combined	SELECT f(@?)
+accept	accept	engine	suite:combined	SELECT IFF(@st, 1, 2)
+reject	reject	engine	suite:combined	SELECT CAST(@st AS VARCHAR)
+accept	accept	engine	suite:combined	SELECT COALESCE(@st, 1)
+reject	reject	engine	suite:combined	SELECT EXTRACT(day FROM @st)
+reject	reject	engine	suite:combined	SELECT DATE_PART(day, @st)
+accept	accept	engine	suite:combined	SELECT TRIM(@st)
+accept	accept	engine	suite:combined	SELECT LEFT(@st, 1)
+accept	accept	engine	suite:combined	SELECT COUNT(@st)
+accept	accept	engine	suite:combined	SELECT a FROM t WHERE f(@st) = 1 ORDER BY f(@st)
+accept	accept	engine	suite:combined	INSERT INTO t VALUES (f(@st))
+accept	accept	engine	suite:combined	SELECT IDENTIFIER('f')(@st)
+accept	accept	engine	suite:combined	SELECT f(@%"a")
+accept	accept	engine	suite:combined	SELECT f(@~ , 1)
+reject	reject	engine	suite:combined	SELECT f(@~/a, 1)
+accept	accept	engine	suite:combined	SELECT CURRENT_TIMESTAMP(@st)
+reject	reject	engine	suite:combined	SELECT f(@st)(1)
+reject	reject	engine	suite:combined	SELECT POSITION(@st IN 'a')
+reject	reject	engine	suite:combined	SELECT POSITION(@st, 'a')
+accept	accept	engine	suite:combined	PUT file:///a!b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a!b
+accept	accept	engine	suite:combined	PUT file:///a"b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a"b
+accept	accept	engine	suite:combined	PUT file:///a#b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a#b
+accept	accept	engine	suite:combined	PUT file:///a$b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a$b
+accept	accept	engine	suite:combined	PUT file:///a%b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a%b
+accept	accept	engine	suite:combined	PUT file:///a&b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a&b
+reject	reject	engine	suite:combined	PUT file:///a'b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a'b
+reject	reject	engine	suite:combined	PUT file:///a(b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a(b
+reject	reject	engine	suite:combined	PUT file:///a)b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a)b
+accept	accept	engine	suite:combined	PUT file:///a*b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a*b
+accept	accept	engine	suite:combined	PUT file:///a+b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a+b
+reject	reject	engine	suite:combined	PUT file:///a,b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a,b
+accept	accept	engine	suite:combined	PUT file:///a-b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a-b
+accept	accept	engine	suite:combined	PUT file:///a.b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a.b
+accept	accept	engine	suite:combined	PUT file:///a/b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a/b
+accept	accept	engine	suite:combined	PUT file:///a0b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a0b
+accept	accept	engine	suite:combined	PUT file:///a1b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a1b
+accept	accept	engine	suite:combined	PUT file:///a2b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a2b
+accept	accept	engine	suite:combined	PUT file:///a3b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a3b
+accept	accept	engine	suite:combined	PUT file:///a4b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a4b
+accept	accept	engine	suite:combined	PUT file:///a5b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a5b
+accept	accept	engine	suite:combined	PUT file:///a6b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a6b
+accept	accept	engine	suite:combined	PUT file:///a7b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a7b
+accept	accept	engine	suite:combined	PUT file:///a8b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a8b
+accept	accept	engine	suite:combined	PUT file:///a9b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a9b
+accept	accept	engine	suite:combined	PUT file:///a:b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a:b
+reject	reject	engine	suite:combined	PUT file:///a;b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a;b
+reject	reject	engine	suite:combined	PUT file:///a<b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a<b
+accept	accept	engine	suite:combined	PUT file:///a=b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a=b
+reject	reject	engine	suite:combined	PUT file:///a>b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a>b
+accept	accept	engine	suite:combined	PUT file:///a?b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a?b
+accept	accept	engine	suite:combined	PUT file:///a@b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a@b
+accept	accept	engine	suite:combined	PUT file:///aAb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aAb
+accept	accept	engine	suite:combined	PUT file:///aBb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aBb
+accept	accept	engine	suite:combined	PUT file:///aCb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aCb
+accept	accept	engine	suite:combined	PUT file:///aDb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aDb
+accept	accept	engine	suite:combined	PUT file:///aEb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aEb
+accept	accept	engine	suite:combined	PUT file:///aFb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aFb
+accept	accept	engine	suite:combined	PUT file:///aGb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aGb
+accept	accept	engine	suite:combined	PUT file:///aHb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aHb
+accept	accept	engine	suite:combined	PUT file:///aIb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aIb
+accept	accept	engine	suite:combined	PUT file:///aJb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aJb
+accept	accept	engine	suite:combined	PUT file:///aKb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aKb
+accept	accept	engine	suite:combined	PUT file:///aLb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aLb
+accept	accept	engine	suite:combined	PUT file:///aMb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aMb
+accept	accept	engine	suite:combined	PUT file:///aNb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aNb
+accept	accept	engine	suite:combined	PUT file:///aOb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aOb
+accept	accept	engine	suite:combined	PUT file:///aPb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aPb
+accept	accept	engine	suite:combined	PUT file:///aQb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aQb
+accept	accept	engine	suite:combined	PUT file:///aRb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aRb
+accept	accept	engine	suite:combined	PUT file:///aSb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aSb
+accept	accept	engine	suite:combined	PUT file:///aTb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aTb
+accept	accept	engine	suite:combined	PUT file:///aUb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aUb
+accept	accept	engine	suite:combined	PUT file:///aVb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aVb
+accept	accept	engine	suite:combined	PUT file:///aWb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aWb
+accept	accept	engine	suite:combined	PUT file:///aXb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aXb
+accept	accept	engine	suite:combined	PUT file:///aYb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aYb
+accept	accept	engine	suite:combined	PUT file:///aZb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aZb
+accept	accept	engine	suite:combined	PUT file:///a[b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a[b
+accept	accept	engine	suite:combined	PUT file:///a]b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a]b
+accept	accept	engine	suite:combined	PUT file:///a^b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a^b
+accept	accept	engine	suite:combined	PUT file:///a_b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a_b
+reject	reject	engine	suite:combined	PUT file:///a`b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a`b
+accept	accept	engine	suite:combined	PUT file:///aab @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aab
+accept	accept	engine	suite:combined	PUT file:///abb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://abb
+accept	accept	engine	suite:combined	PUT file:///acb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://acb
+accept	accept	engine	suite:combined	PUT file:///adb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://adb
+accept	accept	engine	suite:combined	PUT file:///aeb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aeb
+accept	accept	engine	suite:combined	PUT file:///afb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://afb
+accept	accept	engine	suite:combined	PUT file:///agb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://agb
+accept	accept	engine	suite:combined	PUT file:///ahb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://ahb
+accept	accept	engine	suite:combined	PUT file:///aib @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aib
+accept	accept	engine	suite:combined	PUT file:///ajb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://ajb
+accept	accept	engine	suite:combined	PUT file:///akb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://akb
+accept	accept	engine	suite:combined	PUT file:///alb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://alb
+accept	accept	engine	suite:combined	PUT file:///amb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://amb
+accept	accept	engine	suite:combined	PUT file:///anb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://anb
+accept	accept	engine	suite:combined	PUT file:///aob @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aob
+accept	accept	engine	suite:combined	PUT file:///apb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://apb
+accept	accept	engine	suite:combined	PUT file:///aqb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aqb
+accept	accept	engine	suite:combined	PUT file:///arb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://arb
+accept	accept	engine	suite:combined	PUT file:///asb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://asb
+accept	accept	engine	suite:combined	PUT file:///atb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://atb
+accept	accept	engine	suite:combined	PUT file:///aub @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://aub
+accept	accept	engine	suite:combined	PUT file:///avb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://avb
+accept	accept	engine	suite:combined	PUT file:///awb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://awb
+accept	accept	engine	suite:combined	PUT file:///axb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://axb
+accept	accept	engine	suite:combined	PUT file:///ayb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://ayb
+accept	accept	engine	suite:combined	PUT file:///azb @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://azb
+accept	accept	engine	suite:combined	PUT file:///a{b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a{b
+reject	reject	engine	suite:combined	PUT file:///a|b @s
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a|b
+accept	accept	engine	suite:combined	PUT file:///a}b @s
+accept	accept	engine	suite:combined	COPY INTO t FROM s3://a}b
+reject	reject	engine	suite:combined	COPY INTO t FROM s3://a~b
+reject	reject	engine	suite:combined	SELECT TOP :v * FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v, a FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v
+accept	accept	engine	suite:combined	SELECT top:a * 2 FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v a.b FROM t
+accept	accept	engine	suite:combined	SELECT top:a.b FROM t
+accept	accept	engine	suite:combined	SELECT top:a[0] FROM t
+accept	accept	engine	suite:combined	SELECT top:a::INT FROM t
+accept	accept	engine	suite:combined	SELECT top:a AS b FROM t
+accept	accept	engine	suite:combined	SELECT top:a b FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v 'x' FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v (a) FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v -a FROM t
+accept	accept	engine	suite:combined	SELECT top:a - b FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v f(a) FROM t
+accept	accept	engine	suite:combined	SELECT top:a || 'x' FROM t
+accept	accept	engine	suite:combined	SELECT top:a = 1 FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v a, b FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v CASE WHEN a THEN b END FROM t
+accept	accept	engine	suite:combined	SELECT top:"a" FROM t
+accept	accept	engine	suite:combined	SELECT TOP : v a FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v DISTINCT a FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v {'a': 1} FROM t
+accept	accept	engine	suite:combined	SELECT TOP :v [1] FROM t
+accept	accept	engine	suite:combined	SELECT DISTINCT top:a FROM t
+accept	accept	engine	suite:combined	SELECT a, top:b FROM t
+accept	accept	engine	suite:combined	SELECT top:a IS NULL FROM t
+accept	accept	engine	suite:combined	SELECT top:a IN (1) FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v NULL FROM t
+reject	reject	engine	suite:combined	SELECT TOP :v NOT a FROM t
+accept	accept	engine	suite:combined	SELECT top:a UNION SELECT 1
+accept	accept	engine	suite:combined	SELECT top:a WHERE b
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a.b FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a.b.c FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT "a" FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a:b FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a::INT FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a[0] FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a + 1 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a || 'x' FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT f(a) FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT $1 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT 1 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT -a FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a.$1 FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT (a + 1) FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a b FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT FROM t
+accept	accept	engine	suite:combined	SELECT PRIOR a FROM t CONNECT BY PRIOR a = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR f(a) = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR 1 = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY a = PRIOR b + 1
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR (a) = b
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ((a, b))
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ((a) + 1)
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ((a + 1), b)
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ((a):b)
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ((a)::INT)
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY ROLLUP (((a)))
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ((SELECT 1))
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY ROLLUP (((SELECT 1)))
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY ROLLUP ()
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY ROLLUP (())
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY CUBE ((a) = 1)
+reject	reject	engine	suite:combined	SELECT 1 GROUP BY GROUPING SETS ((a) = 1)
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY GROUPING SETS ((a), (b), ())
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY (a) + 1
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY (a, b)
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY (SELECT 1)
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY (a, b) = (1, 2)
+accept	accept	engine	suite:combined	SELECT 1 GROUP BY a, ROLLUP (b)
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' = TRUE
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' + 1
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' % 1
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' || 'x'
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' - 1
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' * 1
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' IS NULL
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' IS DISTINCT FROM 1
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' IS NOT DISTINCT FROM 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' AND TRUE
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' < 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' LIKE 'c'
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' IN (1)
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^' BETWEEN 1 AND 2
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE '^'::VARCHAR
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE f(x)
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE x
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE $x
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE ('^')
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE a || b
+reject	reject	engine	suite:combined	SELECT 'a' LIKE 'b' ESCAPE a:b
+reject	reject	engine	suite:combined	SELECT 'a' LIKE ANY ('b') ESCAPE '^' - 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE ANY ('b') ESCAPE '^' = 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE ANY ('b') = 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE ANY ('b') - 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' = 1
+accept	accept	engine	suite:combined	SELECT 'a' LIKE 'b' IS NULL
+accept	accept	engine	suite:combined	SELECT a IS NULL = 1
+reject	reject	engine	suite:combined	SELECT a IS NULL + 1
+reject	reject	engine	suite:combined	SELECT a IS NULL IS NULL
+accept	accept	engine	suite:combined	SELECT a IN (1) = 1
+reject	reject	engine	suite:combined	SELECT a IN (1) + 1
+reject	reject	engine	suite:combined	SELECT a IN (1) IS NULL
+accept	accept	engine	suite:combined	SELECT a BETWEEN 1 AND 2 = 1
+accept	accept	engine	suite:combined	SELECT a = b = c
+accept	accept	engine	suite:combined	SELECT a = b IS NULL
+accept	accept	engine	suite:combined	SELECT a = b LIKE 'x'
+accept	accept	engine	suite:combined	SELECT (a, b) = (1, 2)
+accept	accept	engine	suite:combined	SELECT (a, NOT b) = (1, 2)
+accept	accept	engine	suite:combined	SELECT (a, NOT b)
+accept	accept	engine	suite:combined	SELECT (a, b = 1) = (1, 2)
+accept	accept	engine	suite:combined	SELECT (a, b = 1)
+accept	accept	engine	suite:combined	SELECT (a, b IS NULL) IN ((1, 2))
+accept	accept	engine	suite:combined	SELECT (a, b AND c) = (1, 2)
+accept	accept	engine	suite:combined	SELECT (a, b) = (1, 2 = 3)
+accept	accept	engine	suite:combined	SELECT (a, b) = (1, NOT c)
+accept	accept	engine	suite:combined	SELECT (NOT a, b) = (1, 2)
+accept	accept	engine	suite:combined	SELECT (a, b) IN ((1, NOT 2))
+accept	accept	engine	suite:combined	SELECT (a, b) IN ((1, 2 = 3))
+accept	accept	engine	suite:combined	SELECT (a, b) = (SELECT 1, 2)
+accept	accept	engine	suite:combined	SELECT (a, b) IN (SELECT 1, 2)
+accept	accept	engine	suite:combined	SELECT (a, b) > (SELECT 1, 2)
+accept	accept	engine	suite:combined	SELECT (a, b) = ANY (SELECT 1, 2)
+accept	accept	engine	suite:combined	SELECT ((SELECT 1)) IS NOT NULL
+accept	accept	engine	suite:combined	SELECT f(((SELECT 1)) IS NOT NULL)
+accept	accept	engine	suite:combined	SELECT f(((SELECT 1)))
+accept	accept	engine	suite:combined	SELECT f((SELECT 1) IS NOT NULL)
+accept	accept	engine	suite:combined	SELECT f((SELECT 1), 2)
+accept	accept	engine	suite:combined	SELECT f(((SELECT 1)), 2)
+accept	accept	engine	suite:combined	SELECT ((SELECT 1)) + 1
+accept	accept	engine	suite:combined	SELECT (((SELECT 1))) + 1
+accept	accept	engine	suite:combined	SELECT ((a)) + 1
+accept	accept	engine	suite:combined	SELECT f(((SELECT 1)) + 1)
+accept	accept	engine	suite:combined	DELETE FROM t USING (VALUES (1)) x WHERE a
+accept	accept	engine	suite:combined	DELETE FROM t USING (VALUES (1))
+accept	accept	engine	suite:combined	DELETE FROM t USING VALUES (1) x WHERE a
+accept	accept	engine	suite:combined	DELETE FROM t USING (SELECT 1) x WHERE a
+accept	accept	engine	suite:combined	DELETE FROM t USING TABLE(f()) x WHERE a
+accept	accept	engine	suite:combined	DELETE FROM t USING a JOIN b ON c WHERE a
+accept	accept	engine	suite:combined	DELETE FROM t USING (a JOIN b ON c) WHERE a
+accept	accept	engine	suite:combined	UPDATE t SET a = 1 FROM (VALUES (1)) x
+accept	accept	engine	suite:combined	UPDATE t SET a = 1 FROM a JOIN b ON c
+accept	accept	engine	suite:combined	DEFINE DATABASE d
+accept	accept	engine	suite:combined	DEFINE SCHEMA d.s
+accept	accept	engine	suite:combined	DEFINE TABLE a.b.t (a INT)
+accept	accept	engine	suite:combined	DEFINE TRANSIENT TABLE t (a INT)
+accept	accept	engine	suite:combined	DEFINE TEMPORARY TABLE t (a INT)
+reject	reject	engine	suite:combined	DEFINE OR REPLACE TABLE t (a INT)
+reject	reject	engine	suite:combined	DEFINE TABLE IF NOT EXISTS t (a INT)
+accept	accept	engine	suite:combined	DEFINE TABLE t AS SELECT 1 a
+accept	accept	engine	suite:combined	DEFINE TABLE t LIKE u
+accept	accept	engine	suite:combined	DEFINE TABLE t CLONE u
+reject	reject	engine	suite:combined	DEFINE HYBRID TABLE t (a INT PRIMARY KEY)
+accept	accept	engine	suite:combined	DEFINE ICEBERG TABLE t (a INT)
+reject	reject	engine	suite:combined	DEFINE EXTERNAL TABLE t LOCATION = @s FILE_FORMAT = (TYPE = CSV)
+reject	reject	engine	suite:combined	DEFINE EVENT TABLE t
+accept	accept	engine	suite:combined	DEFINE DYNAMIC TABLE t TARGET_LAG = '1 day' WAREHOUSE = w AS SELECT 1 a
+accept	accept	engine	suite:combined	DEFINE VIEW v AS SELECT 1 a
+accept	accept	engine	suite:combined	DEFINE SECURE VIEW v AS SELECT 1 a
+reject	reject	engine	suite:combined	DEFINE MATERIALIZED VIEW v AS SELECT a FROM t
+accept	accept	engine	suite:combined	DEFINE SEMANTIC VIEW v TABLES (t)
+accept	accept	engine	suite:combined	DEFINE FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	DEFINE SECURE FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	DEFINE EXTERNAL FUNCTION f() RETURNS INT API_INTEGRATION = a AS 'x'
+accept	accept	engine	suite:combined	DEFINE DATA METRIC FUNCTION f(t TABLE(a INT)) RETURNS NUMBER AS '1'
+accept	accept	engine	suite:combined	DEFINE AGGREGATE FUNCTION f(a INT) RETURNS INT LANGUAGE PYTHON RUNTIME_VERSION = 3.11 HANDLER = 'x' AS 'x'
+accept	accept	engine	suite:combined	DEFINE PROCEDURE p() RETURNS INT LANGUAGE SQL AS 'x'
+accept	accept	engine	suite:combined	DEFINE SEQUENCE s
+accept	accept	engine	suite:combined	DEFINE STAGE s
+accept	accept	engine	suite:combined	DEFINE FILE FORMAT f TYPE = CSV
+accept	accept	engine	suite:combined	DEFINE PIPE p AS COPY INTO t FROM @s
+accept	accept	engine	suite:combined	DEFINE STREAM s ON TABLE t
+accept	accept	engine	suite:combined	DEFINE TASK t AS SELECT 1
+accept	accept	engine	suite:combined	DEFINE ALERT a IF (EXISTS (SELECT 1)) THEN SELECT 1
+accept	accept	engine	suite:combined	DEFINE TAG t
+accept	accept	engine	suite:combined	DEFINE MASKING POLICY p AS (a INT) RETURNS INT -> a
+accept	accept	engine	suite:combined	DEFINE ROW ACCESS POLICY p AS (a INT) RETURNS BOOLEAN -> TRUE
+reject	reject	engine	suite:combined	DEFINE AGGREGATION POLICY p AS () RETURNS AGGREGATION_CONSTRAINT -> NO_AGGREGATION_CONSTRAINT()
+reject	reject	engine	suite:combined	DEFINE PROJECTION POLICY p AS () RETURNS PROJECTION_CONSTRAINT -> PROJECTION_CONSTRAINT(ALLOW => TRUE)
+accept	accept	engine	suite:combined	DEFINE AUTHENTICATION POLICY p
+accept	accept	engine	suite:combined	DEFINE PASSWORD POLICY p
+accept	accept	engine	suite:combined	DEFINE SESSION POLICY p
+accept	accept	engine	suite:combined	DEFINE NETWORK POLICY p
+accept	accept	engine	suite:combined	DEFINE NETWORK RULE p TYPE = IPV4 VALUE_LIST = ('1.1.1.1') MODE = INGRESS
+reject	reject	engine	suite:combined	DEFINE PACKAGES POLICY p LANGUAGE PYTHON
+accept	accept	engine	suite:combined	DEFINE ROLE r
+accept	accept	engine	suite:combined	DEFINE DATABASE ROLE r
+accept	accept	engine	suite:combined	DEFINE APPLICATION ROLE r
+reject	reject	engine	suite:combined	DEFINE USER u
+accept	accept	engine	suite:combined	DEFINE WAREHOUSE w
+reject	reject	engine	suite:combined	DEFINE RESOURCE MONITOR r
+accept	accept	engine	suite:combined	DEFINE SHARE s
+accept	accept	engine	suite:combined	DEFINE STORAGE INTEGRATION i TYPE = EXTERNAL_STAGE STORAGE_PROVIDER = 'S3' ENABLED = TRUE STORAGE_AWS_ROLE_ARN = 'x' STORAGE_ALLOWED_LOCATIONS = ('*')
+accept	accept	engine	suite:combined	DEFINE NOTIFICATION INTEGRATION i TYPE = EMAIL ENABLED = TRUE
+accept	accept	engine	suite:combined	DEFINE SECURITY INTEGRATION i TYPE = OAUTH
+accept	accept	engine	suite:combined	DEFINE API INTEGRATION i API_PROVIDER = x
+accept	accept	engine	suite:combined	DEFINE EXTERNAL ACCESS INTEGRATION i ALLOWED_NETWORK_RULES = (a) ENABLED = TRUE
+accept	accept	engine	suite:combined	DEFINE CATALOG INTEGRATION i CATALOG_SOURCE = GLUE
+reject	reject	engine	suite:combined	DEFINE EXTERNAL VOLUME v STORAGE_LOCATIONS = ((NAME = 'x'))
+accept	accept	engine	suite:combined	DEFINE SECRET s TYPE = GENERIC_STRING SECRET_STRING = 'x'
+reject	reject	engine	suite:combined	DEFINE STREAMLIT s
+reject	reject	engine	suite:combined	DEFINE NOTEBOOK n
+reject	reject	engine	suite:combined	DEFINE AGENT a FROM SPECIFICATION 'x'
+reject	reject	engine	suite:combined	DEFINE CORTEX SEARCH SERVICE s ON a WAREHOUSE = w TARGET_LAG = '1 day' AS SELECT 1 a
+reject	reject	engine	suite:combined	DEFINE COMPUTE POOL c MIN_NODES = 1 MAX_NODES = 1 INSTANCE_FAMILY = x
+reject	reject	engine	suite:combined	DEFINE IMAGE REPOSITORY i
+reject	reject	engine	suite:combined	DEFINE SERVICE s IN COMPUTE POOL c FROM SPECIFICATION 'x'
+reject	reject	engine	suite:combined	DEFINE GIT REPOSITORY g API_INTEGRATION = a ORIGIN = 'x'
+reject	reject	engine	suite:combined	DEFINE MODEL m FROM MODEL n
+reject	reject	engine	suite:combined	DEFINE DATASET d
+reject	reject	engine	suite:combined	DEFINE ACCOUNT a
+reject	reject	engine	suite:combined	DEFINE CONNECTION c
+reject	reject	engine	suite:combined	DEFINE BUDGET b()
+reject	reject	engine	suite:combined	DEFINE SNOWFLAKE.CORE.BUDGET b()
+reject	reject	engine	suite:combined	DEFINE FAILOVER GROUP f OBJECT_TYPES = ROLES ALLOWED_ACCOUNTS = a.b
+reject	reject	engine	suite:combined	DEFINE REPLICATION GROUP f OBJECT_TYPES = ROLES ALLOWED_ACCOUNTS = a.b
+reject	reject	engine	suite:combined	DEFINE INDEX i ON t (a)
+reject	reject	engine	suite:combined	DEFINE EXPERIMENT e
+reject	reject	engine	suite:combined	DEFINE DCM PROJECT p
+reject	reject	engine	suite:combined	DEFINE DBT PROJECT p FROM '@s'
+reject	reject	engine	suite:combined	DEFINE MCP SERVER s FROM SPECIFICATION 'x'
+reject	reject	engine	suite:combined	DEFINE ONLINE FEATURE TABLE t PRIMARY KEY (a) TARGET_LAG = '1 day' WAREHOUSE = w FROM u
+reject	reject	engine	suite:combined	DEFINE TYPE t AS INT
+reject	reject	engine	suite:combined	DEFINE LISTING l AS 'x'
+reject	reject	engine	suite:combined	DEFINE CONTACT c
+reject	reject	engine	suite:combined	DEFINE STORAGE LIFECYCLE POLICY p AS (a INT) RETURNS BOOLEAN -> TRUE
+reject	reject	engine	suite:combined	DEFINE t
+reject	reject	engine	suite:combined	DEFINE
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(1) COMMENT = 'x' TAG (a = 'b')
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(1) FOO = 'x'
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(a => TABLE(t), b => SYSTEM$QUERY_REFERENCE('x'), c => {'a': 1})
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(a => SELECT 1)
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(@s)
+reject	reject	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(a =>)
+reject	reject	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m(1,)
+accept	accept	engine	suite:combined	CREATE a..c m(1)
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST IDENTIFIER('m')(1)
+reject	reject	engine	suite:combined	CREATE OR ALTER SNOWFLAKE.ML.FORECAST m(1)
+reject	reject	engine	suite:combined	CREATE SECURE SNOWFLAKE.ML.FORECAST m(1)
+reject	reject	engine	suite:combined	CREATE TEMPORARY SNOWFLAKE.ML.FORECAST m(1)
+reject	reject	engine	suite:combined	DROP SNOWFLAKE.ML.FORECAST a.b.m CASCADE
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m UNSET TAG a
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m SET FOO = 1
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m SET COMMENT = 'x', FOO = 1
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m UNSET FOO
+reject	reject	engine	suite:combined	ALTER SNOWFLAKE.ML.FORECAST m SWAP WITH n
+accept	accept	engine	suite:combined	ALTER FORECAST m RENAME TO n
+reject	reject	engine	suite:combined	UNDROP SNOWFLAKE.ML.FORECAST m
+reject	reject	engine	suite:combined	DESCRIBE SNOWFLAKE.ML.FORECAST m
+accept	accept	engine	suite:combined	DESC FORECAST m
+accept	accept	engine	suite:combined	COMMENT ON SNOWFLAKE.ML.FORECAST m IS 'x'
+reject	reject	engine	suite:combined	TRUNCATE a.b.c m
+accept	accept	engine	suite:combined	SELECT 1 + CONNECT_BY_ROOT a FROM t
+reject	reject	engine	suite:combined	SELECT f(CONNECT_BY_ROOT a) FROM t
+reject	reject	engine	suite:combined	SELECT f(CONNECT_BY_ROOT a.b) FROM t
+reject	reject	engine	suite:combined	SELECT f(CONNECT_BY_ROOT a.b.c) FROM t
+reject	reject	engine	suite:combined	SELECT f(CONNECT_BY_ROOT a:b) FROM t
+reject	reject	engine	suite:combined	SELECT f(CONNECT_BY_ROOT 'a') FROM t
+reject	reject	engine	suite:combined	SELECT (CONNECT_BY_ROOT a) FROM t
+reject	reject	engine	suite:combined	SELECT (CONNECT_BY_ROOT a.b) FROM t
+reject	reject	engine	suite:combined	SELECT 'x' || CONNECT_BY_ROOT a || 'y' FROM t
+reject	reject	engine	suite:combined	SELECT 'x' || CONNECT_BY_ROOT a.b || 'y' FROM t
+accept	accept	engine	suite:combined	SELECT 'x', CONNECT_BY_ROOT 1 FROM t
+reject	reject	engine	suite:combined	SELECT CASE WHEN CONNECT_BY_ROOT a = 1 THEN 2 END FROM t
+reject	reject	engine	suite:combined	SELECT a FROM t WHERE CONNECT_BY_ROOT a = 1
+reject	reject	engine	suite:combined	SELECT a FROM t WHERE CONNECT_BY_ROOT a.b = 1
+reject	reject	engine	suite:combined	SELECT a FROM t ORDER BY CONNECT_BY_ROOT a
+reject	reject	engine	suite:combined	SELECT a FROM t GROUP BY CONNECT_BY_ROOT a
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT a = 1 FROM t
+accept	accept	engine	suite:combined	SELECT f(CONNECT_BY_ROOT) FROM t
+accept	accept	engine	suite:combined	SELECT f(CONNECT_BY_ROOT(a.b)) FROM t
+reject	reject	engine	suite:combined	SELECT f(CONNECT_BY_ROOT "a") FROM t
+accept	accept	engine	suite:combined	SELECT NOT CONNECT_BY_ROOT a FROM t
+reject	reject	engine	suite:combined	SELECT CAST(CONNECT_BY_ROOT a AS INT) FROM t
+reject	reject	engine	suite:combined	SELECT IFF(CONNECT_BY_ROOT a, 1, 2) FROM t
+reject	reject	engine	suite:combined	SELECT IFF(CONNECT_BY_ROOT a = 1, 1, 2) FROM t
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a.b = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a.b.c = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a:b = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a::INT = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a[0] = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR $1 = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR (a + 1) = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR (f(a)) = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR 'x' = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY f(PRIOR a) = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR "a" = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a IS NULL
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR a
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR (SELECT 1) = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR IDENTIFIER('a') = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR t.$1 = b
+reject	reject	engine	suite:combined	BEGIN LET r RESULTSET := (SELECT TOP :v a.b, c FROM t); END
+reject	reject	engine	suite:combined	BEGIN SELECT TOP :v * FROM t; END
+accept	accept	engine	suite:combined	BEGIN SELECT TOP :v a FROM t; END
+reject	reject	engine	suite:combined	SELECT TOP ( :v ) * FROM t
+reject	reject	engine	suite:combined	SELECT TOP (5) * FROM t
+reject	reject	engine	suite:combined	SELECT TOP (5 + 1) * FROM t
+accept	accept	engine	suite:combined	CREATE OR ALTER SCOPED TEMPORARY TABLE t (a INT)
+accept	accept	engine	suite:combined	CREATE OR REPLACE SCOPED TEMP VIEW v AS SELECT 1
+accept	accept	engine	suite:combined	CREATE LOCAL SCOPED TEMPORARY TABLE t (a INT)
+accept	accept	engine	suite:combined	CREATE SCOPED VOLATILE TABLE t (a INT)
+reject	reject	engine	suite:combined	CREATE SCOPED TRANSIENT TABLE t (a INT)
+accept	accept	engine	suite:combined	CREATE SECURE SCOPED TEMPORARY VIEW v AS SELECT 1
+reject	reject	engine	suite:combined	CREATE SCOPED TEMPORARY SECURE VIEW v AS SELECT 1
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY SECURE FUNCTION f() RETURNS INT AS '1'
+reject	reject	engine	suite:combined	CREATE SCOPED TEMPORARY SCHEMA s
+reject	reject	engine	suite:combined	CREATE SCOPED TEMPORARY SEQUENCE s
+accept	accept	engine	suite:combined	CREATE SCOPED TEMPORARY HYBRID TABLE t (a INT PRIMARY KEY)
+reject	reject	engine	suite:combined	CREATE SCOPED TEMPORARY ICEBERG TABLE t (a INT)
+reject	reject	engine	suite:combined	CREATE SCOPED TEMPORARY STREAM s ON TABLE t
+reject	reject	engine	suite:combined	CREATE SCOPED TEMPORARY AGENT s
+accept	accept	engine	suite:combined	CREATE PROCEDURE SCOPED TEMPORARY VIEW v AS SELECT 1
+accept	accept	engine	suite:combined	CREATE PROCEDURE SCOPED TEMPORARY STAGE v
+accept	accept	engine	suite:combined	CREATE PROCEDURE SCOPED TEMPORARY FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE PROCEDURE SCOPED TEMPORARY FILE FORMAT f TYPE = CSV
+reject	reject	engine	suite:combined	CREATE PROCEDURE SCOPED TEMPORARY SECURE VIEW v AS SELECT 1
+reject	reject	engine	suite:combined	CREATE INLINE AGGREGATE FUNCTION f(a INT) RETURNS INT LANGUAGE PYTHON RUNTIME_VERSION = 3.11 HANDLER = 'x' AS 'x'
+reject	reject	engine	suite:combined	CREATE INLINE EXTERNAL FUNCTION f() RETURNS INT API_INTEGRATION = a AS 'x'
+reject	reject	engine	suite:combined	CREATE INLINE SECURE FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE OR ALTER INLINE FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE OR REPLACE INLINE FUNCTION f() RETURNS INT AS '1'
+reject	reject	engine	suite:combined	CREATE INLINE VIEW v AS SELECT 1
+reject	reject	engine	suite:combined	CREATE INLINE TEMPORARY FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	CREATE TEMPORARY SECURE INLINE FUNCTION f() RETURNS INT AS '1'
+reject	reject	engine	suite:combined	CREATE INLINE DATA METRIC FUNCTION f(t TABLE(a INT)) RETURNS NUMBER AS '1'
+accept	accept	engine	suite:combined	DEFINE TABLE t (a INT) IF NOT EXISTS
+accept	accept	engine	suite:combined	DEFINE LOCAL TEMPORARY TABLE t (a INT)
+accept	accept	engine	suite:combined	DEFINE VOLATILE TABLE t (a INT)
+accept	accept	engine	suite:combined	DEFINE TRANSIENT SCHEMA s
+accept	accept	engine	suite:combined	DEFINE TRANSIENT DATABASE s
+accept	accept	engine	suite:combined	DEFINE TEMPORARY VIEW v AS SELECT 1
+accept	accept	engine	suite:combined	DEFINE RECURSIVE VIEW v AS SELECT 1
+accept	accept	engine	suite:combined	DEFINE TEMPORARY STAGE s
+accept	accept	engine	suite:combined	DEFINE TRANSIENT DYNAMIC TABLE t TARGET_LAG = '1 day' WAREHOUSE = w AS SELECT 1 a
+reject	reject	engine	suite:combined	DEFINE DYNAMIC ICEBERG TABLE t TARGET_LAG = '1 day' WAREHOUSE = w AS SELECT 1 a
+accept	accept	engine	suite:combined	DEFINE VERSIONED SCHEMA s
+reject	reject	engine	suite:combined	DEFINE INTERACTIVE TABLE t CLUSTER BY (a) AS SELECT 1 a
+reject	reject	engine	suite:combined	DEFINE INTERACTIVE WAREHOUSE w
+reject	reject	engine	suite:combined	DEFINE ADAPTIVE WAREHOUSE w
+accept	accept	engine	suite:combined	DEFINE TASK GRAPH g
+accept	accept	engine	suite:combined	DEFINE AI FUNCTION f() RETURNS INT AS '1'
+accept	accept	engine	suite:combined	DEFINE SCOPED TEMPORARY TABLE t (a INT)
+reject	reject	engine	suite:combined	DEFINE JOIN POLICY p AS () RETURNS JOIN_CONSTRAINT -> JOIN_CONSTRAINT(JOIN_REQUIRED => TRUE)
+accept	accept	engine	suite:combined	DEFINE FEATURE POLICY p
+reject	reject	engine	suite:combined	DEFINE PRIVACY POLICY p AS () RETURNS PRIVACY_BUDGET -> NO_PRIVACY_POLICY()
+reject	reject	engine	suite:combined	DEFINE READ ONLY TABLE t (a INT)
+accept	accept	engine	suite:combined	DEFINE INLINE FUNCTION f() RETURNS INT AS '1'
+reject	reject	engine	suite:combined	DEFINE APPLICATION a
+reject	reject	engine	suite:combined	DEFINE POSTGRES INSTANCE a
+reject	reject	engine	suite:combined	DEFINE FILE_FORMAT f TYPE = CSV
+accept	accept	engine	suite:combined	DEFINE TABLE t COPY GRANTS (a INT)
+accept	accept	engine	suite:combined	SELECT define FROM t
+reject	reject	engine	suite:combined	DROP SNOWFLAKE.ML.FORECAST m CASCADE
+accept	accept	engine	suite:combined	CREATE BUDGET b()
+reject	reject	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m
+reject	reject	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST IF NOT EXISTS m
+reject	reject	engine	suite:combined	CREATE SNOWFLAKE.ML.FORECAST m COMMENT = 'x'
+reject	reject	engine	suite:combined	CREATE TEMP SNOWFLAKE.ML.FORECAST m()
+accept	accept	engine	suite:combined	CREATE OR REPLACE SNOWFLAKE INTELLIGENCE a
+reject	reject	engine	suite:combined	CREATE OR ALTER SNOWFLAKE INTELLIGENCE a
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE INTELLIGENCE a COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE SNOWFLAKE INTELLIGENCE a FOO = 'x'
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE IF EXISTS a SET COMMENT = 'x'
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a UNSET COMMENT
+reject	reject	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a RENAME TO b
+accept	accept	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a SET TAG b = 'c'
+reject	reject	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a ADD AGENT b, c
+reject	reject	engine	suite:combined	ALTER SNOWFLAKE INTELLIGENCE a ADD AGENTS b, c
+accept	accept	engine	suite:combined	DROP SNOWFLAKE INTELLIGENCE IF EXISTS a
+reject	reject	engine	suite:combined	DROP SNOWFLAKE INTELLIGENCE a CASCADE
+accept	accept	engine	suite:combined	SHOW SNOWFLAKE INTELLIGENCES LIKE 'a'
+accept	accept	engine	suite:combined	SHOW SNOWFLAKE INTELLIGENCES IN ACCOUNT
+reject	reject	engine	suite:combined	SHOW TERSE SNOWFLAKE INTELLIGENCES LIMIT 1
+accept	accept	engine	suite:combined	GRANT MODIFY ON SNOWFLAKE INTELLIGENCE a TO ROLE r
+accept	accept	engine	suite:combined	GRANT OWNERSHIP ON SNOWFLAKE INTELLIGENCE a TO ROLE r
+accept	accept	engine	suite:combined	SHOW GRANTS ON SNOWFLAKE INTELLIGENCE a
+accept	accept	engine	suite:combined	SHOW GRANTS ON CORTEX AGENT a
+accept	accept	engine	suite:combined	UNDROP CORTEX AGENT a
+accept	accept	engine	suite:combined	ALTER CORTEX AGENT IF EXISTS a MODIFY LIVE VERSION SET SPECIFICATION = 'x'
+accept	accept	engine	suite:combined	CREATE OR REPLACE CORTEX AGENT IF NOT EXISTS a COMMENT = 'x' FROM SPECIFICATION 'x'
+accept	accept	engine	suite:combined	CREATE TEMP CORTEX AGENT a
+reject	reject	engine	suite:combined	CREATE OR ALTER ADAPTIVE WAREHOUSE w
+accept	accept	engine	suite:combined	CREATE ADAPTIVE WAREHOUSE w TAG (a = 'b')
+reject	reject	engine	suite:combined	DROP ADAPTIVE WAREHOUSE w
+reject	reject	engine	suite:combined	ALTER ADAPTIVE WAREHOUSE w SET COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a TYPE = X FROM SPECIFICATION 'a'
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a COMMENT = 'x' FROM SPECIFICATION 'a'
+reject	reject	engine	suite:combined	CREATE EXPERIMENT a FROM @s/x
+accept	accept	engine	suite:combined	CREATE EXPERIMENT a TYPE = 'X' COMMENT = 'b' FROM SPECIFICATION 'a'
+reject	reject	engine	suite:combined	CREATE EXPERIMENT a TYPE = 'X' TAG (a = 'b') FROM SPECIFICATION 'a'
+reject	reject	engine	suite:combined	EXECUTE EXPERIMENT a USING (b)
+accept	accept	engine	suite:combined	UNDROP DATASET a
+accept	accept	engine	suite:combined	DROP DATASET a CASCADE
+accept	accept	engine	suite:combined	USE APPLICATION a.b
+accept	accept	engine	suite:combined	USE APPLICATION PACKAGE a.b
+accept	accept	engine	suite:combined	USE APPLICATION
+reject	reject	engine	suite:combined	USE APPLICATION ROLE a
+accept	accept	engine	suite:combined	CREATE TABLE t IGNORE GRANTS (a INT)
+accept	accept	engine	suite:combined	CREATE TABLE t COPY GRANTS (a INT)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) COPY GRANTS IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IGNORE GRANTS COPY GRANTS
+accept	accept	engine	suite:combined	CREATE ICEBERG TABLE t (a INT) IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE EVENT TABLE t IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE INTERACTIVE TABLE t CLUSTER BY (a) IGNORE GRANTS AS SELECT 1 a
+accept	accept	engine	suite:combined	CREATE HYBRID TABLE t (a INT PRIMARY KEY) IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v TABLES (t) IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE AGENT a IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE TABLE t USING TEMPLATE (SELECT 1) IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE TABLE t FROM BACKUP SET a IDENTIFIER 'x' IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE EXTERNAL FUNCTION f() IGNORE GRANTS RETURNS INT API_INTEGRATION = a AS 'x'
+accept	accept	engine	suite:combined	CREATE STREAM s CLONE u IGNORE GRANTS
+reject	reject	engine	suite:combined	CREATE STREAM s ON TABLE t IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE DYNAMIC TABLE t CLONE u IGNORE GRANTS
+accept	accept	engine	suite:combined	CREATE DYNAMIC TABLE t TARGET_LAG = '1 day' IGNORE GRANTS WAREHOUSE = w AS SELECT 1 a
+reject	reject	engine	suite:combined	CREATE STREAMLIT s IGNORE GRANTS
+reject	reject	engine	suite:combined	CREATE STAGE s IGNORE GRANTS
+reject	reject	engine	suite:combined	CREATE TASK s IGNORE GRANTS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE OR REPLACE TABLE t (a INT) IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE TABLE IF NOT EXISTS t (a INT) IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IF NOT EXISTS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) COMMENT = 'x' IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IF NOT EXISTS CLUSTER BY (a)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) CLUSTER BY (a) IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE TABLE t IF NOT EXISTS LIKE u
+accept	accept	engine	suite:combined	CREATE TABLE t LIKE u IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE VIEW v (a) IF NOT EXISTS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE EXTERNAL TABLE t (a INT AS (value)) IF NOT EXISTS LOCATION = @s FILE_FORMAT = (TYPE = CSV)
+accept	accept	engine	suite:combined	CREATE HYBRID TABLE t (a INT PRIMARY KEY) IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE ICEBERG TABLE t (a INT) IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE DYNAMIC TABLE t (a) IF NOT EXISTS TARGET_LAG = '1 day' WAREHOUSE = w AS SELECT 1 a
+reject	reject	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DROP
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) COMMENT = 'x' ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DELETE ROWS COMMENT = 'x'
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) CLUSTER BY (a) ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DELETE ROWS CLUSTER BY (a)
+accept	accept	engine	suite:combined	CREATE TABLE t CLONE u ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) IF NOT EXISTS ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DELETE ROWS IF NOT EXISTS
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DELETE ROWS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE HYBRID TABLE t (a INT PRIMARY KEY) ON COMMIT DELETE ROWS
+accept	accept	engine	suite:combined	CREATE ICEBERG TABLE t (a INT) ON COMMIT DELETE ROWS
+reject	reject	engine	suite:combined	CREATE VIEW v ON COMMIT DELETE ROWS AS SELECT 1
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) ON COMMIT DELETE ROWS ON COMMIT DELETE ROWS
+reject	reject	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a) EXPECTATION e (VALUE = 0) EXPECTATION g (VALUE = 1))
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a), g ON (a, b))
+reject	reject	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION f ON (a)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a) EXECUTE AS ROLE r)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a) ANOMALY_DETECTION = TRUE)
+accept	accept	engine	suite:combined	CREATE TABLE t WITH DATA METRIC FUNCTION (f ON (a)) AS SELECT 1 a
+reject	reject	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION ()
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON ())
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a, a -> a > 1))
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a, TABLE(u(b))))
+accept	accept	engine	suite:combined	CREATE VIEW v (a) WITH DATA METRIC FUNCTION (f ON (a)) AS SELECT 1 a
+accept	accept	engine	suite:combined	CREATE DYNAMIC TABLE t TARGET_LAG = '1 day' WAREHOUSE = w WITH DATA METRIC FUNCTION (f ON (a)) AS SELECT 1 a
+accept	accept	engine	suite:combined	CREATE EXTERNAL TABLE t LOCATION = @s FILE_FORMAT = (TYPE = CSV) WITH DATA METRIC FUNCTION (f ON (a))
+accept	accept	engine	suite:combined	CREATE MATERIALIZED VIEW v WITH DATA METRIC FUNCTION (f ON (a)) AS SELECT a FROM t
+accept	accept	engine	suite:combined	CREATE EVENT TABLE t WITH DATA METRIC FUNCTION (f ON (a))
+accept	accept	engine	suite:combined	CREATE ICEBERG TABLE t (a INT) WITH DATA METRIC FUNCTION (f ON (a))
+accept	accept	engine	suite:combined	CREATE HYBRID TABLE t (a INT PRIMARY KEY) WITH DATA METRIC FUNCTION (f ON (a))
+reject	reject	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a -> a > 1)
+accept	accept	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a, b, a -> a > 1)
+reject	reject	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a, a -> a > 1, b)
+reject	reject	engine	suite:combined	ALTER TABLE t ADD DATA METRIC FUNCTION f ON (a, (a) -> a > 1)
+accept	accept	engine	suite:combined	ALTER TABLE t MODIFY DATA METRIC FUNCTION f ON (a, a -> a > 1) SUSPEND
+accept	accept	engine	suite:combined	ALTER VIEW v ADD DATA METRIC FUNCTION f ON (a, a -> a > 1)
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON (a)
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON (), g ON ()
+accept	accept	engine	suite:combined	ALTER SCHEMA s ADD DATA METRIC FUNCTION f ON () EXPECTATION e (VALUE = 0)
+accept	accept	engine	suite:combined	ALTER SCHEMA s MODIFY DATA METRIC FUNCTION f ON () SUSPEND
+accept	accept	engine	suite:combined	ALTER SCHEMA IF EXISTS s ADD DATA METRIC FUNCTION f ON ()
+reject	reject	engine	suite:combined	ALTER DATABASE s ADD DATA METRIC FUNCTION f ON ()
+accept	accept	engine	suite:combined	ALTER SCHEMA s SET DATA_METRIC_SCHEDULE = '5 MINUTE'
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENFORCED NOVALIDATE
+reject	reject	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENFORCED RELY VALIDATE
+accept	accept	engine	suite:combined	ALTER TABLE t ADD CONSTRAINT c PRIMARY KEY (a) ENABLE VALIDATE ENFORCED VALIDATE
+accept	accept	engine	suite:combined	ALTER TABLE t ALTER CONSTRAINT c NOT ENFORCED NOVALIDATE
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT CHECK (a > 1) ENFORCED VALIDATE)
+accept	accept	engine	suite:combined	CREATE TABLE t (a INT, FOREIGN KEY (a) REFERENCES u (b) NOT ENFORCED NOVALIDATE)
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE IF EXISTS a ENABLE PRIVATELINK
+reject	reject	engine	suite:combined	ALTER POSTGRES INSTANCE a AUTHORIZE PRIVATELINK CONNECTIONS = 'a'
+reject	reject	engine	suite:combined	ALTER POSTGRES INSTANCE a AUTHORIZE PRIVATELINK CONNECTIONS ('a')
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE a AUTHORIZE PRIVATELINK CONNECTIONS = (a)
+accept	accept	engine	suite:combined	ALTER POSTGRES INSTANCE a AUTHORIZE PRIVATELINK CONNECTIONS = ()
+reject	reject	engine	suite:combined	SHOW PRIVATELINK CONNECTIONS IN ACCOUNT
+reject	reject	engine	suite:combined	SHOW PRIVATELINK CONNECTIONS LIKE 'a' IN POSTGRES INSTANCE a
+accept	accept	engine	suite:combined	SHOW PRIVATELINK CONNECTIONS IN POSTGRES INSTANCE a LIMIT 1
+accept	accept	engine	suite:combined	GRANT USAGE ON DATABASE a TO SHARE IN APPLICATION PACKAGE p.q
+accept	accept	engine	suite:combined	GRANT SELECT ON ALL TABLES IN SCHEMA a TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	GRANT SELECT ON FUTURE TABLES IN SCHEMA a TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	GRANT SELECT ON VIEW a TO SHARE IN APPLICATION PACKAGE p WITH GRANT OPTION
+reject	reject	engine	suite:combined	GRANT ROLE a TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	REVOKE SELECT ON VIEW a FROM SHARE IN APPLICATION PACKAGE p CASCADE
+accept	accept	engine	suite:combined	SHOW GRANTS TO SHARE IN APPLICATION PACKAGE p
+accept	accept	engine	suite:combined	GRANT MONITOR ON AI GATEWAY a.b TO ROLE r
+accept	accept	engine	suite:combined	GRANT USAGE ON AI GATEWAY a TO ROLE r
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv)
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv DIMENSIONS (a, b) METRICS (c))
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv, sw) TABLES (t)
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v TABLES (t) IMPORTS (sv)
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (a.b.sv METRICS (c.d)) METRICS (t.x AS SUM(a))
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv FACTS (a))
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv METRICS (a) DIMENSIONS (b))
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (x AS sv)
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv AS x)
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv ALL DIMENSIONS)
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv METRICS (*))
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv METRICS (c AS d))
+reject	reject	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS ()
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v METRICS (t.x AS SUM(a))
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v
+accept	accept	engine	suite:combined	CREATE SEMANTIC VIEW v IMPORTS (sv DIMENSIONS (a) METRICS (c)) COMMENT = 'x'
+accept	accept	engine	suite:combined	CALL p(TABLE(t))
+accept	accept	engine	suite:combined	CALL p(a => TABLE(t))
+accept	accept	engine	suite:combined	CALL p(1, TABLE(t))
+accept	accept	engine	suite:combined	CALL p(TABLE(SELECT 1))
+accept	accept	engine	suite:combined	CREATE a.b.c m(1, TABLE(t))
+reject	reject	engine	suite:combined	CREATE a.b.c m(a => 1, SELECT 1)
+reject	reject	engine	suite:combined	CREATE a.b.c m(1, SELECT 1)
+accept	accept	engine	suite:combined	CREATE a.b.c m(@s/x)
+reject	reject	engine	suite:combined	CREATE a.b.c m(a => @s)
+accept	accept	engine	suite:combined	SELECT * FROM @? x
+accept	accept	engine	suite:combined	LIST @?
+accept	accept	engine	suite:combined	BEGIN atomic := 1; END
+reject	reject	engine	suite:combined	BEGIN ATOMIC END
+accept	accept	engine	suite:combined	BEGIN ATOMIC SELECT 1; EXCEPTION WHEN OTHER THEN RETURN 1; END
+accept	accept	engine	suite:combined	BEGIN BEGIN ATOMIC SELECT 1; END; END
+accept	accept	engine	suite:combined	EXECUTE IMMEDIATE $$ BEGIN ATOMIC SELECT 1; END $$
+accept	accept	engine	suite:combined	CREATE PROCEDURE p() RETURNS INT LANGUAGE SQL AS BEGIN ATOMIC RETURN 1; END
+accept	accept	engine	suite:combined	CREATE TASK t AS BEGIN ATOMIC SELECT 1; END
+accept	accept	engine	suite:combined	CREATE OR ALTER PROCEDURE SCOPED TEMP TABLE t (a INT)
+reject	reject	engine	suite:combined	CREATE PROCEDURE SCOPED TRANSIENT TABLE t (a INT)
+reject	reject	engine	suite:combined	CREATE TEMP PROCEDURE SCOPED TEMP TABLE t (a INT)
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR PRIOR a = b
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT CONNECT_BY_ROOT a FROM t
+accept	accept	engine	suite:combined	SELECT CONNECT_BY_ROOT PRIOR a FROM t CONNECT BY PRIOR a = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR -a = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR NOT a = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR CASE a WHEN 1 THEN 2 END = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR :v = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR ? = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR NULL = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR TRUE = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR [1] = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR {'a': 1} = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR CURRENT_DATE = b
+accept	accept	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR f = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR CAST(a AS INT) = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR DATE '2020-01-01' = b
+reject	reject	engine	suite:combined	SELECT a FROM t CONNECT BY PRIOR EXISTS (SELECT 1)

@@ -22,13 +22,13 @@ func TestParseProcedureScopedTable(t *testing.T) {
 		t.Errorf("Loc = %+v", s.Loc)
 	}
 	mustParseOne(t, "CREATE PROCEDURE SCOPED TEMP TABLE t (a INT)")
+	mustParseOne(t, "CREATE OR ALTER PROCEDURE SCOPED TEMP TABLE t (a INT)")
 	for _, bad := range []string{
-		"CREATE PROCEDURE SCOPED TEMP TABLE t (a)",              // a type is required
-		"CREATE PROCEDURE SCOPED TABLE t (a INT)",               // TEMP or TEMPORARY is required
-		"CREATE PROCEDURE SCOPED TRANSIENT TABLE t (a INT)",     // TEMP or TEMPORARY
-		"CREATE TEMP PROCEDURE SCOPED TEMP TABLE t (a INT)",     // no modifier before PROCEDURE
-		"CREATE SECURE PROCEDURE SCOPED TEMP TABLE t (a INT)",   // no modifier before PROCEDURE
-		"CREATE OR ALTER PROCEDURE SCOPED TEMP TABLE t (a INT)", // no OR ALTER
+		"CREATE PROCEDURE SCOPED TEMP TABLE t (a)",            // a type is required
+		"CREATE PROCEDURE SCOPED TABLE t (a INT)",             // TEMP or TEMPORARY is required
+		"CREATE PROCEDURE SCOPED TRANSIENT TABLE t (a INT)",   // TEMP or TEMPORARY
+		"CREATE TEMP PROCEDURE SCOPED TEMP TABLE t (a INT)",   // no modifier before PROCEDURE
+		"CREATE SECURE PROCEDURE SCOPED TEMP TABLE t (a INT)", // no modifier before PROCEDURE
 	} {
 		mustRejectObject(t, bad)
 	}

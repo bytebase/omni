@@ -168,11 +168,7 @@ func (p *Parser) parseCreateStreamStmt(start ast.Loc, orReplace, orAlter bool) (
 				return nil, err
 			}
 		}
-		if p.startsCopyGrants() {
-			p.advance() // consume COPY
-			p.advance() // consume GRANTS
-			stmt.CopyGrants = true
-		}
+		stmt.CopyGrants = p.acceptGrants()
 		if stmt.Options, err = p.parseProperties(); err != nil {
 			return nil, err
 		}
@@ -185,11 +181,7 @@ func (p *Parser) parseCreateStreamStmt(start ast.Loc, orReplace, orAlter bool) (
 			return nil, err
 		}
 	}
-	if p.startsCopyGrants() {
-		p.advance() // consume COPY
-		p.advance() // consume GRANTS
-		stmt.CopyGrants = true
-	}
+	stmt.CopyGrants = p.acceptGrants()
 
 	// ON { TABLE | VIEW | STAGE | EXTERNAL TABLE } <object_name> — mandatory.
 	if _, err := p.expect(kwON); err != nil {
@@ -217,14 +209,19 @@ func (p *Parser) parseCreateStreamStmt(start ast.Loc, orReplace, orAlter bool) (
 		if _, err := p.expect(kwTABLE); err != nil {
 			return nil, err
 		}
+	case p.startsDirectory():
+		stmt.SourceKind = ast.StreamOnStage
+		if stmt.Directory, err = p.parseStreamDirectory(); err != nil {
+			return nil, err
+		}
 	default:
 		return nil, p.syntaxErrorAtCur()
 	}
-	src, err := p.parseObjectName()
-	if err != nil {
-		return nil, err
+	if stmt.Directory == nil {
+		if stmt.Source, err = p.parseObjectName(); err != nil {
+			return nil, err
+		}
 	}
-	stmt.Source = src
 
 	if p.curIs(kwAT) || p.curIs(kwBEFORE) {
 		tt, err := p.parseStreamTimeTravel()
@@ -241,8 +238,26 @@ func (p *Parser) parseCreateStreamStmt(start ast.Loc, orReplace, orAlter bool) (
 	return stmt, nil
 }
 
+// parseStreamDirectory reads DIRECTORY( @<stage> | '<stage>' ), a stream's other way
+// to write ON STAGE <stage>.
+func (p *Parser) parseStreamDirectory() (*ast.StageLocation, error) {
+	p.advance() // consume DIRECTORY
+	p.advance() // consume '('
+	stage := &ast.StageLocation{Kind: ast.StageRef, Raw: p.cur.Str, Loc: p.cur.Loc}
+	if p.curIs('@') {
+		var err error
+		if stage, err = p.parseStageName(); err != nil {
+			return nil, err
+		}
+	} else if _, err := p.expect(tokString); err != nil {
+		return nil, err
+	}
+	_, err := p.expect(')')
+	return stage, err
+}
+
 // parseStreamTimeTravel parses a stream's { AT | BEFORE } ( <key> => <value> )
-// clause. cur is AT or BEFORE. key is TIMESTAMP, OFFSET, STATEMENT or STREAM; the
+// clause. cur is AT or BEFORE. key is TIMESTAMP, OFFSET, STATEMENT, STREAM or VERSION; the
 // value after => is a general expression (the corpus shows TO_TIMESTAMP(...),
 // arithmetic like -60*5, and string literals), parsed by the shared expression
 // parser.
@@ -257,7 +272,7 @@ func (p *Parser) parseStreamTimeTravel() (*ast.StreamTimeTravel, error) {
 		return nil, err
 	}
 
-	if !p.curWord("TIMESTAMP") && !p.curWord("OFFSET") && !p.curWord("STATEMENT") && !p.curWord("STREAM") {
+	if !p.curWord("TIMESTAMP") && !p.curWord("OFFSET") && !p.curWord("STATEMENT") && !p.curWord("STREAM") && !p.curWord("VERSION") {
 		return nil, p.syntaxErrorAtCur()
 	}
 	tt.Key = strings.ToUpper(p.advance().Str)
@@ -278,12 +293,6 @@ func (p *Parser) parseStreamTimeTravel() (*ast.StreamTimeTravel, error) {
 
 	tt.Loc.End = p.prev.Loc.End
 	return tt, nil
-}
-
-// startsCopyGrants reports whether cur begins a COPY GRANTS clause (COPY
-// immediately followed by GRANTS).
-func (p *Parser) startsCopyGrants() bool {
-	return p.curIs(kwCOPY) && p.nextIs(kwGRANTS)
 }
 
 // ---------------------------------------------------------------------------
@@ -419,6 +428,12 @@ func (p *Parser) parseCreateTaskStmt(start ast.Loc, orReplace, orAlter bool) (as
 			return nil, err
 		}
 	}
+	if state := p.parseDefinedState(); state != nil {
+		if !p.curIs(kwAS) {
+			return nil, p.syntaxErrorAtCur()
+		}
+		stmt.Options = append(stmt.Options, state...)
+	}
 	// The server parses a task with no AS, and refuses to create it.
 	if p.curIs(kwAS) {
 		p.advance() // consume AS
@@ -428,6 +443,18 @@ func (p *Parser) parseCreateTaskStmt(start ast.Loc, orReplace, orAlter bool) (as
 	}
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
+}
+
+// parseDefinedState reads the { STARTED | SUSPENDED } of DEFINE TASK and DEFINE ALERT,
+// which say in what state the object is kept, into an option of that name.
+//
+// https://docs.snowflake.com/en/user-guide/dcm-projects/dcm-projects-files
+func (p *Parser) parseDefinedState() []*ast.CopyOption {
+	if !p.inDefine || !p.curWord("STARTED") && !p.curWord("SUSPENDED") {
+		return nil
+	}
+	state := p.advance()
+	return []*ast.CopyOption{{Name: strings.ToUpper(state.Str), Bare: true, Loc: state.Loc}}
 }
 
 // parseExecuteAsUserOption reads EXECUTE AS USER <user> into an option of that name.
@@ -671,6 +698,8 @@ func (p *Parser) parseCreateAlertStmt(start ast.Loc, orReplace, orAlter bool) (a
 		return nil, err
 	}
 
+	stmt.Options = append(stmt.Options, p.parseDefinedState()...)
+
 	// IF ( EXISTS ( <condition> ) ) THEN <action>.
 	if _, err := p.expect(kwIF); err != nil {
 		return nil, err
@@ -722,6 +751,12 @@ func (p *Parser) parseAlertCondition() (ast.Node, string, error) {
 	condStartAbs := p.cur.Loc.Start
 
 	switch {
+	case p.startsCallWith():
+		node, err := p.parseWithStmt()
+		if err != nil {
+			return nil, "", err
+		}
+		return node, p.srcSlice(condStartAbs, p.prev.Loc.End), nil
 	case p.startsQuery(), p.curIs('('):
 		node, err := p.parseQueryExpr()
 		if err != nil {

@@ -89,6 +89,18 @@ func (p *Parser) parseUseStmt() (ast.Node, error) {
 		}
 		stmt.SecondaryRoles = roles
 
+	case p.nameFollows("APPLICATION"), p.nameFollows("APPLICATION", "PACKAGE"):
+		p.advance() // consume APPLICATION
+		stmt.Kind = ast.UseApplication
+		if p.nameFollows("PACKAGE") {
+			p.advance() // consume PACKAGE
+		}
+		name, err := p.parseObjectName()
+		if err != nil {
+			return nil, err
+		}
+		stmt.Name = name
+
 	default:
 		// Bare USE <name>: defaults to database/schema context in Snowflake; the
 		// parser records the bare form without assuming a kind.
@@ -168,6 +180,16 @@ func (p *Parser) parseSetStmt() (ast.Node, error) {
 		if _, err := p.expect('='); err != nil {
 			return nil, err
 		}
+		if query, err := p.parseSetQuery(); err != nil {
+			return nil, err
+		} else if query != nil {
+			stmt.Query = query
+			for i, name := range names {
+				stmt.Vars = append(stmt.Vars, &ast.SetVar{Name: name, Loc: nameLocs[i]})
+			}
+			stmt.Loc.End = p.prev.Loc.End
+			return stmt, nil
+		}
 		values, err := p.parseParenExprList()
 		if err != nil {
 			return nil, err
@@ -210,6 +232,36 @@ func (p *Parser) parseSetStmt() (ast.Node, error) {
 
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
+}
+
+// parseSetQuery parses the ( <query> ) that gives several variables their values, or
+// returns nil where cur starts a list of values. ((SELECT 1, 2)) is a query for two
+// variables, and ((SELECT 1), 2) a list.
+func (p *Parser) parseSetQuery() (ast.Node, error) {
+	snap := p.snapshot()
+	parens := 0
+	for ; !p.startsParenQuery(); parens++ {
+		if !p.curIs('(') || !p.nextIs('(') {
+			p.restore(snap)
+			return nil, nil
+		}
+		p.advance() // consume '('
+	}
+	sub, err := p.parseSubquery()
+	if err != nil {
+		if parens > 0 {
+			p.restore(snap) // the list says what is wrong
+			return nil, nil
+		}
+		return nil, err
+	}
+	for ; parens > 0; parens-- {
+		if _, ok := p.match(')'); !ok {
+			p.restore(snap)
+			return nil, nil
+		}
+	}
+	return sub.Query, nil
 }
 
 // parseParenIdentList parses ( id [, id ...] ) and returns the identifiers and

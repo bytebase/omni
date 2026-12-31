@@ -715,7 +715,7 @@ func (p *Parser) parseAlterAction(allowed tableAction) ([]*ast.AlterTableAction,
 // properties:
 //
 //	{ CONSTRAINT <name> | PRIMARY KEY | UNIQUE ( <cols> ) | FOREIGN KEY ( <cols> ) } <property> ...
-//	<property> ::= [ NOT ] ENFORCED | { ENABLE | DISABLE } [ VALIDATE | NOVALIDATE ] | RELY | NORELY | COMMENT '<string>'
+//	<property> ::= { [ NOT ] ENFORCED | ENABLE | DISABLE } [ VALIDATE | NOVALIDATE ] | RELY | NORELY | COMMENT '<string>'
 func (p *Parser) parseAlterConstraint(a *ast.AlterTableAction) error {
 	a.Kind = ast.AlterTableAlterConstraint
 	var err error
@@ -739,11 +739,7 @@ func (p *Parser) parseAlterConstraint(a *ast.AlterTableAction) error {
 	start := p.cur.Loc.Start
 	for {
 		switch {
-		case p.acceptWords("NOT", "ENFORCED"), p.acceptWords("ENFORCED"), p.acceptWords("RELY"), p.acceptWords("NORELY"):
-		case p.acceptWords("ENABLE"), p.acceptWords("DISABLE"):
-			if !p.acceptWords("VALIDATE") {
-				p.acceptWords("NOVALIDATE")
-			}
+		case p.acceptConstraintState(), p.acceptWords("RELY"), p.acceptWords("NORELY"):
 		case p.acceptWords("COMMENT"):
 			if _, err := p.expect(tokString); err != nil {
 				return err

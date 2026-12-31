@@ -192,20 +192,20 @@ func (p *Parser) parseCopyFiles(start ast.Loc) (ast.Node, error) {
 // Shared: stage / location parsing
 // ---------------------------------------------------------------------------
 
-// startsStageLocation reports whether cur begins a location, a stage or a
-// string, and not a table's name.
+// startsStageLocation reports whether cur begins a location: a stage, a string or
+// a URL, and not a table's name.
 func (p *Parser) startsStageLocation() bool {
-	return p.curIs('@') || p.curIs(tokString)
+	return p.curIs('@') || p.curIs(tokString) || p.curIs(tokURL)
 }
 
 // parseStageLocation reads
 //
-//	@<stage>[/<path>] | '<location>' | IDENTIFIER( ... )
+//	@<stage>[/<path>] | '<location>' | s3://<path> | IDENTIFIER( ... )
 //
 // The server takes any string: it looks for the stage or the URI later.
 func (p *Parser) parseStageLocation() (*ast.StageLocation, error) {
 	switch {
-	case p.curIs(tokString):
+	case p.curIs(tokString), p.curIs(tokURL):
 		tok := p.advance()
 		loc := &ast.StageLocation{Kind: ast.StageExternal, Raw: tok.Str, Loc: tok.Loc}
 		if strings.HasPrefix(tok.Str, "@") {
@@ -244,6 +244,23 @@ func (p *Parser) parseStageRef() (*ast.StageLocation, error) {
 	return stage, nil
 }
 
+// parseStageName reads a stage reference that takes no path.
+func (p *Parser) parseStageName() (*ast.StageLocation, error) {
+	stage, err := p.parseStageRef()
+	if err != nil {
+		return nil, err
+	}
+	name := stage.Raw
+	if quote := strings.LastIndexByte(name, '"'); quote >= 0 {
+		name = name[quote:]
+	}
+	if path := strings.IndexByte(name, '/'); path >= 0 {
+		start := stage.Loc.End - len(name) + path
+		return nil, &ParseError{Position: start, End: stage.Loc.End, Message: "syntax error at or near /: the stage takes no path here"}
+	}
+	return stage, nil
+}
+
 // isStagePathToken reports whether a token type may appear inside a stage path
 // after the leading '@'. Stage paths are composed of name parts and the
 // separators % ~ / . — plus '$' which the lexer can emit when a path segment is
@@ -272,12 +289,9 @@ func (p *Parser) isStagePathToken(tokType int) bool {
 // parseLocalFile reads a client's path, which PUT and GET write as a string or
 // as an unquoted file:// URI.
 func (p *Parser) parseLocalFile() (*ast.StageLocation, error) {
-	if p.curIs(tokString) {
+	if p.curIs(tokString) || p.curIs(tokURL) {
 		tok := p.advance()
 		return &ast.StageLocation{Kind: ast.StageLocalFile, Raw: tok.Str, Loc: tok.Loc}, nil
-	}
-	if p.curIsWord("FILE") && p.lookaheadColonSlashSlash() {
-		return p.scanRawLocation()
 	}
 	return nil, p.syntaxErrorAtCur()
 }
@@ -303,48 +317,6 @@ func (p *Parser) peekIsWord(upper string) bool {
 	}
 	p.wantNextWords(upper)
 	return false
-}
-
-// lookaheadColonSlashSlash reports whether the source immediately following the
-// current token is "://" — i.e. the current 'file' word begins a file:// URI.
-// It inspects the raw source rather than tokens because '//' is lexed as a
-// comment and would not appear as a token.
-func (p *Parser) lookaheadColonSlashSlash() bool {
-	// Position just past the current token, in input-relative coordinates.
-	i := p.cur.Loc.End - p.base
-	return i >= 0 && i+3 <= len(p.input) && p.input[i:i+3] == "://"
-}
-
-// scanRawLocation scans an unquoted file:// location directly from the source,
-// starting at the current token, consuming everything up to the next ASCII
-// whitespace byte (or end of segment), then re-syncs the lexer to that point.
-// file:// paths never contain spaces (a path with spaces is single-quoted), so
-// whitespace is the correct terminator.
-func (p *Parser) scanRawLocation() (*ast.StageLocation, error) {
-	startAbs := p.cur.Loc.Start
-	i := startAbs - p.base // input-relative scan cursor
-	for i < len(p.input) {
-		c := p.input[i]
-		if c == ' ' || c == '\t' || c == '\n' || c == '\r' {
-			break
-		}
-		i++
-	}
-	endAbs := i + p.base
-	raw := p.input[startAbs-p.base : i]
-
-	// Re-sync the lexer to endAbs (input-relative) and re-prime cur. Because
-	// scanRawLocation bypassed the token stream, both the buffered lookahead and
-	// the current token must be discarded and re-read from the new position.
-	p.lexer.pos = i
-	p.hasNext = false
-	p.advance()
-
-	return &ast.StageLocation{
-		Kind: ast.StageLocalFile,
-		Raw:  raw,
-		Loc:  ast.Loc{Start: startAbs, End: endAbs},
-	}, nil
 }
 
 // srcSlice returns the verbatim source text spanning the absolute byte range

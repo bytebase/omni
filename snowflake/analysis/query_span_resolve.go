@@ -422,7 +422,7 @@ func useTarget(use *ast.UseStmt) (database, schema string) {
 	}
 	parts := use.Name.Parts()
 	switch use.Kind {
-	case ast.UseDatabase:
+	case ast.UseDatabase, ast.UseApplication:
 		if len(parts) == 1 {
 			return parts[0].Normalize(), ""
 		}

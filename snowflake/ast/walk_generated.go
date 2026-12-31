@@ -335,6 +335,9 @@ func walkChildren(v Visitor, node Node) {
 				Walk(v, item)
 			}
 		}
+		if n.DataMetric != nil {
+			walkDataMetricAction(v, n.DataMetric)
+		}
 	case *AlterSemanticViewStmt:
 		if n.Name != nil {
 			Walk(v, n.Name)
@@ -1142,6 +1145,9 @@ func walkChildren(v Visitor, node Node) {
 		if n.Source != nil {
 			Walk(v, n.Source)
 		}
+		if n.Directory != nil {
+			Walk(v, n.Directory)
+		}
 		if n.TimeTravel != nil {
 			walkStreamTimeTravel(v, n.TimeTravel)
 		}
@@ -1882,6 +1888,7 @@ func walkChildren(v Visitor, node Node) {
 				walkSetVar(v, item)
 			}
 		}
+		Walk(v, n.Query)
 	case *ShowStmt:
 		if n.ScopeName != nil {
 			Walk(v, n.ScopeName)
@@ -1941,6 +1948,9 @@ func walkChildren(v Visitor, node Node) {
 		}
 		if n.TimeTravel != nil {
 			Walk(v, n.TimeTravel)
+		}
+		if n.TimeTravelEnd != nil {
+			Walk(v, n.TimeTravelEnd)
 		}
 		if n.Changes != nil {
 			Walk(v, n.Changes)
@@ -2133,6 +2143,14 @@ func walkAlterTableAction(v Visitor, n *AlterTableAction) {
 	Walk(v, n.AsOf)
 }
 
+func walkDataMetricAction(v Visitor, n *DataMetricAction) {
+	for _, item := range n.Functions {
+		if item != nil {
+			walkDataMetricFunctionClause(v, item)
+		}
+	}
+}
+
 func walkSequenceClauses(v Visitor, n *SequenceClauses) {
 	for _, item := range n.Options {
 		if item != nil {
@@ -2308,10 +2326,23 @@ func walkColumnAlter(v Visitor, n *ColumnAlter) {
 	Walk(v, n.DefaultExpr)
 }
 
-func walkDataMetricAction(v Visitor, n *DataMetricAction) {
-	for _, item := range n.Functions {
+func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
+	if n.Name != nil {
+		Walk(v, n.Name)
+	}
+	if n.RefTable != nil {
+		Walk(v, n.RefTable)
+	}
+	Walk(v, n.Filter)
+	Walk(v, n.Condition)
+	for _, item := range n.Expectations {
 		if item != nil {
-			walkDataMetricFunctionClause(v, item)
+			walkDataMetricExpectation(v, item)
+		}
+	}
+	for _, item := range n.Options {
+		if item != nil {
+			Walk(v, item)
 		}
 	}
 }
@@ -2325,30 +2356,10 @@ func walkStarReplace(v Visitor, n *StarReplace) {
 	Walk(v, n.Expr)
 }
 
-func walkDataMetricFunctionClause(v Visitor, n *DataMetricFunctionClause) {
-	if n.Name != nil {
-		Walk(v, n.Name)
-	}
-	if n.RefTable != nil {
-		Walk(v, n.RefTable)
-	}
-	Walk(v, n.Filter)
-	for _, item := range n.Expectations {
-		if item != nil {
-			walkDataMetricExpectation(v, item)
-		}
-	}
-	for _, item := range n.Options {
-		if item != nil {
-			Walk(v, item)
-		}
-	}
+func walkDataMetricExpectation(v Visitor, n *DataMetricExpectation) {
+	Walk(v, n.Expr)
 }
 
 func walkWindowBound(v Visitor, n *WindowBound) {
 	Walk(v, n.Offset)
-}
-
-func walkDataMetricExpectation(v Visitor, n *DataMetricExpectation) {
-	Walk(v, n.Expr)
 }

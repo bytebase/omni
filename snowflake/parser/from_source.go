@@ -53,6 +53,45 @@ func (p *Parser) parseStageSource(ref *ast.TableRef) error {
 	return err
 }
 
+// startsDirectory reports whether cur starts DIRECTORY( in FROM.
+func (p *Parser) startsDirectory() bool {
+	return p.nextIs('(') && p.curWord("DIRECTORY")
+}
+
+// parseDirectory parses the list of the files of a stage, as the call of a table
+// function:
+//
+//	DIRECTORY( [ @<stage> | '<stage>' | $<variable> | :<variable> | ? ] )
+//
+// https://docs.snowflake.com/en/user-guide/data-load-dirtables-query
+func (p *Parser) parseDirectory() (*ast.FuncCallExpr, error) {
+	name := p.advance() // consume DIRECTORY
+	call := &ast.FuncCallExpr{
+		Name: ast.ObjectName{Name: ast.Ident{Name: name.Str, Loc: name.Loc}, Loc: name.Loc},
+		Loc:  ast.Loc{Start: name.Loc.Start},
+	}
+	p.advance() // consume '('
+	var stage ast.Node
+	var err error
+	switch {
+	case p.curIs('@'):
+		stage, err = p.parseStageName()
+	case p.curIs(tokString), p.curIs(tokVariable), p.curIs(':'), p.curIs('?'):
+		stage, err = p.parsePrimaryExpr()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if stage != nil {
+		call.Args = []ast.Node{stage}
+	}
+	if _, err := p.expect(')'); err != nil {
+		return nil, err
+	}
+	call.Loc.End = p.prev.Loc.End
+	return call, nil
+}
+
 // parseSemanticViewSource parses
 //
 //	SEMANTIC_VIEW( <name> { METRICS | DIMENSIONS | FACTS } <item> [ , ... ] ... [ WHERE <predicate> ] )

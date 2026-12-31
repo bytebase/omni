@@ -47,12 +47,6 @@ func (p *Parser) parseCreateTableStmt(stmt *ast.CreateTableStmt) (ast.Node, erro
 	if stmt.Name, err = p.parseObjectName(); err != nil {
 		return nil, err
 	}
-	if !stmt.IfNotExists && !stmt.Interactive {
-		if err := p.parseIfNotExists(&stmt.IfNotExists); err != nil {
-			return nil, err
-		}
-	}
-
 	var c tableClauses
 	partitioned := p.startsPartitionBy() && !stmt.Interactive
 	if partitioned { // which nothing but clauses and AS may follow
@@ -95,6 +89,11 @@ func (p *Parser) parseCreateTableStmt(stmt *ast.CreateTableStmt) (ast.Node, erro
 		if stmt.AsSelect, err = p.parseQueryExpr(); err != nil {
 			return nil, err
 		}
+		if clause := p.startsTableClause(allowed & clauseOnCommit); clause != 0 { // after the query too
+			if err := p.parseTableClause(clause, &c); err != nil {
+				return nil, err
+			}
+		}
 	}
 	// An interactive table and an Iceberg table with no partitions need none.
 	if !hasBody && !stmt.Interactive && (!stmt.Iceberg || c.PartitionBy != nil) {
@@ -108,6 +107,7 @@ func (p *Parser) parseCreateTableStmt(stmt *ast.CreateTableStmt) (ast.Node, erro
 		}
 	}
 
+	stmt.IfNotExists = stmt.IfNotExists || c.IfNotExists
 	stmt.Comment, stmt.Options = c.takeComment(), c.Options
 	stmt.Tags, stmt.Contacts = c.Tags, c.Contacts
 	stmt.ClusterBy, stmt.Linear, stmt.PartitionBy = c.ClusterBy, c.Linear, c.PartitionBy
@@ -411,21 +411,28 @@ func (p *Parser) parseReferenceAction() (ast.ReferenceAction, error) {
 func (p *Parser) parseConstraintProperties() error {
 	for {
 		switch {
-		case p.acceptWords("NOT", "ENFORCED"), p.acceptWords("NOT", "DEFERRABLE"),
-			p.acceptWords("ENFORCED"), p.acceptWords("DEFERRABLE"),
-			p.acceptWords("RELY"), p.acceptWords("NORELY"):
+		case p.acceptConstraintState():
+		case p.acceptWords("NOT", "DEFERRABLE"), p.acceptWords("DEFERRABLE"), p.acceptWords("RELY"), p.acceptWords("NORELY"):
 		case p.acceptWords("INITIALLY"):
 			if !p.acceptWords("DEFERRED") && !p.acceptWords("IMMEDIATE") {
 				return p.syntaxErrorAtCur()
-			}
-		case p.acceptWords("ENABLE"), p.acceptWords("DISABLE"):
-			if !p.acceptWords("VALIDATE") {
-				p.acceptWords("NOVALIDATE")
 			}
 		default:
 			return nil
 		}
 	}
+}
+
+// acceptConstraintState consumes { [ NOT ] ENFORCED | ENABLE | DISABLE }
+// [ VALIDATE | NOVALIDATE ] if it starts at cur, and reports whether it did.
+func (p *Parser) acceptConstraintState() bool {
+	if !p.acceptWords("NOT", "ENFORCED") && !p.acceptWords("ENFORCED") && !p.acceptWords("ENABLE") && !p.acceptWords("DISABLE") {
+		return false
+	}
+	if !p.acceptWords("VALIDATE") {
+		p.acceptWords("NOVALIDATE")
+	}
+	return true
 }
 
 // parseIdentitySpec parses

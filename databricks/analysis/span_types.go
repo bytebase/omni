@@ -32,6 +32,20 @@ func readType(text string) *dataType {
 	return r.read()
 }
 
+// readSchema reads the schema that from_json takes: a type, or the names and
+// types of the fields of a struct.
+func readSchema(text string) *dataType {
+	tokens, err := parser.Tokenize(text)
+	if err != nil {
+		return nil
+	}
+	if len(tokens) > 1 && tokens[1].Text == "<" {
+		return readType(text)
+	}
+	r := &typeReader{tokens: tokens}
+	return &dataType{kind: "STRUCT", fields: r.fields("")}
+}
+
 // readParameters reads "name type, ..." in brackets, which declare the
 // parameters and the columns of a function, from the bracket on. It returns the
 // tokens after them.

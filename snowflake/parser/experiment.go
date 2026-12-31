@@ -21,13 +21,25 @@ func init() {
 // parseCreateExperiment reads what follows the name of
 //
 //	CREATE [ OR REPLACE ] EXPERIMENT [ IF NOT EXISTS ] <name>
+//	  [ <properties> ] [ FROM SPECIFICATION '<specification>' ]
 //
-// The page writes no property; the server takes any.
+// The page writes neither; the server takes any property.
 //
 // https://docs.snowflake.com/en/sql-reference/sql/create-experiment
 func parseCreateExperiment(p *Parser, s *ast.ObjectStmt) error {
-	_, err := p.parseObjectProperties(s, "", false)
-	return err
+	if _, err := p.parseObjectProperties(s, "", false); err != nil {
+		return err
+	}
+	start := p.cur.Loc.Start
+	if !p.acceptWords("FROM", "SPECIFICATION") {
+		return nil
+	}
+	spec, err := p.parseObjectStringValue()
+	if err != nil {
+		return err
+	}
+	p.addObjectKeywordsClause(s, "FROM SPECIFICATION", start).Options = []*ast.CopyOption{spec}
+	return nil
 }
 
 // parseAlterExperiment reads what follows the name of

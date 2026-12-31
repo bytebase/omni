@@ -36,6 +36,7 @@ func (p *Parser) parseCreateSemanticViewStmt(start ast.Loc, orReplace, orAlter b
 		keyword string
 		item    func() error
 	}{
+		{"IMPORTS", p.parseSemanticImport},
 		{"TABLES", p.parseSemanticTable},
 		{"RELATIONSHIPS", p.parseSemanticRelationship},
 		{"VARIABLES", p.parseSemanticVariable},
@@ -90,7 +91,7 @@ func (p *Parser) parseCreateSemanticViewStmt(start ast.Loc, orReplace, orAlter b
 			return nil, err
 		}
 	}
-	stmt.CopyGrants = p.acceptWords("COPY", "GRANTS")
+	stmt.CopyGrants = p.acceptGrants()
 	stmt.Loc.End = p.prev.Loc.End
 	return stmt, nil
 }
@@ -124,6 +125,34 @@ func (p *Parser) parseSemanticSection(stmt *ast.CreateSemanticViewStmt, keyword 
 		Body:    p.srcSlice(open.Loc.End, end.Loc.Start),
 		Loc:     ast.Loc{Start: start, End: end.Loc.End},
 	})
+	return nil
+}
+
+// parseSemanticImport reads an item of IMPORTS, another semantic view and what of it:
+//
+//	<semantic_view> [ { DIMENSIONS | METRICS | FACTS } ( { * | <name> [ , ... ] } ) ... ]
+func (p *Parser) parseSemanticImport() error {
+	if _, err := p.parseObjectName(); err != nil {
+		return err
+	}
+	for p.acceptWords("DIMENSIONS") || p.acceptWords("METRICS") || p.acceptWords("FACTS") {
+		if _, err := p.expect('('); err != nil {
+			return err
+		}
+		if _, all := p.match('*'); !all {
+			for {
+				if _, err := p.parseObjectName(); err != nil {
+					return err
+				}
+				if _, ok := p.match(','); !ok {
+					break
+				}
+			}
+		}
+		if _, err := p.expect(')'); err != nil {
+			return err
+		}
+	}
 	return nil
 }
 
