@@ -3,7 +3,6 @@ package driver
 import (
 	"context"
 	"flag"
-	"maps"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -106,11 +105,10 @@ func TestDumpRestores(t *testing.T) {
 	for _, database := range []*metadatapb.DatabaseSchemaMetadata{source, restored} {
 		for _, schema := range database.Schemas {
 			for _, table := range schema.Tables {
-				table.Databricks.ClusterByAuto = false
-				table.Layout = layoutWithoutChosen(table.Layout)
+				table.Clauses = clausesWithoutChosen(table.Clauses)
 			}
 			for _, view := range schema.MaterializedViews {
-				view.Layout = layoutWithoutChosen(view.Layout)
+				view.Clauses = clausesWithoutChosen(view.Clauses)
 			}
 		}
 	}
@@ -124,14 +122,9 @@ func isChosen(name string) bool {
 	return strings.HasPrefix(name, "delta.") && !strings.HasPrefix(name, "delta.constraints.")
 }
 
-// layoutWithoutChosen drops from a layout what the service chose, and the layout
-// when it states nothing else.
-func layoutWithoutChosen(layout *metadatapb.TableLayoutMetadata) *metadatapb.TableLayoutMetadata {
-	maps.DeleteFunc(layout.GetProperties(), func(name, _ string) bool { return isChosen(name) })
-	if layout.GetPartitionBy() == "" && len(layout.GetProperties()) == 0 {
-		return nil
-	}
-	return layout
+// clausesWithoutChosen drops from clauses what the service chose.
+func clausesWithoutChosen(clauses []string) []string {
+	return []string{strings.TrimSpace(withoutChosen(strings.Join(clauses, "\n") + "\n"))}
 }
 
 // property matches the line of a statement that holds one.
@@ -168,7 +161,7 @@ func serverStatements(t *testing.T, d *Driver, database *metadatapb.DatabaseSche
 		for _, table := range schema.Tables {
 			// The service has no such statement of a managed Iceberg table, and names
 			// the account's storage in a shallow clone's.
-			if table.Databricks.GetFormat() != "ICEBERG" && table.Name != "clone" {
+			if !slices.Contains(table.Clauses, "USING ICEBERG") && table.Name != "clone" {
 				names = append(names, table.Name)
 			}
 		}
@@ -228,16 +221,16 @@ func TestDefinitionsMatchTheServer(t *testing.T) {
 			want, err := d.showCreateTable(ctx, info)
 			require.NoError(t, err)
 			if table, ok := object.(*metadatapb.TableMetadata); ok {
-				stated, err := readLayout(want)
+				stated, err := readLayout(want, info.Columns)
 				require.NoError(t, err)
 				require.NoError(t, stated.complete(info, convertToColumnMetadata(info.Columns)))
 				require.Empty(t, cmp.Diff(table, &metadatapb.TableMetadata{
-					Indexes: stated.keys.indexes, ForeignKeys: stated.keys.foreignKeys, SortingKeys: stated.sortingKeys, Layout: stated.layout(), Databricks: stated.table,
+					Indexes: stated.keys.indexes, ForeignKeys: stated.keys.foreignKeys, SortingKeys: stated.sortingKeys, Clauses: stated.clauses(), PartitionBy: stated.partitionBy,
 				}, protocmp.Transform(), protocmp.IgnoreFields(&metadatapb.TableMetadata{}, "name", "columns", "comment", "row_count", "data_size")))
 				for i, column := range stated.columns {
 					column.Position, column.Type = table.Columns[i].Position, table.Columns[i].Type
-					for _, databricks := range []*metadatapb.DatabricksColumnMetadata{column.Databricks, table.Columns[i].Databricks} {
-						databricks.Type = plainName.ReplaceAllString(databricks.Type, "$1")
+					for _, column := range []*metadatapb.ColumnMetadata{column, table.Columns[i]} {
+						column.DeclaredType = plainName.ReplaceAllString(column.DeclaredType, "$1")
 					}
 				}
 				require.Empty(t, cmp.Diff(table.Columns, stated.columns, protocmp.Transform()))
@@ -336,7 +329,7 @@ func TestSyncRowCount(t *testing.T) {
 	table := database.Schemas[i].Tables[0]
 	require.EqualValues(t, 7000, table.RowCount)
 	require.Positive(t, table.DataSize)
-	require.Empty(t, table.GetLayout().GetProperties()["spark.sql.statistics.numRows"])
+	require.NotContains(t, strings.Join(table.Clauses, "\n"), "spark.sql.statistics.numRows")
 }
 
 func dump(t *testing.T, d *Driver, database *metadatapb.DatabaseSchemaMetadata) string {

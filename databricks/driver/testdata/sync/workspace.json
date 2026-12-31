@@ -2067,52 +2067,25 @@
               "name": "id",
               "nullable": true,
               "type": "INT",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "label",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY",
-                "mask": {
-                  "function": "workspace.omni_dump_z.z_mask"
-                }
-              }
+              "clauses": [
+                "MASK `workspace`.`omni_dump_z`.`z_mask`"
+              ],
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
-          "layout": {
-            "properties": {
-              "delta.checkpoint.writeStatsAsJson": "false",
-              "delta.checkpoint.writeStatsAsStruct": "true",
-              "delta.checkpointPolicy": "v2",
-              "delta.enableDeletionVectors": "true",
-              "delta.enableInCommitTimestamps": "true",
-              "delta.enableRowTracking": "true",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.inCommitTimestamp": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.feature.rowTracking": "supported",
-              "delta.feature.v2Checkpoint": "supported",
-              "delta.parquet.compression.codec": "zstd",
-              "delta.parquet.format.version": "2.12.0",
-              "delta.parquet.format.version.afe.internal": "2.12.0"
-            }
-          },
-          "databricks": {
-            "format": "DELTA",
-            "clusterByAuto": true,
-            "rowFilter": {
-              "function": "workspace.omni_dump_z.z_filter",
-              "arguments": [
-                "`id`"
-              ]
-            }
-          }
+          "clauses": [
+            "USING DELTA",
+            "WITH ROW FILTER `workspace`.`omni_dump_z`.`z_filter` ON (`id`)",
+            "CLUSTER BY AUTO",
+            "TBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          ]
         },
         {
           "name": "clone",
@@ -2120,63 +2093,49 @@
             {
               "name": "id",
               "type": "INT",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "label",
               "position": 1,
               "type": "STRING",
               "comment": "it's a \"label\"",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "amount",
               "position": 2,
               "nullable": true,
               "type": "DECIMAL(12,2)",
-              "databricks": {
-                "type": "DECIMAL(12,2)"
-              }
+              "declaredType": "DECIMAL(12,2)"
             },
             {
               "name": "flag",
               "position": 3,
               "nullable": true,
               "type": "BOOLEAN",
-              "databricks": {
-                "type": "BOOLEAN"
-              }
+              "declaredType": "BOOLEAN"
             },
             {
               "name": "seen",
               "position": 4,
               "nullable": true,
               "type": "TIMESTAMP",
-              "databricks": {
-                "type": "TIMESTAMP"
-              }
+              "declaredType": "TIMESTAMP"
             },
             {
               "name": "payload",
               "position": 5,
               "nullable": true,
               "type": "BINARY",
-              "databricks": {
-                "type": "BINARY"
-              }
+              "declaredType": "BINARY"
             },
             {
               "name": "parts",
               "position": 6,
               "nullable": true,
               "type": "STRUCT<a: INT, b: ARRAY<STRING>>",
-              "databricks": {
-                "type": "STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>"
-              }
+              "declaredType": "STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>"
             }
           ],
           "indexes": [
@@ -2191,29 +2150,11 @@
               "isConstraint": true
             }
           ],
-          "layout": {
-            "properties": {
-              "delta.checkpoint.writeStatsAsJson": "false",
-              "delta.checkpoint.writeStatsAsStruct": "true",
-              "delta.checkpointPolicy": "v2",
-              "delta.enableDeletionVectors": "true",
-              "delta.enableInCommitTimestamps": "true",
-              "delta.enableRowTracking": "true",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.inCommitTimestamp": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.feature.rowTracking": "supported",
-              "delta.feature.v2Checkpoint": "supported",
-              "delta.parquet.compression.codec": "zstd",
-              "delta.parquet.format.version": "2.12.0",
-              "delta.parquet.format.version.afe.internal": "2.12.0"
-            }
-          },
-          "databricks": {
-            "format": "DELTA",
-            "clusterByAuto": true
-          }
+          "clauses": [
+            "USING DELTA",
+            "CLUSTER BY AUTO",
+            "TBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          ]
         },
         {
           "name": "clus-tered",
@@ -2222,45 +2163,23 @@
               "name": "a",
               "nullable": true,
               "type": "INT",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "b",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
           "sortingKeys": [
             "`a`"
           ],
-          "layout": {
-            "properties": {
-              "delta.checkpoint.writeStatsAsJson": "false",
-              "delta.checkpoint.writeStatsAsStruct": "true",
-              "delta.checkpointPolicy": "v2",
-              "delta.enableDeletionVectors": "true",
-              "delta.enableInCommitTimestamps": "true",
-              "delta.enableRowTracking": "true",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.inCommitTimestamp": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.feature.rowTracking": "supported",
-              "delta.feature.v2Checkpoint": "supported",
-              "delta.parquet.compression.codec": "zstd",
-              "delta.parquet.format.version": "2.12.0",
-              "delta.parquet.format.version.afe.internal": "2.12.0"
-            }
-          },
-          "databricks": {
-            "format": "DELTA"
-          }
+          "clauses": [
+            "USING DELTA",
+            "TBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          ]
         },
         {
           "name": "event_log_a84faf6b_6cc0_4ebf_a27f_0c25069d81f6",
@@ -2269,106 +2188,76 @@
               "name": "id",
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "sequence",
               "position": 1,
               "nullable": true,
               "type": "STRUCT<data_plane_id: STRUCT<instance: STRING, seq_no: BIGINT>, control_plane_seq_no: BIGINT>",
-              "databricks": {
-                "type": "STRUCT<`data_plane_id`: STRUCT<`instance`: STRING COLLATE UTF8_BINARY, `seq_no`: BIGINT>, `control_plane_seq_no`: BIGINT>"
-              }
+              "declaredType": "STRUCT<`data_plane_id`: STRUCT<`instance`: STRING COLLATE UTF8_BINARY, `seq_no`: BIGINT>, `control_plane_seq_no`: BIGINT>"
             },
             {
               "name": "origin",
               "position": 2,
               "nullable": true,
               "type": "STRUCT<cloud: STRING, region: STRING, org_id: BIGINT, user_id: BIGINT, pipeline_id: STRING, pipeline_type: STRING, pipeline_name: STRING, cluster_id: STRING, update_id: STRING, maintenance_id: STRING, table_id: STRING, table_name: STRING, flow_id: STRING, flow_name: STRING, batch_id: BIGINT, request_id: STRING, uc_resource_id: STRING, dataset_name: STRING, sink_name: STRING, catalog_name: STRING, schema_name: STRING, materialization_name: STRING, operation_id: STRING, flow_attempt_id: STRING, source_name: STRING, uc_table_id: STRING, ingestion_source_type: STRING, uc_parent_table_id: STRING, spark_connect_session_id: STRING, spark_connect_operation_id: STRING, ingestion_source_connection_name: STRING, ingestion_source_catalog_name: STRING, ingestion_source_schema_name: STRING, ingestion_source_table_name: STRING, ingestion_source_table_version: STRING>",
-              "databricks": {
-                "type": "STRUCT<`cloud`: STRING COLLATE UTF8_BINARY, `region`: STRING COLLATE UTF8_BINARY, `org_id`: BIGINT, `user_id`: BIGINT, `pipeline_id`: STRING COLLATE UTF8_BINARY, `pipeline_type`: STRING COLLATE UTF8_BINARY, `pipeline_name`: STRING COLLATE UTF8_BINARY, `cluster_id`: STRING COLLATE UTF8_BINARY, `update_id`: STRING COLLATE UTF8_BINARY, `maintenance_id`: STRING COLLATE UTF8_BINARY, `table_id`: STRING COLLATE UTF8_BINARY, `table_name`: STRING COLLATE UTF8_BINARY, `flow_id`: STRING COLLATE UTF8_BINARY, `flow_name`: STRING COLLATE UTF8_BINARY, `batch_id`: BIGINT, `request_id`: STRING COLLATE UTF8_BINARY, `uc_resource_id`: STRING COLLATE UTF8_BINARY, `dataset_name`: STRING COLLATE UTF8_BINARY, `sink_name`: STRING COLLATE UTF8_BINARY, `catalog_name`: STRING COLLATE UTF8_BINARY, `schema_name`: STRING COLLATE UTF8_BINARY, `materialization_name`: STRING COLLATE UTF8_BINARY, `operation_id`: STRING COLLATE UTF8_BINARY, `flow_attempt_id`: STRING COLLATE UTF8_BINARY, `source_name`: STRING COLLATE UTF8_BINARY, `uc_table_id`: STRING COLLATE UTF8_BINARY, `ingestion_source_type`: STRING COLLATE UTF8_BINARY, `uc_parent_table_id`: STRING COLLATE UTF8_BINARY, `spark_connect_session_id`: STRING COLLATE UTF8_BINARY, `spark_connect_operation_id`: STRING COLLATE UTF8_BINARY, `ingestion_source_connection_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_catalog_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_schema_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_table_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_table_version`: STRING COLLATE UTF8_BINARY>"
-              }
+              "declaredType": "STRUCT<`cloud`: STRING COLLATE UTF8_BINARY, `region`: STRING COLLATE UTF8_BINARY, `org_id`: BIGINT, `user_id`: BIGINT, `pipeline_id`: STRING COLLATE UTF8_BINARY, `pipeline_type`: STRING COLLATE UTF8_BINARY, `pipeline_name`: STRING COLLATE UTF8_BINARY, `cluster_id`: STRING COLLATE UTF8_BINARY, `update_id`: STRING COLLATE UTF8_BINARY, `maintenance_id`: STRING COLLATE UTF8_BINARY, `table_id`: STRING COLLATE UTF8_BINARY, `table_name`: STRING COLLATE UTF8_BINARY, `flow_id`: STRING COLLATE UTF8_BINARY, `flow_name`: STRING COLLATE UTF8_BINARY, `batch_id`: BIGINT, `request_id`: STRING COLLATE UTF8_BINARY, `uc_resource_id`: STRING COLLATE UTF8_BINARY, `dataset_name`: STRING COLLATE UTF8_BINARY, `sink_name`: STRING COLLATE UTF8_BINARY, `catalog_name`: STRING COLLATE UTF8_BINARY, `schema_name`: STRING COLLATE UTF8_BINARY, `materialization_name`: STRING COLLATE UTF8_BINARY, `operation_id`: STRING COLLATE UTF8_BINARY, `flow_attempt_id`: STRING COLLATE UTF8_BINARY, `source_name`: STRING COLLATE UTF8_BINARY, `uc_table_id`: STRING COLLATE UTF8_BINARY, `ingestion_source_type`: STRING COLLATE UTF8_BINARY, `uc_parent_table_id`: STRING COLLATE UTF8_BINARY, `spark_connect_session_id`: STRING COLLATE UTF8_BINARY, `spark_connect_operation_id`: STRING COLLATE UTF8_BINARY, `ingestion_source_connection_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_catalog_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_schema_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_table_name`: STRING COLLATE UTF8_BINARY, `ingestion_source_table_version`: STRING COLLATE UTF8_BINARY>"
             },
             {
               "name": "timestamp",
               "position": 3,
               "nullable": true,
               "type": "TIMESTAMP",
-              "databricks": {
-                "type": "TIMESTAMP"
-              }
+              "declaredType": "TIMESTAMP"
             },
             {
               "name": "message",
               "position": 4,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "level",
               "position": 5,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "maturity_level",
               "position": 6,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "error",
               "position": 7,
               "nullable": true,
               "type": "STRUCT<fatal: BOOLEAN, exceptions: ARRAY<STRUCT<class_name: STRING, message: STRING, stack: ARRAY<STRUCT<declaring_class: STRING, method_name: STRING, file_name: STRING, line_number: BIGINT>>>>>",
-              "databricks": {
-                "type": "STRUCT<`fatal`: BOOLEAN, `exceptions`: ARRAY<STRUCT<`class_name`: STRING COLLATE UTF8_BINARY, `message`: STRING COLLATE UTF8_BINARY, `stack`: ARRAY<STRUCT<`declaring_class`: STRING COLLATE UTF8_BINARY, `method_name`: STRING COLLATE UTF8_BINARY, `file_name`: STRING COLLATE UTF8_BINARY, `line_number`: BIGINT>>>>>"
-              }
+              "declaredType": "STRUCT<`fatal`: BOOLEAN, `exceptions`: ARRAY<STRUCT<`class_name`: STRING COLLATE UTF8_BINARY, `message`: STRING COLLATE UTF8_BINARY, `stack`: ARRAY<STRUCT<`declaring_class`: STRING COLLATE UTF8_BINARY, `method_name`: STRING COLLATE UTF8_BINARY, `file_name`: STRING COLLATE UTF8_BINARY, `line_number`: BIGINT>>>>>"
             },
             {
               "name": "details",
               "position": 8,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "event_type",
               "position": 9,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
-          "layout": {
-            "properties": {
-              "delta.enableDeletionVectors": "true",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.minReaderVersion": "3",
-              "delta.minWriterVersion": "7",
-              "delta.parquet.compression.codec": "zstd"
-            }
-          },
-          "databricks": {
-            "format": "DELTA"
-          }
+          "clauses": [
+            "USING DELTA",
+            "TBLPROPERTIES (\n  'delta.enableDeletionVectors' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd')"
+          ]
         },
         {
           "name": "facts",
@@ -2381,27 +2270,21 @@
               "identityGeneration": "ALWAYS",
               "identitySeed": "1",
               "identityIncrement": "1",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "lookup_id",
               "position": 1,
               "nullable": true,
               "type": "INT",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "parent_id",
               "position": 2,
               "nullable": true,
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "region",
@@ -2409,18 +2292,14 @@
               "default": "'eu'",
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "seen",
               "position": 4,
               "nullable": true,
               "type": "TIMESTAMP",
-              "databricks": {
-                "type": "TIMESTAMP"
-              }
+              "declaredType": "TIMESTAMP"
             },
             {
               "name": "day",
@@ -2431,9 +2310,7 @@
                 "type": "TYPE_STORED",
                 "expression": "CAST(seen AS DATE)"
               },
-              "databricks": {
-                "type": "DATE"
-              }
+              "declaredType": "DATE"
             }
           ],
           "foreignKeys": [
@@ -2462,38 +2339,11 @@
               ]
             }
           ],
-          "layout": {
-            "partitionBy": "`day`",
-            "properties": {
-              "delta.checkpoint.writeStatsAsJson": "false",
-              "delta.checkpoint.writeStatsAsStruct": "true",
-              "delta.checkpointPolicy": "v2",
-              "delta.constraints.positive": "lookup_id > 0",
-              "delta.enableDeletionVectors": "true",
-              "delta.enableInCommitTimestamps": "true",
-              "delta.enableRowTracking": "true",
-              "delta.feature.allowColumnDefaults": "supported",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.checkConstraints": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.domainMetadata": "supported",
-              "delta.feature.generatedColumns": "supported",
-              "delta.feature.identityColumns": "supported",
-              "delta.feature.inCommitTimestamp": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.feature.rowTracking": "supported",
-              "delta.feature.v2Checkpoint": "supported",
-              "delta.minReaderVersion": "3",
-              "delta.minWriterVersion": "7",
-              "delta.parquet.compression.codec": "zstd",
-              "delta.parquet.format.version": "2.12.0",
-              "delta.parquet.format.version.afe.internal": "2.12.0",
-              "omni.note": "a;b"
-            }
-          },
-          "databricks": {
-            "format": "DELTA"
-          }
+          "clauses": [
+            "USING DELTA",
+            "TBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.constraints.positive' = 'lookup_id > 0',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.allowColumnDefaults' = 'supported',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.checkConstraints' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.generatedColumns' = 'supported',\n  'delta.feature.identityColumns' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0',\n  'omni.note' = 'a;b')"
+          ],
+          "partitionBy": "PARTITIONED BY (`day`)"
         },
         {
           "name": "iceberg",
@@ -2502,43 +2352,31 @@
               "name": "a",
               "type": "INT",
               "comment": "c",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "b",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "c",
               "position": 2,
               "nullable": true,
               "type": "DATE",
-              "databricks": {
-                "type": "DATE"
-              }
+              "declaredType": "DATE"
             }
           ],
           "comment": "ice",
           "sortingKeys": [
             "`a`"
           ],
-          "layout": {
-            "properties": {
-              "delta.enableDeletionVectors": "false",
-              "delta.enableRowTracking": "false",
-              "omni.note": "i"
-            }
-          },
-          "databricks": {
-            "format": "ICEBERG"
-          }
+          "clauses": [
+            "USING ICEBERG",
+            "TBLPROPERTIES (\n  'delta.enableDeletionVectors' = 'false',\n  'delta.enableRowTracking' = 'false',\n  'omni.note' = 'i')"
+          ]
         },
         {
           "name": "lookup",
@@ -2546,63 +2384,49 @@
             {
               "name": "id",
               "type": "INT",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "label",
               "position": 1,
               "type": "STRING",
               "comment": "it's a \"label\"",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "amount",
               "position": 2,
               "nullable": true,
               "type": "DECIMAL(12,2)",
-              "databricks": {
-                "type": "DECIMAL(12,2)"
-              }
+              "declaredType": "DECIMAL(12,2)"
             },
             {
               "name": "flag",
               "position": 3,
               "nullable": true,
               "type": "BOOLEAN",
-              "databricks": {
-                "type": "BOOLEAN"
-              }
+              "declaredType": "BOOLEAN"
             },
             {
               "name": "seen",
               "position": 4,
               "nullable": true,
               "type": "TIMESTAMP",
-              "databricks": {
-                "type": "TIMESTAMP"
-              }
+              "declaredType": "TIMESTAMP"
             },
             {
               "name": "payload",
               "position": 5,
               "nullable": true,
               "type": "BINARY",
-              "databricks": {
-                "type": "BINARY"
-              }
+              "declaredType": "BINARY"
             },
             {
               "name": "parts",
               "position": 6,
               "nullable": true,
               "type": "STRUCT<a: INT, b: ARRAY<STRING>>",
-              "databricks": {
-                "type": "STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>"
-              }
+              "declaredType": "STRUCT<`a`: INT, `b`: ARRAY<STRING COLLATE UTF8_BINARY>>"
             }
           ],
           "indexes": [
@@ -2618,29 +2442,11 @@
             }
           ],
           "comment": "a synced comment",
-          "layout": {
-            "properties": {
-              "delta.checkpoint.writeStatsAsJson": "false",
-              "delta.checkpoint.writeStatsAsStruct": "true",
-              "delta.checkpointPolicy": "v2",
-              "delta.enableDeletionVectors": "true",
-              "delta.enableInCommitTimestamps": "true",
-              "delta.enableRowTracking": "true",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.inCommitTimestamp": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.feature.rowTracking": "supported",
-              "delta.feature.v2Checkpoint": "supported",
-              "delta.parquet.compression.codec": "zstd",
-              "delta.parquet.format.version": "2.12.0",
-              "delta.parquet.format.version.afe.internal": "2.12.0"
-            }
-          },
-          "databricks": {
-            "format": "DELTA",
-            "clusterByAuto": true
-          }
+          "clauses": [
+            "USING DELTA",
+            "CLUSTER BY AUTO",
+            "TBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.checkpointPolicy' = 'v2',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableInCommitTimestamps' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.inCommitTimestamp' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.feature.v2Checkpoint' = 'supported',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          ]
         }
       ],
       "views": [
@@ -2660,9 +2466,9 @@
               "type": "BIGINT"
             }
           ],
-          "databricks": {
-            "schemaMode": "COMPENSATION"
-          }
+          "clauses": [
+            "WITH SCHEMA COMPENSATION"
+          ]
         },
         {
           "name": "a_cte",
@@ -2689,9 +2495,9 @@
               "comment": "it's a \"label\""
             }
           ],
-          "databricks": {
-            "schemaMode": "COMPENSATION"
-          }
+          "clauses": [
+            "WITH SCHEMA COMPENSATION"
+          ]
         },
         {
           "name": "a_metric",
@@ -2714,9 +2520,9 @@
               "type": "BIGINT"
             }
           ],
-          "databricks": {
-            "metricView": true
-          }
+          "clauses": [
+            "WITH METRICS\nLANGUAGE YAML"
+          ]
         },
         {
           "name": "a_metric_quoted",
@@ -2739,9 +2545,9 @@
               "type": "BIGINT"
             }
           ],
-          "databricks": {
-            "metricView": true
-          }
+          "clauses": [
+            "WITH METRICS\nLANGUAGE YAML"
+          ]
         },
         {
           "name": "a_recent",
@@ -2770,9 +2576,9 @@
               "comment": "it's a \"label\""
             }
           ],
-          "databricks": {
-            "schemaMode": "COMPENSATION"
-          }
+          "clauses": [
+            "WITH SCHEMA COMPENSATION"
+          ]
         },
         {
           "name": "a_session",
@@ -2795,9 +2601,9 @@
               "comment": "the fact"
             }
           ],
-          "databricks": {
-            "schemaMode": "COMPENSATION"
-          }
+          "clauses": [
+            "WITH SCHEMA COMPENSATION"
+          ]
         },
         {
           "name": "a_totals",
@@ -2815,9 +2621,9 @@
               "type": "BIGINT"
             }
           ],
-          "databricks": {
-            "schemaMode": "COMPENSATION"
-          }
+          "clauses": [
+            "WITH SCHEMA COMPENSATION"
+          ]
         }
       ],
       "functions": [
@@ -2885,26 +2691,20 @@
               "name": "id",
               "nullable": true,
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "region",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
-          "databricks": {
-            "streamingTable": true,
-            "expectations": [
-              "CONSTRAINT `positive` EXPECT (id > 0) ON VIOLATION DROP ROW"
-            ]
-          }
+          "kind": "STREAMING TABLE",
+          "elements": [
+            "CONSTRAINT `positive` EXPECT (id > 0) ON VIOLATION DROP ROW"
+          ]
         },
         {
           "name": "b_totals",
@@ -2921,21 +2721,16 @@
               "name": "lookup_id",
               "nullable": true,
               "type": "INT",
-              "databricks": {
-                "type": "INT"
-              }
+              "declaredType": "INT"
             },
             {
               "name": "total",
               "position": 1,
               "nullable": true,
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             }
-          ],
-          "databricks": {}
+          ]
         },
         {
           "name": "m_cron",
@@ -2951,25 +2746,21 @@
               "name": "a-b",
               "nullable": true,
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "order",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
           "refresh": "SCHEDULE CRON '0 0 0 1 1 ? 2099' AT TIME ZONE 'America/Los_Angeles'",
-          "databricks": {
-            "clusterByAuto": true,
-            "refreshPolicy": "INCREMENTAL"
-          }
+          "clauses": [
+            "CLUSTER BY AUTO",
+            "REFRESH POLICY INCREMENTAL"
+          ]
         },
         {
           "name": "m_every",
@@ -2999,42 +2790,20 @@
               "name": "id",
               "type": "BIGINT",
               "comment": "it's \\ \"x\"",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "region",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY",
-                "mask": {
-                  "function": "workspace.omni_dump_z.z_mask_with",
-                  "arguments": [
-                    "`id`",
-                    "'k'"
-                  ]
-                }
-              }
+              "clauses": [
+                "MASK `workspace`.`omni_dump_z`.`z_mask_with` USING COLUMNS (`id`, 'k')"
+              ],
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
-          "layout": {
-            "properties": {
-              "omni.note": "it's \\"
-            }
-          },
           "refresh": "SCHEDULE EVERY 8 WEEKS",
-          "databricks": {
-            "rowFilter": {
-              "function": "workspace.omni_dump_z.z_keep",
-              "arguments": [
-                "`id`",
-                "'k'"
-              ]
-            }
-          },
           "foreignKeys": [
             {
               "name": "m_every_parent",
@@ -3052,6 +2821,10 @@
           ],
           "sortingKeys": [
             "`id`"
+          ],
+          "clauses": [
+            "WITH ROW FILTER `workspace`.`omni_dump_z`.`z_keep` ON (`id`, 'k')",
+            "TBLPROPERTIES (\n  'omni.note' = 'it\\'s \\\\')"
           ]
         },
         {
@@ -3068,48 +2841,36 @@
               "name": "id",
               "nullable": true,
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "a b",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             },
             {
               "name": "tag",
               "position": 2,
               "nullable": true,
               "type": "STRING COLLATE UTF8_LCASE",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_LCASE"
-              }
+              "declaredType": "STRING COLLATE UTF8_LCASE"
             },
             {
               "name": "parts",
               "position": 3,
               "nullable": true,
               "type": "STRUCT<c d: BIGINT>",
-              "databricks": {
-                "type": "STRUCT<`c d`: BIGINT>"
-              }
+              "declaredType": "STRUCT<`c d`: BIGINT>"
             }
           ],
-          "layout": {
-            "partitionBy": "`a b`",
-            "properties": {
-              "delta.columnMapping.mode": "name"
-            }
-          },
           "refresh": "TRIGGER ON UPDATE AT MOST EVERY INTERVAL 604800 SECOND",
-          "databricks": {
-            "collation": "UTF8_LCASE"
-          }
+          "clauses": [
+            "DEFAULT COLLATION UTF8_LCASE",
+            "TBLPROPERTIES (\n  'delta.columnMapping.mode' = 'name')"
+          ],
+          "partitionBy": "PARTITIONED BY (`a b`)"
         },
         {
           "name": "s_every",
@@ -3138,9 +2899,7 @@
               "name": "id",
               "type": "BIGINT",
               "comment": "x",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "region",
@@ -3148,36 +2907,24 @@
               "default": "'q'",
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY",
-                "mask": {
-                  "function": "workspace.omni_dump_z.z_mask"
-                }
-              }
+              "clauses": [
+                "MASK `workspace`.`omni_dump_z`.`z_mask`"
+              ],
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
-          "layout": {
-            "properties": {
-              "omni.note": "v"
-            }
-          },
           "refresh": "SCHEDULE EVERY 8 WEEKS",
-          "databricks": {
-            "rowFilter": {
-              "function": "workspace.omni_dump_z.z_keep",
-              "arguments": [
-                "`id`",
-                "'k'"
-              ]
-            },
-            "streamingTable": true,
-            "expectations": [
-              "CONSTRAINT `po sitive` EXPECT (id > 0) ON VIOLATION FAIL UPDATE",
-              "CONSTRAINT `named` EXPECT (NOT (region = ')'))"
-            ]
-          },
           "sortingKeys": [
             "`region`"
+          ],
+          "clauses": [
+            "WITH ROW FILTER `workspace`.`omni_dump_z`.`z_keep` ON (`id`, 'k')",
+            "TBLPROPERTIES (\n  'omni.note' = 'v')"
+          ],
+          "kind": "STREAMING TABLE",
+          "elements": [
+            "CONSTRAINT `po sitive` EXPECT (id > 0) ON VIOLATION FAIL UPDATE",
+            "CONSTRAINT `named` EXPECT (NOT (region = ')'))"
           ]
         },
         {
@@ -3194,27 +2941,19 @@
               "name": "id",
               "nullable": true,
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "region",
               "position": 1,
               "nullable": true,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
-          "layout": {
-            "partitionBy": "`region`"
-          },
           "refresh": "TRIGGER ON UPDATE",
-          "databricks": {
-            "streamingTable": true
-          }
+          "partitionBy": "PARTITIONED BY (`region`)",
+          "kind": "STREAMING TABLE"
         }
       ]
     },
@@ -3227,17 +2966,13 @@
             {
               "name": "id",
               "type": "BIGINT",
-              "databricks": {
-                "type": "BIGINT"
-              }
+              "declaredType": "BIGINT"
             },
             {
               "name": "region",
               "position": 1,
               "type": "STRING",
-              "databricks": {
-                "type": "STRING COLLATE UTF8_BINARY"
-              }
+              "declaredType": "STRING COLLATE UTF8_BINARY"
             }
           ],
           "indexes": [
@@ -3253,27 +2988,10 @@
               "isConstraint": true
             }
           ],
-          "layout": {
-            "properties": {
-              "delta.checkpoint.writeStatsAsJson": "false",
-              "delta.checkpoint.writeStatsAsStruct": "true",
-              "delta.enableDeletionVectors": "true",
-              "delta.enableRowTracking": "true",
-              "delta.feature.appendOnly": "supported",
-              "delta.feature.deletionVectors": "supported",
-              "delta.feature.domainMetadata": "supported",
-              "delta.feature.invariants": "supported",
-              "delta.feature.rowTracking": "supported",
-              "delta.minReaderVersion": "3",
-              "delta.minWriterVersion": "7",
-              "delta.parquet.compression.codec": "zstd",
-              "delta.parquet.format.version": "2.12.0",
-              "delta.parquet.format.version.afe.internal": "2.12.0"
-            }
-          },
-          "databricks": {
-            "format": "DELTA"
-          }
+          "clauses": [
+            "USING DELTA",
+            "TBLPROPERTIES (\n  'delta.checkpoint.writeStatsAsJson' = 'false',\n  'delta.checkpoint.writeStatsAsStruct' = 'true',\n  'delta.enableDeletionVectors' = 'true',\n  'delta.enableRowTracking' = 'true',\n  'delta.feature.appendOnly' = 'supported',\n  'delta.feature.deletionVectors' = 'supported',\n  'delta.feature.domainMetadata' = 'supported',\n  'delta.feature.invariants' = 'supported',\n  'delta.feature.rowTracking' = 'supported',\n  'delta.minReaderVersion' = '3',\n  'delta.minWriterVersion' = '7',\n  'delta.parquet.compression.codec' = 'zstd',\n  'delta.parquet.format.version' = '2.12.0',\n  'delta.parquet.format.version.afe.internal' = '2.12.0')"
+          ]
         }
       ],
       "views": [
@@ -3301,14 +3019,10 @@
               "type": "INT"
             }
           ],
-          "databricks": {
-            "schemaMode": "COMPENSATION"
-          },
-          "layout": {
-            "properties": {
-              "omni.note": "v"
-            }
-          }
+          "clauses": [
+            "TBLPROPERTIES (\n  'omni.note' = 'v')",
+            "WITH SCHEMA COMPENSATION"
+          ]
         }
       ],
       "functions": [

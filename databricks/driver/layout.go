@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -20,15 +21,28 @@ import (
 // objectLayout is what SHOW CREATE TABLE states of a table, a materialized view
 // or a streaming table, and what a listing states of the same.
 type objectLayout struct {
-	table *metadatapb.DatabricksTableMetadata
-	// partitionBy is the columns that partition it, and sortingKeys what it
-	// clusters by, as SQL.
-	partitionBy string
+	// kind is STREAMING TABLE for one, and expectations what it expects of its rows.
+	kind         string
+	expectations []string
+	format       string
+	// readerOptions are the options of the format's reader.
+	readerOptions map[string]string
+	partitionBy   string
+	location      string
+	collation     string
+	// rowFilter is a whole clause.
+	rowFilter   string
 	sortingKeys []string
-	location    string
-	properties  map[string]string
-	keys        tableKeys
-	columns     []*metadatapb.ColumnMetadata
+	// clusterByAuto is whether the service chooses what the table clusters by.
+	clusterByAuto bool
+	properties    map[string]string
+	refreshPolicy string
+	// schemaMode is how a view follows the schema of what it reads, and metricView
+	// whether its definition is YAML.
+	schemaMode string
+	metricView bool
+	keys       tableKeys
+	columns    []*metadatapb.ColumnMetadata
 	// refresh is when a materialized view is refreshed, and query what it reads.
 	refresh, query string
 }
@@ -39,13 +53,40 @@ type tableKeys struct {
 	foreignKeys []*metadatapb.ForeignKeyMetadata
 }
 
-// layout returns the part of an object's layout that has a field in every
-// engine, or nil for an object that has none.
-func (o *objectLayout) layout() *metadatapb.TableLayoutMetadata {
-	if o.partitionBy == "" && len(o.properties) == 0 {
-		return nil
+// clauses returns the clauses that have no field of their own.
+func (o *objectLayout) clauses() []string {
+	var clauses []string
+	add := func(words, value string) {
+		if value != "" {
+			clauses = append(clauses, words+value)
+		}
 	}
-	return &metadatapb.TableLayoutMetadata{PartitionBy: o.partitionBy, Properties: o.properties}
+	add("USING ", o.format)
+	add("OPTIONS ", pairList(o.readerOptions))
+	add("DEFAULT COLLATION ", o.collation)
+	add("", o.rowFilter)
+	if o.clusterByAuto {
+		add("", "CLUSTER BY AUTO")
+	}
+	add("TBLPROPERTIES ", pairList(o.properties))
+	add("REFRESH POLICY ", o.refreshPolicy)
+	add("WITH SCHEMA ", o.schemaMode)
+	if o.metricView {
+		add("", deparse.MetricView)
+	}
+	return clauses
+}
+
+// pairList writes pairs as SQL, in name order, or nothing for none.
+func pairList(pairs map[string]string) string {
+	if len(pairs) == 0 {
+		return ""
+	}
+	written := make([]string, 0, len(pairs))
+	for _, name := range slices.Sorted(maps.Keys(pairs)) {
+		written = append(written, deparse.QuoteString(name)+" = "+deparse.QuoteString(pairs[name]))
+	}
+	return "(\n  " + strings.Join(written, ",\n  ") + ")"
 }
 
 // setReferences completes the names of the tables that foreign keys of info
@@ -67,21 +108,24 @@ type layoutReader struct {
 	text   string
 	tokens []parser.Token
 	pos    int
+	// listed are the table's columns, which tell one from a literal in what a mask
+	// or a row filter reads.
+	listed []catalogapi.ColumnInfo
 }
 
 // readLayout reads the statement of a table, a materialized view or a streaming
-// table.
-func readLayout(text string) (*objectLayout, error) {
+// table, whose listing states columns.
+func readLayout(text string, columns []catalogapi.ColumnInfo) (*objectLayout, error) {
 	tokens, err := parser.Tokenize(text)
 	if err != nil {
 		return nil, err
 	}
-	r := &layoutReader{text: text, tokens: tokens}
-	o := &objectLayout{table: &metadatapb.DatabricksTableMetadata{}}
+	r := &layoutReader{text: text, tokens: tokens, listed: columns}
+	o := &objectLayout{}
 	switch {
 	case r.match("CREATE", "TABLE"), r.match("CREATE", "MATERIALIZED", "VIEW"):
 	case r.match("CREATE", "STREAMING", "TABLE"):
-		o.table.StreamingTable = true
+		o.kind = "STREAMING TABLE"
 	default:
 		return nil, r.unexpected("a statement")
 	}
@@ -115,15 +159,15 @@ func (r *layoutReader) clause(o *objectLayout) error {
 	case r.match("USING"):
 		var format string
 		format, err = r.name()
-		o.table.Format = strings.ToUpper(format)
+		o.format = strings.ToUpper(format)
 	case r.match("OPTIONS"):
-		o.table.ReaderOptions, err = r.pairs()
+		o.readerOptions, err = r.pairs()
 	case r.match("PARTITIONED", "BY"):
 		var names []string
 		names, err = r.names()
-		o.partitionBy = columnList(names)
+		o.partitionBy = partitionedBy(names)
 	case r.match("CLUSTER", "BY", "AUTO"):
-		o.table.ClusterByAuto = true
+		o.clusterByAuto = true
 	case r.match("CLUSTER", "BY"):
 		err = r.list(func() error {
 			path, err := r.path()
@@ -136,9 +180,12 @@ func (r *layoutReader) clause(o *objectLayout) error {
 	case r.match("LOCATION"):
 		o.location, err = r.stringValue()
 	case r.match("DEFAULT", "COLLATION"):
-		o.table.Collation, err = r.name()
+		o.collation, err = r.name()
 	case r.match("WITH", "ROW", "FILTER"):
-		o.table.RowFilter, err = r.policy("ON")
+		var function string
+		var reads []string
+		function, reads, err = r.policy("ON")
+		o.rowFilter = rowFilterClause(function, reads)
 	case r.match("TBLPROPERTIES"):
 		o.properties, err = r.pairs()
 	case r.at("SCHEDULE"), r.at("TRIGGER"):
@@ -204,7 +251,7 @@ func (r *layoutReader) element(o *objectLayout) error {
 	if r.at("EXPECT") {
 		start := r.pos
 		r.skip("()")
-		o.table.Expectations = append(o.table.Expectations, deparse.ConstraintName(name)+r.slice(start, r.pos))
+		o.expectations = append(o.expectations, deparse.ConstraintName(name)+r.slice(start, r.pos))
 		return nil
 	}
 	return r.key(name, &o.keys)
@@ -284,13 +331,17 @@ func (r *layoutReader) names() ([]string, error) {
 	return names, err
 }
 
-// columnList writes the names of columns as SQL.
-func columnList(names []string) string {
+// partitionedBy writes the clause that partitions a table by columns, or nothing
+// for none.
+func partitionedBy(names []string) string {
+	if len(names) == 0 {
+		return ""
+	}
 	quoted := make([]string, len(names))
 	for i, name := range names {
 		quoted[i] = deparse.QuoteIdentifier(name)
 	}
-	return strings.Join(quoted, ", ")
+	return "PARTITIONED BY (" + strings.Join(quoted, ", ") + ")"
 }
 
 func (r *layoutReader) atConstraint(ahead int) bool {
@@ -317,10 +368,7 @@ func (r *layoutReader) column(o *objectLayout) error {
 	if r.pos == start {
 		return r.unexpected("a type")
 	}
-	column := &metadatapb.ColumnMetadata{
-		Name: name, Nullable: true,
-		Databricks: &metadatapb.DatabricksColumnMetadata{Type: r.slice(start, r.pos)},
-	}
+	column := &metadatapb.ColumnMetadata{Name: name, Nullable: true, DeclaredType: r.slice(start, r.pos)}
 	for !r.at(",") && !r.at(")") {
 		switch {
 		case r.match("NOT", "NULL"):
@@ -334,7 +382,10 @@ func (r *layoutReader) column(o *objectLayout) error {
 		case r.match("COMMENT"):
 			column.Comment, err = r.stringValue()
 		case r.match("MASK"):
-			column.Databricks.Mask, err = r.policy("USING", "COLUMNS")
+			var function string
+			var reads []string
+			function, reads, err = r.policy("USING", "COLUMNS")
+			column.Clauses = append(column.Clauses, maskClause(function, reads))
 		default:
 			return r.unexpected("a column's clause")
 		}
@@ -392,27 +443,26 @@ func (r *layoutReader) generation(column *metadatapb.ColumnMetadata) error {
 	return nil
 }
 
-// policy reads a function and, after words, the list of what it reads.
-func (r *layoutReader) policy(words ...string) (*metadatapb.DatabricksPolicyMetadata, error) {
-	function, err := r.path()
+// policy reads the full name of a function and, after words, the list of what it
+// reads, as SQL.
+func (r *layoutReader) policy(words ...string) (function string, reads []string, err error) {
+	path, err := r.path()
 	if err != nil {
-		return nil, err
+		return "", nil, err
 	}
-	policy := &metadatapb.DatabricksPolicyMetadata{Function: strings.Join(function, ".")}
-	if !r.match(words...) {
-		return policy, nil
+	if r.match(words...) {
+		err = r.list(func() error {
+			start := r.pos
+			r.skip("()")
+			argument := r.slice(start, r.pos)
+			if r.tokens[start].Kind == parser.TokBackquoted {
+				argument = r.nameAt(start)
+			}
+			reads = append(reads, argument)
+			return nil
+		})
 	}
-	return policy, r.list(func() error {
-		start := r.pos
-		r.skip("()")
-		argument := r.slice(start, r.pos)
-		if r.tokens[start].Kind == parser.TokBackquoted {
-			argument = r.nameAt(start)
-		}
-		// arguments quotes it if it is a column.
-		policy.Arguments = append(policy.Arguments, argument)
-		return nil
-	})
+	return strings.Join(path, "."), arguments(reads, r.listed), err
 }
 
 // list reads a parenthesized list, each item with read, which leaves the comma.
@@ -574,26 +624,19 @@ func (o *objectLayout) complete(info *catalogapi.TableInfo, columns []*metadatap
 		if !strings.EqualFold(stated.Name, column.Name) {
 			return fmt.Errorf("it states column %q as %q", column.Name, stated.Name)
 		}
-		if column.Databricks.GetType() != "" {
+		if column.DeclaredType != "" {
 			continue
 		}
 		stated.Position, stated.Type = column.Position, column.Type
-		if mask := stated.Databricks.Mask; mask != nil {
-			mask.Arguments = arguments(mask.Arguments, info.Columns)
-		}
 		columns[i] = stated
 	}
-	if filter := rowFilter(info); filter != nil {
-		o.table.RowFilter = filter
-	} else if o.table.RowFilter != nil {
-		o.table.RowFilter.Arguments = arguments(o.table.RowFilter.Arguments, info.Columns)
-	}
-	o.table.Collation = cmp.Or(o.table.Collation, info.Properties["collation"])
+	o.rowFilter = cmp.Or(rowFilter(info), o.rowFilter)
+	o.collation = cmp.Or(o.collation, info.Properties["collation"])
 	o.properties = keepPairs(o.properties, func(name string) (string, bool) { return name, !isServiceProperty(name) })
 	o.keys.setReferences(info)
 	policy := info.Properties["spark.internal.materialized_view.refresh_policy"]
 	var known bool
-	if o.table.RefreshPolicy, known = refreshPolicies[policy]; !known {
+	if o.refreshPolicy, known = refreshPolicies[policy]; !known {
 		return fmt.Errorf("unknown refresh policy %q", policy)
 	}
 	switch {
@@ -602,9 +645,9 @@ func (o *objectLayout) complete(info *catalogapi.TableInfo, columns []*metadatap
 			// As of a streaming table filled by FLOW.
 			return errors.New("it states no query")
 		}
-	case o.query != "" || o.refresh != "" || o.table.StreamingTable:
+	case o.query != "" || o.refresh != "" || o.kind != "":
 		return errors.New("it is not the statement of a table")
-	case o.table.Format == "":
+	case o.format == "":
 		return errors.New("it states no format")
 	case isExternal(info) && o.location == "":
 		return errors.New("it states no location")

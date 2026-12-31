@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
-	"maps"
 	"slices"
 	"strings"
 
@@ -22,8 +21,9 @@ type relation struct {
 	create  string
 	columns []*metadatapb.ColumnMetadata
 	comment string
-	stated  *metadatapb.DatabricksTableMetadata
-	layout  *metadatapb.TableLayoutMetadata
+	// elements are what stands beside the columns and keys.
+	elements, clauses []string
+	partitionBy       string
 	// catalog is the relation's own, which its foreign keys leave out of the
 	// tables they reference.
 	catalog     string
@@ -39,7 +39,8 @@ type relation struct {
 // tableStatement writes the statement that creates a table, and apart from it
 // the table's foreign keys, which can name a table that comes later.
 func tableStatement(name string, r relation) (stmt string, foreignKeys []string, err error) {
-	if r.stated.GetFormat() == "" {
+	// Every table states at least its format.
+	if len(r.clauses) == 0 {
 		return "", nil, errNotStated
 	}
 	elements, err := typedColumns(r.columns)
@@ -62,7 +63,9 @@ func tableStatement(name string, r relation) (stmt string, foreignKeys []string,
 // viewStatement writes the statement that creates a view, whose columns take
 // their types from its query.
 func viewStatement(name string, r relation) (string, error) {
-	if r.stated == nil || r.query == "" {
+	// A view states its schema mode at least, or that it is a metric view. An older
+	// sync stored the definition alone.
+	if r.query == "" || len(r.clauses) == 0 {
 		return "", errNotStated
 	}
 	elements := make([]string, len(r.columns))
@@ -76,31 +79,32 @@ func viewStatement(name string, r relation) (string, error) {
 	fmt.Fprintf(&b, "%s %s", r.create, name)
 	writeElements(&b, elements)
 	writeClauses(&b, r)
-	if r.stated.GetMetricView() {
+	if slices.Contains(r.clauses, MetricView) {
 		// Whole, where SHOW CREATE TABLE adds a line at each end.
 		quote := DollarQuote(r.query)
-		fmt.Fprintf(&b, "\nWITH METRICS\nLANGUAGE YAML\nAS %s%s%s", quote, r.query, quote)
+		fmt.Fprintf(&b, "\nAS %s%s%s", quote, r.query, quote)
 		return b.String(), nil
-	}
-	if mode := r.stated.GetSchemaMode(); mode != "" {
-		fmt.Fprintf(&b, "\nWITH SCHEMA %s", mode)
 	}
 	fmt.Fprintf(&b, "\nAS %s", r.query)
 	return b.String(), nil
 }
 
+// MetricView is the clause of a view whose definition is YAML.
+const MetricView = "WITH METRICS\nLANGUAGE YAML"
+
 // materializedViewStatement writes the statement that creates a materialized
 // view or a streaming table. Its foreign keys stay in it: every table comes
 // before the first view.
 func materializedViewStatement(name string, r relation) (string, error) {
-	if r.stated == nil || r.query == "" {
+	// An older sync stored no columns.
+	if r.query == "" || len(r.columns) == 0 {
 		return "", errNotStated
 	}
 	elements, err := typedColumns(r.columns)
 	if err != nil {
 		return "", err
 	}
-	elements = append(elements, r.stated.GetExpectations()...)
+	elements = append(elements, r.elements...)
 	for _, index := range r.indexes {
 		elements = append(elements, indexDefinition(index))
 	}
@@ -118,7 +122,7 @@ func materializedViewStatement(name string, r relation) (string, error) {
 func typedColumns(columns []*metadatapb.ColumnMetadata) ([]string, error) {
 	elements := make([]string, len(columns))
 	for i, column := range columns {
-		if column.GetDatabricks().GetType() == "" {
+		if column.GetDeclaredType() == "" {
 			return nil, fmt.Errorf("column %s: %w", QuoteIdentifier(column.GetName()), errNotStated)
 		}
 		elements[i] = columnDefinition(column)
@@ -127,7 +131,7 @@ func typedColumns(columns []*metadatapb.ColumnMetadata) ([]string, error) {
 }
 
 func columnDefinition(column *metadatapb.ColumnMetadata) string {
-	text := QuoteIdentifier(column.GetName()) + " " + column.GetDatabricks().GetType()
+	text := QuoteIdentifier(column.GetName()) + " " + column.GetDeclaredType()
 	if !column.GetNullable() {
 		text += " NOT NULL"
 	}
@@ -147,11 +151,8 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	if column.GetComment() != "" {
 		text += " COMMENT " + QuoteString(column.GetComment())
 	}
-	if mask := column.GetDatabricks().GetMask(); mask != nil {
-		text += " MASK " + quoteFullName(mask.GetFunction())
-		if len(mask.GetArguments()) > 0 {
-			text += " USING COLUMNS (" + strings.Join(mask.GetArguments(), ", ") + ")"
-		}
+	for _, clause := range column.GetClauses() {
+		text += " " + clause
 	}
 	return text
 }
@@ -212,59 +213,38 @@ func writeElements(b *strings.Builder, elements []string) {
 	}
 }
 
+// clauseOrder is how the clauses start, in the order a statement writes them.
+var clauseOrder = []string{
+	"USING ", "OPTIONS ", "PARTITIONED BY ", "COMMENT ", "LOCATION ", "DEFAULT COLLATION ", "WITH ROW FILTER ", "CLUSTER BY ",
+	"TBLPROPERTIES ", "SCHEDULE ", "TRIGGER ", "REFRESH POLICY ", "WITH SCHEMA ", MetricView,
+}
+
 // writeClauses writes the clauses between the columns and what a view reads. No
 // kind of object states them all.
 func writeClauses(b *strings.Builder, r relation) {
-	if format := r.stated.GetFormat(); format != "" {
-		fmt.Fprintf(b, "\nUSING %s", format)
+	clauses := slices.Clone(r.clauses)
+	add := func(words, value, end string) {
+		if value != "" {
+			clauses = append(clauses, words+value+end)
+		}
 	}
-	writePairs(b, "OPTIONS", r.stated.GetReaderOptions())
-	if by := r.layout.GetPartitionBy(); by != "" {
-		fmt.Fprintf(b, "\nPARTITIONED BY (%s)", by)
-	}
+	add("", r.partitionBy, "")
 	if r.comment != "" {
-		fmt.Fprintf(b, "\nCOMMENT %s", QuoteString(r.comment))
+		add("COMMENT ", QuoteString(r.comment), "")
 	}
 	if r.location != "" {
-		fmt.Fprintf(b, "\nLOCATION %s", QuoteString(r.location))
+		add("LOCATION ", QuoteString(r.location), "")
 	}
-	if collation := r.stated.GetCollation(); collation != "" {
-		fmt.Fprintf(b, "\nDEFAULT COLLATION %s", collation)
+	add("CLUSTER BY (", strings.Join(r.sortingKeys, ", "), ")")
+	add("", r.refresh, "")
+	place := func(clause string) int {
+		return slices.IndexFunc(clauseOrder, func(words string) bool { return strings.HasPrefix(clause, words) })
 	}
-	if filter := r.stated.GetRowFilter(); filter != nil {
-		fmt.Fprintf(b, "\nWITH ROW FILTER %s ON (%s)", quoteFullName(filter.GetFunction()), strings.Join(filter.GetArguments(), ", "))
-	}
-	switch {
-	case len(r.sortingKeys) > 0:
-		fmt.Fprintf(b, "\nCLUSTER BY (%s)", strings.Join(r.sortingKeys, ", "))
-	case r.stated.GetClusterByAuto():
-		b.WriteString("\nCLUSTER BY AUTO")
-	default:
-	}
-	writePairs(b, "TBLPROPERTIES", r.layout.GetProperties())
-	if r.refresh != "" {
-		b.WriteString("\n" + r.refresh)
-	}
-	if policy := r.stated.GetRefreshPolicy(); policy != "" {
-		fmt.Fprintf(b, "\nREFRESH POLICY %s", policy)
+	slices.SortStableFunc(clauses, func(a, b string) int { return cmp.Compare(place(a), place(b)) })
+	for _, clause := range clauses {
+		b.WriteString("\n" + clause)
 	}
 }
-
-// writePairs writes a clause of pairs in name order.
-func writePairs(b *strings.Builder, clause string, pairs map[string]string) {
-	if len(pairs) == 0 {
-		return
-	}
-	written := make([]string, 0, len(pairs))
-	for _, name := range slices.Sorted(maps.Keys(pairs)) {
-		written = append(written, QuoteString(name)+" = "+QuoteString(pairs[name]))
-	}
-	fmt.Fprintf(b, "\n%s (\n  %s)", clause, strings.Join(written, ",\n  "))
-}
-
-// quoteFullName quotes the parts of a full name. Unity Catalog allows no dot in
-// one.
-func quoteFullName(name string) string { return QualifiedName(strings.Split(name, ".")...) }
 
 var stringEscapes = strings.NewReplacer(`\`, `\\`, `'`, `\'`)
 

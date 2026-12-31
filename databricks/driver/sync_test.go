@@ -185,21 +185,21 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 		{Name: "b", Type: "BIGINT", Position: 1, Nullable: true, Comment: "second"},
 	}
 	typed := []*metadatapb.ColumnMetadata{
-		{Name: "a", Type: "DECIMAL(12,2)", Default: "1.5", Databricks: &metadatapb.DatabricksColumnMetadata{Type: "DECIMAL(12,2)"}},
-		{Name: "b", Type: "BIGINT", Position: 1, Nullable: true, Comment: "second", Databricks: &metadatapb.DatabricksColumnMetadata{Type: "BIGINT"}},
+		{Name: "a", Type: "DECIMAL(12,2)", Default: "1.5", DeclaredType: "DECIMAL(12,2)"},
+		{Name: "b", Type: "BIGINT", Position: 1, Nullable: true, Comment: "second", DeclaredType: "BIGINT"},
 	}
 	table := func(name string, keys ...*metadatapb.IndexMetadata) *metadatapb.TableMetadata {
 		return &metadatapb.TableMetadata{
 			Name: name, Comment: "about " + name, Columns: typed, Indexes: keys,
-			Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA"},
+			Clauses: []string{"USING DELTA"},
 		}
 	}
 	view := func(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb.ViewMetadata {
-		return &metadatapb.ViewMetadata{
-			Name: name, Comment: "about " + name, Columns: columns, Definition: query, DependencyColumns: reads,
-			Databricks: &metadatapb.DatabricksTableMetadata{MetricView: name == "metric"},
-		}
+		return &metadatapb.ViewMetadata{Name: name, Comment: "about " + name, Columns: columns, Definition: query, DependencyColumns: reads, Clauses: []string{"WITH SCHEMA BINDING"}}
 	}
+	metric := view("metric", "\nsource: m\njoins:\n  - name: j\n    source: sch.b\n",
+		&metadatapb.DependencyColumn{Schema: "other", Table: "m"}, &metadatapb.DependencyColumn{Schema: "sch", Table: "b"})
+	metric.Clauses = []string{"WITH METRICS\nLANGUAGE YAML"}
 	counted := table("b")
 	counted.RowCount, counted.DataSize = 7000, 2358
 	want := &metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{
@@ -214,14 +214,11 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 				table("twice"),
 			},
 			ExternalTables: []*metadatapb.ExternalTableMetadata{
-				{Name: "external", Comment: "about external", Columns: typed, Location: "s3://bucket/it's", Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA"}},
-				{Name: "files", Comment: "about files", Columns: typed, Location: "s3://bucket/files", Databricks: &metadatapb.DatabricksTableMetadata{
-					Format: "PARQUET", ReaderOptions: map[string]string{"mergeSchema": "true"},
-				}},
+				{Name: "external", Comment: "about external", Columns: typed, Location: "s3://bucket/it's", Clauses: []string{"USING DELTA"}},
+				{Name: "files", Comment: "about files", Columns: typed, Location: "s3://bucket/files", Clauses: []string{"USING PARQUET", "OPTIONS (\n  'mergeSchema' = 'true')"}},
 			},
 			Views: []*metadatapb.ViewMetadata{
-				view("metric", "\nsource: m\njoins:\n  - name: j\n    source: sch.b\n",
-					&metadatapb.DependencyColumn{Schema: "other", Table: "m"}, &metadatapb.DependencyColumn{Schema: "sch", Table: "b"}),
+				metric,
 				view("z_view", "SELECT * FROM `cat`.`other`.`t` JOIN `cat`.`sch`.`m`",
 					&metadatapb.DependencyColumn{Schema: "other", Table: "t"}, &metadatapb.DependencyColumn{Schema: "sch", Table: "m"}),
 			},
@@ -232,18 +229,16 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 					Definition:        "SELECT * FROM `cat`.`sch`.`Z_View` JOIN twice",
 					DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "z_view"}},
 					Refresh:           "SCHEDULE EVERY 1 WEEKS",
-					Layout:            &metadatapb.TableLayoutMetadata{Properties: map[string]string{"u": "v"}},
-					Databricks:        &metadatapb.DatabricksTableMetadata{ClusterByAuto: true},
+					Clauses:           []string{"CLUSTER BY AUTO", "TBLPROPERTIES (\n  'u' = 'v')"},
 				},
 				{
 					Name: "stream", Comment: "about stream", Columns: typed,
 					// The listing states no query of it here, and the statement does.
 					Definition:        "SELECT * FROM STREAM `cat`.`sch`.`m`",
 					DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "m"}},
-					Layout:            &metadatapb.TableLayoutMetadata{PartitionBy: "`b`"},
-					Databricks: &metadatapb.DatabricksTableMetadata{
-						StreamingTable: true, Expectations: []string{"CONSTRAINT `p` EXPECT (b > 0) ON VIOLATION DROP ROW"},
-					},
+					Kind:              "STREAMING TABLE",
+					Elements:          []string{"CONSTRAINT `p` EXPECT (b > 0) ON VIOLATION DROP ROW"},
+					PartitionBy:       "PARTITIONED BY (`b`)",
 				},
 			},
 		},
@@ -252,8 +247,8 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 }
 
 // TestSyncDatabaseOfWhatItCannotRead holds that an object with a clause this
-// package does not know keeps its columns and has no layout, so that a dump
-// refuses it by name.
+// package does not know keeps its columns and its query, and that a dump refuses
+// it by name.
 func TestSyncDatabaseOfWhatItCannotRead(t *testing.T) {
 	w := newFakeCatalog(t)
 	const name = "`cat`.`sch`.`mv`"
@@ -262,9 +257,10 @@ func TestSyncDatabaseOfWhatItCannotRead(t *testing.T) {
 	require.NoError(t, err)
 	view := got.Schemas[3].MaterializedViews[0]
 	require.Len(t, view.Columns, 2)
-	require.Nil(t, view.Databricks)
+	require.Equal(t, "SELECT * FROM `cat`.`sch`.`Z_View` JOIN twice", view.Definition)
+	require.Empty(t, view.Clauses)
 	_, err = deparse.DatabaseDefinition(got)
-	require.EqualError(t, err, "materialized view "+name+": its definition is not in the metadata, sync the catalog again")
+	require.EqualError(t, err, "materialized view "+name+": column `a`: its definition is not in the metadata, sync the catalog again")
 }
 
 // TestSyncDatabaseAsksNothingForEachTable holds that a sync's requests grow with
