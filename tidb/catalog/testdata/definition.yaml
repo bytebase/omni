@@ -611,7 +611,7 @@
     -- View structure for `order_summary`
     --
     DROP VIEW IF EXISTS `order_summary`;
-    CREATE VIEW `order_summary` AS SELECT
+    CREATE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `order_summary` AS SELECT
         o.id,
         o.order_number,
         o.customer_name,
@@ -626,7 +626,7 @@
     -- View structure for `pending_orders`
     --
     DROP VIEW IF EXISTS `pending_orders`;
-    CREATE VIEW `pending_orders` AS SELECT id, order_number, customer_name, total_amount, created_at
+    CREATE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `pending_orders` AS SELECT id, order_number, customer_name, total_amount, created_at
     FROM orders
     WHERE status = 'pending'
     ORDER BY created_at DESC;

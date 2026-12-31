@@ -279,7 +279,6 @@ func (s *databaseSync) readViews(ctx context.Context) error {
 		view.Definition = readQuery(statement, view.Snowflake)
 		key := tableKey{schema: schemaName, table: view.Name}
 		view.Columns = s.columns[key]
-		view.DependencyColumns = dependencyColumns(key, view.Columns)
 		schema.Views = append(schema.Views, view)
 		views[key] = view
 		return nil
@@ -312,18 +311,6 @@ func readQuery(statement string, view *metadatapb.SnowflakeMetadata) string {
 		view.Kind = strings.TrimSpace(view.Kind + " RECURSIVE")
 	}
 	return query
-}
-
-// dependencyColumns are the columns of a view as the ones it depends on.
-// INFORMATION_SCHEMA.COLUMNS states a view's columns without the database they
-// came from, and one view column may read another database's, so a dependency
-// column names the view itself.
-func dependencyColumns(view tableKey, columns []*metadatapb.ColumnMetadata) []*metadatapb.DependencyColumn {
-	var dependencies []*metadatapb.DependencyColumn
-	for _, column := range columns {
-		dependencies = append(dependencies, &metadatapb.DependencyColumn{Schema: view.schema, Table: view.table, Column: column.Name})
-	}
-	return dependencies
 }
 
 // readColumns reads every column of the database, by table.

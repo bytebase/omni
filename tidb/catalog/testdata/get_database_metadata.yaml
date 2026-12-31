@@ -786,9 +786,7 @@
                   "nullable": true,
                   "type": "decimal(10,2)"
                 }
-              ],
-              "algorithm": "UNDEFINED",
-              "sql_security": "DEFINER"
+              ]
             }
           ]
         }

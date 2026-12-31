@@ -812,7 +812,7 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 func engineFacts(object proto.Message, separator string) string {
 	m := object.ProtoReflect()
 	var facts []string
-	for _, name := range []protoreflect.Name{"layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "properties"} {
+	for _, name := range []protoreflect.Name{"layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties"} {
 		switch field := m.Descriptor().Fields().ByName(name); {
 		case field == nil || !m.Has(field):
 		case field.Message() != nil && !field.IsMap():

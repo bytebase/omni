@@ -83,8 +83,8 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 			Name:        v.Name,
 			Definition:  v.Definition,
 			Columns:     c.viewColumnsToProto(db, v),
-			Algorithm:   v.Algorithm,
-			SqlSecurity: v.SqlSecurity,
+			Algorithm:   unlessDefault(v.Algorithm, "UNDEFINED"),
+			SqlSecurity: unlessDefault(v.SqlSecurity, "DEFINER"),
 			CheckOption: v.CheckOption,
 			SkipDump:    v.SkipDump,
 		})
@@ -2149,4 +2149,13 @@ func isArithmeticStringOperand(rt *ResolvedType) bool {
 		return true
 	}
 	return false
+}
+
+// unlessDefault returns value, or "" where it is what the server takes when a
+// statement leaves it out, as the sync stores it.
+func unlessDefault(value, byDefault string) string {
+	if strings.EqualFold(value, byDefault) {
+		return ""
+	}
+	return value
 }

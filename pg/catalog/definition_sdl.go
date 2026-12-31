@@ -1418,7 +1418,7 @@ func writeViewSDL(out io.Writer, schemaName string, view *metadatapb.ViewMetadat
 		return err
 	}
 
-	if _, err := io.WriteString(out, `" AS `); err != nil {
+	if _, err := io.WriteString(out, `"`+formatWithClause(viewSecurity(view))+` AS `); err != nil {
 		return err
 	}
 

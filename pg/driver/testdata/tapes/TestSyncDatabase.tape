@@ -300,6 +300,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -3623,6 +3624,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -8041,7 +8104,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -8056,6 +8121,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967833
 : string
@@ -8069,8 +8136,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967834
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967835
 : string
 | app
 : string
@@ -8085,8 +8170,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -8099,8 +8186,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -8110,8 +8199,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -8121,8 +8212,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | public
 : string
@@ -8132,6 +8225,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -8197,7 +8292,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -8263,6 +8358,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -8874,12 +8991,6 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967840
-: int64 0
-< row
-: int64 4294967840
-: int64 0
-< row
 : int64 4294967841
 : int64 0
 < row
@@ -8898,9 +9009,6 @@
 : int64 4294967843
 : int64 0
 < row
-: int64 4294967843
-: int64 0
-< row
 : int64 4294967844
 : int64 0
 < row
@@ -8908,6 +9016,15 @@
 : int64 0
 < row
 : int64 4294967844
+: int64 0
+< row
+: int64 4294967845
+: int64 0
+< row
+: int64 4294967845
+: int64 0
+< row
+: int64 4294967845
 : int64 0
 < row
 : int64 4294967769
@@ -8958,7 +9075,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -8975,7 +9092,7 @@
 : string
 | adds integers
 < row
-: int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -8991,7 +9108,7 @@
 |
 : null
 < row
-: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -9007,7 +9124,7 @@
 |
 : null
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -9023,7 +9140,7 @@
 |
 : null
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -9040,7 +9157,7 @@
 |
 : null
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -9059,7 +9176,7 @@
 |
 : null
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -9077,7 +9194,7 @@
 |
 : null
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -9097,7 +9214,7 @@
 |
 : null
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | audit
 : string
@@ -14351,35 +14468,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967854
+: int64 4294967855
 : int64 4294967815
 : int64 31
 < row
-: int64 4294967855
+: int64 4294967856
 : int64 4294967815
 : int64 1
 < row
-: int64 4294967856
+: int64 4294967857
 : int64 4294967815
 : int64 2
 < row
-: int64 4294967857
+: int64 4294967858
 : int64 4294967822
 : int64 1
 < row
-: int64 4294967858
+: int64 4294967859
 : int64 4294967831
 : int64 1
 < row
-: int64 4294967859
+: int64 4294967860
 : int64 4294967830
 : int64 2
 < row
-: int64 4294967860
+: int64 4294967861
 : int64 4294967827
 : int64 2
 < row
-: int64 4294967861
+: int64 4294967862
 : int64 4294967829
 : int64 1
 > query
@@ -14420,7 +14537,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -14438,7 +14555,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -14455,7 +14572,7 @@
 : null
 : bool false
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -14472,7 +14589,7 @@
 : null
 : bool false
 < row
-: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -14489,7 +14606,7 @@
 : null
 : bool false
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -14506,7 +14623,7 @@
 : null
 : bool false
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -14523,7 +14640,7 @@
 : null
 : bool false
 < row
-: int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -14540,7 +14657,7 @@
 : null
 : bool false
 < row
-: int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -14557,7 +14674,7 @@
 : null
 : bool false
 < row
-: int64 4294967864
+: int64 4294967865
 : string
 | audit
 : string
@@ -14574,7 +14691,7 @@
 : null
 : bool false
 < row
-: int64 4294967859
+: int64 4294967860
 : string
 | audit
 : string
@@ -14591,7 +14708,7 @@
 : null
 : bool true
 < row
-: int64 4294967858
+: int64 4294967859
 : string
 | public
 : string
@@ -14688,7 +14805,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | app
 : string
@@ -14698,7 +14815,7 @@
 : string
 | how it feels
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | app
 : string
@@ -14708,7 +14825,7 @@
 : string
 | how it feels
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | app
 : string
@@ -14718,7 +14835,7 @@
 : string
 | how it feels
 < row
-: int64 4294967866
+: int64 4294967867
 : string
 | public
 : string
@@ -14770,8 +14887,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967867
 : int64 4294967868
+: int64 4294967869
 : string
 | app
 : string
@@ -14787,8 +14904,8 @@
 : string
 | street line
 < row
-: int64 4294967867
 : int64 4294967868
+: int64 4294967869
 : string
 | app
 : string
@@ -14802,8 +14919,8 @@
 : null
 : null
 < row
-: int64 4294967867
 : int64 4294967868
+: int64 4294967869
 : string
 | app
 : string
@@ -14817,8 +14934,8 @@
 : null
 : null
 < row
-: int64 4294967869
 : int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -14831,8 +14948,8 @@
 : null
 : null
 < row
-: int64 4294967869
 : int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -14845,8 +14962,8 @@
 : null
 : null
 < row
-: int64 4294967871
 : int64 4294967872
+: int64 4294967873
 : string
 | app
 : string
@@ -14859,8 +14976,8 @@
 : null
 : null
 < row
-: int64 4294967873
 : int64 4294967874
+: int64 4294967875
 : string
 | app
 : string
@@ -14903,7 +15020,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | app
 : string
@@ -14955,7 +15072,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967876
+: int64 4294967877
 : string
 | app
 : string
@@ -15085,7 +15202,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | app
 : string
@@ -15099,7 +15216,7 @@
 : string
 |
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | app
 : string
@@ -15114,7 +15231,7 @@
 : string
 | short code
 < row
-: int64 4294967879
+: int64 4294967880
 : string
 | app
 : string
@@ -15128,7 +15245,7 @@
 : string
 |
 < row
-: int64 4294967880
+: int64 4294967881
 : string
 | app
 : string
@@ -15142,7 +15259,7 @@
 : string
 |
 < row
-: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -15156,7 +15273,7 @@
 : string
 |
 < row
-: int64 4294967882
+: int64 4294967883
 : string
 | app
 : string
@@ -15170,7 +15287,7 @@
 : string
 |
 < row
-: int64 4294967883
+: int64 4294967884
 : string
 | app
 : string
@@ -15208,7 +15325,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967884
+: int64 4294967885
 : string
 | corpus_ddl
 : string
@@ -15224,7 +15341,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967885
+: int64 4294967886
 : string
 | corpus_drop
 : string
@@ -15578,6 +15695,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -18849,6 +18967,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -23267,7 +23447,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -23282,6 +23464,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967807
 : string
@@ -23295,8 +23479,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967808
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967809
 : string
 | app
 : string
@@ -23311,8 +23513,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967809
+: int64 4294967810
 : string
 | app
 : string
@@ -23325,8 +23529,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967810
+: int64 4294967811
 : string
 | app
 : string
@@ -23336,8 +23542,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | app
 : string
@@ -23347,8 +23555,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | public
 : string
@@ -23358,6 +23568,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -23423,7 +23635,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | app
 : string
@@ -23489,6 +23701,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -24304,16 +24538,16 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967814
-: int64 0
-< row
-: int64 4294967814
-: int64 0
-< row
 : int64 4294967815
 : int64 0
 < row
 : int64 4294967815
+: int64 0
+< row
+: int64 4294967816
+: int64 0
+< row
+: int64 4294967816
 : int64 0
 < row
 : int64 4294967745
@@ -24366,7 +24600,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | app
 : string
@@ -24383,7 +24617,7 @@
 : string
 | adds integers
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -24399,7 +24633,7 @@
 |
 : null
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -24415,7 +24649,7 @@
 |
 : null
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | app
 : string
@@ -24431,7 +24665,7 @@
 |
 : null
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -24448,7 +24682,7 @@
 |
 : null
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | app
 : string
@@ -24467,7 +24701,7 @@
 |
 : null
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | app
 : string
@@ -24485,7 +24719,7 @@
 |
 : null
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -24505,7 +24739,7 @@
 |
 : null
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | audit
 : string
@@ -29519,35 +29753,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967825
+: int64 4294967826
 : int64 4294967789
 : int64 31
 < row
-: int64 4294967826
+: int64 4294967827
 : int64 4294967789
 : int64 1
 < row
-: int64 4294967827
+: int64 4294967828
 : int64 4294967789
 : int64 2
 < row
-: int64 4294967828
+: int64 4294967829
 : int64 4294967796
 : int64 1
 < row
-: int64 4294967829
+: int64 4294967830
 : int64 4294967805
 : int64 1
 < row
-: int64 4294967830
+: int64 4294967831
 : int64 4294967804
 : int64 2
 < row
-: int64 4294967831
+: int64 4294967832
 : int64 4294967801
 : int64 2
 < row
-: int64 4294967832
+: int64 4294967833
 : int64 4294967803
 : int64 1
 > query
@@ -29588,7 +29822,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -29606,7 +29840,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -29623,7 +29857,7 @@
 : null
 : bool false
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -29640,7 +29874,7 @@
 : null
 : bool false
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -29657,7 +29891,7 @@
 : null
 : bool false
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -29674,7 +29908,7 @@
 : null
 : bool false
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -29691,7 +29925,7 @@
 : null
 : bool false
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | app
 : string
@@ -29708,7 +29942,7 @@
 : null
 : bool false
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -29725,7 +29959,7 @@
 : null
 : bool false
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | audit
 : string
@@ -29742,7 +29976,7 @@
 : null
 : bool false
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | audit
 : string
@@ -29759,7 +29993,7 @@
 : null
 : bool false
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | public
 : string
@@ -29856,7 +30090,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -29866,7 +30100,7 @@
 : string
 | how it feels
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -29876,7 +30110,7 @@
 : string
 | how it feels
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -29886,7 +30120,7 @@
 : string
 | how it feels
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | public
 : string
@@ -29938,8 +30172,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967838
 : int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -29955,8 +30189,8 @@
 : string
 | street line
 < row
-: int64 4294967838
 : int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -29970,8 +30204,8 @@
 : null
 : null
 < row
-: int64 4294967838
 : int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -29985,8 +30219,8 @@
 : null
 : null
 < row
-: int64 4294967840
 : int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -29999,8 +30233,8 @@
 : null
 : null
 < row
-: int64 4294967840
 : int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -30013,8 +30247,8 @@
 : null
 : null
 < row
-: int64 4294967842
 : int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -30027,8 +30261,8 @@
 : null
 : null
 < row
-: int64 4294967844
 : int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -30071,7 +30305,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -30125,7 +30359,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -30254,7 +30488,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -30268,7 +30502,7 @@
 : string
 |
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -30283,7 +30517,7 @@
 : string
 | short code
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -30297,7 +30531,7 @@
 : string
 |
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -30311,7 +30545,7 @@
 : string
 |
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -30325,7 +30559,7 @@
 : string
 |
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -30339,7 +30573,7 @@
 : string
 |
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -30377,7 +30611,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | corpus_ddl
 : string
@@ -30393,7 +30627,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | corpus_drop
 : string
@@ -30747,6 +30981,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -34022,6 +34257,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -38440,7 +38737,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -38455,6 +38754,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967809
 : string
@@ -38468,8 +38769,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967810
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967811
 : string
 | app
 : string
@@ -38484,8 +38803,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967811
+: int64 4294967812
 : string
 | app
 : string
@@ -38498,8 +38819,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967812
+: int64 4294967813
 : string
 | app
 : string
@@ -38509,8 +38832,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | app
 : string
@@ -38520,8 +38845,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | public
 : string
@@ -38531,6 +38858,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -38596,7 +38925,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -38662,6 +38991,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -39477,16 +39828,16 @@
 : int64 4294967722
 : int64 0
 < row
-: int64 4294967816
-: int64 0
-< row
-: int64 4294967816
-: int64 0
-< row
 : int64 4294967817
 : int64 0
 < row
 : int64 4294967817
+: int64 0
+< row
+: int64 4294967818
+: int64 0
+< row
+: int64 4294967818
 : int64 0
 < row
 : int64 4294967746
@@ -39539,7 +39890,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967818
+: int64 4294967819
 : string
 | app
 : string
@@ -39556,7 +39907,7 @@
 : string
 | adds integers
 < row
-: int64 4294967819
+: int64 4294967820
 : string
 | app
 : string
@@ -39572,7 +39923,7 @@
 |
 : null
 < row
-: int64 4294967820
+: int64 4294967821
 : string
 | app
 : string
@@ -39588,7 +39939,7 @@
 |
 : null
 < row
-: int64 4294967821
+: int64 4294967822
 : string
 | app
 : string
@@ -39604,7 +39955,7 @@
 |
 : null
 < row
-: int64 4294967822
+: int64 4294967823
 : string
 | app
 : string
@@ -39621,7 +39972,7 @@
 |
 : null
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -39640,7 +39991,7 @@
 |
 : null
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -39658,7 +40009,7 @@
 |
 : null
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -39678,7 +40029,7 @@
 |
 : null
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | audit
 : string
@@ -44724,35 +45075,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967827
+: int64 4294967828
 : int64 4294967791
 : int64 31
 < row
-: int64 4294967828
+: int64 4294967829
 : int64 4294967791
 : int64 1
 < row
-: int64 4294967829
+: int64 4294967830
 : int64 4294967791
 : int64 2
 < row
-: int64 4294967830
+: int64 4294967831
 : int64 4294967798
 : int64 1
 < row
-: int64 4294967831
+: int64 4294967832
 : int64 4294967807
 : int64 1
 < row
-: int64 4294967832
+: int64 4294967833
 : int64 4294967806
 : int64 2
 < row
-: int64 4294967833
+: int64 4294967834
 : int64 4294967803
 : int64 2
 < row
-: int64 4294967834
+: int64 4294967835
 : int64 4294967805
 : int64 1
 > query
@@ -44793,7 +45144,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -44811,7 +45162,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -44828,7 +45179,7 @@
 : null
 : bool false
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -44845,7 +45196,7 @@
 : null
 : bool false
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -44862,7 +45213,7 @@
 : null
 : bool false
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -44879,7 +45230,7 @@
 : null
 : bool false
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -44896,7 +45247,7 @@
 : null
 : bool false
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -44913,7 +45264,7 @@
 : null
 : bool false
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -44930,7 +45281,7 @@
 : null
 : bool false
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | audit
 : string
@@ -44947,7 +45298,7 @@
 : null
 : bool false
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | audit
 : string
@@ -44964,7 +45315,7 @@
 : null
 : bool false
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | public
 : string
@@ -45061,7 +45412,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -45071,7 +45422,7 @@
 : string
 | how it feels
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -45081,7 +45432,7 @@
 : string
 | how it feels
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -45091,7 +45442,7 @@
 : string
 | how it feels
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | public
 : string
@@ -45143,8 +45494,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967840
 : int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -45160,8 +45511,8 @@
 : string
 | street line
 < row
-: int64 4294967840
 : int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -45175,8 +45526,8 @@
 : null
 : null
 < row
-: int64 4294967840
 : int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -45190,8 +45541,8 @@
 : null
 : null
 < row
-: int64 4294967842
 : int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -45204,8 +45555,8 @@
 : null
 : null
 < row
-: int64 4294967842
 : int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -45218,8 +45569,8 @@
 : null
 : null
 < row
-: int64 4294967844
 : int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -45232,8 +45583,8 @@
 : null
 : null
 < row
-: int64 4294967846
 : int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -45276,7 +45627,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -45330,7 +45681,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | app
 : string
@@ -45459,7 +45810,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -45473,7 +45824,7 @@
 : string
 |
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -45488,7 +45839,7 @@
 : string
 | short code
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -45502,7 +45853,7 @@
 : string
 |
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -45516,7 +45867,7 @@
 : string
 |
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -45530,7 +45881,7 @@
 : string
 |
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -45544,7 +45895,7 @@
 : string
 |
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -45582,7 +45933,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967857
+: int64 4294967858
 : string
 | corpus_ddl
 : string
@@ -45598,7 +45949,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967858
+: int64 4294967859
 : string
 | corpus_drop
 : string
@@ -45952,6 +46303,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -49231,6 +49583,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -53649,7 +54063,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -53664,6 +54080,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967811
 : string
@@ -53677,8 +54095,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967812
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967813
 : string
 | app
 : string
@@ -53693,8 +54129,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967813
+: int64 4294967814
 : string
 | app
 : string
@@ -53707,8 +54145,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967814
+: int64 4294967815
 : string
 | app
 : string
@@ -53718,8 +54158,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967815
+: int64 4294967816
 : string
 | app
 : string
@@ -53729,8 +54171,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967816
+: int64 4294967817
 : string
 | public
 : string
@@ -53740,6 +54184,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -53805,7 +54251,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967817
+: int64 4294967818
 : string
 | app
 : string
@@ -53871,6 +54317,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -54470,12 +54938,6 @@
 : int64 4294967721
 : int64 0
 < row
-: int64 4294967818
-: int64 0
-< row
-: int64 4294967818
-: int64 0
-< row
 : int64 4294967819
 : int64 0
 < row
@@ -54494,9 +54956,6 @@
 : int64 4294967821
 : int64 0
 < row
-: int64 4294967821
-: int64 0
-< row
 : int64 4294967822
 : int64 0
 < row
@@ -54504,6 +54963,15 @@
 : int64 0
 < row
 : int64 4294967822
+: int64 0
+< row
+: int64 4294967823
+: int64 0
+< row
+: int64 4294967823
+: int64 0
+< row
+: int64 4294967823
 : int64 0
 < row
 : int64 4294967748
@@ -54554,7 +55022,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967823
+: int64 4294967824
 : string
 | app
 : string
@@ -54571,7 +55039,7 @@
 : string
 | adds integers
 < row
-: int64 4294967824
+: int64 4294967825
 : string
 | app
 : string
@@ -54587,7 +55055,7 @@
 |
 : null
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -54603,7 +55071,7 @@
 |
 : null
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -54619,7 +55087,7 @@
 |
 : null
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -54636,7 +55104,7 @@
 |
 : null
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | app
 : string
@@ -54655,7 +55123,7 @@
 |
 : null
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -54673,7 +55141,7 @@
 |
 : null
 < row
-: int64 4294967830
+: int64 4294967831
 : string
 | app
 : string
@@ -54693,7 +55161,7 @@
 |
 : null
 < row
-: int64 4294967831
+: int64 4294967832
 : string
 | audit
 : string
@@ -59803,35 +60271,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967832
+: int64 4294967833
 : int64 4294967793
 : int64 31
 < row
-: int64 4294967833
+: int64 4294967834
 : int64 4294967793
 : int64 1
 < row
-: int64 4294967834
+: int64 4294967835
 : int64 4294967793
 : int64 2
 < row
-: int64 4294967835
+: int64 4294967836
 : int64 4294967800
 : int64 1
 < row
-: int64 4294967836
+: int64 4294967837
 : int64 4294967809
 : int64 1
 < row
-: int64 4294967837
+: int64 4294967838
 : int64 4294967808
 : int64 2
 < row
-: int64 4294967838
+: int64 4294967839
 : int64 4294967805
 : int64 2
 < row
-: int64 4294967839
+: int64 4294967840
 : int64 4294967807
 : int64 1
 > query
@@ -59872,7 +60340,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -59890,7 +60358,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967834
+: int64 4294967835
 : string
 | app
 : string
@@ -59907,7 +60375,7 @@
 : null
 : bool false
 < row
-: int64 4294967833
+: int64 4294967834
 : string
 | app
 : string
@@ -59924,7 +60392,7 @@
 : null
 : bool false
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -59941,7 +60409,7 @@
 : null
 : bool false
 < row
-: int64 4294967832
+: int64 4294967833
 : string
 | app
 : string
@@ -59958,7 +60426,7 @@
 : null
 : bool false
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -59975,7 +60443,7 @@
 : null
 : bool false
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -59992,7 +60460,7 @@
 : null
 : bool false
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -60009,7 +60477,7 @@
 : null
 : bool false
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | audit
 : string
@@ -60026,7 +60494,7 @@
 : null
 : bool false
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | audit
 : string
@@ -60043,7 +60511,7 @@
 : null
 : bool false
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | public
 : string
@@ -60140,7 +60608,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -60150,7 +60618,7 @@
 : string
 | how it feels
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -60160,7 +60628,7 @@
 : string
 | how it feels
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | app
 : string
@@ -60170,7 +60638,7 @@
 : string
 | how it feels
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | public
 : string
@@ -60222,8 +60690,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -60239,8 +60707,8 @@
 : string
 | street line
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -60254,8 +60722,8 @@
 : null
 : null
 < row
-: int64 4294967845
 : int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -60269,8 +60737,8 @@
 : null
 : null
 < row
-: int64 4294967847
 : int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -60283,8 +60751,8 @@
 : null
 : null
 < row
-: int64 4294967847
 : int64 4294967848
+: int64 4294967849
 : string
 | app
 : string
@@ -60297,8 +60765,8 @@
 : null
 : null
 < row
-: int64 4294967849
 : int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -60311,8 +60779,8 @@
 : null
 : null
 < row
-: int64 4294967851
 : int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -60355,7 +60823,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -60409,7 +60877,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | app
 : string
@@ -60539,7 +61007,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -60553,7 +61021,7 @@
 : string
 |
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -60568,7 +61036,7 @@
 : string
 | short code
 < row
-: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -60582,7 +61050,7 @@
 : string
 |
 < row
-: int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -60596,7 +61064,7 @@
 : string
 |
 < row
-: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -60610,7 +61078,7 @@
 : string
 |
 < row
-: int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -60624,7 +61092,7 @@
 : string
 |
 < row
-: int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -60662,7 +61130,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | corpus_ddl
 : string
@@ -60678,7 +61146,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | corpus_drop
 : string
@@ -61032,6 +61500,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -64344,6 +64813,68 @@
 : string
 | app
 : string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
 | happy_customer
 : string
 | id
@@ -68753,7 +69284,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -68768,6 +69301,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967823
 : string
@@ -68781,8 +69316,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967824
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967825
 : string
 | app
 : string
@@ -68797,8 +69350,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -68811,8 +69366,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -68822,8 +69379,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -68833,8 +69392,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | public
 : string
@@ -68844,6 +69405,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -68909,7 +69472,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -68975,6 +69538,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -69586,12 +70171,6 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967830
-: int64 0
-< row
-: int64 4294967830
-: int64 0
-< row
 : int64 4294967831
 : int64 0
 < row
@@ -69610,9 +70189,6 @@
 : int64 4294967833
 : int64 0
 < row
-: int64 4294967833
-: int64 0
-< row
 : int64 4294967834
 : int64 0
 < row
@@ -69620,6 +70196,15 @@
 : int64 0
 < row
 : int64 4294967834
+: int64 0
+< row
+: int64 4294967835
+: int64 0
+< row
+: int64 4294967835
+: int64 0
+< row
+: int64 4294967835
 : int64 0
 < row
 : int64 4294967760
@@ -69670,7 +70255,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -69687,7 +70272,7 @@
 : string
 | adds integers
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -69703,7 +70288,7 @@
 |
 : null
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -69719,7 +70304,7 @@
 |
 : null
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -69735,7 +70320,7 @@
 |
 : null
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -69752,7 +70337,7 @@
 |
 : null
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -69771,7 +70356,7 @@
 |
 : null
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -69789,7 +70374,7 @@
 |
 : null
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -69809,7 +70394,7 @@
 |
 : null
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | audit
 : string
@@ -75063,35 +75648,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967844
+: int64 4294967845
 : int64 4294967805
 : int64 31
 < row
-: int64 4294967845
+: int64 4294967846
 : int64 4294967805
 : int64 1
 < row
-: int64 4294967846
+: int64 4294967847
 : int64 4294967805
 : int64 2
 < row
-: int64 4294967847
+: int64 4294967848
 : int64 4294967812
 : int64 1
 < row
-: int64 4294967848
+: int64 4294967849
 : int64 4294967821
 : int64 1
 < row
-: int64 4294967849
+: int64 4294967850
 : int64 4294967820
 : int64 2
 < row
-: int64 4294967850
+: int64 4294967851
 : int64 4294967817
 : int64 2
 < row
-: int64 4294967851
+: int64 4294967852
 : int64 4294967819
 : int64 1
 > query
@@ -75132,7 +75717,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -75150,7 +75735,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -75167,7 +75752,7 @@
 : null
 : bool false
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -75184,7 +75769,7 @@
 : null
 : bool false
 < row
-: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -75201,7 +75786,7 @@
 : null
 : bool false
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -75218,7 +75803,7 @@
 : null
 : bool false
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -75235,7 +75820,7 @@
 : null
 : bool false
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -75252,7 +75837,7 @@
 : null
 : bool false
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -75269,7 +75854,7 @@
 : null
 : bool false
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | audit
 : string
@@ -75286,7 +75871,7 @@
 : null
 : bool false
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | audit
 : string
@@ -75303,7 +75888,7 @@
 : null
 : bool true
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | public
 : string
@@ -75400,7 +75985,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -75410,7 +75995,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -75420,7 +76005,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -75430,7 +76015,7 @@
 : string
 | how it feels
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | public
 : string
@@ -75482,8 +76067,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -75499,8 +76084,8 @@
 : string
 | street line
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -75514,8 +76099,8 @@
 : null
 : null
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -75529,8 +76114,8 @@
 : null
 : null
 < row
-: int64 4294967859
 : int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -75543,8 +76128,8 @@
 : null
 : null
 < row
-: int64 4294967859
 : int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -75557,8 +76142,8 @@
 : null
 : null
 < row
-: int64 4294967861
 : int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -75571,8 +76156,8 @@
 : null
 : null
 < row
-: int64 4294967863
 : int64 4294967864
+: int64 4294967865
 : string
 | app
 : string
@@ -75615,7 +76200,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | app
 : string
@@ -75667,7 +76252,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967866
+: int64 4294967867
 : string
 | app
 : string
@@ -75797,7 +76382,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967867
+: int64 4294967868
 : string
 | app
 : string
@@ -75811,7 +76396,7 @@
 : string
 |
 < row
-: int64 4294967868
+: int64 4294967869
 : string
 | app
 : string
@@ -75826,7 +76411,7 @@
 : string
 | short code
 < row
-: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -75840,7 +76425,7 @@
 : string
 |
 < row
-: int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -75854,7 +76439,7 @@
 : string
 |
 < row
-: int64 4294967871
+: int64 4294967872
 : string
 | app
 : string
@@ -75868,7 +76453,7 @@
 : string
 |
 < row
-: int64 4294967872
+: int64 4294967873
 : string
 | app
 : string
@@ -75882,7 +76467,7 @@
 : string
 |
 < row
-: int64 4294967873
+: int64 4294967874
 : string
 | app
 : string
@@ -75920,7 +76505,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967874
+: int64 4294967875
 : string
 | corpus_ddl
 : string
@@ -75936,7 +76521,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | corpus_drop
 : string
@@ -76290,6 +76875,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -79602,6 +80188,68 @@
 : string
 | app
 : string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
 | happy_customer
 : string
 | id
@@ -84011,7 +84659,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -84026,6 +84676,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967823
 : string
@@ -84039,8 +84691,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967824
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967825
 : string
 | app
 : string
@@ -84055,8 +84725,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967825
+: int64 4294967826
 : string
 | app
 : string
@@ -84069,8 +84741,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967826
+: int64 4294967827
 : string
 | app
 : string
@@ -84080,8 +84754,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967827
+: int64 4294967828
 : string
 | app
 : string
@@ -84091,8 +84767,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967828
+: int64 4294967829
 : string
 | public
 : string
@@ -84102,6 +84780,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -84167,7 +84847,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967829
+: int64 4294967830
 : string
 | app
 : string
@@ -84233,6 +84913,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -84844,12 +85546,6 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967830
-: int64 0
-< row
-: int64 4294967830
-: int64 0
-< row
 : int64 4294967831
 : int64 0
 < row
@@ -84868,9 +85564,6 @@
 : int64 4294967833
 : int64 0
 < row
-: int64 4294967833
-: int64 0
-< row
 : int64 4294967834
 : int64 0
 < row
@@ -84878,6 +85571,15 @@
 : int64 0
 < row
 : int64 4294967834
+: int64 0
+< row
+: int64 4294967835
+: int64 0
+< row
+: int64 4294967835
+: int64 0
+< row
+: int64 4294967835
 : int64 0
 < row
 : int64 4294967760
@@ -84928,7 +85630,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967835
+: int64 4294967836
 : string
 | app
 : string
@@ -84945,7 +85647,7 @@
 : string
 | adds integers
 < row
-: int64 4294967836
+: int64 4294967837
 : string
 | app
 : string
@@ -84961,7 +85663,7 @@
 |
 : null
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -84977,7 +85679,7 @@
 |
 : null
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -84993,7 +85695,7 @@
 |
 : null
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -85010,7 +85712,7 @@
 |
 : null
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | app
 : string
@@ -85029,7 +85731,7 @@
 |
 : null
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | app
 : string
@@ -85047,7 +85749,7 @@
 |
 : null
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | app
 : string
@@ -85067,7 +85769,7 @@
 |
 : null
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | audit
 : string
@@ -90321,35 +91023,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967844
+: int64 4294967845
 : int64 4294967805
 : int64 31
 < row
-: int64 4294967845
+: int64 4294967846
 : int64 4294967805
 : int64 1
 < row
-: int64 4294967846
+: int64 4294967847
 : int64 4294967805
 : int64 2
 < row
-: int64 4294967847
+: int64 4294967848
 : int64 4294967812
 : int64 1
 < row
-: int64 4294967848
+: int64 4294967849
 : int64 4294967821
 : int64 1
 < row
-: int64 4294967849
+: int64 4294967850
 : int64 4294967820
 : int64 2
 < row
-: int64 4294967850
+: int64 4294967851
 : int64 4294967817
 : int64 2
 < row
-: int64 4294967851
+: int64 4294967852
 : int64 4294967819
 : int64 1
 > query
@@ -90390,7 +91092,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967852
+: int64 4294967853
 : string
 | app
 : string
@@ -90408,7 +91110,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967846
+: int64 4294967847
 : string
 | app
 : string
@@ -90425,7 +91127,7 @@
 : null
 : bool false
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -90442,7 +91144,7 @@
 : null
 : bool false
 < row
-: int64 4294967847
+: int64 4294967848
 : string
 | app
 : string
@@ -90459,7 +91161,7 @@
 : null
 : bool false
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | app
 : string
@@ -90476,7 +91178,7 @@
 : null
 : bool false
 < row
-: int64 4294967853
+: int64 4294967854
 : string
 | app
 : string
@@ -90493,7 +91195,7 @@
 : null
 : bool false
 < row
-: int64 4294967850
+: int64 4294967851
 : string
 | app
 : string
@@ -90510,7 +91212,7 @@
 : null
 : bool false
 < row
-: int64 4294967851
+: int64 4294967852
 : string
 | app
 : string
@@ -90527,7 +91229,7 @@
 : null
 : bool false
 < row
-: int64 4294967854
+: int64 4294967855
 : string
 | audit
 : string
@@ -90544,7 +91246,7 @@
 : null
 : bool false
 < row
-: int64 4294967849
+: int64 4294967850
 : string
 | audit
 : string
@@ -90561,7 +91263,7 @@
 : null
 : bool true
 < row
-: int64 4294967848
+: int64 4294967849
 : string
 | public
 : string
@@ -90658,7 +91360,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -90668,7 +91370,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -90678,7 +91380,7 @@
 : string
 | how it feels
 < row
-: int64 4294967855
+: int64 4294967856
 : string
 | app
 : string
@@ -90688,7 +91390,7 @@
 : string
 | how it feels
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | public
 : string
@@ -90740,8 +91442,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -90757,8 +91459,8 @@
 : string
 | street line
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -90772,8 +91474,8 @@
 : null
 : null
 < row
-: int64 4294967857
 : int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -90787,8 +91489,8 @@
 : null
 : null
 < row
-: int64 4294967859
 : int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -90801,8 +91503,8 @@
 : null
 : null
 < row
-: int64 4294967859
 : int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -90815,8 +91517,8 @@
 : null
 : null
 < row
-: int64 4294967861
 : int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -90829,8 +91531,8 @@
 : null
 : null
 < row
-: int64 4294967863
 : int64 4294967864
+: int64 4294967865
 : string
 | app
 : string
@@ -90873,7 +91575,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | app
 : string
@@ -90925,7 +91627,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967866
+: int64 4294967867
 : string
 | app
 : string
@@ -91055,7 +91757,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967867
+: int64 4294967868
 : string
 | app
 : string
@@ -91069,7 +91771,7 @@
 : string
 |
 < row
-: int64 4294967868
+: int64 4294967869
 : string
 | app
 : string
@@ -91084,7 +91786,7 @@
 : string
 | short code
 < row
-: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -91098,7 +91800,7 @@
 : string
 |
 < row
-: int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -91112,7 +91814,7 @@
 : string
 |
 < row
-: int64 4294967871
+: int64 4294967872
 : string
 | app
 : string
@@ -91126,7 +91828,7 @@
 : string
 |
 < row
-: int64 4294967872
+: int64 4294967873
 : string
 | app
 : string
@@ -91140,7 +91842,7 @@
 : string
 |
 < row
-: int64 4294967873
+: int64 4294967874
 : string
 | app
 : string
@@ -91178,7 +91880,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967874
+: int64 4294967875
 : string
 | corpus_ddl
 : string
@@ -91194,7 +91896,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | corpus_drop
 : string
@@ -91548,6 +92250,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -94919,6 +95622,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -100102,7 +100867,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -100117,6 +100884,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967857
 : string
@@ -100130,8 +100899,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967858
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967859
 : string
 | app
 : string
@@ -100146,8 +100933,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -100160,8 +100949,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -100171,8 +100962,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -100182,8 +100975,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | public
 : string
@@ -100193,6 +100988,8 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -100258,7 +101055,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -100324,6 +101121,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -100977,12 +101796,6 @@
 : int64 4294967742
 : int64 0
 < row
-: int64 4294967864
-: int64 0
-< row
-: int64 4294967864
-: int64 0
-< row
 : int64 4294967865
 : int64 0
 < row
@@ -101001,9 +101814,6 @@
 : int64 4294967867
 : int64 0
 < row
-: int64 4294967867
-: int64 0
-< row
 : int64 4294967868
 : int64 0
 < row
@@ -101011,6 +101821,15 @@
 : int64 0
 < row
 : int64 4294967868
+: int64 0
+< row
+: int64 4294967869
+: int64 0
+< row
+: int64 4294967869
+: int64 0
+< row
+: int64 4294967869
 : int64 0
 < row
 : int64 4294967793
@@ -101061,7 +101880,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -101078,7 +101897,7 @@
 : string
 | adds integers
 < row
-: int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -101094,7 +101913,7 @@
 |
 : null
 < row
-: int64 4294967871
+: int64 4294967872
 : string
 | app
 : string
@@ -101110,7 +101929,7 @@
 |
 : null
 < row
-: int64 4294967872
+: int64 4294967873
 : string
 | app
 : string
@@ -101126,7 +101945,7 @@
 |
 : null
 < row
-: int64 4294967873
+: int64 4294967874
 : string
 | app
 : string
@@ -101143,7 +101962,7 @@
 |
 : null
 < row
-: int64 4294967874
+: int64 4294967875
 : string
 | app
 : string
@@ -101162,7 +101981,7 @@
 |
 : null
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | app
 : string
@@ -101180,7 +101999,7 @@
 |
 : null
 < row
-: int64 4294967876
+: int64 4294967877
 : string
 | app
 : string
@@ -101200,7 +102019,7 @@
 |
 : null
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | audit
 : string
@@ -106810,35 +107629,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967878
+: int64 4294967879
 : int64 4294967839
 : int64 31
 < row
-: int64 4294967879
+: int64 4294967880
 : int64 4294967839
 : int64 1
 < row
-: int64 4294967880
+: int64 4294967881
 : int64 4294967839
 : int64 2
 < row
-: int64 4294967881
+: int64 4294967882
 : int64 4294967846
 : int64 1
 < row
-: int64 4294967882
+: int64 4294967883
 : int64 4294967855
 : int64 1
 < row
-: int64 4294967883
+: int64 4294967884
 : int64 4294967854
 : int64 2
 < row
-: int64 4294967884
+: int64 4294967885
 : int64 4294967851
 : int64 2
 < row
-: int64 4294967885
+: int64 4294967886
 : int64 4294967853
 : int64 1
 > query
@@ -106879,7 +107698,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967886
+: int64 4294967887
 : string
 | app
 : string
@@ -106897,7 +107716,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967880
+: int64 4294967881
 : string
 | app
 : string
@@ -106914,7 +107733,7 @@
 : null
 : bool false
 < row
-: int64 4294967879
+: int64 4294967880
 : string
 | app
 : string
@@ -106931,7 +107750,7 @@
 : null
 : bool false
 < row
-: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -106948,7 +107767,7 @@
 : null
 : bool false
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | app
 : string
@@ -106965,7 +107784,7 @@
 : null
 : bool false
 < row
-: int64 4294967887
+: int64 4294967888
 : string
 | app
 : string
@@ -106982,7 +107801,7 @@
 : null
 : bool false
 < row
-: int64 4294967884
+: int64 4294967885
 : string
 | app
 : string
@@ -106999,7 +107818,7 @@
 : null
 : bool false
 < row
-: int64 4294967885
+: int64 4294967886
 : string
 | app
 : string
@@ -107016,7 +107835,7 @@
 : null
 : bool false
 < row
-: int64 4294967888
+: int64 4294967889
 : string
 | audit
 : string
@@ -107033,7 +107852,7 @@
 : null
 : bool false
 < row
-: int64 4294967883
+: int64 4294967884
 : string
 | audit
 : string
@@ -107050,7 +107869,7 @@
 : null
 : bool true
 < row
-: int64 4294967882
+: int64 4294967883
 : string
 | public
 : string
@@ -107147,7 +107966,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967889
+: int64 4294967890
 : string
 | app
 : string
@@ -107157,7 +107976,7 @@
 : string
 | how it feels
 < row
-: int64 4294967889
+: int64 4294967890
 : string
 | app
 : string
@@ -107167,7 +107986,7 @@
 : string
 | how it feels
 < row
-: int64 4294967889
+: int64 4294967890
 : string
 | app
 : string
@@ -107177,7 +107996,7 @@
 : string
 | how it feels
 < row
-: int64 4294967890
+: int64 4294967891
 : string
 | public
 : string
@@ -107229,8 +108048,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967891
 : int64 4294967892
+: int64 4294967893
 : string
 | app
 : string
@@ -107246,8 +108065,8 @@
 : string
 | street line
 < row
-: int64 4294967891
 : int64 4294967892
+: int64 4294967893
 : string
 | app
 : string
@@ -107261,8 +108080,8 @@
 : null
 : null
 < row
-: int64 4294967891
 : int64 4294967892
+: int64 4294967893
 : string
 | app
 : string
@@ -107276,8 +108095,8 @@
 : null
 : null
 < row
-: int64 4294967893
 : int64 4294967894
+: int64 4294967895
 : string
 | app
 : string
@@ -107290,8 +108109,8 @@
 : null
 : null
 < row
-: int64 4294967893
 : int64 4294967894
+: int64 4294967895
 : string
 | app
 : string
@@ -107304,8 +108123,8 @@
 : null
 : null
 < row
-: int64 4294967895
 : int64 4294967896
+: int64 4294967897
 : string
 | app
 : string
@@ -107318,8 +108137,8 @@
 : null
 : null
 < row
-: int64 4294967897
 : int64 4294967898
+: int64 4294967899
 : string
 | app
 : string
@@ -107362,7 +108181,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967899
+: int64 4294967900
 : string
 | app
 : string
@@ -107414,7 +108233,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967900
+: int64 4294967901
 : string
 | app
 : string
@@ -107544,7 +108363,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967901
+: int64 4294967902
 : string
 | app
 : string
@@ -107558,7 +108377,7 @@
 : string
 |
 < row
-: int64 4294967902
+: int64 4294967903
 : string
 | app
 : string
@@ -107573,7 +108392,7 @@
 : string
 | short code
 < row
-: int64 4294967903
+: int64 4294967904
 : string
 | app
 : string
@@ -107587,7 +108406,7 @@
 : string
 |
 < row
-: int64 4294967904
+: int64 4294967905
 : string
 | app
 : string
@@ -107601,7 +108420,7 @@
 : string
 |
 < row
-: int64 4294967905
+: int64 4294967906
 : string
 | app
 : string
@@ -107615,7 +108434,7 @@
 : string
 |
 < row
-: int64 4294967906
+: int64 4294967907
 : string
 | app
 : string
@@ -107629,7 +108448,7 @@
 : string
 |
 < row
-: int64 4294967907
+: int64 4294967908
 : string
 | app
 : string
@@ -107667,7 +108486,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967908
+: int64 4294967909
 : string
 | corpus_ddl
 : string
@@ -107683,7 +108502,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967909
+: int64 4294967910
 : string
 | corpus_drop
 : string

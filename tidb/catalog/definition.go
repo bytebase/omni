@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io"
@@ -481,15 +482,11 @@ func writeView(out io.Writer, view *metadata.ViewMetadata) error {
 	if _, err := io.WriteString(out, "CREATE"); err != nil {
 		return err
 	}
-	if view.Algorithm != "" {
-		if _, err := fmt.Fprintf(out, " ALGORITHM=%s", strings.ToUpper(view.Algorithm)); err != nil {
-			return err
-		}
-	}
-	if view.SqlSecurity != "" {
-		if _, err := fmt.Fprintf(out, " SQL SECURITY %s", strings.ToUpper(view.SqlSecurity)); err != nil {
-			return err
-		}
+	// The metadata leaves out the defaults, which SHOW CREATE VIEW states.
+	algorithm := cmp.Or(strings.ToUpper(view.Algorithm), "UNDEFINED")
+	security := cmp.Or(strings.ToUpper(view.SqlSecurity), "DEFINER")
+	if _, err := fmt.Fprintf(out, " ALGORITHM=%s SQL SECURITY %s", algorithm, security); err != nil {
+		return err
 	}
 	if _, err := io.WriteString(out, " VIEW `"+view.Name+"`"+viewColumnListClause(view)+" AS "+view.Definition); err != nil {
 		return err

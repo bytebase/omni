@@ -149,10 +149,10 @@
 | SET character_set_client = @saved_cs_client, character_set_results = @saved_cs_results, collation_connection = @saved_col_connection, sql_mode = @saved_sql_mode, time_zone = @saved_time_zone
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_alias` AS select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on((`src`.`id` = `src`.`u`.`id`)))
+| CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v_alias` AS select `src`.`id` AS `id` from (`src`.`a``b` `src` join `src`.`u` on((`src`.`id` = `src`.`u`.`id`)))
 < ok 0 0
 > exec
-| CREATE OR REPLACE VIEW `v_fn` AS select `f``n`(1) AS `n`
+| CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v_fn` AS select `f``n`(1) AS `n`
 < ok 0 0
 > exec
 | SET @saved_cs_client = @@character_set_client, @saved_cs_results = @@character_set_results, @saved_col_connection = @@collation_connection, @saved_sql_mode = @@sql_mode, @saved_time_zone = @@time_zone
@@ -237,7 +237,7 @@
 > exec
 |
 |
-| CREATE OR REPLACE VIEW `v_alias` AS
+| CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v_alias` AS
 | select
 |   `src`.`id` AS `id`
 | from (`a``b` `src`
@@ -246,7 +246,7 @@
 > exec
 |
 |
-| CREATE OR REPLACE VIEW `v_fn` AS
+| CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v_fn` AS
 | select
 |   `f``n`(1) AS `n`
 < ok 0 0

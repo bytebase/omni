@@ -170,6 +170,8 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 
 *As built:* step 4 gives a view three fields. `lists_columns` says that a SQL Server view states its columns' names after its own, which `columns` holds. A dump cannot work it out: a list guessed for a `SELECT *` view older than a column of its table is refused. `options` holds SQL Server's `WITH` list, and `mongodb` a MongoDB view's source, stages and other options, such as a collation. A Snowflake task gets `body`, and `options` for the clauses only `GET_DDL` states; the rest come from `SHOW TASKS`. The task's `definition` is deprecated and no sync writes it. A task the role may not read, or whose statement does not parse, has no `body`, and a dump writes a comment in its place. An encrypted SQL Server view keeps its comment in `definition`, since the server states no query, with what the system catalog does state in fields.
 
+*As built, after step 4:* a view holds PostgreSQL's `security_invoker` (in `sql_security`, as `INVOKER`) and `security_barrier`, which the sync did not read and a dump lost. MySQL and TiDB leave `algorithm` and `sql_security` empty for the defaults, as MariaDB does, and their dumps still write them. A Snowflake view no longer lists its own columns as its `dependency_columns`.
+
 **The definer** is left out on purpose for functions, procedures, triggers and views in the MySQL family. Events were the exception: MySQL's and MariaDB's strings held it, and the restore script wrote it. Q1 in §7 settles it for all of them.
 
 SQL Server's packed string also has a bug, though a rare one: with an included column named `last WHERE seen`, the dump writes `INCLUDE ([last]) WHERE seen b` (run on `d41b93681`). Item 5 removes it.

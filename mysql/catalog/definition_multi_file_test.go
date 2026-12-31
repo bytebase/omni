@@ -108,7 +108,7 @@ func TestMultiFileViewSDLPretty(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, files, 1)
 	require.Equal(t, "views/v_pretty.sql", files[0].Name)
-	require.Equal(t, "CREATE OR REPLACE VIEW `v_pretty` AS\nselect\n  `t1`.`a` AS `a`\nfrom `t1`;\n\n", files[0].Content)
+	require.Equal(t, "CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `v_pretty` AS\nselect\n  `t1`.`a` AS `a`\nfrom `t1`;\n\n", files[0].Content)
 
 	single, err := getSDLFormat(meta)
 	require.NoError(t, err)

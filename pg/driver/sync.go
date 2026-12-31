@@ -1484,7 +1484,9 @@ func getMaterializedViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.Colu
 
 var listViewQuery = `
 SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 FROM pg_catalog.pg_views v
 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'` + fmt.Sprintf(`
@@ -1508,10 +1510,14 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		var oid int
 		var schemaName string
 		var def, comment, checkOption sql.NullString
-		if err := rows.Scan(&oid, &schemaName, &view.Name, &def, &comment, &checkOption); err != nil {
+		var invoker bool
+		if err := rows.Scan(&oid, &schemaName, &view.Name, &def, &comment, &checkOption, &invoker, &view.SecurityBarrier); err != nil {
 			return nil, nil, err
 		}
 		view.CheckOption = checkOption.String
+		if invoker {
+			view.SqlSecurity = "INVOKER"
+		}
 		// Skip system views.
 		if pganalysis.IsSystemView(view.Name) {
 			continue

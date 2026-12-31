@@ -1133,7 +1133,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -1148,6 +1150,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -2573,7 +2577,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -2588,6 +2594,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -3540,7 +3548,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -3555,6 +3565,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -5039,7 +5051,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -5054,6 +5068,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -6564,7 +6580,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -6579,6 +6597,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -8072,7 +8092,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -8087,6 +8109,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -9607,7 +9631,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -9622,6 +9648,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -11299,7 +11327,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -11314,6 +11344,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -12839,7 +12871,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -12854,6 +12888,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -14443,7 +14479,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -14458,6 +14496,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -15409,7 +15449,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -15424,6 +15466,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -16907,7 +16951,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -16922,6 +16968,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -18431,7 +18479,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -18446,6 +18496,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -19938,7 +19990,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -19953,6 +20007,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -21472,7 +21528,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -21487,6 +21545,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -23163,7 +23223,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -23178,6 +23240,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -24702,7 +24766,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -24717,6 +24783,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -25863,7 +25931,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -25878,6 +25948,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -27477,7 +27549,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -27492,6 +27566,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -29100,7 +29176,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -29115,6 +29193,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -30741,7 +30821,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -30756,6 +30838,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -32353,7 +32437,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -32368,6 +32454,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -33950,7 +34038,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -33965,6 +34055,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -35578,7 +35670,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -35593,6 +35687,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -37224,7 +37320,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -37239,6 +37337,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -38862,7 +38962,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -38877,6 +38979,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT

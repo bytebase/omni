@@ -1591,13 +1591,6 @@
         {
           "name": "A_CTE",
           "definition": "WITH Z_CTE AS (SELECT 1 AS N) SELECT Z_CTE.* FROM Z_CTE",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_CTE",
-              "column": "N"
-            }
-          ],
           "columns": [
             {
               "name": "N",
@@ -1610,13 +1603,6 @@
         {
           "name": "A_RECURSIVE",
           "definition": "SELECT 1 UNION ALL SELECT N + 1 FROM A_RECURSIVE WHERE N < 3",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_RECURSIVE",
-              "column": "N"
-            }
-          ],
           "columns": [
             {
               "name": "N",
@@ -1632,13 +1618,6 @@
           "name": "A_RENAMED",
           "definition": "WITH Q AS (SELECT ID AS I FROM OMNI_DUMP.A_APP.\"NEXTVAL\") SELECT I AS \"as\" FROM Q",
           "comment": "x as y",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_RENAMED",
-              "column": "as"
-            }
-          ],
           "columns": [
             {
               "name": "as",
@@ -1665,13 +1644,6 @@
         {
           "name": "A_SECURE",
           "definition": "SELECT 'OMNI_DUMP.A_APP.A_VIEW; ' FROM A_APP.A_VIEW /* OMNI_DUMP.A_APP.A_VIEW; */",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_SECURE",
-              "column": "ONE"
-            }
-          ],
           "columns": [
             {
               "name": "ONE",
@@ -1688,13 +1660,6 @@
         {
           "name": "A_SHARED",
           "definition": "SELECT 1 AS N",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_SHARED",
-              "column": "N"
-            }
-          ],
           "columns": [
             {
               "name": "N",
@@ -1708,13 +1673,6 @@
         {
           "name": "A_STREAMED",
           "definition": "SELECT FLAG FROM A_APP.A_COUNTED",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_STREAMED",
-              "column": "FLAG"
-            }
-          ],
           "columns": [
             {
               "name": "FLAG",
@@ -1732,18 +1690,6 @@
         {
           "name": "A_VIEW",
           "definition": "SELECT V.ID, OMNI_DUMP.A_APP.Z_VIEW.REGION FROM Z_VIEW V JOIN OMNI_DUMP.A_APP.Z_VIEW ON V.ID = Z_VIEW.ID",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "A_VIEW",
-              "column": "ID"
-            },
-            {
-              "schema": "A_APP",
-              "table": "A_VIEW",
-              "column": "REGION"
-            }
-          ],
           "columns": [
             {
               "name": "ID",
@@ -1762,13 +1708,6 @@
         {
           "name": "Z_CTE",
           "definition": "SELECT * FROM A_APP.A_CTE",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "Z_CTE",
-              "column": "N"
-            }
-          ],
           "columns": [
             {
               "name": "N",
@@ -1782,23 +1721,6 @@
           "name": "Z_VIEW",
           "definition": "SELECT ID, REGION, AMOUNT FROM OMNI_DUMP.A_APP.A_CHILD WHERE SEEN > '2026-01-01' -- OMNI_DUMP.A_APP.A_CHILD;",
           "comment": "the first view",
-          "dependencyColumns": [
-            {
-              "schema": "A_APP",
-              "table": "Z_VIEW",
-              "column": "ID"
-            },
-            {
-              "schema": "A_APP",
-              "table": "Z_VIEW",
-              "column": "REGION"
-            },
-            {
-              "schema": "A_APP",
-              "table": "Z_VIEW",
-              "column": "AMOUNT"
-            }
-          ],
           "columns": [
             {
               "name": "ID",
