@@ -145,3 +145,18 @@ func TestMigrationStatesWhatADumpDoes(t *testing.T) {
 		require.Contains(t, got, want)
 	}
 }
+
+// TestMaskUnderASchemaBoundView: SQL Server refuses to mask a column such a view
+// reads.
+func TestMaskUnderASchemaBoundView(t *testing.T) {
+	database := func(clauses ...string) *omnianalysis.Database {
+		return &omnianalysis.Database{Metadata: &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name:   "dbo",
+			Tables: []*metadata.TableMetadata{{Name: "people", Columns: []*metadata.ColumnMetadata{{Name: "c", Type: "int", Clauses: clauses}}}},
+			Views:  []*metadata.ViewMetadata{{Name: "v", Definition: "CREATE VIEW dbo.v WITH SCHEMABINDING AS SELECT c FROM dbo.people"}},
+		}}}}
+	}
+	got, err := Engine.MetadataMigration(t.Context(), omnianalysis.MetadataMigrationRequest{From: database(), To: database("MASKED WITH (FUNCTION = 'default()')")})
+	require.NoError(t, err)
+	require.Equal(t, "-- UNSUPPORTED: column change under schema-bound view [dbo].[v]; drop and recreate the view manually.\n", got)
+}

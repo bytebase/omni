@@ -826,7 +826,12 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 	return true
 }
 
+// indexesEqual reports whether an index, from a to b, needs no recreation.
 func indexesEqual(a, b *metadata.IndexMetadata) bool {
+	// SQL and an older sync state no options, which says nothing of them.
+	if len(b.Options) > 0 && !slices.Equal(a.Options, b.Options) {
+		return false
+	}
 	if !indexTypesEqual(a, b) || a.Unique != b.Unique || a.Primary != b.Primary || a.IsConstraint != b.IsConstraint {
 		return false
 	}

@@ -1464,7 +1464,7 @@ func blockingSchemaBoundView(from, to *Catalog, diff *SchemaDiff) string {
 	for _, tableDiff := range diff.Tables {
 		changed := false
 		for _, colDiff := range tableDiff.Columns {
-			if colDiff.Action == DiffAlter && !typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) {
+			if colDiff.Action == DiffAlter && (!typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) || maskChanged(colDiff.OldColumn, colDiff.NewColumn)) {
 				changed = true
 			}
 		}

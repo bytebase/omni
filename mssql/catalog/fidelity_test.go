@@ -1237,13 +1237,17 @@ GO
 `)
 }
 
-// TestMaskAndSessionMigrationFidelity masks a column, one of them indexed,
-// changes a mask, and changes only the session a function is created in.
-func TestMaskAndSessionMigrationFidelity(t *testing.T) {
+// TestStatedOptionMigrationFidelity masks columns, one of them indexed,
+// changes a mask, the options of indexes and only the session a function is
+// created in, and disables an index of a table that changes.
+func TestStatedOptionMigrationFidelity(t *testing.T) {
 	stored := columnChangeFidelity(t, `CREATE SCHEMA [fid_mask];
 GO
 CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
 CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
 GO
 CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
 GO
@@ -1251,6 +1255,11 @@ GO
 GO
 CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
 CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY WITH (FILLFACTOR = 50));
+CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+GO
+ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
 GO
 SET ANSI_NULLS OFF;
 GO

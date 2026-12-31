@@ -1,12 +1,15 @@
 -- pin: default mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718 16.0.4305.5
 
-== TestMaskAndSessionMigrationFidelity default#1
+== TestStatedOptionMigrationFidelity default#1
 > exec
 | CREATE SCHEMA [fid_mask];
 < ok 0 -
 > exec
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+| CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+| CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
@@ -256,6 +259,35 @@
 : bool false
 : string
 | default()
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 949578421
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
 > query
 |
 | 	SELECT
@@ -302,6 +334,21 @@
 | t
 : string
 | PK_t
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
 : string
 | id
 : bool false
@@ -396,6 +443,46 @@
 : null
 : string
 | a
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 3
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| b
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 949578421
+: int64 2
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
 : int64 1
 : bool false
 : bool false
@@ -521,6 +608,39 @@
 | NONE
 : string
 | NONE
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONE
+: string
+| NONE
 > query
 |
 | 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
@@ -585,6 +705,60 @@
 : bool true
 : bool false
 : null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
 > query
 |
 | 	SELECT 
@@ -614,6 +788,12 @@
 | fid_mask
 : string
 | t
+< row
+: int64 949578421
+: string
+| fid_mask
+: string
+| u
 > query
 |
 | 	SELECT
@@ -712,6 +892,12 @@
 | fid_mask
 : string
 | t
+< row
+: int64 949578421
+: string
+| fid_mask
+: string
+| u
 > query
 |
 | 		SELECT major_id, value
@@ -733,6 +919,9 @@
 < column "total_rows" "BIGINT"
 < row
 : int64 901578250
+: int64 0
+< row
+: int64 949578421
 : int64 0
 > query
 |
@@ -796,6 +985,16 @@
 | fid_mask
 : string
 | t
+: string
+| TABLE
+: string
+|
+< row
+: int64 949578421
+: string
+| fid_mask
+: string
+| u
 : string
 | TABLE
 : string
@@ -1072,6 +1271,7 @@
 | ALTER TABLE [fid_mask].[t] DROP CONSTRAINT IF EXISTS [DF_t_b];
 | DROP FUNCTION IF EXISTS [fid_mask].[f];
 | DROP TABLE IF EXISTS [fid_mask].[t];
+| DROP TABLE IF EXISTS [fid_mask].[u];
 | DROP SCHEMA IF EXISTS [fid_mask];
 < ok 0 -
 > exec
@@ -1080,6 +1280,12 @@
 > exec
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+| CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY WITH (FILLFACTOR = 50));
+| CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+< ok 0 -
+> exec
+| ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
 < ok 0 -
 > exec
 | SET ANSI_NULLS OFF;
@@ -1147,7 +1353,7 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 997578592
+: int64 1029578706
 : string
 | ('b')
 : string
@@ -1220,7 +1426,7 @@
 | fid_mask
 : string
 | t
-: int64 965578478
+: int64 997578592
 : int64 1
 : string
 | id
@@ -1249,7 +1455,7 @@
 | fid_mask
 : string
 | t
-: int64 965578478
+: int64 997578592
 : int64 2
 : string
 | a
@@ -1280,7 +1486,7 @@
 | fid_mask
 : string
 | t
-: int64 965578478
+: int64 997578592
 : int64 3
 : string
 | b
@@ -1296,7 +1502,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool true
 : bool false
-: int64 997578592
+: int64 1029578706
 : null
 : null
 : bool false
@@ -1311,7 +1517,7 @@
 | fid_mask
 : string
 | t
-: int64 965578478
+: int64 997578592
 : int64 4
 : string
 | c
@@ -1337,6 +1543,35 @@
 : bool false
 : string
 | partial(1, "x", 0)
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1045578763
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
 > query
 |
 | 	SELECT
@@ -1383,6 +1618,21 @@
 | t
 : string
 | PK_t
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
 : string
 | id
 : bool false
@@ -1465,7 +1715,7 @@
 | fid_mask
 : string
 | t
-: int64 965578478
+: int64 997578592
 : int64 2
 : string
 | IX_t_a
@@ -1477,6 +1727,46 @@
 : null
 : string
 | a
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 997578592
+: int64 3
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| b
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1045578763
+: int64 2
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
 : int64 1
 : bool false
 : bool false
@@ -1602,6 +1892,28 @@
 | NONE
 : string
 | NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONE
+: string
+| NONE
 > query
 |
 | 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
@@ -1666,6 +1978,60 @@
 : bool true
 : bool false
 : null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| CLUSTERED
+: bool false
+: int64 50
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool true
+: bool false
+: bool true
+: bool true
+: bool false
+: null
 > query
 |
 | 	SELECT 
@@ -1690,11 +2056,17 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 965578478
+: int64 997578592
 : string
 | fid_mask
 : string
 | t
+< row
+: int64 1045578763
+: string
+| fid_mask
+: string
+| u
 > query
 |
 | 	SELECT
@@ -1788,11 +2160,17 @@
 : string
 | trace_xe_event_map
 < row
-: int64 965578478
+: int64 997578592
 : string
 | fid_mask
 : string
 | t
+< row
+: int64 1045578763
+: string
+| fid_mask
+: string
+| u
 > query
 |
 | 		SELECT major_id, value
@@ -1813,7 +2191,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 965578478
+: int64 997578592
+: int64 0
+< row
+: int64 1045578763
 : int64 0
 > query
 |
@@ -1872,11 +2253,21 @@
 < column "lock_escalation_desc" "NVARCHAR"
 < column "" "VARCHAR"
 < row
-: int64 965578478
+: int64 997578592
 : string
 | fid_mask
 : string
 | t
+: string
+| TABLE
+: string
+|
+< row
+: int64 1045578763
+: string
+| fid_mask
+: string
+| u
 : string
 | TABLE
 : string
@@ -2153,6 +2544,7 @@
 | ALTER TABLE [fid_mask].[t] DROP CONSTRAINT IF EXISTS [DF_t_b];
 | DROP FUNCTION IF EXISTS [fid_mask].[f];
 | DROP TABLE IF EXISTS [fid_mask].[t];
+| DROP TABLE IF EXISTS [fid_mask].[u];
 | DROP SCHEMA IF EXISTS [fid_mask];
 < ok 0 -
 > exec
@@ -2161,17 +2553,25 @@
 > exec
 | CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
 | CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+| CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+| CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
 < ok 0 -
 > exec
 | CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
 < ok 0 -
 > exec
+| DROP INDEX [IX_u] ON [fid_mask].[u];
+| ALTER TABLE [fid_mask].[u] DROP CONSTRAINT [PK_u];
 | DROP FUNCTION [fid_mask].[f];
 < ok 0 -
 > exec
 | ALTER TABLE [fid_mask].[t] ALTER COLUMN [a] ADD MASKED WITH (FUNCTION = 'default()');
 | ALTER TABLE [fid_mask].[t] ALTER COLUMN [b] ADD MASKED WITH (FUNCTION = 'email()');
 | ALTER TABLE [fid_mask].[t] ALTER COLUMN [c] ADD MASKED WITH (FUNCTION = 'partial(1, "x", 0)');
+|
+| CREATE UNIQUE NONCLUSTERED INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+| ALTER TABLE [fid_mask].[u] ADD CONSTRAINT [PK_u] PRIMARY KEY CLUSTERED ([id]) WITH (FILLFACTOR = 50);
 < ok 0 -
 > exec
 | SET ANSI_NULLS OFF;
@@ -2181,6 +2581,9 @@
 < ok 0 -
 > exec
 | SET ANSI_NULLS ON;
+< ok 0 -
+> exec
+| ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
 < ok 0 -
 > begin
 < ok
@@ -2239,7 +2642,7 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 1061578820
+: int64 1125579048
 : string
 | ('b')
 : string
@@ -2312,7 +2715,7 @@
 | fid_mask
 : string
 | t
-: int64 1029578706
+: int64 1093578934
 : int64 1
 : string
 | id
@@ -2341,7 +2744,7 @@
 | fid_mask
 : string
 | t
-: int64 1029578706
+: int64 1093578934
 : int64 2
 : string
 | a
@@ -2372,7 +2775,7 @@
 | fid_mask
 : string
 | t
-: int64 1029578706
+: int64 1093578934
 : int64 3
 : string
 | b
@@ -2388,7 +2791,7 @@
 | SQL_Latin1_General_CP1_CI_AS
 : bool true
 : bool false
-: int64 1061578820
+: int64 1125579048
 : null
 : null
 : bool false
@@ -2403,7 +2806,7 @@
 | fid_mask
 : string
 | t
-: int64 1029578706
+: int64 1093578934
 : int64 4
 : string
 | c
@@ -2429,6 +2832,35 @@
 : bool false
 : string
 | partial(1, "x", 0)
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1141579105
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
 > query
 |
 | 	SELECT
@@ -2475,6 +2907,21 @@
 | t
 : string
 | PK_t
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
 : string
 | id
 : bool false
@@ -2557,7 +3004,7 @@
 | fid_mask
 : string
 | t
-: int64 1029578706
+: int64 1093578934
 : int64 2
 : string
 | IX_t_a
@@ -2569,6 +3016,46 @@
 : null
 : string
 | a
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1093578934
+: int64 3
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| b
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1141579105
+: int64 2
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
 : int64 1
 : bool false
 : bool false
@@ -2694,6 +3181,28 @@
 | NONE
 : string
 | NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONE
+: string
+| NONE
 > query
 |
 | 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
@@ -2758,6 +3267,60 @@
 : bool true
 : bool false
 : null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| CLUSTERED
+: bool false
+: int64 50
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool true
+: bool false
+: bool true
+: bool true
+: bool false
+: null
 > query
 |
 | 	SELECT 
@@ -2782,11 +3345,17 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 1029578706
+: int64 1093578934
 : string
 | fid_mask
 : string
 | t
+< row
+: int64 1141579105
+: string
+| fid_mask
+: string
+| u
 > query
 |
 | 	SELECT
@@ -2880,11 +3449,17 @@
 : string
 | trace_xe_event_map
 < row
-: int64 1029578706
+: int64 1093578934
 : string
 | fid_mask
 : string
 | t
+< row
+: int64 1141579105
+: string
+| fid_mask
+: string
+| u
 > query
 |
 | 		SELECT major_id, value
@@ -2905,7 +3480,10 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 1029578706
+: int64 1093578934
+: int64 0
+< row
+: int64 1141579105
 : int64 0
 > query
 |
@@ -2964,11 +3542,21 @@
 < column "lock_escalation_desc" "NVARCHAR"
 < column "" "VARCHAR"
 < row
-: int64 1029578706
+: int64 1093578934
 : string
 | fid_mask
 : string
 | t
+: string
+| TABLE
+: string
+|
+< row
+: int64 1141579105
+: string
+| fid_mask
+: string
+| u
 : string
 | TABLE
 : string
