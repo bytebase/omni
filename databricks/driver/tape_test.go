@@ -105,16 +105,12 @@ func TestDumpRestores(t *testing.T) {
 	require.Equal(t, statements, serverStatements(t, d, restored))
 	for _, database := range []*metadatapb.DatabaseSchemaMetadata{source, restored} {
 		for _, schema := range database.Schemas {
-			var layouts []*metadatapb.DatabricksTableMetadata
 			for _, table := range schema.Tables {
 				table.Databricks.ClusterByAuto = false
-				layouts = append(layouts, table.Databricks)
+				table.Layout = layoutWithoutChosen(table.Layout)
 			}
 			for _, view := range schema.MaterializedViews {
-				layouts = append(layouts, view.Databricks)
-			}
-			for _, layout := range layouts {
-				maps.DeleteFunc(layout.Properties, func(name, _ string) bool { return isChosen(name) })
+				view.Layout = layoutWithoutChosen(view.Layout)
 			}
 		}
 	}
@@ -126,6 +122,16 @@ func TestDumpRestores(t *testing.T) {
 // not, which the service states as a property too.
 func isChosen(name string) bool {
 	return strings.HasPrefix(name, "delta.") && !strings.HasPrefix(name, "delta.constraints.")
+}
+
+// layoutWithoutChosen drops from a layout what the service chose, and the layout
+// when it states nothing else.
+func layoutWithoutChosen(layout *metadatapb.TableLayoutMetadata) *metadatapb.TableLayoutMetadata {
+	maps.DeleteFunc(layout.GetProperties(), func(name, _ string) bool { return isChosen(name) })
+	if layout.GetPartitionBy() == "" && len(layout.GetProperties()) == 0 {
+		return nil
+	}
+	return layout
 }
 
 // property matches the line of a statement that holds one.
@@ -225,7 +231,9 @@ func TestDefinitionsMatchTheServer(t *testing.T) {
 				stated, err := readLayout(want)
 				require.NoError(t, err)
 				require.NoError(t, stated.complete(info, convertToColumnMetadata(info.Columns)))
-				require.Empty(t, cmp.Diff(table.Databricks, stated.table, protocmp.Transform()))
+				require.Empty(t, cmp.Diff(table, &metadatapb.TableMetadata{
+					Indexes: stated.keys.indexes, ForeignKeys: stated.keys.foreignKeys, SortingKeys: stated.sortingKeys, Layout: stated.layout(), Databricks: stated.table,
+				}, protocmp.Transform(), protocmp.IgnoreFields(&metadatapb.TableMetadata{}, "name", "columns", "comment", "row_count", "data_size")))
 				for i, column := range stated.columns {
 					column.Position, column.Type = table.Columns[i].Position, table.Columns[i].Type
 					for _, databricks := range []*metadatapb.DatabricksColumnMetadata{column.Databricks, table.Columns[i].Databricks} {
@@ -328,7 +336,7 @@ func TestSyncRowCount(t *testing.T) {
 	table := database.Schemas[i].Tables[0]
 	require.EqualValues(t, 7000, table.RowCount)
 	require.Positive(t, table.DataSize)
-	require.Empty(t, table.Databricks.Properties["spark.sql.statistics.numRows"])
+	require.Empty(t, table.GetLayout().GetProperties()["spark.sql.statistics.numRows"])
 }
 
 func dump(t *testing.T, d *Driver, database *metadatapb.DatabaseSchemaMetadata) string {

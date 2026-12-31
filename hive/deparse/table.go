@@ -1,6 +1,7 @@
 package deparse
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"maps"
@@ -11,119 +12,129 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// disabledRely is what the constraints of a CREATE EXTERNAL TABLE have to be:
-// Hive refuses any other (error 10326).
-const disabledRely = "DISABLE NOVALIDATE RELY"
+// ConstraintOptions writes whether Hive enforces a constraint, and whether its
+// optimizer relies on it. Hive validates the rows of none.
+func ConstraintOptions(enabled, rely bool) string {
+	options := "DISABLE NOVALIDATE "
+	if enabled {
+		options = "ENABLE NOVALIDATE "
+	}
+	if rely {
+		return options + "RELY"
+	}
+	return options + "NORELY"
+}
+
+// iceberg starts what an Iceberg table partitions by.
+const iceberg = "SPEC ("
 
 // tableStatements returns what creates a table and its constraints. local are
 // the statements that follow its partitions, and foreignKeys the ones that wait
 // for the tables they reference.
-func tableStatements(database, name, comment string, external bool, columns []*metadatapb.ColumnMetadata, hive *metadatapb.HiveTableMetadata) (create string, local, foreignKeys []string, err error) {
-	table := quoteIdentifier(database) + "." + quoteIdentifier(name)
-	// A column definition takes one constraint. Any other of the column's
-	// follows in an ALTER TABLE.
-	inline := map[string]*metadatapb.HiveConstraintMetadata{}
-	for _, c := range hive.GetConstraints() {
-		var clause string
-		switch c.GetKind() {
-		case "PRIMARY KEY", "UNIQUE":
-			clause = c.GetKind() + " (" + quoteIdentifiers(c.GetColumns()) + ")"
-		case "FOREIGN KEY":
-			foreignKeys = append(foreignKeys, "ALTER TABLE "+table+" ADD CONSTRAINT "+quoteIdentifier(c.GetName())+
-				" FOREIGN KEY ("+quoteIdentifiers(c.GetColumns())+") REFERENCES "+quoteIdentifier(c.GetReferencedDatabase())+"."+
-				quoteIdentifier(c.GetReferencedTable())+"("+quoteIdentifiers(c.GetReferencedColumns())+") "+strings.Join(c.GetClauses(), " "))
-			continue
-		case "NOT NULL", "DEFAULT", "CHECK":
-			if len(c.GetColumns()) == 0 {
-				clause = constraintClause(c)
-				break
-			}
-			column := c.GetColumns()[0]
-			i := slices.IndexFunc(columns, func(m *metadatapb.ColumnMetadata) bool { return m.GetName() == column })
-			if i < 0 {
-				return "", nil, nil, fmt.Errorf("constraint %q is on column %q, which the table does not have", c.GetName(), column)
-			}
-			if inline[column] == nil {
-				inline[column] = c
-				continue
-			}
-			local = append(local, "ALTER TABLE "+table+" CHANGE COLUMN "+quoteIdentifier(column)+" "+columnDefinition(columns[i], c))
-			continue
-		default:
-			return "", nil, nil, fmt.Errorf("constraint %q is of an unknown kind %q", c.GetName(), c.GetKind())
+func tableStatements(database string, t table, external bool) (create string, local, foreignKeys []string, err error) {
+	name := quoteIdentifier(database) + "." + quoteIdentifier(t.GetName())
+	// The constraints of a CREATE EXTERNAL TABLE have to be these: Hive refuses any
+	// other (error 10326).
+	disabledRely := ConstraintOptions(false, true)
+	allowed := true
+	for _, index := range t.GetIndexes() {
+		kind := "UNIQUE"
+		if index.GetPrimary() {
+			kind = "PRIMARY KEY"
 		}
-		local = append(local, "ALTER TABLE "+table+" ADD CONSTRAINT "+quoteIdentifier(c.GetName())+" "+clause+" "+strings.Join(c.GetClauses(), " "))
+		local = append(local, "ALTER TABLE "+name+" ADD CONSTRAINT "+quoteIdentifier(index.GetName())+" "+kind+
+			" ("+quoteIdentifiers(index.GetExpressions())+") "+ConstraintOptions(false, index.GetRely()))
+	}
+	for _, column := range t.GetColumns() {
+		for i, clause := range column.GetClauses() {
+			allowed = allowed && strings.HasSuffix(clause, " "+disabledRely)
+			// A column definition takes one constraint. Any other of the column's
+			// follows in an ALTER TABLE.
+			if i > 0 {
+				local = append(local, "ALTER TABLE "+name+" CHANGE COLUMN "+quoteIdentifier(column.GetName())+" "+columnDefinition(column, clause))
+			}
+		}
+	}
+	for _, check := range t.GetCheckConstraints() {
+		options := ConstraintOptions(!check.GetNotEnforced(), check.GetRely())
+		allowed = allowed && options == disabledRely
+		local = append(local, "ALTER TABLE "+name+" ADD CONSTRAINT "+quoteIdentifier(check.GetName())+" CHECK ("+check.GetExpression()+") "+options)
+	}
+	for _, key := range t.GetForeignKeys() {
+		foreignKeys = append(foreignKeys, "ALTER TABLE "+name+" ADD CONSTRAINT "+quoteIdentifier(key.GetName())+
+			" FOREIGN KEY ("+quoteIdentifiers(key.GetColumns())+") REFERENCES "+quoteIdentifier(cmp.Or(key.GetReferencedDatabase(), database))+"."+
+			quoteIdentifier(key.GetReferencedTable())+"("+quoteIdentifiers(key.GetReferencedColumns())+") "+ConstraintOptions(false, key.GetRely()))
 	}
 
 	// Hive 4 stores a CREATE TABLE as an external table and marks it so. Only
 	// that statement takes a constraint that it enforces.
-	if external && hive.GetProperties()["TRANSLATED_TO_EXTERNAL"] == "TRUE" {
-		for _, c := range inline {
-			external = external && strings.Join(c.GetClauses(), " ") == disabledRely
-		}
+	if t.GetLayout().GetProperties()["TRANSLATED_TO_EXTERNAL"] == "TRUE" {
+		external = external && allowed
 	}
 	var b strings.Builder
 	b.WriteString("CREATE ")
 	if external {
 		b.WriteString("EXTERNAL ")
 	}
-	own, partitions, err := splitColumns(columns, hive.GetPartitionColumns())
-	if err != nil {
-		return "", nil, nil, err
+	by := t.GetLayout().GetPartitionBy()
+	own, partitions := t.GetColumns(), []*metadatapb.ColumnMetadata(nil)
+	if by != "" && !strings.HasPrefix(by, iceberg) {
+		if own, partitions = splitColumns(own, by); len(partitions) == 0 {
+			return "", nil, nil, fmt.Errorf("its partition columns %s are not the last of its columns", by)
+		}
 	}
-	b.WriteString("TABLE " + table + " (" + columnList(own, inline) + ")")
-	if comment != "" {
-		b.WriteString("\nCOMMENT " + quoteString(comment))
+	b.WriteString("TABLE " + name + " (" + columnList(own) + ")")
+	if t.GetComment() != "" {
+		b.WriteString("\nCOMMENT " + quoteString(t.GetComment()))
 	}
 	switch {
-	case hive.GetPartitionSpec() != "":
-		b.WriteString("\nPARTITIONED BY SPEC (" + hive.GetPartitionSpec() + ")")
 	case len(partitions) > 0:
-		b.WriteString("\nPARTITIONED BY (" + columnList(partitions, nil) + ")")
+		b.WriteString("\nPARTITIONED BY (" + columnList(partitions) + ")")
+	case by != "":
+		b.WriteString("\nPARTITIONED BY " + by)
+	default:
 	}
-	b.WriteString(storageClauses(hive))
+	b.WriteString(storageClauses(t))
 	return b.String(), local, foreignKeys, nil
 }
 
 // splitColumns splits a table's columns into its own and the ones it is
-// partitioned by, which come last.
-func splitColumns(columns []*metadatapb.ColumnMetadata, partitions []string) (own, partitioned []*metadatapb.ColumnMetadata, err error) {
-	at := len(columns) - len(partitions)
-	if at < 0 || !slices.EqualFunc(columns[max(at, 0):], partitions, func(c *metadatapb.ColumnMetadata, name string) bool { return c.GetName() == name }) {
-		return nil, nil, fmt.Errorf("its partition columns %q are not the last of its columns", partitions)
+// partitioned by, which come last. It returns none of those when the last
+// columns are not the ones by names.
+func splitColumns(columns []*metadatapb.ColumnMetadata, by string) (own, partitioned []*metadatapb.ColumnMetadata) {
+	names := make([]string, len(columns))
+	for i, column := range columns {
+		names[i] = column.GetName()
 	}
-	return columns[:at], columns[at:], nil
+	for at := range columns {
+		if quoteIdentifiers(names[at:]) == by {
+			return columns[:at], columns[at:]
+		}
+	}
+	return columns, nil
 }
 
-func columnList(columns []*metadatapb.ColumnMetadata, constraints map[string]*metadatapb.HiveConstraintMetadata) string {
+func columnList(columns []*metadatapb.ColumnMetadata) string {
 	list := make([]string, len(columns))
 	for i, column := range columns {
-		list[i] = "\n  " + columnDefinition(column, constraints[column.GetName()])
+		constraint := ""
+		if len(column.GetClauses()) > 0 {
+			constraint = column.GetClauses()[0]
+		}
+		list[i] = "\n  " + columnDefinition(column, constraint)
 	}
 	return strings.Join(list, ",")
 }
 
-func columnDefinition(column *metadatapb.ColumnMetadata, constraint *metadatapb.HiveConstraintMetadata) string {
+func columnDefinition(column *metadatapb.ColumnMetadata, constraint string) string {
 	definition := quoteIdentifier(column.GetName()) + " " + quoteType(column.GetType())
-	if constraint != nil {
-		definition += " CONSTRAINT " + quoteIdentifier(constraint.GetName()) + " " + constraintClause(constraint) + " " + strings.Join(constraint.GetClauses(), " ")
+	if constraint != "" {
+		definition += " " + constraint
 	}
 	if column.GetComment() != "" {
 		definition += " COMMENT " + quoteString(column.GetComment())
 	}
 	return definition
-}
-
-// constraintClause writes a NOT NULL, a DEFAULT or a CHECK.
-func constraintClause(c *metadatapb.HiveConstraintMetadata) string {
-	switch c.GetKind() {
-	case "DEFAULT":
-		return "DEFAULT " + c.GetExpression()
-	case "CHECK":
-		return "CHECK (" + c.GetExpression() + ")"
-	default:
-		return c.GetKind()
-	}
 }
 
 // quoteType quotes the field names of a struct type, which Hive describes
@@ -174,21 +185,15 @@ func quoteType(stated string) string {
 
 // storageClauses writes the clauses after the partitions, which a table and a
 // materialized view share.
-func storageClauses(hive *metadatapb.HiveTableMetadata) string {
+func storageClauses(t stored) string {
+	hive, layout := t.GetHive(), t.GetLayout()
 	var b strings.Builder
-	if len(hive.GetBucketColumns()) > 0 {
-		b.WriteString("\nCLUSTERED BY (" + quoteIdentifiers(hive.GetBucketColumns()) + ")")
-		if len(hive.GetSortColumns()) > 0 {
-			sorts := make([]string, len(hive.GetSortColumns()))
-			for i, column := range hive.GetSortColumns() {
-				sorts[i] = quoteIdentifier(column.GetName()) + " ASC"
-				if column.GetDescending() {
-					sorts[i] = quoteIdentifier(column.GetName()) + " DESC"
-				}
-			}
-			b.WriteString(" SORTED BY (" + strings.Join(sorts, ", ") + ")")
+	if by := layout.GetDistribution(); by != nil {
+		b.WriteString("\nCLUSTERED BY (" + quoteIdentifiers(by.GetColumns()) + ")")
+		if len(t.GetSortingKeys()) > 0 {
+			b.WriteString(" SORTED BY (" + strings.Join(t.GetSortingKeys(), ", ") + ")")
 		}
-		b.WriteString(" INTO " + strconv.Itoa(int(hive.GetBuckets())) + " BUCKETS")
+		b.WriteString(" INTO " + strconv.Itoa(int(by.GetBuckets())) + " BUCKETS")
 	}
 	if len(hive.GetSkewedColumns()) > 0 {
 		values := make([]string, len(hive.GetSkewedValues()))
@@ -219,11 +224,11 @@ func storageClauses(hive *metadatapb.HiveTableMetadata) string {
 			b.WriteString("\nSTORED AS INPUTFORMAT " + quoteString(hive.GetInputFormat()) + "\nOUTPUTFORMAT " + quoteString(hive.GetOutputFormat()))
 		}
 	}
-	if hive.GetLocation() != "" {
-		b.WriteString("\nLOCATION " + quoteString(hive.GetLocation()))
+	if t.GetLocation() != "" {
+		b.WriteString("\nLOCATION " + quoteString(t.GetLocation()))
 	}
-	if len(hive.GetProperties()) > 0 {
-		b.WriteString("\nTBLPROPERTIES (" + properties(hive.GetProperties()) + ")")
+	if len(layout.GetProperties()) > 0 {
+		b.WriteString("\nTBLPROPERTIES (" + properties(layout.GetProperties()) + ")")
 	}
 	return b.String()
 }
@@ -232,8 +237,8 @@ func storageClauses(hive *metadatapb.HiveTableMetadata) string {
 // column list gave as a projection over the query, so a list that states the
 // columns' comments takes the query inside it.
 func viewStatement(database string, view *metadatapb.ViewMetadata) (string, error) {
-	hive, query := view.GetHive(), view.GetDefinition()
-	if hive == nil || query == "" {
+	layout, query := view.GetLayout(), view.GetDefinition()
+	if layout == nil || query == "" {
 		return "", errNotStated
 	}
 	statement := "CREATE VIEW " + quoteIdentifier(database) + "." + quoteIdentifier(view.GetName())
@@ -253,11 +258,11 @@ func viewStatement(database string, view *metadatapb.ViewMetadata) (string, erro
 	if view.GetComment() != "" {
 		statement += " COMMENT " + quoteString(view.GetComment())
 	}
-	if len(hive.GetPartitionColumns()) > 0 {
-		statement += " PARTITIONED ON (" + quoteIdentifiers(hive.GetPartitionColumns()) + ")"
+	if by := layout.GetPartitionBy(); by != "" {
+		statement += " PARTITIONED ON (" + by + ")"
 	}
-	if len(hive.GetProperties()) > 0 {
-		statement += " TBLPROPERTIES (" + properties(hive.GetProperties()) + ")"
+	if len(layout.GetProperties()) > 0 {
+		statement += " TBLPROPERTIES (" + properties(layout.GetProperties()) + ")"
 	}
 	return statement + " AS " + query, nil
 }
@@ -269,18 +274,17 @@ func viewStatement(database string, view *metadatapb.ViewMetadata) (string, erro
 // is not transactional, so it always disables rewriting, and a view that had it
 // enabled restores without it.
 func materializedViewStatement(database string, view *metadatapb.MaterializedViewMetadata) (string, error) {
-	hive := view.GetHive()
-	if hive == nil || view.GetDefinition() == "" {
+	if view.GetHive() == nil || view.GetDefinition() == "" {
 		return "", errNotStated
 	}
 	statement := "CREATE MATERIALIZED VIEW " + quoteIdentifier(database) + "." + quoteIdentifier(view.GetName()) + " DISABLE REWRITE"
 	if view.GetComment() != "" {
 		statement += "\nCOMMENT " + quoteString(view.GetComment())
 	}
-	if len(hive.GetPartitionColumns()) > 0 {
-		statement += "\nPARTITIONED ON (" + quoteIdentifiers(hive.GetPartitionColumns()) + ")"
+	if by := view.GetLayout().GetPartitionBy(); by != "" {
+		statement += "\nPARTITIONED ON (" + by + ")"
 	}
-	return statement + storageClauses(hive) + "\nAS " + view.GetDefinition(), nil
+	return statement + storageClauses(view) + "\nAS " + view.GetDefinition(), nil
 }
 
 // partitionStatements returns the statements that give a table one partition:

@@ -23,40 +23,42 @@ var errNotListed = errors.New("the listing does not state the whole definition")
 //
 // A materialized view and a streaming table are not read here because no listing
 // states what they cluster by, nor is an external table that is not Delta, whose
-// reader options the pinned workspace cannot show. constraints are the table's
-// own, which a listing leaves out.
-func listedLayout(info *catalogapi.TableInfo, constraints []*metadatapb.DatabricksConstraintMetadata) (*metadatapb.DatabricksTableMetadata, error) {
+// reader options the pinned workspace cannot show. keys are the table's own, which
+// a listing leaves out.
+func listedLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, error) {
 	switch info.TableType {
 	case catalogapi.TableTypeView, catalogapi.TableTypeMetricView:
-		return &metadatapb.DatabricksTableMetadata{
-			Collation: info.Properties["collation"],
-			Properties: keepPairs(info.Properties, func(name string) (string, bool) {
+		return &objectLayout{
+			table: &metadatapb.DatabricksTableMetadata{
+				Collation:  info.Properties["collation"],
+				SchemaMode: info.Properties["view.schemaMode"],
+				MetricView: info.TableType == catalogapi.TableTypeMetricView,
+			},
+			properties: keepPairs(info.Properties, func(name string) (string, bool) {
 				return name, name != "collation" && !hasAnyPrefix(name, "view.", "metric_view.", "io.unitycatalog.", "spark.internal.")
 			}),
-			SchemaMode: info.Properties["view.schemaMode"],
-			MetricView: info.TableType == catalogapi.TableTypeMetricView,
 		}, nil
 	case catalogapi.TableTypeManaged, catalogapi.TableTypeManagedShallowClone, catalogapi.TableTypeExternal, catalogapi.TableTypeExternalShallowClone:
 		if info.DataSourceFormat != catalogapi.DataSourceFormatDelta && !isIceberg(info) {
 			return nil, errNotListed
 		}
-		return tableLayout(info, constraints)
+		return tableLayout(info, keys)
 	default:
 		return nil, errNotListed
 	}
 }
 
-func tableLayout(info *catalogapi.TableInfo, constraints []*metadatapb.DatabricksConstraintMetadata) (*metadatapb.DatabricksTableMetadata, error) {
-	layout := &metadatapb.DatabricksTableMetadata{
+func tableLayout(info *catalogapi.TableInfo, keys tableKeys) (*objectLayout, error) {
+	table := &metadatapb.DatabricksTableMetadata{
 		Format:        "DELTA",
 		ReaderOptions: keepPairs(info.Properties, func(name string) (string, bool) { return strings.CutPrefix(name, "option.") }),
 		Collation:     info.Properties["collation"],
 		RowFilter:     rowFilter(info),
-		Constraints:   constraints,
 	}
+	layout := &objectLayout{table: table, keys: keys}
 	iceberg := isIceberg(info)
 	if iceberg {
-		layout.Format = "ICEBERG"
+		table.Format = "ICEBERG"
 	}
 	clusters, err := clusterColumns(info.Properties["clusteringColumns"])
 	if err != nil {
@@ -64,16 +66,18 @@ func tableLayout(info *catalogapi.TableInfo, constraints []*metadatapb.Databrick
 	}
 	if info.Properties["delta.liquid.hierarchicalClusteringColumns"] != "" {
 		// How an Iceberg table keeps its partitions.
+		var names []string
 		for _, path := range clusters {
 			if len(path) != 1 {
 				return nil, fmt.Errorf("%w: partition column %q", errNotListed, path)
 			}
-			layout.PartitionColumns = append(layout.PartitionColumns, path[0])
+			names = append(names, path[0])
 		}
+		layout.partitionBy = columnList(names)
 	} else {
-		layout.PartitionColumns = partitionColumns(info.Columns)
+		layout.partitionBy = columnList(partitionColumns(info.Columns))
 		for _, path := range clusters {
-			layout.ClusterColumns = append(layout.ClusterColumns, deparse.QualifiedName(path...))
+			layout.sortingKeys = append(layout.sortingKeys, deparse.QualifiedName(path...))
 		}
 	}
 	// A managed table's files are the service's to place, a shallow clone's too.
@@ -81,12 +85,12 @@ func tableLayout(info *catalogapi.TableInfo, constraints []*metadatapb.Databrick
 		if info.StorageLocation == "" {
 			return nil, errNotListed
 		}
-		layout.Location = info.StorageLocation
+		layout.location = info.StorageLocation
 	}
 	auto := info.Properties["clusterByAuto"] == "true"
-	layout.ClusterByAuto = auto && len(layout.ClusterColumns) == 0
-	clustered := auto || len(layout.ClusterColumns) > 0
-	layout.Properties = keepPairs(info.Properties, func(name string) (string, bool) {
+	table.ClusterByAuto = auto && len(layout.sortingKeys) == 0
+	clustered := auto || len(layout.sortingKeys) > 0
+	layout.properties = keepPairs(info.Properties, func(name string) (string, bool) {
 		return name, !isServiceProperty(name) && !(clustered && isProtocolProperty(name)) && !(iceberg && isIcebergProperty(name, info.Properties[name]))
 	})
 	return layout, nil

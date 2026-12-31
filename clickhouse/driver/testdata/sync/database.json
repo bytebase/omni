@@ -124,7 +124,8 @@
               "expressions":  [
                 "id"
               ],
-              "primary":  true
+              "primary":  true,
+              "isConstraint":  true
             }
           ],
           "engine":  "MergeTree",
@@ -133,13 +134,10 @@
             "id",
             "name"
           ],
-          "clickhouse":  {
-            "primaryKey":  "id",
-            "orderBy":  "(id, name)",
-            "options":  [
-              "index_granularity=8192"
-            ]
-          }
+          "options":  [
+            "index_granularity=8192"
+          ],
+          "clickhouse":  {}
         },
         {
           "name":  "skipped",
@@ -177,12 +175,10 @@
           "sortingKeys":  [
             "url"
           ],
-          "clickhouse":  {
-            "orderBy":  "url",
-            "options":  [
-              "index_granularity=8192"
-            ]
-          }
+          "options":  [
+            "index_granularity=8192"
+          ],
+          "clickhouse":  {}
         }
       ],
       "views":  [

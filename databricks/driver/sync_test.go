@@ -188,10 +188,10 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 		{Name: "a", Type: "DECIMAL(12,2)", Default: "1.5", Databricks: &metadatapb.DatabricksColumnMetadata{Type: "DECIMAL(12,2)"}},
 		{Name: "b", Type: "BIGINT", Position: 1, Nullable: true, Comment: "second", Databricks: &metadatapb.DatabricksColumnMetadata{Type: "BIGINT"}},
 	}
-	table := func(name string, constraints ...*metadatapb.DatabricksConstraintMetadata) *metadatapb.TableMetadata {
+	table := func(name string, keys ...*metadatapb.IndexMetadata) *metadatapb.TableMetadata {
 		return &metadatapb.TableMetadata{
-			Name: name, Comment: "about " + name, Columns: typed,
-			Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Constraints: constraints},
+			Name: name, Comment: "about " + name, Columns: typed, Indexes: keys,
+			Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA"},
 		}
 	}
 	view := func(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb.ViewMetadata {
@@ -210,13 +210,13 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 			Name: "sch",
 			Tables: []*metadatapb.TableMetadata{
 				counted, table("clone"),
-				table("m", &metadatapb.DatabricksConstraintMetadata{Name: "m_pk", Definition: "PRIMARY KEY (`a`) RELY"}),
+				table("m", primaryKey("m_pk", true, "a")),
 				table("twice"),
 			},
 			ExternalTables: []*metadatapb.ExternalTableMetadata{
-				{Name: "external", Comment: "about external", Columns: typed, Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Location: "s3://bucket/it's"}},
-				{Name: "files", Comment: "about files", Columns: typed, Databricks: &metadatapb.DatabricksTableMetadata{
-					Format: "PARQUET", ReaderOptions: map[string]string{"mergeSchema": "true"}, Location: "s3://bucket/files",
+				{Name: "external", Comment: "about external", Columns: typed, Location: "s3://bucket/it's", Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA"}},
+				{Name: "files", Comment: "about files", Columns: typed, Location: "s3://bucket/files", Databricks: &metadatapb.DatabricksTableMetadata{
+					Format: "PARQUET", ReaderOptions: map[string]string{"mergeSchema": "true"},
 				}},
 			},
 			Views: []*metadatapb.ViewMetadata{
@@ -232,16 +232,17 @@ func TestSyncDatabaseKeepsTheSyncedKinds(t *testing.T) {
 					Definition:        "SELECT * FROM `cat`.`sch`.`Z_View` JOIN twice",
 					DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "z_view"}},
 					Refresh:           "SCHEDULE EVERY 1 WEEKS",
-					Databricks:        &metadatapb.DatabricksTableMetadata{ClusterByAuto: true, Properties: map[string]string{"u": "v"}},
+					Layout:            &metadatapb.TableLayoutMetadata{Properties: map[string]string{"u": "v"}},
+					Databricks:        &metadatapb.DatabricksTableMetadata{ClusterByAuto: true},
 				},
 				{
 					Name: "stream", Comment: "about stream", Columns: typed,
 					// The listing states no query of it here, and the statement does.
 					Definition:        "SELECT * FROM STREAM `cat`.`sch`.`m`",
 					DependencyColumns: []*metadatapb.DependencyColumn{{Schema: "sch", Table: "m"}},
+					Layout:            &metadatapb.TableLayoutMetadata{PartitionBy: "`b`"},
 					Databricks: &metadatapb.DatabricksTableMetadata{
-						StreamingTable: true, PartitionColumns: []string{"b"},
-						Constraints: []*metadatapb.DatabricksConstraintMetadata{{Name: "p", Definition: "EXPECT (b > 0) ON VIOLATION DROP ROW"}},
+						StreamingTable: true, Expectations: []string{"CONSTRAINT `p` EXPECT (b > 0) ON VIOLATION DROP ROW"},
 					},
 				},
 			},
@@ -293,7 +294,7 @@ func TestSyncDatabaseAsksNothingForEachTable(t *testing.T) {
 		require.Equal(t, "CREATE FUNCTION `cat`.`sch`.`"+function.Name+"`(\n  `a` INT)\nRETURNS INT\nDETERMINISTIC\nRETURN a", function.Definition)
 	}
 	for _, table := range got.Schemas[0].Tables {
-		require.Empty(t, cmp.Diff([]*metadatapb.DatabricksConstraintMetadata{{Name: table.Name + "_pk", Definition: "PRIMARY KEY (`a`)"}}, table.Databricks.Constraints, protocmp.Transform()))
+		require.Empty(t, cmp.Diff([]*metadatapb.IndexMetadata{primaryKey(table.Name+"_pk", false, "a")}, table.Indexes, protocmp.Transform()))
 	}
 	// The catalogs, the schemas, the tables, the functions, the names of the
 	// constraints, the constraints of 200 tables at a time, the parameters, and
@@ -390,27 +391,35 @@ func TestRoutineNameOfAnotherCatalog(t *testing.T) {
 	require.Nil(t, listed.routineName("cat", "", "", false, parser.NameFunction, []string{"s", "g"}))
 }
 
+func primaryKey(name string, rely bool, columns ...string) *metadatapb.IndexMetadata {
+	return &metadatapb.IndexMetadata{Name: name, Primary: true, Unique: true, Visible: true, IsConstraint: true, Expressions: columns, Rely: rely}
+}
+
 func TestParseConstraints(t *testing.T) {
 	for _, tc := range []struct {
 		name, information string
 		names             []string
-		want              []*metadatapb.DatabricksConstraintMetadata
+		want              *tableKeys
 	}{
 		{
 			name:        "a name with a comma that starts with another's, and a column with a parenthesis",
 			information: "Comment: \nTable Constraints: [(p,no)]\nTable Constraints: [(p,1,PRIMARY KEY (`a)`, `b`) RELY), (p,FOREIGN KEY (`a`) REFERENCES `c`.`s`.`t` (`x`))]\nSchema: root",
 			names:       []string{"p", "p,1"},
-			want: []*metadatapb.DatabricksConstraintMetadata{
-				{Name: "p,1", Definition: "PRIMARY KEY (`a)`, `b`) RELY"}, {Name: "p", Definition: "FOREIGN KEY (`a`) REFERENCES `c`.`s`.`t` (`x`)"},
+			want: &tableKeys{
+				indexes: []*metadatapb.IndexMetadata{primaryKey("p,1", true, "a)", "b")},
+				foreignKeys: []*metadatapb.ForeignKeyMetadata{
+					{Name: "p", Columns: []string{"a"}, ReferencedDatabase: "c", ReferencedSchema: "s", ReferencedTable: "t", ReferencedColumns: []string{"x"}},
+				},
 			},
 		},
 		{name: "none stated", information: "Owner: o\n", names: []string{"p"}},
 		{name: "one more than is known", information: "\nTable Constraints: [(p,PRIMARY KEY (`a`)), (q,FOREIGN KEY (`a`))]", names: []string{"p"}},
 		{name: "one of another name", information: "\nTable Constraints: [(q,PRIMARY KEY (`a`))]", names: []string{"p"}},
+		{name: "a word it does not know", information: "\nTable Constraints: [(p,PRIMARY KEY (`a`) ENFORCED)]", names: []string{"p"}},
 		{name: "cut short", information: "\nTable Constraints: [(p,PRIMARY KEY (`a`", names: []string{"p"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			require.Empty(t, cmp.Diff(tc.want, parseConstraints(tc.information, tc.names), protocmp.Transform()))
+			require.Empty(t, cmp.Diff(tc.want, parseConstraints(tc.information, tc.names), cmp.AllowUnexported(tableKeys{}), protocmp.Transform()))
 		})
 	}
 }

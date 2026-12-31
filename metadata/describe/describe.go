@@ -138,7 +138,7 @@ func (d *describer) addSchema(s *metadata.SchemaMetadata) {
 	}
 	for _, table := range s.GetExternalTables() {
 		add("external table", table, func() string {
-			return join(plainExternalTable(d.engine, schemaName, table), plainIndexes(table.GetIndexes(), table.GetColumns()), plainForeignKeys(table.GetForeignKeys()),
+			return join(plainExternalTable(d.engine, schemaName, table), plainIndexes(table.GetIndexes(), table.GetColumns()), plainForeignKeys(table.GetForeignKeys()), plainSortingKeys(table.GetSortingKeys()),
 				plainPartitions(table.GetPartitions()), plainSnowflake(table.GetSnowflake()), columnComments(table.GetColumns()))
 		})
 	}

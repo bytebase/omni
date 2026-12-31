@@ -35,15 +35,15 @@ func TestReadLayout(t *testing.T) {
 				"COMMENT 'cc'\nTBLPROPERTIES (\n  'u' = 'it\\'s')\nSCHEDULE EVERY 1 WEEKS\nWITH ROW FILTER `workspace`.`s`.`f1` ON (id, 'k')\nCLUSTER BY (region, s.`x y`)\nAS SELECT id, region -- AS\nFROM STREAM src\n",
 			want: &objectLayout{
 				refresh: "SCHEDULE EVERY 1 WEEKS", query: "SELECT id, region -- AS\nFROM STREAM src",
-				columns: []*metadatapb.ColumnMetadata{id, region},
+				columns:    []*metadatapb.ColumnMetadata{id, region},
+				properties: map[string]string{"u": "it's"}, sortingKeys: []string{"`region`", "`s`.`x y`"},
+				keys: tableKeys{indexes: []*metadatapb.IndexMetadata{
+					{Name: "st_pk", Primary: true, Unique: true, Visible: true, IsConstraint: true, Expressions: []string{"id"}},
+				}},
 				table: &metadatapb.DatabricksTableMetadata{
-					StreamingTable: true, Properties: map[string]string{"u": "it's"}, ClusterColumns: []string{"`region`", "`s`.`x y`"},
-					RowFilter: &metadatapb.DatabricksPolicyMetadata{Function: "workspace.s.f1", Arguments: []string{"id", "'k'"}},
-					Constraints: []*metadatapb.DatabricksConstraintMetadata{
-						{Name: "p", Definition: "EXPECT (id > 0) ON VIOLATION FAIL UPDATE"},
-						{Name: "q r", Definition: "EXPECT (NOT (region = ')'))"},
-						{Name: "st_pk", Definition: "PRIMARY KEY (`id`)"},
-					},
+					StreamingTable: true,
+					RowFilter:      &metadatapb.DatabricksPolicyMetadata{Function: "workspace.s.f1", Arguments: []string{"id", "'k'"}},
+					Expectations:   []string{"CONSTRAINT `p` EXPECT (id > 0) ON VIOLATION FAIL UPDATE", "CONSTRAINT `q r` EXPECT (NOT (region = ')'))"},
 				},
 			},
 		},
@@ -56,7 +56,7 @@ func TestReadLayout(t *testing.T) {
 				columns: []*metadatapb.ColumnMetadata{
 					typed("as", "INT"), typed("constraint", "STRUCT<q: INT, comment: ARRAY<STRUCT<a: INT NOT NULL COMMENT 'c'>>>"), typed("a-b", "DECIMAL(12,2)"),
 				},
-				table: &metadatapb.DatabricksTableMetadata{PartitionColumns: []string{"a-b", "order"}},
+				partitionBy: "`a-b`, `order`", table: &metadatapb.DatabricksTableMetadata{},
 			},
 		},
 		{
@@ -71,9 +71,10 @@ func TestReadLayout(t *testing.T) {
 			name:      "an external table",
 			statement: "CREATE TABLE c.s.e (\n  a INT)\nUSING csv\nOPTIONS (\n  'header' = 'true',\n  sep '\\t')\nPARTITIONED BY (a)\nDEFAULT COLLATION UTF8_LCASE\nLOCATION 's3://b/e'",
 			want: &objectLayout{
-				columns: []*metadatapb.ColumnMetadata{typed("a", "INT")},
+				columns:     []*metadatapb.ColumnMetadata{typed("a", "INT")},
+				partitionBy: "`a`", location: "s3://b/e",
 				table: &metadatapb.DatabricksTableMetadata{
-					Format: "CSV", ReaderOptions: map[string]string{"header": "true", "sep": "\t"}, PartitionColumns: []string{"a"}, Collation: "UTF8_LCASE", Location: "s3://b/e",
+					Format: "CSV", ReaderOptions: map[string]string{"header": "true", "sep": "\t"}, Collation: "UTF8_LCASE",
 				},
 			},
 		},
@@ -81,7 +82,7 @@ func TestReadLayout(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			got, err := readLayout(tc.statement)
 			require.NoError(t, err)
-			require.Empty(t, cmp.Diff(tc.want, got, cmp.AllowUnexported(objectLayout{}), protocmp.Transform()))
+			require.Empty(t, cmp.Diff(tc.want, got, cmp.AllowUnexported(objectLayout{}, tableKeys{}), protocmp.Transform()))
 			// A statement cut anywhere is an error or another statement, not a panic.
 			for end := range len(tc.statement) {
 				require.NotPanics(t, func() { _, _ = readLayout(tc.statement[:end]) })
@@ -110,6 +111,8 @@ func TestReadLayoutRefuses(t *testing.T) {
 		"CREATE TABLE t (a INT GENERATED ALWAYS AS IDENTITY (START WITH 1))",
 		"CREATE TABLE t (a INT GENERATED ALWAYS AS (1",
 		"CREATE TABLE t (a INT, CHECK (a > 0))",
+		"CREATE TABLE t (a INT, PRIMARY KEY (a) DEFERRABLE)",
+		"CREATE TABLE t (a INT, FOREIGN KEY (a) REFERENCES c.s.t)",
 		"CREATE TABLE t (a INT) CLUSTERED BY (a) INTO 4 BUCKETS",
 		"CREATE TABLE t (a INT) USING delta USING csv",
 		"CREATE TABLE t (a INT) PARTITIONED BY (bucket(4, a))",

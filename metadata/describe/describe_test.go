@@ -524,15 +524,18 @@ func TestClaimsNothingAHiveSyncDoesNotRead(t *testing.T) {
 			Partitions: []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
 		}},
 		ExternalTables: []*metadata.ExternalTableMetadata{{
-			Name:       "raw_events",
-			Columns:    []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
-			Hive:       &metadata.HiveTableMetadata{Location: "file:/raw", SerdeProperties: map[string]string{"b": "2", "a": "1"}, SkewedAsDirectories: true, SortColumns: []*metadata.HiveSortColumnMetadata{{Name: "payload", Descending: true}}},
-			Partitions: []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
+			Name:        "raw_events",
+			Columns:     []*metadata.ColumnMetadata{{Name: "payload", Type: "string"}},
+			Hive:        &metadata.HiveTableMetadata{SerdeProperties: map[string]string{"b": "2", "a": "1"}, SkewedAsDirectories: true},
+			Layout:      &metadata.TableLayoutMetadata{Distribution: &metadata.DistributionMetadata{Type: "HASH", Columns: []string{"payload"}, Buckets: 2}},
+			Location:    "file:/raw",
+			SortingKeys: []string{"`payload` DESC"},
+			Partitions:  []*metadata.TablePartitionMetadata{{Name: "day=2026-10-15"}},
 		}},
 	}}})
 
 	require.Equal(t, "TABLE events (\n  id bigint\n)\n\nPARTITION \"day=2026-10-15\"", text[".events"])
-	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)\n\nSORT COLUMNS: (NAME: payload, DESCENDING)\nSKEWED AS DIRECTORIES\nSERDE PROPERTIES: 'a'='1', 'b'='2'\nLOCATION: file:/raw\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
+	require.Equal(t, "EXTERNAL TABLE raw_events (\n  payload string\n)\n\nLOCATION: file:/raw\nDISTRIBUTION: (TYPE: HASH, COLUMNS: payload, BUCKETS: 2)\nSKEWED AS DIRECTORIES\nSERDE PROPERTIES: 'a'='1', 'b'='2'\n\nSORTING KEY: `payload` DESC\n\nPARTITION \"day=2026-10-15\"", text[".raw_events"])
 }
 
 func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {

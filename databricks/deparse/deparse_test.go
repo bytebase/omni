@@ -25,9 +25,9 @@ func typed(fields ...string) []*metadatapb.ColumnMetadata {
 	return columns
 }
 
-func table(name string, columns []*metadatapb.ColumnMetadata, constraints ...*metadatapb.DatabricksConstraintMetadata) *metadatapb.TableMetadata {
+func table(name string, columns []*metadatapb.ColumnMetadata, foreignKeys ...*metadatapb.ForeignKeyMetadata) *metadatapb.TableMetadata {
 	return &metadatapb.TableMetadata{
-		Name: name, Columns: columns, Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA", Constraints: constraints},
+		Name: name, Columns: columns, ForeignKeys: foreignKeys, Databricks: &metadatapb.DatabricksTableMetadata{Format: "DELTA"},
 	}
 }
 
@@ -41,18 +41,20 @@ func view(name, query string, reads ...*metadatapb.DependencyColumn) *metadatapb
 func TestDatabaseDefinition(t *testing.T) {
 	skipped := table("skipped", nil)
 	skipped.SkipDump = true
+	keyed := table("a", typed("id", "INT"),
+		&metadatapb.ForeignKeyMetadata{Name: "fk", Columns: []string{"id"}, ReferencedSchema: "s", ReferencedTable: "z", ReferencedColumns: []string{"id"}},
+		&metadatapb.ForeignKeyMetadata{Columns: []string{"id"}, ReferencedDatabase: "other", ReferencedSchema: "s", ReferencedTable: "z", ReferencedColumns: []string{"id"}, Rely: true})
+	keyed.Indexes = []*metadatapb.IndexMetadata{{Primary: true, Unique: true, Expressions: []string{"id", TimeSeriesKey("at-time")}, Rely: true}}
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{
 		{
 			Name: "s",
 			Tables: []*metadatapb.TableMetadata{
 				table("z", typed("id", "INT")),
-				table("a", typed("id", "INT"),
-					&metadatapb.DatabricksConstraintMetadata{Name: "fk", Definition: "FOREIGN KEY (`id`) REFERENCES `cat`.`s`.`z` (`id`)"},
-					&metadatapb.DatabricksConstraintMetadata{Definition: "PRIMARY KEY (`id`)"}),
+				keyed,
 				skipped,
 			},
 			ExternalTables: []*metadatapb.ExternalTableMetadata{
-				{Name: "e", Columns: typed("id", "INT"), Databricks: &metadatapb.DatabricksTableMetadata{Format: "PARQUET", PartitionColumns: []string{"id"}, Location: "s3://b/e"}},
+				{Name: "e", Columns: typed("id", "INT"), Location: "s3://b/e", Layout: &metadatapb.TableLayoutMetadata{PartitionBy: "`id`"}, Databricks: &metadatapb.DatabricksTableMetadata{Format: "PARQUET"}},
 			},
 			Views: []*metadatapb.ViewMetadata{view("a_view", "SELECT 1", read("s", "a"), read("s", "b_mv"))},
 			MaterializedViews: []*metadatapb.MaterializedViewMetadata{
@@ -68,10 +70,11 @@ func TestDatabaseDefinition(t *testing.T) {
 	require.Equal(t, "CREATE CATALOG `cat`;\n"+
 		"CREATE SCHEMA `cat`.`empty```;\n"+
 		"CREATE SCHEMA `cat`.`s`;\n"+
-		"--\n-- MANAGED TABLE structure for `cat`.`s`.`a`\n--\nCREATE TABLE `cat`.`s`.`a` (\n  `id` INT,\n  PRIMARY KEY (`id`))\nUSING DELTA;\n"+
+		"--\n-- MANAGED TABLE structure for `cat`.`s`.`a`\n--\nCREATE TABLE `cat`.`s`.`a` (\n  `id` INT,\n  PRIMARY KEY (`id`, `at-time` TIMESERIES) RELY)\nUSING DELTA;\n"+
 		"--\n-- EXTERNAL TABLE structure for `cat`.`s`.`e`\n--\nCREATE TABLE `cat`.`s`.`e` (\n  `id` INT)\nUSING PARQUET\nPARTITIONED BY (`id`)\nLOCATION 's3://b/e';\n"+
 		"--\n-- MANAGED TABLE structure for `cat`.`s`.`z`\n--\nCREATE TABLE `cat`.`s`.`z` (\n  `id` INT)\nUSING DELTA;\n"+
 		"--\n-- FOREIGN KEYS of `cat`.`s`.`a`\n--\nALTER TABLE `cat`.`s`.`a` ADD CONSTRAINT `fk` FOREIGN KEY (`id`) REFERENCES `cat`.`s`.`z` (`id`);\n"+
+		"ALTER TABLE `cat`.`s`.`a` ADD FOREIGN KEY (`id`) REFERENCES `other`.`s`.`z` (`id`) RELY;\n"+
 		"--\n-- VIEW structure for `cat`.`default`.`z_view`\n--\nCREATE VIEW `cat`.`default`.`z_view`\nAS SELECT 3;\n"+
 		"--\n-- MATERIALIZED VIEW structure for `cat`.`s`.`b_mv`\n--\nCREATE MATERIALIZED VIEW `cat`.`s`.`b_mv`\nAS SELECT 2;\n"+
 		"--\n-- VIEW structure for `cat`.`s`.`a_view`\n--\nCREATE VIEW `cat`.`s`.`a_view`\nAS SELECT 1;\n", got)
@@ -83,7 +86,7 @@ func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
 		Name: "st", Comment: "it's", Definition: "SELECT id FROM STREAM t", Refresh: "TRIGGER ON UPDATE", Columns: typed("id", "BIGINT"),
 		Databricks: &metadatapb.DatabricksTableMetadata{
 			StreamingTable: true, ClusterByAuto: true,
-			Constraints: []*metadatapb.DatabricksConstraintMetadata{{Name: "p q", Definition: "EXPECT (id > 0)"}},
+			Expectations: []string{"CONSTRAINT `p q` EXPECT (id > 0)"},
 		},
 	}
 	table := table("t", []*metadatapb.ColumnMetadata{
@@ -94,10 +97,11 @@ func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
 		}},
 	})
 	table.Databricks = &metadatapb.DatabricksTableMetadata{
-		Format: "ICEBERG", ReaderOptions: map[string]string{"o": "1"}, ClusterColumns: []string{"`s`.`x`"},
-		Collation: "UTF8_LCASE", Properties: map[string]string{"b": "2", "a": "1"},
+		Format: "ICEBERG", ReaderOptions: map[string]string{"o": "1"}, Collation: "UTF8_LCASE",
 		RowFilter: &metadatapb.DatabricksPolicyMetadata{Function: "cat.s.f", Arguments: []string{"`i`"}},
 	}
+	table.SortingKeys = []string{"`s`.`x`"}
+	table.Layout = &metadatapb.TableLayoutMetadata{Properties: map[string]string{"b": "2", "a": "1"}}
 	refreshed := &metadatapb.MaterializedViewMetadata{
 		Name: "mv", Definition: "SELECT 1 AS a", Refresh: "SCHEDULE EVERY 1 WEEKS", Databricks: &metadatapb.DatabricksTableMetadata{RefreshPolicy: "INCREMENTAL STRICT"},
 	}
@@ -258,8 +262,8 @@ func TestDatabaseDefinitionOfSharedNames(t *testing.T) {
 func TestDatabaseDefinitionOfRoutines(t *testing.T) {
 	columns := typed("id", "INT")
 	columns[0].Databricks.Mask = &metadatapb.DatabricksPolicyMetadata{Function: "cat.default.mask"}
-	references := func(name string) *metadatapb.DatabricksConstraintMetadata {
-		return &metadatapb.DatabricksConstraintMetadata{Definition: "FOREIGN KEY (`id`) REFERENCES `cat`.`default`.`" + name + "` (`id`)"}
+	references := func(name string) *metadatapb.ForeignKeyMetadata {
+		return &metadatapb.ForeignKeyMetadata{Columns: []string{"id"}, ReferencedSchema: "default", ReferencedTable: name, ReferencedColumns: []string{"id"}}
 	}
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "cat", Schemas: []*metadatapb.SchemaMetadata{{
 		Name:   "default",

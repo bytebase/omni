@@ -77,7 +77,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 		addTable := func(kind, table string, r relation) error {
 			full := QualifiedName(catalog, name, table)
 			stmt, foreignKeys, err := tableStatement(full, r)
-			if kind == "EXTERNAL TABLE" && r.stated.GetLocation() == "" {
+			if kind == "EXTERNAL TABLE" && r.location == "" {
 				// Without one the statement makes a managed table.
 				err = errNotStated
 			}
@@ -93,6 +93,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			}
 			if err := addTable("MANAGED TABLE", table.GetName(), relation{
 				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), stated: table.GetDatabricks(),
+				layout: table.GetLayout(), catalog: catalog, sortingKeys: table.GetSortingKeys(), indexes: table.GetIndexes(), foreignKeys: table.GetForeignKeys(),
 			}); err != nil {
 				return "", err
 			}
@@ -103,6 +104,8 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			}
 			if err := addTable("EXTERNAL TABLE", table.GetName(), relation{
 				create: "CREATE TABLE", columns: sortedColumns(table.GetColumns()), comment: table.GetComment(), stated: table.GetDatabricks(),
+				layout: table.GetLayout(), catalog: catalog, sortingKeys: table.GetSortingKeys(), indexes: table.GetIndexes(), foreignKeys: table.GetForeignKeys(),
+				location: table.GetLocation(),
 			}); err != nil {
 				return "", err
 			}
@@ -123,7 +126,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			}
 			full := QualifiedName(catalog, name, view.GetName())
 			stmt, err := viewStatement(full, relation{
-				create: "CREATE VIEW", columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(), query: view.GetDefinition(),
+				create: "CREATE VIEW", columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(), layout: view.GetLayout(), query: view.GetDefinition(),
 			})
 			if err != nil {
 				return "", fmt.Errorf("view %s: %w", full, err)
@@ -141,6 +144,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			full := QualifiedName(catalog, name, view.GetName())
 			stmt, err := materializedViewStatement(full, relation{
 				create: create, columns: sortedColumns(view.GetColumns()), comment: view.GetComment(), stated: view.GetDatabricks(),
+				layout: view.GetLayout(), catalog: catalog, sortingKeys: view.GetSortingKeys(), indexes: view.GetIndexes(), foreignKeys: view.GetForeignKeys(),
 				refresh: view.GetRefresh(), query: view.GetDefinition(),
 			})
 			if err != nil {

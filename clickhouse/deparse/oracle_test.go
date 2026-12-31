@@ -36,10 +36,11 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
 				{
-					Name:       "events",
-					Engine:     "MergeTree",
-					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "(id, name)", PrimaryKey: "id"},
-					Comment:    "events' log\\v1",
+					Name:        "events",
+					Engine:      "MergeTree",
+					SortingKeys: []string{"id", "name"},
+					Clickhouse:  &metadatapb.ClickHouseTableMetadata{},
+					Comment:     "events' log\\v1",
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "id", Type: "UInt64", Default: "NULL"},
 						{Name: "name", Type: "String", Default: "NULL", Comment: "the 'event'\\name"},
@@ -54,13 +55,14 @@ func TestDatabaseDefinitionExecutesOnClickHouse(t *testing.T) {
 					},
 					Indexes: []*metadatapb.IndexMetadata{
 						{Name: "name_bloom", Type: "bloom_filter", Granularity: 4, Expressions: []string{"name"}},
-						{Primary: true, Expressions: []string{"id"}},
+						{Primary: true, IsConstraint: true, Expressions: []string{"id"}},
 					},
 				},
 				{
-					Name:       "scratch",
-					Engine:     "ReplacingMergeTree",
-					Clickhouse: &metadatapb.ClickHouseTableMetadata{OrderBy: "tuple()"},
+					Name:        "scratch",
+					Engine:      "ReplacingMergeTree",
+					SortingKeys: []string{"tuple()"},
+					Clickhouse:  &metadatapb.ClickHouseTableMetadata{},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "k", Type: "Int32", Default: "NULL"},
 					},

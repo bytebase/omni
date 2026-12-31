@@ -41,7 +41,7 @@ func tableStatement(table *metadatapb.TableMetadata) string {
 		// information_schema calls the engine Doris; the clause takes OLAP.
 		b.WriteString("OLAP")
 	}
-	writeKey(&b, layout)
+	writeKey(&b, layout, table.GetSortingKeys())
 	if comment := table.GetComment(); comment != "" {
 		b.WriteString("\nCOMMENT " + quoteString(comment))
 	}
@@ -141,7 +141,7 @@ func materializedViewStatement(view *metadatapb.MaterializedViewMetadata) string
 	if refresh := view.GetRefresh(); refresh != "" {
 		b.WriteString("\n" + refresh)
 	}
-	writeKey(&b, layout)
+	writeKey(&b, layout, view.GetSortingKeys())
 	if comment := view.GetComment(); comment != "" {
 		b.WriteString("\nCOMMENT " + quoteString(comment))
 	}
@@ -188,12 +188,12 @@ func viewColumns(columns []*metadatapb.ColumnMetadata) string {
 	return " (" + strings.Join(list, ", ") + ")"
 }
 
-func writeKey(b *strings.Builder, layout *metadatapb.TableLayoutMetadata) {
+func writeKey(b *strings.Builder, layout *metadatapb.TableLayoutMetadata, sortingKeys []string) {
 	if columns := layout.GetKeyColumns(); len(columns) > 0 {
 		b.WriteString("\n" + strings.TrimSpace(layout.GetKeyModel()+" KEY") + "(" + quoteIdentifiers(columns) + ")")
 	}
-	if columns := layout.GetSortColumns(); len(columns) > 0 {
-		b.WriteString("\nCLUSTER BY(" + quoteIdentifiers(columns) + ")")
+	if len(sortingKeys) > 0 {
+		b.WriteString("\nCLUSTER BY(" + strings.Join(sortingKeys, ", ") + ")")
 	}
 }
 

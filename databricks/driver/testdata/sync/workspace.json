@@ -2084,15 +2084,7 @@
               }
             }
           ],
-          "databricks": {
-            "format": "DELTA",
-            "clusterByAuto": true,
-            "rowFilter": {
-              "function": "workspace.omni_dump_z.z_filter",
-              "arguments": [
-                "`id`"
-              ]
-            },
+          "layout": {
             "properties": {
               "delta.checkpoint.writeStatsAsJson": "false",
               "delta.checkpoint.writeStatsAsStruct": "true",
@@ -2109,6 +2101,16 @@
               "delta.parquet.compression.codec": "zstd",
               "delta.parquet.format.version": "2.12.0",
               "delta.parquet.format.version.afe.internal": "2.12.0"
+            }
+          },
+          "databricks": {
+            "format": "DELTA",
+            "clusterByAuto": true,
+            "rowFilter": {
+              "function": "workspace.omni_dump_z.z_filter",
+              "arguments": [
+                "`id`"
+              ]
             }
           }
         },
@@ -2177,9 +2179,19 @@
               }
             }
           ],
-          "databricks": {
-            "format": "DELTA",
-            "clusterByAuto": true,
+          "indexes": [
+            {
+              "name": "clone_pk",
+              "expressions": [
+                "id"
+              ],
+              "unique": true,
+              "primary": true,
+              "visible": true,
+              "isConstraint": true
+            }
+          ],
+          "layout": {
             "properties": {
               "delta.checkpoint.writeStatsAsJson": "false",
               "delta.checkpoint.writeStatsAsStruct": "true",
@@ -2196,13 +2208,11 @@
               "delta.parquet.compression.codec": "zstd",
               "delta.parquet.format.version": "2.12.0",
               "delta.parquet.format.version.afe.internal": "2.12.0"
-            },
-            "constraints": [
-              {
-                "name": "clone_pk",
-                "definition": "PRIMARY KEY (`id`)"
-              }
-            ]
+            }
+          },
+          "databricks": {
+            "format": "DELTA",
+            "clusterByAuto": true
           }
         },
         {
@@ -2226,11 +2236,10 @@
               }
             }
           ],
-          "databricks": {
-            "format": "DELTA",
-            "clusterColumns": [
-              "`a`"
-            ],
+          "sortingKeys": [
+            "`a`"
+          ],
+          "layout": {
             "properties": {
               "delta.checkpoint.writeStatsAsJson": "false",
               "delta.checkpoint.writeStatsAsStruct": "true",
@@ -2248,6 +2257,9 @@
               "delta.parquet.format.version": "2.12.0",
               "delta.parquet.format.version.afe.internal": "2.12.0"
             }
+          },
+          "databricks": {
+            "format": "DELTA"
           }
         },
         {
@@ -2343,8 +2355,7 @@
               }
             }
           ],
-          "databricks": {
-            "format": "DELTA",
+          "layout": {
             "properties": {
               "delta.enableDeletionVectors": "true",
               "delta.feature.appendOnly": "supported",
@@ -2354,6 +2365,9 @@
               "delta.minWriterVersion": "7",
               "delta.parquet.compression.codec": "zstd"
             }
+          },
+          "databricks": {
+            "format": "DELTA"
           }
         },
         {
@@ -2422,11 +2436,34 @@
               }
             }
           ],
-          "databricks": {
-            "format": "DELTA",
-            "partitionColumns": [
-              "day"
-            ],
+          "foreignKeys": [
+            {
+              "name": "facts_parent",
+              "columns": [
+                "parent_id",
+                "region"
+              ],
+              "referencedSchema": "omni_dump_z",
+              "referencedTable": "parent",
+              "referencedColumns": [
+                "id",
+                "region"
+              ]
+            },
+            {
+              "name": "facts_lookup",
+              "columns": [
+                "lookup_id"
+              ],
+              "referencedSchema": "omni_dump",
+              "referencedTable": "lookup",
+              "referencedColumns": [
+                "id"
+              ]
+            }
+          ],
+          "layout": {
+            "partitionBy": "`day`",
             "properties": {
               "delta.checkpoint.writeStatsAsJson": "false",
               "delta.checkpoint.writeStatsAsStruct": "true",
@@ -2452,17 +2489,10 @@
               "delta.parquet.format.version": "2.12.0",
               "delta.parquet.format.version.afe.internal": "2.12.0",
               "omni.note": "a;b"
-            },
-            "constraints": [
-              {
-                "name": "facts_parent",
-                "definition": "FOREIGN KEY (`parent_id`, `region`) REFERENCES `workspace`.`omni_dump_z`.`parent` (`id`, `region`)"
-              },
-              {
-                "name": "facts_lookup",
-                "definition": "FOREIGN KEY (`lookup_id`) REFERENCES `workspace`.`omni_dump`.`lookup` (`id`)"
-              }
-            ]
+            }
+          },
+          "databricks": {
+            "format": "DELTA"
           }
         },
         {
@@ -2496,16 +2526,18 @@
             }
           ],
           "comment": "ice",
-          "databricks": {
-            "format": "ICEBERG",
-            "clusterColumns": [
-              "`a`"
-            ],
+          "sortingKeys": [
+            "`a`"
+          ],
+          "layout": {
             "properties": {
               "delta.enableDeletionVectors": "false",
               "delta.enableRowTracking": "false",
               "omni.note": "i"
             }
+          },
+          "databricks": {
+            "format": "ICEBERG"
           }
         },
         {
@@ -2573,10 +2605,20 @@
               }
             }
           ],
+          "indexes": [
+            {
+              "name": "lookup_pk",
+              "expressions": [
+                "id"
+              ],
+              "unique": true,
+              "primary": true,
+              "visible": true,
+              "isConstraint": true
+            }
+          ],
           "comment": "a synced comment",
-          "databricks": {
-            "format": "DELTA",
-            "clusterByAuto": true,
+          "layout": {
             "properties": {
               "delta.checkpoint.writeStatsAsJson": "false",
               "delta.checkpoint.writeStatsAsStruct": "true",
@@ -2593,13 +2635,11 @@
               "delta.parquet.compression.codec": "zstd",
               "delta.parquet.format.version": "2.12.0",
               "delta.parquet.format.version.afe.internal": "2.12.0"
-            },
-            "constraints": [
-              {
-                "name": "lookup_pk",
-                "definition": "PRIMARY KEY (`id`)"
-              }
-            ]
+            }
+          },
+          "databricks": {
+            "format": "DELTA",
+            "clusterByAuto": true
           }
         }
       ],
@@ -2860,13 +2900,10 @@
             }
           ],
           "databricks": {
-            "constraints": [
-              {
-                "name": "positive",
-                "definition": "EXPECT (id > 0) ON VIOLATION DROP ROW"
-              }
-            ],
-            "streamingTable": true
+            "streamingTable": true,
+            "expectations": [
+              "CONSTRAINT `positive` EXPECT (id > 0) ON VIOLATION DROP ROW"
+            ]
           }
         },
         {
@@ -2944,6 +2981,19 @@
               "table": "parent"
             }
           ],
+          "indexes": [
+            {
+              "name": "m_every_pk",
+              "expressions": [
+                "id"
+              ],
+              "unique": true,
+              "primary": true,
+              "visible": true,
+              "isConstraint": true,
+              "rely": true
+            }
+          ],
           "columns": [
             {
               "name": "id",
@@ -2970,32 +3020,39 @@
               }
             }
           ],
+          "layout": {
+            "properties": {
+              "omni.note": "it's \\"
+            }
+          },
           "refresh": "SCHEDULE EVERY 8 WEEKS",
           "databricks": {
-            "clusterColumns": [
-              "`id`"
-            ],
             "rowFilter": {
               "function": "workspace.omni_dump_z.z_keep",
               "arguments": [
                 "`id`",
                 "'k'"
               ]
-            },
-            "properties": {
-              "omni.note": "it's \\"
-            },
-            "constraints": [
-              {
-                "name": "m_every_pk",
-                "definition": "PRIMARY KEY (`id`) RELY"
-              },
-              {
-                "name": "m_every_parent",
-                "definition": "FOREIGN KEY (`id`, `region`) REFERENCES `workspace`.`omni_dump_z`.`parent` (`id`, `region`)"
-              }
-            ]
-          }
+            }
+          },
+          "foreignKeys": [
+            {
+              "name": "m_every_parent",
+              "columns": [
+                "id",
+                "region"
+              ],
+              "referencedSchema": "omni_dump_z",
+              "referencedTable": "parent",
+              "referencedColumns": [
+                "id",
+                "region"
+              ]
+            }
+          ],
+          "sortingKeys": [
+            "`id`"
+          ]
         },
         {
           "name": "m_updated",
@@ -3043,15 +3100,15 @@
               }
             }
           ],
-          "refresh": "TRIGGER ON UPDATE AT MOST EVERY INTERVAL 604800 SECOND",
-          "databricks": {
-            "partitionColumns": [
-              "a b"
-            ],
-            "collation": "UTF8_LCASE",
+          "layout": {
+            "partitionBy": "`a b`",
             "properties": {
               "delta.columnMapping.mode": "name"
             }
+          },
+          "refresh": "TRIGGER ON UPDATE AT MOST EVERY INTERVAL 604800 SECOND",
+          "databricks": {
+            "collation": "UTF8_LCASE"
           }
         },
         {
@@ -3062,6 +3119,18 @@
             {
               "schema": "omni_dump_z",
               "table": "parent"
+            }
+          ],
+          "indexes": [
+            {
+              "name": "s_every_pk",
+              "expressions": [
+                "id"
+              ],
+              "unique": true,
+              "primary": true,
+              "visible": true,
+              "isConstraint": true
             }
           ],
           "columns": [
@@ -3087,11 +3156,13 @@
               }
             }
           ],
+          "layout": {
+            "properties": {
+              "omni.note": "v"
+            }
+          },
           "refresh": "SCHEDULE EVERY 8 WEEKS",
           "databricks": {
-            "clusterColumns": [
-              "`region`"
-            ],
             "rowFilter": {
               "function": "workspace.omni_dump_z.z_keep",
               "arguments": [
@@ -3099,25 +3170,15 @@
                 "'k'"
               ]
             },
-            "properties": {
-              "omni.note": "v"
-            },
-            "constraints": [
-              {
-                "name": "po sitive",
-                "definition": "EXPECT (id > 0) ON VIOLATION FAIL UPDATE"
-              },
-              {
-                "name": "named",
-                "definition": "EXPECT (NOT (region = ')'))"
-              },
-              {
-                "name": "s_every_pk",
-                "definition": "PRIMARY KEY (`id`)"
-              }
-            ],
-            "streamingTable": true
-          }
+            "streamingTable": true,
+            "expectations": [
+              "CONSTRAINT `po sitive` EXPECT (id > 0) ON VIOLATION FAIL UPDATE",
+              "CONSTRAINT `named` EXPECT (NOT (region = ')'))"
+            ]
+          },
+          "sortingKeys": [
+            "`region`"
+          ]
         },
         {
           "name": "s_updated",
@@ -3147,11 +3208,11 @@
               }
             }
           ],
+          "layout": {
+            "partitionBy": "`region`"
+          },
           "refresh": "TRIGGER ON UPDATE",
           "databricks": {
-            "partitionColumns": [
-              "region"
-            ],
             "streamingTable": true
           }
         }
@@ -3179,8 +3240,20 @@
               }
             }
           ],
-          "databricks": {
-            "format": "DELTA",
+          "indexes": [
+            {
+              "name": "parent_pk",
+              "expressions": [
+                "id",
+                "region"
+              ],
+              "unique": true,
+              "primary": true,
+              "visible": true,
+              "isConstraint": true
+            }
+          ],
+          "layout": {
             "properties": {
               "delta.checkpoint.writeStatsAsJson": "false",
               "delta.checkpoint.writeStatsAsStruct": "true",
@@ -3196,13 +3269,10 @@
               "delta.parquet.compression.codec": "zstd",
               "delta.parquet.format.version": "2.12.0",
               "delta.parquet.format.version.afe.internal": "2.12.0"
-            },
-            "constraints": [
-              {
-                "name": "parent_pk",
-                "definition": "PRIMARY KEY (`id`, `region`)"
-              }
-            ]
+            }
+          },
+          "databricks": {
+            "format": "DELTA"
           }
         }
       ],
@@ -3232,10 +3302,12 @@
             }
           ],
           "databricks": {
+            "schemaMode": "COMPENSATION"
+          },
+          "layout": {
             "properties": {
               "omni.note": "v"
-            },
-            "schemaMode": "COMPENSATION"
+            }
           }
         }
       ],

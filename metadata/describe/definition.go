@@ -90,7 +90,7 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 		}, text: defaultConstraintNames(table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraint) }, text: notNullConstraints(table.GetName(), table.GetColumns())},
 		{strip: func(table *tablepb) { each(table.GetColumns(), clearNotNullConstraintComment) }, text: notNullConstraintComments(table.GetColumns())},
-		{strip: clearField[*tablepb]("sorting_keys"), text: plainFact("SORTING KEY", strings.Join(table.GetSortingKeys(), ", "))},
+		{strip: clearField[*tablepb]("sorting_keys"), text: plainSortingKeys(table.GetSortingKeys())},
 		{strip: clearField[*tablepb]("sharding_info"), text: plainFact("SHARDING", table.GetShardingInfo())},
 		{strip: clearField[*tablepb]("snowflake"), text: plainSnowflake(table.GetSnowflake())},
 		{strip: clearField[*tablepb]("primary_key_type"), text: plainFact("PRIMARY KEY TYPE", table.GetPrimaryKeyType())},
@@ -130,6 +130,8 @@ func (d *describer) materializedView(schemaName string, view *metadata.Materiali
 	on := qualify(schemaName, view.GetName())
 	parts := []extra[*viewpb]{
 		{strip: clearField[*viewpb]("indexes"), text: plainIndexes(view.GetIndexes(), nil)},
+		{strip: clearField[*viewpb]("foreign_keys"), text: plainForeignKeys(view.GetForeignKeys())},
+		{strip: clearField[*viewpb]("sorting_keys"), text: plainSortingKeys(view.GetSortingKeys())},
 		{strip: clearField[*viewpb]("snowflake"), text: plainSnowflake(view.GetSnowflake())},
 		{strip: clearField[*viewpb]("comment"), text: plainFact("COMMENT", view.GetComment())},
 		{strip: func(view *viewpb) { each(view.GetIndexes(), clearIndexComment) }, text: indexComments(view.GetIndexes())},
@@ -438,6 +440,10 @@ func plainForeignKeys(keys []*metadata.ForeignKeyMetadata) string {
 		}
 		return definition
 	})
+}
+
+func plainSortingKeys(keys []string) string {
+	return plainFact("SORTING KEY", strings.Join(keys, ", "))
 }
 
 // keyColumns lists a foreign key's columns, the last after PERIOD when the
@@ -800,6 +806,12 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 	if column.GetIsInvisible() {
 		b.WriteString(" INVISIBLE")
 	}
+	for _, clause := range column.GetClauses() {
+		b.WriteString(" " + clause)
+	}
+	if options := column.GetOptions(); len(options) > 0 {
+		b.WriteString(" " + plainFact("OPTIONS", strings.Join(options, ", ")))
+	}
 	if facts := engineFacts(column, ", "); facts != "" {
 		b.WriteString(" " + facts)
 	}
@@ -810,7 +822,7 @@ func plainColumn(e engine.Kind, column *metadata.ColumnMetadata) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties")
+	return fieldFacts(object, separator, "location", "layout", "clickhouse", "hive", "databricks", "aggregation", "refresh", "definer", "sql_security", "security_barrier", "properties")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {

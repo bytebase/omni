@@ -178,7 +178,20 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 | `clauses` | Any other SQL, also a setting that is a clause of its own, such as Snowflake's `CHANGE_TRACKING=TRUE` | A list, each clause one entry |
 | `properties` | A table's settings whose names a user may choose, which may hold a `=` | A map |
 
-An index has the first two: `options: fillfactor=70` and `clauses: NULLS NOT DISTINCT`, `options: bucket_count=4` and `clauses: USING HASH`, or `clauses: USING XML INDEX [p] FOR PATH`. Every other object follows the rule too: a trigger's, a view's, a Snowflake object's and task's, and a Hive constraint's rarer SQL is in `clauses`, and so are the keywords of a ClickHouse dictionary's attribute. ClickHouse's `SETTINGS` are in `options`. Snowflake's settings stay in `clauses` because its `CREATE` mixes them with other clauses, and one list keeps their order. A MongoDB view's `options` stays one JSON document, since the proto check refuses a new structure under the same name. `engines/stored_statement_test.go` holds each name to its structure. PostgreSQL's `storage_parameters` and MySQL's `create_options` keep their names, because Bytebase releases have stored them.
+An index has the first two: `options: fillfactor=70` and `clauses: NULLS NOT DISTINCT`, `options: bucket_count=4` and `clauses: USING HASH`, or `clauses: USING XML INDEX [p] FOR PATH`. Every other object follows the rule too: a trigger's, a view's, and a Snowflake object's and task's rarer SQL is in `clauses`, and so are a column's own clauses, such as ClickHouse's `CODEC(ZSTD(3))` and Hive's named `NOT NULL` and `DEFAULT`. ClickHouse's `SETTINGS` are in `options`. Snowflake's settings stay in `clauses` because its `CREATE` mixes them with other clauses, and one list keeps their order. A MongoDB view's `options` stays one JSON document, since the proto check refuses a new structure under the same name. `engines/stored_statement_test.go` holds each name to its structure. PostgreSQL's `storage_parameters` and MySQL's `create_options` keep their names, because Bytebase releases have stored them.
+
+A table's keys and layout follow the rule as well. ClickHouse, Databricks and Hive kept them in messages of their own, and now use the fields every engine has:
+
+| Fact | Field | Engines moved |
+|---|---|---|
+| Primary and unique keys | `indexes` | ClickHouse, Databricks, Hive |
+| Foreign keys | `foreign_keys` | Databricks, Hive |
+| Checks | `check_constraints` | Hive |
+| What a table orders or clusters by | `sorting_keys` | ClickHouse, Databricks, Hive, Doris, StarRocks |
+| Partitions, buckets, user properties | `layout` | ClickHouse, Databricks, Hive |
+| Where the files are | `location` | Databricks, Hive |
+
+`ClickHouseTableMetadata`, `DatabricksTableMetadata` and `HiveTableMetadata` hold only what no other engine has. A ClickHouse table that states no `PRIMARY KEY` has the key the server derives, with `is_constraint` unset, so a dump does not write it. A Databricks expectation is not a key and stays in `expectations`. A Hive `CHECK` of one column is stored as the table's, so a dump adds it with `ALTER TABLE`; Hive then states the same constraint.
 
 - The parts come from the statement the server returns, split by the function that also reads an old snapshot, so no sync query changed.
 - Each of the 189 PostgreSQL indexes in the sync goldens, built again from its parts, is the string `pg_get_indexdef` returned.

@@ -34,14 +34,8 @@
               }
             }
           ],
-          "hive":  {
-            "partitionColumns":  [
-              "dt"
-            ],
-            "serde":  "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
-            "inputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
-            "outputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat",
-            "location":  "file:/opt/hive/data/warehouse/omni_sync.db/events",
+          "layout":  {
+            "partitionBy":  "`dt`",
             "properties":  {
               "TRANSLATED_TO_EXTERNAL":  "TRUE",
               "bucketing_version":  "2",
@@ -50,7 +44,13 @@
               "last_modified_time":  "1000000000",
               "transient_lastDdlTime":  "1000000000"
             }
-          }
+          },
+          "hive":  {
+            "serde":  "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
+            "inputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
+            "outputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+          },
+          "location":  "file:/opt/hive/data/warehouse/omni_sync.db/events"
         },
         {
           "name":  "orders",
@@ -75,11 +75,7 @@
           "engine":  "HDFS",
           "rowCount":  "1",
           "dataSize":  "774",
-          "hive":  {
-            "serde":  "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
-            "inputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
-            "outputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat",
-            "location":  "file:/opt/hive/data/warehouse/omni_sync.db/orders",
+          "layout":  {
             "properties":  {
               "TRANSLATED_TO_EXTERNAL":  "TRUE",
               "bucketing_version":  "2",
@@ -88,7 +84,13 @@
               "last_modified_time":  "1000000000",
               "transient_lastDdlTime":  "1000000000"
             }
-          }
+          },
+          "hive":  {
+            "serde":  "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe",
+            "inputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat",
+            "outputFormat":  "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+          },
+          "location":  "file:/opt/hive/data/warehouse/omni_sync.db/orders"
         }
       ],
       "externalTables":  [
@@ -107,6 +109,7 @@
               "type":  "string"
             }
           ],
+          "location":  "file:/tmp/omni/ext_users",
           "hive":  {
             "serde":  "org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe",
             "serdeProperties":  {
@@ -114,8 +117,9 @@
               "serialization.format":  ","
             },
             "inputFormat":  "org.apache.hadoop.mapred.TextInputFormat",
-            "outputFormat":  "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat",
-            "location":  "file:/tmp/omni/ext_users",
+            "outputFormat":  "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat"
+          },
+          "layout":  {
             "properties":  {
               "bucketing_version":  "2",
               "transient_lastDdlTime":  "1000000000"
@@ -145,7 +149,7 @@
               "type":  "string"
             }
           ],
-          "hive":  {}
+          "layout":  {}
         }
       ]
     }

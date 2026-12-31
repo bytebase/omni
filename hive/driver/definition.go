@@ -59,22 +59,25 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 			return view, nil
 		}
 		view.Definition = query
-		view.Hive = &metadatapb.HiveTableMetadata{PartitionColumns: partitionColumns, Properties: viewProperties(info.params)}
+		view.Layout = &metadatapb.TableLayoutMetadata{PartitionBy: columnList(partitionColumns), Properties: viewProperties(info.params)}
 		return view, nil
 	}
 
 	stated, err := readTableStatement(stmt)
-	var hive *metadatapb.HiveTableMetadata
+	var layout *tableLayout
 	if err == nil {
-		hive, err = info.hiveTable(stated)
+		layout, err = info.layout(database, stated)
 	}
+	partitioned := err == nil && len(stated.partitionColumns) > 0
 	if err != nil {
 		warnUnread(database, name, err)
+		layout = &tableLayout{}
 	}
 	if info.tableType == "MATERIALIZED_VIEW" {
-		view := &metadatapb.MaterializedViewMetadata{Name: name, Comment: info.comment, Columns: info.colMetadatas, Hive: hive, Definition: info.viewDef}
-		if hive != nil {
-			view.Definition = deparse.MaterializedViewQuery(info.viewDef, info.expandedViewDef, len(hive.GetPartitionColumns()) > 0)
+		view := &metadatapb.MaterializedViewMetadata{Name: name, Comment: info.comment, Columns: info.colMetadatas, Definition: info.viewDef,
+			Hive: layout.hive, Layout: layout.shared, SortingKeys: layout.sortingKeys, Location: layout.location}
+		if layout.hive != nil {
+			view.Definition = deparse.MaterializedViewQuery(info.viewDef, info.expandedViewDef, partitioned)
 		}
 		return view, nil
 	}
@@ -82,23 +85,31 @@ func (d *Driver) readObject(ctx context.Context, database, name string) (any, er
 	// The statement declares the partitions, which DESCRIBE FORMATTED states only
 	// under a setting a session can turn off.
 	var partitions []*metadatapb.TablePartitionMetadata
-	if len(hive.GetPartitionColumns()) > 0 {
+	if partitioned {
 		if partitions, err = d.getPartitions(ctx, database, name, info.storage); err != nil {
 			return nil, err
 		}
 	}
 	if info.tableType == "EXTERNAL_TABLE" {
-		return &metadatapb.ExternalTableMetadata{Name: name, Columns: info.colMetadatas, Comment: info.comment, Partitions: partitions, Hive: hive}, nil
+		return &metadatapb.ExternalTableMetadata{Name: name, Columns: info.colMetadatas, Comment: info.comment, Partitions: partitions,
+			Indexes: layout.indexes, ForeignKeys: layout.foreignKeys, CheckConstraints: layout.checks,
+			Hive: layout.hive, Layout: layout.shared, SortingKeys: layout.sortingKeys, Location: layout.location}, nil
 	}
 	return &metadatapb.TableMetadata{
-		Engine:     "HDFS",
-		Comment:    info.comment,
-		Columns:    info.colMetadatas,
-		DataSize:   int64(info.totalSize),
-		RowCount:   int64(info.numRows),
-		Partitions: partitions,
-		Name:       name,
-		Hive:       hive,
+		Engine:           "HDFS",
+		Comment:          info.comment,
+		Columns:          info.colMetadatas,
+		DataSize:         int64(info.totalSize),
+		RowCount:         int64(info.numRows),
+		Partitions:       partitions,
+		Name:             name,
+		Indexes:          layout.indexes,
+		ForeignKeys:      layout.foreignKeys,
+		CheckConstraints: layout.checks,
+		Hive:             layout.hive,
+		Layout:           layout.shared,
+		SortingKeys:      layout.sortingKeys,
+		Location:         layout.location,
 	}, nil
 }
 
@@ -106,53 +117,117 @@ func warnUnread(database, name string, err error) {
 	slog.Warn("cannot read the statement of an object, no dump can write it", slog.String("database", database), slog.String("object", name), slog.String("error", err.Error()))
 }
 
-// hiveTable joins what the describe states of a table with what its statement
-// does.
-func (info *TableInfo) hiveTable(stated *tableStatement) (*metadatapb.HiveTableMetadata, error) {
+// tableLayout is what an object states beside its columns and partitions.
+type tableLayout struct {
+	hive        *metadatapb.HiveTableMetadata
+	shared      *metadatapb.TableLayoutMetadata
+	sortingKeys []string
+	location    string
+	indexes     []*metadatapb.IndexMetadata
+	foreignKeys []*metadatapb.ForeignKeyMetadata
+	checks      []*metadatapb.CheckConstraintMetadata
+}
+
+// layout joins what the describe states of a table of database with what its
+// statement does. It adds to the columns their own constraints.
+func (info *TableInfo) layout(database string, stated *tableStatement) (*tableLayout, error) {
+	if err := info.setOptions(stated.constraints); err != nil {
+		return nil, err
+	}
 	hive := &metadatapb.HiveTableMetadata{
-		PartitionColumns:    stated.partitionColumns,
-		PartitionSpec:       stated.partitionSpec,
-		BucketColumns:       stated.bucketColumns,
-		Buckets:             stated.buckets,
 		SkewedColumns:       stated.skewedColumns,
 		SkewedAsDirectories: stated.skewedAsDirectories,
 		Serde:               info.storage.serde,
 		SerdeProperties:     stated.serdeProperties,
 		StorageHandler:      stated.storageHandler,
-		Location:            info.location,
-		Properties:          stated.properties,
 	}
 	if hive.StorageHandler == "" {
 		hive.InputFormat, hive.OutputFormat = info.storage.inputFormat, info.storage.outputFormat
-	}
-	for _, column := range stated.sortColumns {
-		hive.SortColumns = append(hive.SortColumns, &metadatapb.HiveSortColumnMetadata{Name: column.name, Descending: column.descending})
 	}
 	for _, values := range stated.skewedValues {
 		hive.SkewedValues = append(hive.SkewedValues, &metadatapb.HiveSkewedValuesMetadata{Values: values})
 	}
 
-	hive.Constraints = info.constraints
-	for _, c := range hive.Constraints {
-		// Hive states a key or a NOT NULL only while it is RELY, and a DEFAULT or
-		// a CHECK only while it is enabled. What it says of one it leaves out is
-		// taken to be that it is neither: enforcing a constraint the source may
-		// not enforce would refuse rows the source holds.
-		c.Clauses = []string{"DISABLE NOVALIDATE NORELY"}
+	layout := &tableLayout{hive: hive, location: info.location}
+	shared := &metadatapb.TableLayoutMetadata{PartitionBy: columnList(stated.partitionColumns), Properties: stated.properties}
+	if stated.partitionSpec != "" {
+		shared.PartitionBy = "SPEC (" + stated.partitionSpec + ")"
 	}
-	for _, s := range stated.constraints {
-		i := slices.IndexFunc(hive.Constraints, func(c *metadatapb.HiveConstraintMetadata) bool {
-			if s.name != "" {
-				return c.Name == s.name
+	if len(stated.bucketColumns) > 0 {
+		shared.Distribution = &metadatapb.DistributionMetadata{Type: "HASH", Columns: stated.bucketColumns, Buckets: stated.buckets}
+	}
+	if shared.PartitionBy != "" || shared.Distribution != nil || len(shared.Properties) > 0 {
+		layout.shared = shared
+	}
+	for _, column := range stated.sortColumns {
+		direction := " ASC"
+		if column.descending {
+			direction = " DESC"
+		}
+		layout.sortingKeys = append(layout.sortingKeys, quoteBacktick(column.name)+direction)
+	}
+
+	for _, c := range info.constraints {
+		switch c.kind {
+		case "PRIMARY KEY", "UNIQUE":
+			layout.indexes = append(layout.indexes, &metadatapb.IndexMetadata{
+				Name: c.name, Primary: c.kind == "PRIMARY KEY", Unique: true, Visible: true, IsConstraint: true, Expressions: c.columns, Rely: c.rely,
+			})
+		case "FOREIGN KEY":
+			key := &metadatapb.ForeignKeyMetadata{
+				Name: c.name, Columns: c.columns, ReferencedTable: c.referencedTable, ReferencedColumns: c.referencedColumns, Rely: c.rely,
 			}
-			return c.Kind == "DEFAULT" && slices.Equal(c.Columns, []string{s.column})
+			if c.referencedDatabase != database {
+				key.ReferencedDatabase = c.referencedDatabase
+			}
+			layout.foreignKeys = append(layout.foreignKeys, key)
+		case "CHECK":
+			layout.checks = append(layout.checks, &metadatapb.CheckConstraintMetadata{
+				Name: c.name, Expression: c.expression, NotEnforced: !c.enabled, Rely: c.rely,
+			})
+		default:
+			// NOT NULL or DEFAULT, of one column.
+			i := slices.IndexFunc(info.colMetadatas, func(column *metadatapb.ColumnMetadata) bool { return slices.Equal(c.columns, []string{column.Name}) })
+			if i < 0 {
+				return nil, fmt.Errorf("constraint %q is on columns %q, which are not one of the table's", c.name, c.columns)
+			}
+			clause := "CONSTRAINT " + quoteBacktick(c.name) + " " + strings.TrimSpace(c.kind+" "+c.expression) + " " + deparse.ConstraintOptions(c.enabled, c.rely)
+			info.colMetadatas[i].Clauses = append(info.colMetadatas[i].Clauses, clause)
+		}
+	}
+	return layout, nil
+}
+
+// setOptions records on the constraints what the statement states of each.
+//
+// Hive states a key or a NOT NULL only while it is RELY, and a DEFAULT or a CHECK
+// only while it is enabled. What it says of one it leaves out is taken to be that
+// it is neither: enforcing a constraint the source may not enforce would refuse
+// rows the source holds.
+func (info *TableInfo) setOptions(stated []statedConstraint) error {
+	for _, s := range stated {
+		i := slices.IndexFunc(info.constraints, func(c *constraint) bool {
+			if s.name != "" {
+				return c.name == s.name
+			}
+			return c.kind == "DEFAULT" && slices.Equal(c.columns, []string{s.column})
 		})
 		if i < 0 {
-			return nil, fmt.Errorf("constraint %q of column %q is not described", s.name, s.column)
+			return fmt.Errorf("constraint %q of column %q is not described", s.name, s.column)
 		}
-		hive.Constraints[i].Clauses = []string{s.options}
+		info.constraints[i].enabled = strings.HasPrefix(s.options, "ENABLE")
+		info.constraints[i].rely = strings.HasSuffix(s.options, " RELY")
 	}
-	return hive, nil
+	return nil
+}
+
+// columnList writes the names of columns as SQL.
+func columnList(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = quoteBacktick(name)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 // systemProperties are the properties Hive manages on a view itself.

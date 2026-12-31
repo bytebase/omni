@@ -176,7 +176,7 @@ func setTableParts(table *metadatapb.TableMetadata, layout *metadatapb.TableLayo
 	if key := stmt.KeyDesc; key != nil {
 		table.Layout.KeyModel, table.Layout.KeyColumns = key.Type, key.Columns
 	}
-	table.Layout.SortColumns = stmt.OrderBy
+	table.SortingKeys = quoteBackticks(stmt.OrderBy)
 	table.Indexes = append(table.Indexes, indexes(stmt.Indexes)...)
 	return setPartitions(table, stmt.PartitionBy, text)
 }
@@ -297,7 +297,8 @@ func setMaterializedViewParts(view *metadatapb.MaterializedViewMetadata, text st
 	}
 	view.Definition = nodeText(text, stmt.Query)
 	view.Indexes = indexes(stmt.Indexes)
-	view.Layout = &metadatapb.TableLayoutMetadata{SortColumns: stmt.OrderBy, Properties: propertyMap(stmt.Properties)}
+	view.SortingKeys = quoteBackticks(stmt.OrderBy)
+	view.Layout = &metadatapb.TableLayoutMetadata{Properties: propertyMap(stmt.Properties)}
 	if by := stmt.PartitionBy; by != nil {
 		view.Layout.PartitionBy = strings.TrimSpace(strings.TrimPrefix(nodeText(text, by), "PARTITION BY"))
 	}
@@ -337,4 +338,13 @@ func refreshClause(text string) string {
 		}
 	}
 	return ""
+}
+
+// quoteBackticks quotes each name.
+func quoteBackticks(names []string) []string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = quoteBacktick(name)
+	}
+	return quoted
 }
