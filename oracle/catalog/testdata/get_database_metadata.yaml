@@ -1632,7 +1632,7 @@
                   "type": "DATE"
                 }
               ],
-              "refresh": "BUILD IMMEDIATE REFRESH COMPLETE ON DEMAND"
+              "refresh": "REFRESH COMPLETE ON DEMAND"
             }
           ]
         }

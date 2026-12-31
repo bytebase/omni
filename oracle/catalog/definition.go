@@ -1609,15 +1609,24 @@ func endStatement(text string) string {
 	return text + ";"
 }
 
-// materializedViewText is what a CREATE MATERIALIZED VIEW holds after the name.
-// It leaves out two clauses that a statement run on an empty schema cannot have:
-// REFRESH FAST, which needs a materialized view log (ORA-23413) that is not
-// synced, becomes FORCE, and ON PREBUILT TABLE goes, because the sync leaves out
-// the table under a materialized view. It also leaves out Oracle's default.
+// materializedViewText is what a CREATE MATERIALIZED VIEW holds after the name,
+// without Oracle's default refresh.
 func materializedViewText(view *metadatapb.MaterializedViewMetadata) string {
+	return materializedViewClauses(oracleanalysis.MaterializedViewParts(view))
+}
+
+// dumpedMaterializedViewText is materializedViewText without the two clauses that
+// a dump run on an empty schema cannot have: REFRESH FAST, which needs a
+// materialized view log (ORA-23413) that is not synced, becomes FORCE, and ON
+// PREBUILT TABLE goes, because the sync leaves out the table under a materialized
+// view.
+func dumpedMaterializedViewText(view *metadatapb.MaterializedViewMetadata) string {
 	refresh, query := oracleanalysis.MaterializedViewParts(view)
 	refresh = strings.TrimSpace(strings.TrimPrefix(refresh, "ON PREBUILT TABLE"))
-	refresh = strings.Replace(refresh, "REFRESH FAST", "REFRESH FORCE", 1)
+	return materializedViewClauses(strings.Replace(refresh, "REFRESH FAST", "REFRESH FORCE", 1), query)
+}
+
+func materializedViewClauses(refresh, query string) string {
 	if refresh != "" && refresh != "REFRESH FORCE ON DEMAND" {
 		refresh += " "
 	} else {
@@ -1628,7 +1637,7 @@ func materializedViewText(view *metadatapb.MaterializedViewMetadata) string {
 
 // writeMaterializedView writes a CREATE MATERIALIZED VIEW statement
 func writeMaterializedView(buf *strings.Builder, view *metadatapb.MaterializedViewMetadata) error {
-	buf.WriteString(`CREATE MATERIALIZED VIEW "` + view.Name + `" ` + endStatement(materializedViewText(view)) + "\n\n")
+	buf.WriteString(`CREATE MATERIALIZED VIEW "` + view.Name + `" ` + endStatement(dumpedMaterializedViewText(view)) + "\n\n")
 	writeTriggers(buf, view.Name, view.Triggers)
 	if err := writeDefinitionComment(buf, "MATERIALIZED VIEW", view.Name, view.Comment); err != nil {
 		return err

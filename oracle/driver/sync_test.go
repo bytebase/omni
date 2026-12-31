@@ -1141,11 +1141,11 @@ func TestMaterializedViewRefreshPrefix(t *testing.T) {
 		want          string
 	}{
 		{
-			name:          "oracle defaults omitted",
+			name:          "oracle defaults",
 			buildMode:     "IMMEDIATE",
 			refreshMethod: "FORCE",
 			refreshMode:   "DEMAND",
-			want:          "",
+			want:          "REFRESH FORCE ON DEMAND",
 		},
 		{
 			name:          "deferred build with complete refresh",
@@ -1251,7 +1251,7 @@ func TestSyncMaterializedViewRefresh(t *testing.T) {
 		}
 	}
 	want := map[string]string{
-		"DEFAULTS": "",
+		"DEFAULTS": "REFRESH FORCE ON DEMAND",
 		"FAST":     "REFRESH FAST ON COMMIT",
 		"LATER":    "BUILD DEFERRED REFRESH COMPLETE ON DEMAND",
 		"PREBUILT": "ON PREBUILT TABLE NEVER REFRESH",

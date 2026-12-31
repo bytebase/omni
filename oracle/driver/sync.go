@@ -2036,8 +2036,8 @@ func ensurePLSQLUnitCreateAndSemicolon(unit string) string {
 	return trimmed
 }
 
-// materializedViewRefresh writes when a materialized view is built and refreshed,
-// empty for Oracle's default: BUILD IMMEDIATE REFRESH FORCE ON DEMAND.
+// materializedViewRefresh writes when a materialized view is built, unless that is
+// at once, and refreshed.
 func materializedViewRefresh(buildMode, refreshMethod, refreshMode string) string {
 	build := strings.ToUpper(strings.TrimSpace(buildMode))
 	method := strings.ToUpper(strings.TrimSpace(refreshMethod))
@@ -2049,9 +2049,6 @@ func materializedViewRefresh(buildMode, refreshMethod, refreshMode string) strin
 	case "PREBUILT":
 		parts = append(parts, "ON PREBUILT TABLE")
 	default:
-		if (method == "" || method == "FORCE") && (mode == "" || mode == "DEMAND") {
-			return ""
-		}
 	}
 	if method == "NEVER" {
 		parts = append(parts, "NEVER REFRESH")

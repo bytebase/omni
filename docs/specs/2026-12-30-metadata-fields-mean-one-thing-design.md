@@ -160,8 +160,8 @@ Looking at the strings showed facts the metadata loses or a dump gets wrong. Eac
 | --- | --- | --- |
 | A trigger is disabled | PostgreSQL, Oracle | The dump creates it enabled. PostgreSQL's `pg_get_triggerdef` gives the same text either way (measured). Oracle's sync does not read `STATUS` (read) |
 | An object's new name | SQL Server: views, triggers, procedures, functions | The dump uses the old one (§3.1) |
-| `REFRESH FAST` | Oracle | Stored as `FORCE`. Step 4 stores it. The dump still writes `FORCE`, because it writes no materialized view logs |
-| `ON PREBUILT TABLE` | Oracle | Dropped. Step 4 stores it. The dump still leaves it out, because the sync does not list the table under the view |
+| `REFRESH FAST` | Oracle | Stored as `FORCE`. Step 4 stores it. The dump still writes `FORCE`, because it writes no materialized view logs. A migration writes `FAST` |
+| `ON PREBUILT TABLE` | Oracle | Dropped. Step 4 stores it. The dump still leaves it out, because the sync does not list the table under the view. A migration writes it |
 | A trigger's `WHEN` condition | Oracle | Lost: `ALL_TRIGGERS` states it apart from the header (measured on 23ai), and the sync did not read it. Step 2 does |
 
 **A trigger's state needs more than `disabled`.** PostgreSQL also has *always* and *replica only*. The proposal is one field with the values enabled, disabled, always and replica, where empty means *not recorded*. §5 says why that last one matters. SQL Server's `disabled` moves to it.

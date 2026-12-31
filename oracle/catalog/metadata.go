@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"fmt"
 	"math/big"
 	"regexp"
@@ -3097,34 +3098,42 @@ func (e *oracleMetadataExtractor) extractCreateView(n *ast.CreateViewStmt) {
 	}
 }
 
+// materializedViewRefresh writes when a materialized view is built and refreshed
+// as the sync does, with Oracle's defaults for what the statement leaves out, and
+// nothing when it states neither.
 func (e *oracleMetadataExtractor) materializedViewRefresh(n *ast.CreateViewStmt) string {
-	var parts []string
+	scheduled := n.StartWith != nil || n.Next != nil
+	if !n.OnPrebuilt && n.BuildMode == "" && !n.NeverRefresh && n.RefreshMethod == "" && n.RefreshMode == "" && !n.RefreshOnStmt && !scheduled {
+		return ""
+	}
+	var prefix string
 	if n.OnPrebuilt {
-		parts = append(parts, "ON PREBUILT TABLE")
-	} else if n.BuildMode != "" {
-		parts = append(parts, "BUILD "+strings.ToUpper(n.BuildMode))
+		prefix = "ON PREBUILT TABLE "
+	} else if strings.EqualFold(n.BuildMode, "DEFERRED") {
+		prefix = "BUILD DEFERRED "
 	}
 	if n.NeverRefresh {
-		parts = append(parts, "NEVER REFRESH")
-	} else if n.RefreshMethod != "" || n.RefreshMode != "" || n.RefreshOnStmt || n.StartWith != nil || n.Next != nil {
-		refresh := "REFRESH"
-		if n.RefreshMethod != "" {
-			refresh += " " + strings.ToUpper(n.RefreshMethod)
-		}
-		if n.RefreshOnStmt {
-			refresh += " ON STATEMENT"
-		} else if n.RefreshMode != "" {
-			refresh += " " + strings.ToUpper(n.RefreshMode)
-		}
-		if n.StartWith != nil {
-			refresh += " START WITH " + e.nodeText(n.StartWith)
-		}
-		if n.Next != nil {
-			refresh += " NEXT " + e.nodeText(n.Next)
-		}
-		parts = append(parts, refresh)
+		return prefix + "NEVER REFRESH"
 	}
-	return strings.Join(parts, " ")
+	refresh := prefix + "REFRESH"
+	if n.RefreshMethod != "" || !scheduled {
+		refresh += " " + strings.ToUpper(cmp.Or(n.RefreshMethod, "FORCE"))
+	}
+	switch {
+	case n.RefreshOnStmt:
+		refresh += " ON STATEMENT"
+	case n.RefreshMode != "":
+		refresh += " " + strings.ToUpper(n.RefreshMode)
+	case !scheduled:
+		refresh += " ON DEMAND"
+	}
+	if n.StartWith != nil {
+		refresh += " START WITH " + e.nodeText(n.StartWith)
+	}
+	if n.Next != nil {
+		refresh += " NEXT " + e.nodeText(n.Next)
+	}
+	return refresh
 }
 
 func (e *oracleMetadataExtractor) extractCreateSequence(n *ast.CreateSequenceStmt) {

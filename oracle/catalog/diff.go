@@ -928,7 +928,19 @@ func materializedViewChanged(a, b *metadatapb.MaterializedViewMetadata) bool {
 }
 
 func materializedViewNeedsRecreate(a, b *metadatapb.MaterializedViewMetadata) bool {
-	return strings.TrimSpace(materializedViewText(a)) != strings.TrimSpace(materializedViewText(b)) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a.GetIndexes()), materializedViewIndexes(b.GetIndexes()))) > 0
+	return !sameMaterializedViewText(a, b) || normalizeTriggers(a.GetTriggers()) != normalizeTriggers(b.GetTriggers()) || len(compareIndexes(materializedViewIndexes(a.GetIndexes()), materializedViewIndexes(b.GetIndexes()))) > 0
+}
+
+// sameMaterializedViewText reports whether two materialized views have the same
+// query, build and refresh. One with no refresh was stored by an older sync, which
+// kept neither FAST nor ON PREBUILT TABLE, or comes from DDL that states none, as
+// a dump's may, so those two do not count against it.
+func sameMaterializedViewText(a, b *metadatapb.MaterializedViewMetadata) bool {
+	text := materializedViewText
+	if a.GetRefresh() == "" || b.GetRefresh() == "" {
+		text = dumpedMaterializedViewText
+	}
+	return strings.TrimSpace(text(a)) == strings.TrimSpace(text(b))
 }
 
 func normalizeTriggers(triggers []*metadatapb.TriggerMetadata) string {

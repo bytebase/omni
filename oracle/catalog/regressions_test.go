@@ -1444,7 +1444,7 @@ func TestMaterializedViewKeepsRefreshPolicy(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(definition, `CREATE MATERIALIZED VIEW "MV" BUILD IMMEDIATE REFRESH COMPLETE ON COMMIT AS SELECT`) {
+	if !strings.Contains(definition, `CREATE MATERIALIZED VIEW "MV" REFRESH COMPLETE ON COMMIT AS SELECT`) {
 		t.Fatalf("refresh policy missing:\n%s", definition)
 	}
 }
