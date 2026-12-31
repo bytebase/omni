@@ -169,7 +169,15 @@ PROPERTIES (
 CREATE TABLE `commented_default` (
   `k` int NOT NULL,
   `v` varchar(20) NULL DEFAULT 'q"q' COMMENT "a \"default\"",
-  `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+  `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+  `x` varchar(40) NULL DEFAULT 'a" COMMENT "b',
+  `y` varchar(40) NULL DEFAULT "it's \"q\"",
+  `z` varchar(40) NULL DEFAULT "back\\slash",
+  `b` varchar(40) NULL DEFAULT 'it''s "b"',
+  `d` varchar(40) NULL DEFAULT "it's ""d""",
+  `n` varchar(60) NULL DEFAULT "one
+COMMENT 'Ann's table'
+two"
 ) ENGINE=OLAP
 DUPLICATE KEY(`k`)
 COMMENT "Ann's table"

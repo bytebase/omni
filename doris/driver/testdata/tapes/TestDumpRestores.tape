@@ -259,7 +259,15 @@
 | CREATE TABLE commented_default (
 | 	k INT NOT NULL,
 | 	v VARCHAR(20) DEFAULT 'q"q' COMMENT 'a "default"',
-| 	w VARCHAR(20) DEFAULT 'plain' COMMENT 'late'
+| 	w VARCHAR(20) DEFAULT 'plain' COMMENT 'late',
+| 	x VARCHAR(40) DEFAULT 'a" COMMENT "b',
+| 	y VARCHAR(40) DEFAULT "it's \"q\"",
+| 	z VARCHAR(40) DEFAULT 'back\\slash',
+| 	b VARCHAR(40) DEFAULT 'it''s "b"',
+| 	d VARCHAR(40) DEFAULT "it's ""d""",
+| 	n VARCHAR(60) DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | )
 | DUPLICATE KEY(k)
 | COMMENT "Ann's table"
@@ -1126,6 +1134,128 @@
 |
 : bytes
 | late
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
 : bytes
 |
 < row
@@ -2462,7 +2592,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT 'Ann's table'
@@ -3980,6 +4118,158 @@
 | false
 : bytes
 | plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
 : bytes
 | NONE
 : bytes
@@ -5752,6 +6042,128 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -7084,7 +7496,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT 'Ann's table'
@@ -8602,6 +9022,158 @@
 | false
 : bytes
 | plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
 : bytes
 | NONE
 : bytes
@@ -9731,7 +10303,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT 'Ann's table'
@@ -10545,7 +11125,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT 'q"q' COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT 'a" COMMENT "b',
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT 'it''s "b"',
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT "Ann's table"
@@ -11857,6 +12445,128 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -13189,7 +13899,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT 'Ann's table'
@@ -14707,6 +15425,158 @@
 | false
 : bytes
 | plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
 : bytes
 | NONE
 : bytes
@@ -16479,6 +17349,128 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -17811,7 +18803,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT 'Ann's table'
@@ -19337,6 +20337,158 @@
 |
 : bytes
 |
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
 > query
 | DESC `omni_dump_roundtrip`.`default_lists` ALL
 < result
@@ -20458,7 +21610,15 @@
 | CREATE TABLE `commented_default` (
 |   `k` int NOT NULL,
 |   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
-|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late"
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
 | ) ENGINE=OLAP
 | DUPLICATE KEY(`k`)
 | COMMENT 'Ann's table'
