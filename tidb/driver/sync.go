@@ -367,7 +367,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if err := viewRows.Scan(&view.Name, &view.Definition, &securityType, &checkOption); err != nil {
 			return nil, err
 		}
-		if securityType != "" && !strings.EqualFold(securityType, "NONE") {
+		if securityType != "" && !strings.EqualFold(securityType, "NONE") && !strings.EqualFold(securityType, "DEFINER") {
 			view.SqlSecurity = strings.ToUpper(securityType)
 		}
 		// TiDB's view model has no NONE for CHECK_OPTION and reports CASCADED
@@ -1101,7 +1101,8 @@ func extractTTLParts(val string) (string, string, bool) {
 	return "", "", false
 }
 
-// viewOptions reads the options a SHOW CREATE VIEW statement states.
+// viewOptions reads the options a SHOW CREATE VIEW statement states, but for
+// the defaults of the first two.
 func viewOptions(createView string) (algorithm, sqlSecurity, checkOption string) {
 	list, err := tidbparser.Parse(createView)
 	if err != nil || list == nil || len(list.Items) != 1 {
@@ -1111,11 +1112,14 @@ func viewOptions(createView string) (algorithm, sqlSecurity, checkOption string)
 	if !ok {
 		return "", "", ""
 	}
-	algorithm = strings.ToUpper(stmt.Algorithm)
-	if algorithm == "" {
-		algorithm = "UNDEFINED"
+	algorithm, sqlSecurity = strings.ToUpper(stmt.Algorithm), strings.ToUpper(stmt.SqlSecurity)
+	if algorithm == "UNDEFINED" {
+		algorithm = ""
 	}
-	return algorithm, strings.ToUpper(stmt.SqlSecurity), strings.ToUpper(stmt.CheckOption)
+	if sqlSecurity == "DEFINER" {
+		sqlSecurity = ""
+	}
+	return algorithm, sqlSecurity, strings.ToUpper(stmt.CheckOption)
 }
 
 func stripViewCheckOptionSuffix(def string) string {

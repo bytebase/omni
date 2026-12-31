@@ -902,6 +902,13 @@ func parseShowCreateView(createView string) (def, algorithm, sqlSecurity, checkO
 		if stmt, ok := list.Items[0].(*mysqlast.CreateViewStmt); ok {
 			algorithm = strings.ToUpper(stmt.Algorithm)
 			sqlSecurity = strings.ToUpper(stmt.SqlSecurity)
+			// The server states its defaults too.
+			if algorithm == "UNDEFINED" {
+				algorithm = ""
+			}
+			if sqlSecurity == "DEFINER" {
+				sqlSecurity = ""
+			}
 			checkOption = strings.ToUpper(stmt.CheckOption)
 			if def != "" && checkOption != "" {
 				def = stripViewCheckOptionSuffix(def)

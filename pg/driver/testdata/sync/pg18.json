@@ -1781,6 +1781,38 @@
           "checkOption":  "CASCADED"
         },
         {
+          "name":  "guarded_tickets",
+          "definition":  " SELECT id,\n    note\n   FROM app.ticket\n  WHERE (id > 0);",
+          "dependencyColumns":  [
+            {
+              "schema":  "app",
+              "table":  "ticket",
+              "column":  "id"
+            },
+            {
+              "schema":  "app",
+              "table":  "ticket",
+              "column":  "note"
+            }
+          ],
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer"
+            },
+            {
+              "name":  "note",
+              "position":  2,
+              "nullable":  true,
+              "type":  "text"
+            }
+          ],
+          "checkOption":  "CASCADED",
+          "securityBarrier":  true
+        },
+        {
           "name":  "happy_customer",
           "definition":  " SELECT c.id,\n    c.name,\n    o.total\n   FROM (app.customer c\n     JOIN app.orders o ON ((o.customer_id = c.id)))\n  WHERE (c.mood = 'happy'::app.mood);",
           "comment":  "happy ones",

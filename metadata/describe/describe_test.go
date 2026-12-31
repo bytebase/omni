@@ -545,12 +545,12 @@ func TestWritesThePartsOfAnEngineWithoutARenderer(t *testing.T) {
 			Indexes: []*metadata.IndexMetadata{{Name: "g", Type: "NGRAMBF", Expressions: []string{"v"}, Properties: map[string]string{"gram_num": "4"}}},
 			Layout:  &metadata.TableLayoutMetadata{KeyModel: "AGGREGATE", KeyColumns: []string{"k"}},
 		}},
-		Views:             []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1", SqlSecurity: "INVOKER"}},
+		Views:             []*metadata.ViewMetadata{{Name: "v", Definition: "SELECT 1", SqlSecurity: "INVOKER", SecurityBarrier: true}},
 		MaterializedViews: []*metadata.MaterializedViewMetadata{{Name: "mv", Definition: "SELECT 1", Refresh: "ASYNC"}},
 	}}})
 
 	require.Equal(t, "TABLE totals (\n  v bigint AGGREGATION: SUM\n)\n\nKEY MODEL: AGGREGATE\nKEY COLUMNS: k\n\nINDEX g USING NGRAMBF (v) PROPERTIES: 'gram_num'='4'", text[".totals"])
-	require.Equal(t, "VIEW v AS\nSELECT 1\n\nSQL SECURITY: INVOKER", text[".v"])
+	require.Equal(t, "VIEW v AS\nSELECT 1\n\nSQL SECURITY: INVOKER\nSECURITY BARRIER", text[".v"])
 	require.Equal(t, "MATERIALIZED VIEW mv AS\nSELECT 1\n\nREFRESH: ASYNC", text[".mv"])
 }
 

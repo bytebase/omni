@@ -83,8 +83,8 @@ func (c *Catalog) DatabaseMetadata(dbName string) *metadata.DatabaseSchemaMetada
 			// with that database's qualifier left out.
 			Definition:  v.bodyInSession(db.Name),
 			Columns:     c.viewColumnsToProto(db, v),
-			Algorithm:   v.Algorithm,
-			SqlSecurity: v.SqlSecurity,
+			Algorithm:   unlessDefault(v.Algorithm, "UNDEFINED"),
+			SqlSecurity: unlessDefault(v.SqlSecurity, "DEFINER"),
 			CheckOption: v.CheckOption,
 			SkipDump:    v.SkipDump,
 		})
@@ -3409,4 +3409,13 @@ func bitwiseBinaryStringType(c *Catalog, db *Database, q *Query, e *OpExprQ) *Re
 		}
 	}
 	return nil
+}
+
+// unlessDefault returns value, or "" where it is what the server takes when a
+// statement leaves it out, as the sync stores it.
+func unlessDefault(value, byDefault string) string {
+	if strings.EqualFold(value, byDefault) {
+		return ""
+	}
+	return value
 }

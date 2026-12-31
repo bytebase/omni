@@ -808,9 +808,7 @@
                   "character_set": "utf8mb4",
                   "collation": "utf8mb4_0900_ai_ci"
                 }
-              ],
-              "algorithm": "UNDEFINED",
-              "sql_security": "DEFINER"
+              ]
             },
             {
               "name": "high_earners",
@@ -835,9 +833,7 @@
                   "nullable": true,
                   "type": "decimal(10,2)"
                 }
-              ],
-              "algorithm": "UNDEFINED",
-              "sql_security": "DEFINER"
+              ]
             }
           ]
         }

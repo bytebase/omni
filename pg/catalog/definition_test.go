@@ -1515,6 +1515,30 @@ func TestDatabaseDefinitionViewColumnCommentsAndCheckOption(t *testing.T) {
 	assert.Contains(t, sdl, "  WITH LOCAL CHECK OPTION")
 }
 
+func TestViewSecurityOptions(t *testing.T) {
+	const head = `CREATE VIEW "public"."v" WITH (security_barrier='true', security_invoker='true') AS `
+	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
+		Name:   "public",
+		Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer"}}}},
+		Views: []*metadatapb.ViewMetadata{{
+			Name: "v", Definition: " SELECT id\n   FROM t;", SqlSecurity: "INVOKER", SecurityBarrier: true, CheckOption: "LOCAL",
+		}},
+	}}}
+	for _, sdl := range []bool{false, true} {
+		result, err := DatabaseDefinition(metadata, DefinitionOptions{SDLFormat: sdl})
+		require.NoError(t, err)
+		assert.Contains(t, result, head)
+	}
+
+	c := New()
+	_, err := c.LoadMetadata(t.Context(), metadata, LoadMetadataOptions{})
+	require.NoError(t, err)
+	view := relationToViewProto(c, c.GetRelation("public", "v"))
+	assert.Equal(t, "INVOKER", view.GetSqlSecurity())
+	assert.True(t, view.GetSecurityBarrier())
+	assert.Equal(t, "LOCAL", view.GetCheckOption())
+}
+
 func TestDatabaseDefinitionKeepsOpclassSchema(t *testing.T) {
 	metadata := &metadatapb.DatabaseSchemaMetadata{Schemas: []*metadatapb.SchemaMetadata{{
 		Name: "public",

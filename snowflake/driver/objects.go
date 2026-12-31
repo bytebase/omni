@@ -571,7 +571,6 @@ func (s *databaseSync) readMaterializedViews(ctx context.Context) error {
 			continue
 		}
 		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Comment: r["comment"], Columns: s.columns[r.key()], Snowflake: &metadatapb.SnowflakeMetadata{}}
-		view.DependencyColumns = dependencyColumns(r.key(), view.Columns)
 		if r["is_secure"] == "true" {
 			view.Snowflake.Kind = "SECURE"
 		}

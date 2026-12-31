@@ -242,7 +242,7 @@ func TestWriteViewSDLPretty(t *testing.T) {
 
 	var buf strings.Builder
 	require.NoError(t, writeViewSDL(&buf, db, &metadata.ViewMetadata{Name: "film_list", Definition: def}))
-	want := "CREATE OR REPLACE VIEW `film_list` AS\n" + strings.TrimRight(string(golden), "\n") + ";\n\n"
+	want := "CREATE OR REPLACE ALGORITHM=UNDEFINED SQL SECURITY DEFINER VIEW `film_list` AS\n" + strings.TrimRight(string(golden), "\n") + ";\n\n"
 	require.Equal(t, want, buf.String())
 }
 

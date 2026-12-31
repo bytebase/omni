@@ -373,6 +373,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -3749,6 +3750,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -9439,7 +9502,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -9454,6 +9519,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
 : int64 4294967835
 : string
@@ -9467,8 +9534,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
 : int64 4294967836
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294967837
 : string
 | app
 : string
@@ -9483,8 +9568,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294967837
+: int64 4294967838
 : string
 | app
 : string
@@ -9497,8 +9584,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294967838
+: int64 4294967839
 : string
 | app
 : string
@@ -9508,8 +9597,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967839
+: int64 4294967840
 : string
 | app
 : string
@@ -9519,8 +9610,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967840
+: int64 4294967841
 : string
 | public
 : string
@@ -9530,8 +9623,10 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967841
+: int64 4294967842
 : string
 | r13
 : string
@@ -9544,8 +9639,10 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967842
+: int64 4294967843
 : string
 | r14
 : string
@@ -9556,8 +9653,10 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967843
+: int64 4294967844
 : string
 | r14
 : string
@@ -9576,8 +9675,10 @@
 |   ORDER BY t.ord;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294967844
+: int64 4294967845
 : string
 | r15
 : string
@@ -9587,6 +9688,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool true
+: bool false
 > query
 |
 | 		SELECT
@@ -9652,7 +9755,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294967845
+: int64 4294967846
 : string
 | app
 : string
@@ -9718,6 +9821,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -10373,12 +10498,6 @@
 : int64 4294967733
 : int64 0
 < row
-: int64 4294967846
-: int64 0
-< row
-: int64 4294967846
-: int64 0
-< row
 : int64 4294967847
 : int64 0
 < row
@@ -10397,9 +10516,6 @@
 : int64 4294967849
 : int64 0
 < row
-: int64 4294967849
-: int64 0
-< row
 : int64 4294967850
 : int64 0
 < row
@@ -10407,6 +10523,15 @@
 : int64 0
 < row
 : int64 4294967850
+: int64 0
+< row
+: int64 4294967851
+: int64 0
+< row
+: int64 4294967851
+: int64 0
+< row
+: int64 4294967851
 : int64 0
 < row
 : int64 4294967760
@@ -10421,12 +10546,6 @@
 : int64 4294967769
 : int64 0
 < row
-: int64 4294967851
-: int64 0
-< row
-: int64 4294967851
-: int64 0
-< row
 : int64 4294967852
 : int64 0
 < row
@@ -10445,9 +10564,6 @@
 : int64 4294967854
 : int64 0
 < row
-: int64 4294967854
-: int64 0
-< row
 : int64 4294967855
 : int64 0
 < row
@@ -10455,6 +10571,15 @@
 : int64 0
 < row
 : int64 4294967855
+: int64 0
+< row
+: int64 4294967856
+: int64 0
+< row
+: int64 4294967856
+: int64 0
+< row
+: int64 4294967856
 : int64 0
 > query
 |
@@ -10493,7 +10618,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967856
+: int64 4294967857
 : string
 | app
 : string
@@ -10510,7 +10635,7 @@
 : string
 | adds integers
 < row
-: int64 4294967857
+: int64 4294967858
 : string
 | app
 : string
@@ -10526,7 +10651,7 @@
 |
 : null
 < row
-: int64 4294967858
+: int64 4294967859
 : string
 | app
 : string
@@ -10542,7 +10667,7 @@
 |
 : null
 < row
-: int64 4294967859
+: int64 4294967860
 : string
 | app
 : string
@@ -10558,7 +10683,7 @@
 |
 : null
 < row
-: int64 4294967860
+: int64 4294967861
 : string
 | app
 : string
@@ -10575,7 +10700,7 @@
 |
 : null
 < row
-: int64 4294967861
+: int64 4294967862
 : string
 | app
 : string
@@ -10594,7 +10719,7 @@
 |
 : null
 < row
-: int64 4294967862
+: int64 4294967863
 : string
 | app
 : string
@@ -10612,7 +10737,7 @@
 |
 : null
 < row
-: int64 4294967863
+: int64 4294967864
 : string
 | app
 : string
@@ -10632,7 +10757,7 @@
 |
 : null
 < row
-: int64 4294967864
+: int64 4294967865
 : string
 | audit
 : string
@@ -15372,7 +15497,7 @@
 |
 : null
 < row
-: int64 4294967865
+: int64 4294967866
 : string
 | r13
 : string
@@ -15387,7 +15512,7 @@
 |
 : null
 < row
-: int64 4294967866
+: int64 4294967867
 : string
 | r14
 : string
@@ -15405,7 +15530,7 @@
 |
 : null
 < row
-: int64 4294967867
+: int64 4294967868
 : string
 | r14
 : string
@@ -15419,7 +15544,7 @@
 |
 : null
 < row
-: int64 4294967868
+: int64 4294967869
 : string
 | r14
 : string
@@ -15949,35 +16074,35 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294967869
+: int64 4294967870
 : int64 4294967809
 : int64 31
 < row
-: int64 4294967870
+: int64 4294967871
 : int64 4294967809
 : int64 1
 < row
-: int64 4294967871
+: int64 4294967872
 : int64 4294967809
 : int64 2
 < row
-: int64 4294967872
+: int64 4294967873
 : int64 4294967816
 : int64 1
 < row
-: int64 4294967873
+: int64 4294967874
 : int64 4294967825
 : int64 1
 < row
-: int64 4294967874
+: int64 4294967875
 : int64 4294967824
 : int64 2
 < row
-: int64 4294967875
+: int64 4294967876
 : int64 4294967821
 : int64 2
 < row
-: int64 4294967876
+: int64 4294967877
 : int64 4294967823
 : int64 1
 > query
@@ -16018,7 +16143,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294967877
+: int64 4294967878
 : string
 | app
 : string
@@ -16036,7 +16161,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294967871
+: int64 4294967872
 : string
 | app
 : string
@@ -16053,7 +16178,7 @@
 : null
 : bool false
 < row
-: int64 4294967870
+: int64 4294967871
 : string
 | app
 : string
@@ -16070,7 +16195,7 @@
 : null
 : bool false
 < row
-: int64 4294967872
+: int64 4294967873
 : string
 | app
 : string
@@ -16087,7 +16212,7 @@
 : null
 : bool false
 < row
-: int64 4294967869
+: int64 4294967870
 : string
 | app
 : string
@@ -16104,7 +16229,7 @@
 : null
 : bool false
 < row
-: int64 4294967878
+: int64 4294967879
 : string
 | app
 : string
@@ -16121,7 +16246,7 @@
 : null
 : bool false
 < row
-: int64 4294967875
+: int64 4294967876
 : string
 | app
 : string
@@ -16138,7 +16263,7 @@
 : null
 : bool false
 < row
-: int64 4294967876
+: int64 4294967877
 : string
 | app
 : string
@@ -16155,7 +16280,7 @@
 : null
 : bool false
 < row
-: int64 4294967879
+: int64 4294967880
 : string
 | audit
 : string
@@ -16172,7 +16297,7 @@
 : null
 : bool false
 < row
-: int64 4294967874
+: int64 4294967875
 : string
 | audit
 : string
@@ -16189,7 +16314,7 @@
 : null
 : bool true
 < row
-: int64 4294967873
+: int64 4294967874
 : string
 | public
 : string
@@ -16206,7 +16331,7 @@
 : null
 : bool false
 < row
-: int64 4294967880
+: int64 4294967881
 : string
 | r15
 : string
@@ -16303,7 +16428,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -16313,7 +16438,7 @@
 : string
 | how it feels
 < row
-: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -16323,7 +16448,7 @@
 : string
 | how it feels
 < row
-: int64 4294967881
+: int64 4294967882
 : string
 | app
 : string
@@ -16333,7 +16458,7 @@
 : string
 | how it feels
 < row
-: int64 4294967882
+: int64 4294967883
 : string
 | public
 : string
@@ -16385,8 +16510,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294967883
 : int64 4294967884
+: int64 4294967885
 : string
 | app
 : string
@@ -16402,8 +16527,8 @@
 : string
 | street line
 < row
-: int64 4294967883
 : int64 4294967884
+: int64 4294967885
 : string
 | app
 : string
@@ -16417,8 +16542,8 @@
 : null
 : null
 < row
-: int64 4294967883
 : int64 4294967884
+: int64 4294967885
 : string
 | app
 : string
@@ -16432,8 +16557,8 @@
 : null
 : null
 < row
-: int64 4294967885
 : int64 4294967886
+: int64 4294967887
 : string
 | app
 : string
@@ -16446,8 +16571,8 @@
 : null
 : null
 < row
-: int64 4294967885
 : int64 4294967886
+: int64 4294967887
 : string
 | app
 : string
@@ -16460,8 +16585,8 @@
 : null
 : null
 < row
-: int64 4294967887
 : int64 4294967888
+: int64 4294967889
 : string
 | app
 : string
@@ -16474,8 +16599,8 @@
 : null
 : null
 < row
-: int64 4294967889
 : int64 4294967890
+: int64 4294967891
 : string
 | app
 : string
@@ -16518,7 +16643,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967891
+: int64 4294967892
 : string
 | app
 : string
@@ -16570,7 +16695,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967892
+: int64 4294967893
 : string
 | app
 : string
@@ -16585,7 +16710,7 @@
 | app.float_multirange
 : null
 < row
-: int64 4294967893
+: int64 4294967894
 : string
 | r14
 : string
@@ -16715,7 +16840,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294967894
+: int64 4294967895
 : string
 | app
 : string
@@ -16729,7 +16854,7 @@
 : string
 |
 < row
-: int64 4294967895
+: int64 4294967896
 : string
 | app
 : string
@@ -16744,7 +16869,7 @@
 : string
 | short code
 < row
-: int64 4294967896
+: int64 4294967897
 : string
 | app
 : string
@@ -16758,7 +16883,7 @@
 : string
 |
 < row
-: int64 4294967897
+: int64 4294967898
 : string
 | app
 : string
@@ -16772,7 +16897,7 @@
 : string
 |
 < row
-: int64 4294967898
+: int64 4294967899
 : string
 | app
 : string
@@ -16786,7 +16911,7 @@
 : string
 |
 < row
-: int64 4294967899
+: int64 4294967900
 : string
 | app
 : string
@@ -16800,7 +16925,7 @@
 : string
 |
 < row
-: int64 4294967900
+: int64 4294967901
 : string
 | app
 : string
@@ -16838,7 +16963,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294967901
+: int64 4294967902
 : string
 | corpus_ddl
 : string
@@ -16854,7 +16979,7 @@
 : string
 | logs DDL
 < row
-: int64 4294967902
+: int64 4294967903
 : string
 | corpus_drop
 : string
@@ -17569,6 +17694,13 @@
 | COMMENT ON MATERIALIZED VIEW "app"."order_totals" IS 'per customer';
 |
 | COMMENT ON COLUMN "app"."order_totals"."total" IS 'summed';
+|
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS 
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
 |
 | CREATE VIEW "app"."open_tickets" AS 
 |  SELECT ticket.id,
@@ -18460,6 +18592,28 @@
 |   WITH CASCADED CHECK OPTION;
 |
 | CREATE TRIGGER names_insert INSTEAD OF INSERT ON app.customer_names FOR EACH ROW EXECUTE FUNCTION app.names_insert();
+|
+|
+< ok 0 -
+> exec
+| ROLLBACK
+< ok 0 -
+> exec
+| BEGIN
+< ok 0 -
+> exec
+| DROP VIEW "app"."guarded_tickets" CASCADE
+< ok 0 -
+> exec
+| SAVEPOINT dropped
+< ok 0 -
+> exec
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS 
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
 |
 |
 < ok 0 -
@@ -19902,7 +20056,7 @@
 |
 | ALTER TABLE ONLY "r15"."parent" ADD CONSTRAINT "parent_tenant_id_key" UNIQUE (tenant, id);
 |
-| CREATE VIEW "r15"."invoker" AS 
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS 
 |  SELECT keys.a
 |    FROM r15.keys;
 |
@@ -20115,7 +20269,7 @@
 > exec
 |
 |
-| CREATE VIEW "r15"."invoker" AS 
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS 
 |  SELECT keys.a
 |    FROM r15.keys;
 < ok 0 -
@@ -20286,7 +20440,7 @@
 | SAVEPOINT dropped
 < ok 0 -
 > exec
-| CREATE VIEW "r15"."invoker" AS 
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS 
 |  SELECT keys.a
 |    FROM r15.keys;
 |
@@ -22452,7 +22606,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294967903
+: int64 4294967904
 : string
 | app
 : string
@@ -22467,7 +22621,7 @@
 : string
 | standard public schema
 < row
-: int64 4294967904
+: int64 4294967905
 : string
 | r14
 : string
@@ -22896,7 +23050,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -22911,6 +23067,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -22971,12 +23129,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967905
-: int64 0
-< row
-: int64 4294967905
-: int64 0
-< row
 : int64 4294967906
 : int64 0
 < row
@@ -22995,9 +23147,6 @@
 : int64 4294967908
 : int64 0
 < row
-: int64 4294967908
-: int64 0
-< row
 : int64 4294967909
 : int64 0
 < row
@@ -23005,6 +23154,9 @@
 : int64 0
 < row
 : int64 4294967909
+: int64 0
+< row
+: int64 4294967910
 : int64 0
 < row
 : int64 4294967910
@@ -23031,9 +23183,6 @@
 : int64 4294967913
 : int64 0
 < row
-: int64 4294967913
-: int64 0
-< row
 : int64 4294967914
 : int64 0
 < row
@@ -23041,6 +23190,15 @@
 : int64 0
 < row
 : int64 4294967914
+: int64 0
+< row
+: int64 4294967915
+: int64 0
+< row
+: int64 4294967915
+: int64 0
+< row
+: int64 4294967915
 : int64 0
 > query
 |
@@ -23245,7 +23403,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967915
+: int64 4294967916
 : string
 | app
 : string
@@ -23297,7 +23455,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294967916
+: int64 4294967917
 : string
 | app
 : string
@@ -23312,7 +23470,7 @@
 | app.float_multirange
 : null
 < row
-: int64 4294967917
+: int64 4294967918
 : string
 | r14
 : string
@@ -24047,21 +24205,21 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968800
+: int64 4294968802
 : string
 | Mixed
 : string
 | postgres
 : null
 < row
-: int64 4294968801
+: int64 4294968803
 : string
 | app
 : string
 | postgres
 : null
 < row
-: int64 4294968802
+: int64 4294968804
 : string
 | bbdataarchive
 : string
@@ -25463,7 +25621,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968803
+: int64 4294968805
 : string
 | Mixed
 : string
@@ -25480,7 +25638,7 @@
 : string
 | []
 < row
-: int64 4294968804
+: int64 4294968806
 : string
 | app
 : string
@@ -25497,7 +25655,7 @@
 : string
 | []
 < row
-: int64 4294968805
+: int64 4294968807
 : string
 | app
 : string
@@ -25514,7 +25672,7 @@
 : string
 | []
 < row
-: int64 4294968806
+: int64 4294968808
 : string
 | public
 : string
@@ -25531,7 +25689,7 @@
 : string
 | []
 < row
-: int64 4294968807
+: int64 4294968809
 : string
 | public
 : string
@@ -25548,7 +25706,7 @@
 : string
 | []
 < row
-: int64 4294968808
+: int64 4294968810
 : string
 | public
 : string
@@ -25565,7 +25723,7 @@
 : string
 | []
 < row
-: int64 4294968809
+: int64 4294968811
 : string
 | public
 : string
@@ -25660,7 +25818,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -25675,6 +25835,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -25789,8 +25951,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968810
-: int64 4294968807
+: int64 4294968812
+: int64 4294968809
 : int64 1
 > query
 |
@@ -25830,7 +25992,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968810
+: int64 4294968812
 : string
 | public
 : string
@@ -27580,6 +27742,13 @@
 |
 | COMMENT ON COLUMN "app"."order_totals"."total" IS 'summed';
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS 
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
+|
 | CREATE VIEW "app"."open_tickets" AS 
 |  SELECT ticket.id,
 |     ticket.note
@@ -27603,7 +27772,7 @@
 |     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans;
 |
-| CREATE VIEW "r15"."invoker" AS 
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS 
 |  SELECT keys.a
 |    FROM r15.keys;
 |
@@ -29318,6 +29487,16 @@
 > exec
 |
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS 
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
+< ok 0 -
+> exec
+|
+|
 | CREATE VIEW "app"."open_tickets" AS 
 |  SELECT ticket.id,
 |     ticket.note
@@ -29353,7 +29532,7 @@
 > exec
 |
 |
-| CREATE VIEW "r15"."invoker" AS 
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS 
 |  SELECT keys.a
 |    FROM r15.keys;
 < ok 0 -
@@ -30023,6 +30202,12 @@
 |    FROM app.customer
 |   WITH CASCADED CHECK OPTION;
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
+|
 | CREATE VIEW "app"."happy_customer" AS SELECT c.id,
 |     c.name,
 |     o.total
@@ -30293,7 +30478,7 @@
 | );
 |
 |
-| CREATE VIEW "r15"."invoker" AS SELECT keys.a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS SELECT keys.a
 |    FROM r15.keys;
 |
 | CREATE UNLOGGED SEQUENCE "r15"."useq" AS bigint START WITH 1 INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 NO CYCLE CACHE 1;
@@ -31174,6 +31359,15 @@
 > exec
 |
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
+< ok 0 -
+> exec
+|
+|
 | CREATE VIEW "app"."happy_customer" AS SELECT c.id,
 |     c.name,
 |     o.total
@@ -31619,7 +31813,7 @@
 |
 |
 |
-| CREATE VIEW "r15"."invoker" AS SELECT keys.a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS SELECT keys.a
 |    FROM r15.keys;
 < ok 0 -
 > exec
@@ -32478,6 +32672,12 @@
 |    FROM app.customer
 |   WITH CASCADED CHECK OPTION;
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
+|
 | CREATE VIEW "app"."happy_customer" AS SELECT c.id,
 |     c.name,
 |     o.total
@@ -32714,7 +32914,7 @@
 |     "amount" numeric(5,2046)
 | );
 |
-| CREATE VIEW "r15"."invoker" AS SELECT keys.a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS SELECT keys.a
 |    FROM r15.keys;
 |
 | CREATE EVENT TRIGGER "corpus_ddl" ON ddl_command_end
@@ -33562,6 +33762,15 @@
 > exec
 |
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0)
+|   WITH CASCADED CHECK OPTION;
+< ok 0 -
+> exec
+|
+|
 | CREATE VIEW "app"."happy_customer" AS SELECT c.id,
 |     c.name,
 |     o.total
@@ -33939,7 +34148,7 @@
 > exec
 |
 |
-| CREATE VIEW "r15"."invoker" AS SELECT keys.a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker='true') AS SELECT keys.a
 |    FROM r15.keys;
 < ok 0 -
 > exec
@@ -34244,7 +34453,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968617
+: int64 4294968619
 : string
 | mig
 : string
@@ -34671,7 +34880,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968618
+: int64 4294968620
 : string
 | mig
 : string
@@ -34730,7 +34939,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -34745,6 +34956,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -34931,7 +35144,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968619
+: int64 4294968621
 : string
 | mig
 : string
@@ -34940,7 +35153,7 @@
 | a0
 : null
 < row
-: int64 4294968619
+: int64 4294968621
 : string
 | mig
 : string
@@ -34949,7 +35162,7 @@
 | a
 : null
 < row
-: int64 4294968619
+: int64 4294968621
 : string
 | mig
 : string
@@ -34958,7 +35171,7 @@
 | a1
 : null
 < row
-: int64 4294968619
+: int64 4294968621
 : string
 | mig
 : string
@@ -34967,7 +35180,7 @@
 | b
 : null
 < row
-: int64 4294968619
+: int64 4294968621
 : string
 | mig
 : string
@@ -35486,7 +35699,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968620
+: int64 4294968622
 : string
 | mig
 : string
@@ -35913,7 +36126,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968621
+: int64 4294968623
 : string
 | mig
 : string
@@ -35972,7 +36185,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -35987,6 +36202,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -36173,7 +36390,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968622
+: int64 4294968624
 : string
 | mig
 : string
@@ -36182,7 +36399,7 @@
 | a
 : null
 < row
-: int64 4294968622
+: int64 4294968624
 : string
 | mig
 : string
@@ -36735,7 +36952,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968629
+: int64 4294968631
 : string
 | mig
 : string
@@ -37162,7 +37379,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968630
+: int64 4294968632
 : string
 | mig
 : string
@@ -37221,7 +37438,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -37236,6 +37455,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -37422,7 +37643,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968631
+: int64 4294968633
 : string
 | mig
 : string
@@ -37431,7 +37652,7 @@
 | a0
 : null
 < row
-: int64 4294968631
+: int64 4294968633
 : string
 | mig
 : string
@@ -37440,7 +37661,7 @@
 | a
 : null
 < row
-: int64 4294968631
+: int64 4294968633
 : string
 | mig
 : string
@@ -37449,7 +37670,7 @@
 | a1
 : null
 < row
-: int64 4294968631
+: int64 4294968633
 : string
 | mig
 : string
@@ -37458,7 +37679,7 @@
 | b
 : null
 < row
-: int64 4294968631
+: int64 4294968633
 : string
 | mig
 : string
@@ -37993,7 +38214,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968623
+: int64 4294968625
 : string
 | mig
 : string
@@ -38420,7 +38641,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968624
+: int64 4294968626
 : string
 | mig
 : string
@@ -38479,7 +38700,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -38494,6 +38717,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -38680,7 +38905,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968625
+: int64 4294968627
 : string
 | mig
 : string
@@ -38689,7 +38914,7 @@
 | a0
 : null
 < row
-: int64 4294968625
+: int64 4294968627
 : string
 | mig
 : string
@@ -38698,7 +38923,7 @@
 | a
 : null
 < row
-: int64 4294968625
+: int64 4294968627
 : string
 | mig
 : string
@@ -38707,7 +38932,7 @@
 | a1
 : null
 < row
-: int64 4294968625
+: int64 4294968627
 : string
 | mig
 : string
@@ -38716,7 +38941,7 @@
 | b
 : null
 < row
-: int64 4294968625
+: int64 4294968627
 : string
 | mig
 : string
@@ -39260,7 +39485,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968626
+: int64 4294968628
 : string
 | mig
 : string
@@ -39687,7 +39912,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968627
+: int64 4294968629
 : string
 | mig
 : string
@@ -39746,7 +39971,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -39761,6 +39988,8 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 > query
 |
 | 		SELECT
@@ -39947,7 +40176,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968628
+: int64 4294968630
 : string
 | mig
 : string
@@ -39956,7 +40185,7 @@
 | a0
 : null
 < row
-: int64 4294968628
+: int64 4294968630
 : string
 | mig
 : string
@@ -39965,7 +40194,7 @@
 | a
 : null
 < row
-: int64 4294968628
+: int64 4294968630
 : string
 | mig
 : string
@@ -39974,7 +40203,7 @@
 | a1
 : null
 < row
-: int64 4294968628
+: int64 4294968630
 : string
 | mig
 : string
@@ -39983,7 +40212,7 @@
 | b
 : null
 < row
-: int64 4294968628
+: int64 4294968630
 : string
 | mig
 : string
@@ -40428,7 +40657,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968521
+: int64 4294968523
 : string
 | mig
 : string
@@ -41937,7 +42166,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968522
+: int64 4294968524
 : string
 | mig
 : string
@@ -41949,7 +42178,7 @@
 : bool false
 : null
 < row
-: int64 4294968523
+: int64 4294968525
 : string
 | mig
 : string
@@ -42200,7 +42429,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968524
+: int64 4294968526
 : string
 | mig
 : string
@@ -42217,7 +42446,7 @@
 : string
 | []
 < row
-: int64 4294968525
+: int64 4294968527
 : string
 | mig
 : string
@@ -42234,7 +42463,7 @@
 : string
 | []
 < row
-: int64 4294968526
+: int64 4294968528
 : string
 | mig
 : string
@@ -42251,7 +42480,7 @@
 : string
 | []
 < row
-: int64 4294968527
+: int64 4294968529
 : string
 | mig
 : string
@@ -42268,7 +42497,7 @@
 : string
 | []
 < row
-: int64 4294968528
+: int64 4294968530
 : string
 | mig
 : string
@@ -42285,7 +42514,7 @@
 : string
 | []
 < row
-: int64 4294968529
+: int64 4294968531
 : string
 | mig
 : string
@@ -42302,7 +42531,7 @@
 : string
 | []
 < row
-: int64 4294968530
+: int64 4294968532
 : string
 | mig
 : string
@@ -42319,7 +42548,7 @@
 : string
 | []
 < row
-: int64 4294968531
+: int64 4294968533
 : string
 | mig
 : string
@@ -42336,7 +42565,7 @@
 : string
 | []
 < row
-: int64 4294968532
+: int64 4294968534
 : string
 | mig
 : string
@@ -42353,7 +42582,7 @@
 : string
 | []
 < row
-: int64 4294968533
+: int64 4294968535
 : string
 | mig
 : string
@@ -42370,7 +42599,7 @@
 : string
 | []
 < row
-: int64 4294968534
+: int64 4294968536
 : string
 | mig
 : string
@@ -42387,7 +42616,7 @@
 : string
 | []
 < row
-: int64 4294968535
+: int64 4294968537
 : string
 | mig
 : string
@@ -42404,7 +42633,7 @@
 : string
 | []
 < row
-: int64 4294968536
+: int64 4294968538
 : string
 | mig
 : string
@@ -42421,7 +42650,7 @@
 : string
 | []
 < row
-: int64 4294968537
+: int64 4294968539
 : string
 | mig
 : string
@@ -42516,7 +42745,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -42531,8 +42762,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968538
+: int64 4294968540
 : string
 | mig
 : string
@@ -42544,6 +42777,8 @@
 |    FROM mig.t;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -42585,7 +42820,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968539
+: int64 4294968541
 : string
 | mig
 : string
@@ -42738,7 +42973,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968540
+: int64 4294968542
 : string
 | mig
 : string
@@ -42753,7 +42988,7 @@
 |
 : null
 < row
-: int64 4294968541
+: int64 4294968543
 : string
 | mig
 : string
@@ -42786,8 +43021,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968542
-: int64 4294968533
+: int64 4294968544
+: int64 4294968535
 : int64 1
 > query
 |
@@ -42827,7 +43062,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968542
+: int64 4294968544
 : string
 | mig
 : string
@@ -42844,7 +43079,7 @@
 : null
 : bool false
 < row
-: int64 4294968543
+: int64 4294968545
 : string
 | mig
 : string
@@ -43069,7 +43304,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294968544
+: int64 4294968546
 : string
 | mig
 : string
@@ -43366,7 +43601,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968545
+: int64 4294968547
 : string
 | mig
 : string
@@ -44813,7 +45048,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968546
+: int64 4294968548
 : string
 | mig
 : string
@@ -44825,7 +45060,7 @@
 : bool false
 : null
 < row
-: int64 4294968547
+: int64 4294968549
 : string
 | mig
 : string
@@ -45076,7 +45311,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968548
+: int64 4294968550
 : string
 | mig
 : string
@@ -45093,7 +45328,7 @@
 : string
 | []
 < row
-: int64 4294968549
+: int64 4294968551
 : string
 | mig
 : string
@@ -45110,7 +45345,7 @@
 : string
 | []
 < row
-: int64 4294968550
+: int64 4294968552
 : string
 | mig
 : string
@@ -45127,7 +45362,7 @@
 : string
 | []
 < row
-: int64 4294968551
+: int64 4294968553
 : string
 | mig
 : string
@@ -45144,7 +45379,7 @@
 : string
 | []
 < row
-: int64 4294968552
+: int64 4294968554
 : string
 | mig
 : string
@@ -45161,7 +45396,7 @@
 : string
 | []
 < row
-: int64 4294968553
+: int64 4294968555
 : string
 | mig
 : string
@@ -45178,7 +45413,7 @@
 : string
 | []
 < row
-: int64 4294968554
+: int64 4294968556
 : string
 | mig
 : string
@@ -45195,7 +45430,7 @@
 : string
 | []
 < row
-: int64 4294968555
+: int64 4294968557
 : string
 | mig
 : string
@@ -45212,7 +45447,7 @@
 : string
 | []
 < row
-: int64 4294968556
+: int64 4294968558
 : string
 | mig
 : string
@@ -45229,7 +45464,7 @@
 : string
 | []
 < row
-: int64 4294968557
+: int64 4294968559
 : string
 | mig
 : string
@@ -45246,7 +45481,7 @@
 : string
 | []
 < row
-: int64 4294968558
+: int64 4294968560
 : string
 | mig
 : string
@@ -45263,7 +45498,7 @@
 : string
 | []
 < row
-: int64 4294968559
+: int64 4294968561
 : string
 | mig
 : string
@@ -45280,7 +45515,7 @@
 : string
 | []
 < row
-: int64 4294968560
+: int64 4294968562
 : string
 | mig
 : string
@@ -45297,7 +45532,7 @@
 : string
 | []
 < row
-: int64 4294968561
+: int64 4294968563
 : string
 | mig
 : string
@@ -45392,7 +45627,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -45407,8 +45644,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968562
+: int64 4294968564
 : string
 | mig
 : string
@@ -45419,6 +45658,8 @@
 |    FROM mig.t;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -45460,7 +45701,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968563
+: int64 4294968565
 : string
 | mig
 : string
@@ -45590,7 +45831,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968564
+: int64 4294968566
 : string
 | mig
 : string
@@ -45605,7 +45846,7 @@
 |
 : null
 < row
-: int64 4294968565
+: int64 4294968567
 : string
 | mig
 : string
@@ -45638,8 +45879,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968566
-: int64 4294968557
+: int64 4294968568
+: int64 4294968559
 : int64 1
 > query
 |
@@ -45679,7 +45920,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968566
+: int64 4294968568
 : string
 | mig
 : string
@@ -45696,7 +45937,7 @@
 : null
 : bool false
 < row
-: int64 4294968567
+: int64 4294968569
 : string
 | mig
 : string
@@ -45921,7 +46162,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294968568
+: int64 4294968570
 : string
 | mig
 : string
@@ -46955,7 +47196,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968569
+: int64 4294968571
 : string
 | mig
 : string
@@ -48402,7 +48643,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968570
+: int64 4294968572
 : string
 | mig
 : string
@@ -48414,7 +48655,7 @@
 : bool false
 : null
 < row
-: int64 4294968571
+: int64 4294968573
 : string
 | mig
 : string
@@ -48665,7 +48906,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968572
+: int64 4294968574
 : string
 | mig
 : string
@@ -48682,7 +48923,7 @@
 : string
 | []
 < row
-: int64 4294968573
+: int64 4294968575
 : string
 | mig
 : string
@@ -48699,7 +48940,7 @@
 : string
 | []
 < row
-: int64 4294968574
+: int64 4294968576
 : string
 | mig
 : string
@@ -48716,7 +48957,7 @@
 : string
 | []
 < row
-: int64 4294968575
+: int64 4294968577
 : string
 | mig
 : string
@@ -48733,7 +48974,7 @@
 : string
 | []
 < row
-: int64 4294968576
+: int64 4294968578
 : string
 | mig
 : string
@@ -48750,7 +48991,7 @@
 : string
 | []
 < row
-: int64 4294968577
+: int64 4294968579
 : string
 | mig
 : string
@@ -48767,7 +49008,7 @@
 : string
 | []
 < row
-: int64 4294968578
+: int64 4294968580
 : string
 | mig
 : string
@@ -48784,7 +49025,7 @@
 : string
 | []
 < row
-: int64 4294968579
+: int64 4294968581
 : string
 | mig
 : string
@@ -48801,7 +49042,7 @@
 : string
 | []
 < row
-: int64 4294968580
+: int64 4294968582
 : string
 | mig
 : string
@@ -48818,7 +49059,7 @@
 : string
 | []
 < row
-: int64 4294968581
+: int64 4294968583
 : string
 | mig
 : string
@@ -48835,7 +49076,7 @@
 : string
 | []
 < row
-: int64 4294968582
+: int64 4294968584
 : string
 | mig
 : string
@@ -48852,7 +49093,7 @@
 : string
 | []
 < row
-: int64 4294968583
+: int64 4294968585
 : string
 | mig
 : string
@@ -48869,7 +49110,7 @@
 : string
 | []
 < row
-: int64 4294968584
+: int64 4294968586
 : string
 | mig
 : string
@@ -48886,7 +49127,7 @@
 : string
 | []
 < row
-: int64 4294968585
+: int64 4294968587
 : string
 | mig
 : string
@@ -48981,7 +49222,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -48996,8 +49239,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968586
+: int64 4294968588
 : string
 | mig
 : string
@@ -49008,6 +49253,8 @@
 |    FROM mig.t;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -49049,7 +49296,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968587
+: int64 4294968589
 : string
 | mig
 : string
@@ -49179,7 +49426,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968588
+: int64 4294968590
 : string
 | mig
 : string
@@ -49194,7 +49441,7 @@
 |
 : null
 < row
-: int64 4294968589
+: int64 4294968591
 : string
 | mig
 : string
@@ -49227,8 +49474,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968590
-: int64 4294968581
+: int64 4294968592
+: int64 4294968583
 : int64 1
 > query
 |
@@ -49268,7 +49515,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968590
+: int64 4294968592
 : string
 | mig
 : string
@@ -49285,7 +49532,7 @@
 : null
 : bool false
 < row
-: int64 4294968591
+: int64 4294968593
 : string
 | mig
 : string
@@ -49510,7 +49757,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294968592
+: int64 4294968594
 : string
 | mig
 : string
@@ -49852,7 +50099,7 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968593
+: int64 4294968595
 : string
 | mig
 : string
@@ -51361,7 +51608,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968594
+: int64 4294968596
 : string
 | mig
 : string
@@ -51373,7 +51620,7 @@
 : bool false
 : null
 < row
-: int64 4294968595
+: int64 4294968597
 : string
 | mig
 : string
@@ -51624,7 +51871,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968596
+: int64 4294968598
 : string
 | mig
 : string
@@ -51641,7 +51888,7 @@
 : string
 | []
 < row
-: int64 4294968597
+: int64 4294968599
 : string
 | mig
 : string
@@ -51658,7 +51905,7 @@
 : string
 | []
 < row
-: int64 4294968598
+: int64 4294968600
 : string
 | mig
 : string
@@ -51675,7 +51922,7 @@
 : string
 | []
 < row
-: int64 4294968599
+: int64 4294968601
 : string
 | mig
 : string
@@ -51692,7 +51939,7 @@
 : string
 | []
 < row
-: int64 4294968600
+: int64 4294968602
 : string
 | mig
 : string
@@ -51709,7 +51956,7 @@
 : string
 | []
 < row
-: int64 4294968601
+: int64 4294968603
 : string
 | mig
 : string
@@ -51726,7 +51973,7 @@
 : string
 | []
 < row
-: int64 4294968602
+: int64 4294968604
 : string
 | mig
 : string
@@ -51743,7 +51990,7 @@
 : string
 | []
 < row
-: int64 4294968603
+: int64 4294968605
 : string
 | mig
 : string
@@ -51760,7 +52007,7 @@
 : string
 | []
 < row
-: int64 4294968604
+: int64 4294968606
 : string
 | mig
 : string
@@ -51777,7 +52024,7 @@
 : string
 | []
 < row
-: int64 4294968605
+: int64 4294968607
 : string
 | mig
 : string
@@ -51794,7 +52041,7 @@
 : string
 | []
 < row
-: int64 4294968606
+: int64 4294968608
 : string
 | mig
 : string
@@ -51811,7 +52058,7 @@
 : string
 | []
 < row
-: int64 4294968607
+: int64 4294968609
 : string
 | mig
 : string
@@ -51828,7 +52075,7 @@
 : string
 | []
 < row
-: int64 4294968608
+: int64 4294968610
 : string
 | mig
 : string
@@ -51845,7 +52092,7 @@
 : string
 | []
 < row
-: int64 4294968609
+: int64 4294968611
 : string
 | mig
 : string
@@ -51940,7 +52187,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -51955,8 +52204,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968610
+: int64 4294968612
 : string
 | mig
 : string
@@ -51968,6 +52219,8 @@
 |    FROM mig.t;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -52009,7 +52262,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968611
+: int64 4294968613
 : string
 | mig
 : string
@@ -52162,7 +52415,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968612
+: int64 4294968614
 : string
 | mig
 : string
@@ -52177,7 +52430,7 @@
 |
 : null
 < row
-: int64 4294968613
+: int64 4294968615
 : string
 | mig
 : string
@@ -52210,8 +52463,8 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968614
-: int64 4294968605
+: int64 4294968616
+: int64 4294968607
 : int64 1
 > query
 |
@@ -52251,7 +52504,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968614
+: int64 4294968616
 : string
 | mig
 : string
@@ -52268,7 +52521,7 @@
 : null
 : bool false
 < row
-: int64 4294968615
+: int64 4294968617
 : string
 | mig
 : string
@@ -52493,7 +52746,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294968616
+: int64 4294968618
 : string
 | mig
 : string
@@ -53608,7 +53861,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968632
+: int64 4294968634
 : string
 | r13
 : string
@@ -54192,7 +54445,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968633
+: int64 4294968635
 : string
 | r13
 : string
@@ -54399,7 +54652,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968634
+: int64 4294968636
 : string
 | r13
 : string
@@ -54416,7 +54669,7 @@
 : string
 | []
 < row
-: int64 4294968635
+: int64 4294968637
 : string
 | r13
 : string
@@ -54493,7 +54746,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -54508,8 +54763,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968636
+: int64 4294968638
 : string
 | r13
 : string
@@ -54522,6 +54779,8 @@
 |  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -54670,7 +54929,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968637
+: int64 4294968639
 : string
 | r13
 : string
@@ -55343,7 +55602,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968638
+: int64 4294968640
 : string
 | r13
 : string
@@ -55927,7 +56186,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968639
+: int64 4294968641
 : string
 | r13
 : string
@@ -56134,7 +56393,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968640
+: int64 4294968642
 : string
 | r13
 : string
@@ -56151,7 +56410,7 @@
 : string
 | []
 < row
-: int64 4294968641
+: int64 4294968643
 : string
 | r13
 : string
@@ -56228,7 +56487,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -56243,8 +56504,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968642
+: int64 4294968644
 : string
 | r13
 : string
@@ -56257,6 +56520,8 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -56405,7 +56670,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968643
+: int64 4294968645
 : string
 | r13
 : string
@@ -57119,7 +57384,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968656
+: int64 4294968658
 : string
 | r13
 : string
@@ -57703,7 +57968,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968657
+: int64 4294968659
 : string
 | r13
 : string
@@ -57910,7 +58175,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968658
+: int64 4294968660
 : string
 | r13
 : string
@@ -57927,7 +58192,7 @@
 : string
 | []
 < row
-: int64 4294968659
+: int64 4294968661
 : string
 | r13
 : string
@@ -58004,7 +58269,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -58019,8 +58286,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968660
+: int64 4294968662
 : string
 | r13
 : string
@@ -58033,6 +58302,8 @@
 |  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -58181,7 +58452,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968661
+: int64 4294968663
 : string
 | r13
 : string
@@ -58877,7 +59148,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968644
+: int64 4294968646
 : string
 | r13
 : string
@@ -59461,7 +59732,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968645
+: int64 4294968647
 : string
 | r13
 : string
@@ -59668,7 +59939,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968646
+: int64 4294968648
 : string
 | r13
 : string
@@ -59685,7 +59956,7 @@
 : string
 | []
 < row
-: int64 4294968647
+: int64 4294968649
 : string
 | r13
 : string
@@ -59762,7 +60033,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -59777,8 +60050,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968648
+: int64 4294968650
 : string
 | r13
 : string
@@ -59791,6 +60066,8 @@
 |  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -59939,7 +60216,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968649
+: int64 4294968651
 : string
 | r13
 : string
@@ -60644,7 +60921,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968650
+: int64 4294968652
 : string
 | r13
 : string
@@ -61228,7 +61505,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968651
+: int64 4294968653
 : string
 | r13
 : string
@@ -61435,7 +61712,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968652
+: int64 4294968654
 : string
 | r13
 : string
@@ -61452,7 +61729,7 @@
 : string
 | []
 < row
-: int64 4294968653
+: int64 4294968655
 : string
 | r13
 : string
@@ -61529,7 +61806,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -61544,8 +61823,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968654
+: int64 4294968656
 : string
 | r13
 : string
@@ -61558,6 +61839,8 @@
 |  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -61706,7 +61989,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968655
+: int64 4294968657
 : string
 | r13
 : string
@@ -62415,7 +62698,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968662
+: int64 4294968664
 : string
 | r13
 : string
@@ -62999,7 +63282,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968663
+: int64 4294968665
 : string
 | r13
 : string
@@ -63206,7 +63489,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968664
+: int64 4294968666
 : string
 | r13
 : string
@@ -63223,7 +63506,7 @@
 : string
 | []
 < row
-: int64 4294968665
+: int64 4294968667
 : string
 | r13
 : string
@@ -63300,7 +63583,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -63315,8 +63600,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968666
+: int64 4294968668
 : string
 | r13
 : string
@@ -63329,6 +63616,8 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -63477,7 +63766,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968667
+: int64 4294968669
 : string
 | r13
 : string
@@ -64195,7 +64484,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968668
+: int64 4294968670
 : string
 | r13
 : string
@@ -64779,7 +65068,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968669
+: int64 4294968671
 : string
 | r13
 : string
@@ -64986,7 +65275,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968670
+: int64 4294968672
 : string
 | r13
 : string
@@ -65003,7 +65292,7 @@
 : string
 | []
 < row
-: int64 4294968671
+: int64 4294968673
 : string
 | r13
 : string
@@ -65080,7 +65369,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -65095,8 +65386,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968672
+: int64 4294968674
 : string
 | r13
 : string
@@ -65109,6 +65402,8 @@
 |  FETCH FIRST (5) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -65257,7 +65552,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968673
+: int64 4294968675
 : string
 | r13
 : string
@@ -66016,7 +66311,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968686
+: int64 4294968688
 : string
 | r13
 : string
@@ -66600,7 +66895,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968687
+: int64 4294968689
 : string
 | r13
 : string
@@ -66807,7 +67102,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968688
+: int64 4294968690
 : string
 | r13
 : string
@@ -66824,7 +67119,7 @@
 : string
 | []
 < row
-: int64 4294968689
+: int64 4294968691
 : string
 | r13
 : string
@@ -66901,7 +67196,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -66916,8 +67213,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968690
+: int64 4294968692
 : string
 | r13
 : string
@@ -66930,6 +67229,8 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -67078,7 +67379,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968691
+: int64 4294968693
 : string
 | r13
 : string
@@ -67819,7 +68120,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968674
+: int64 4294968676
 : string
 | r13
 : string
@@ -68403,7 +68704,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968675
+: int64 4294968677
 : string
 | r13
 : string
@@ -68610,7 +68911,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968676
+: int64 4294968678
 : string
 | r13
 : string
@@ -68627,7 +68928,7 @@
 : string
 | []
 < row
-: int64 4294968677
+: int64 4294968679
 : string
 | r13
 : string
@@ -68704,7 +69005,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -68719,8 +69022,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968678
+: int64 4294968680
 : string
 | r13
 : string
@@ -68733,6 +69038,8 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -68881,7 +69188,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968679
+: int64 4294968681
 : string
 | r13
 : string
@@ -69631,7 +69938,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968680
+: int64 4294968682
 : string
 | r13
 : string
@@ -70215,7 +70522,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968681
+: int64 4294968683
 : string
 | r13
 : string
@@ -70422,7 +70729,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968682
+: int64 4294968684
 : string
 | r13
 : string
@@ -70439,7 +70746,7 @@
 : string
 | []
 < row
-: int64 4294968683
+: int64 4294968685
 : string
 | r13
 : string
@@ -70516,7 +70823,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -70531,8 +70840,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968684
+: int64 4294968686
 : string
 | r13
 : string
@@ -70545,6 +70856,8 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -70693,7 +71006,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968685
+: int64 4294968687
 : string
 | r13
 : string
@@ -71445,7 +71758,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968692
+: int64 4294968694
 : string
 | r14
 : string
@@ -72074,7 +72387,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968693
+: int64 4294968695
 : string
 | r14
 : string
@@ -72133,7 +72446,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -72148,8 +72463,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968694
+: int64 4294968696
 : string
 | r14
 : string
@@ -72161,6 +72478,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -72309,7 +72628,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968695
+: int64 4294968697
 : string
 | r14
 : string
@@ -72323,7 +72642,7 @@
 |
 : null
 < row
-: int64 4294968696
+: int64 4294968698
 : string
 | r14
 : string
@@ -72341,7 +72660,7 @@
 |
 : null
 < row
-: int64 4294968697
+: int64 4294968699
 : string
 | r14
 : string
@@ -73103,7 +73422,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968698
+: int64 4294968700
 : string
 | r14
 : string
@@ -73670,7 +73989,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968699
+: int64 4294968701
 : string
 | r14
 : string
@@ -73729,7 +74048,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -73744,8 +74065,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968700
+: int64 4294968702
 : string
 | r14
 : string
@@ -73756,6 +74079,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -73893,7 +74218,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968701
+: int64 4294968703
 : string
 | r14
 : string
@@ -73907,7 +74232,7 @@
 |
 : null
 < row
-: int64 4294968702
+: int64 4294968704
 : string
 | r14
 : string
@@ -73925,7 +74250,7 @@
 |
 : null
 < row
-: int64 4294968703
+: int64 4294968705
 : string
 | r14
 : string
@@ -74742,7 +75067,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968716
+: int64 4294968718
 : string
 | r14
 : string
@@ -75371,7 +75696,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968717
+: int64 4294968719
 : string
 | r14
 : string
@@ -75430,7 +75755,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -75445,8 +75772,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968718
+: int64 4294968720
 : string
 | r14
 : string
@@ -75458,6 +75787,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -75606,7 +75937,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968719
+: int64 4294968721
 : string
 | r14
 : string
@@ -75620,7 +75951,7 @@
 |
 : null
 < row
-: int64 4294968720
+: int64 4294968722
 : string
 | r14
 : string
@@ -75638,7 +75969,7 @@
 |
 : null
 < row
-: int64 4294968721
+: int64 4294968723
 : string
 | r14
 : string
@@ -76437,7 +76768,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968704
+: int64 4294968706
 : string
 | r14
 : string
@@ -77066,7 +77397,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968705
+: int64 4294968707
 : string
 | r14
 : string
@@ -77125,7 +77456,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -77140,8 +77473,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968706
+: int64 4294968708
 : string
 | r14
 : string
@@ -77153,6 +77488,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -77301,7 +77638,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968707
+: int64 4294968709
 : string
 | r14
 : string
@@ -77315,7 +77652,7 @@
 |
 : null
 < row
-: int64 4294968708
+: int64 4294968710
 : string
 | r14
 : string
@@ -77333,7 +77670,7 @@
 |
 : null
 < row
-: int64 4294968709
+: int64 4294968711
 : string
 | r14
 : string
@@ -78141,7 +78478,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968710
+: int64 4294968712
 : string
 | r14
 : string
@@ -78770,7 +79107,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968711
+: int64 4294968713
 : string
 | r14
 : string
@@ -78829,7 +79166,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -78844,8 +79183,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968712
+: int64 4294968714
 : string
 | r14
 : string
@@ -78857,6 +79198,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -79005,7 +79348,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968713
+: int64 4294968715
 : string
 | r14
 : string
@@ -79019,7 +79362,7 @@
 |
 : null
 < row
-: int64 4294968714
+: int64 4294968716
 : string
 | r14
 : string
@@ -79037,7 +79380,7 @@
 |
 : null
 < row
-: int64 4294968715
+: int64 4294968717
 : string
 | r14
 : string
@@ -79835,7 +80178,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968722
+: int64 4294968724
 : string
 | r14
 : string
@@ -80402,7 +80745,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968723
+: int64 4294968725
 : string
 | r14
 : string
@@ -80461,7 +80804,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -80476,8 +80821,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968724
+: int64 4294968726
 : string
 | r14
 : string
@@ -80488,6 +80835,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -80625,7 +80974,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968725
+: int64 4294968727
 : string
 | r14
 : string
@@ -80639,7 +80988,7 @@
 |
 : null
 < row
-: int64 4294968726
+: int64 4294968728
 : string
 | r14
 : string
@@ -80657,7 +81006,7 @@
 |
 : null
 < row
-: int64 4294968727
+: int64 4294968729
 : string
 | r14
 : string
@@ -81464,7 +81813,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968728
+: int64 4294968730
 : string
 | r14
 : string
@@ -82093,7 +82442,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968729
+: int64 4294968731
 : string
 | r14
 : string
@@ -82152,7 +82501,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -82167,8 +82518,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968730
+: int64 4294968732
 : string
 | r14
 : string
@@ -82180,6 +82533,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -82328,7 +82683,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968731
+: int64 4294968733
 : string
 | r14
 : string
@@ -82342,7 +82697,7 @@
 |
 : null
 < row
-: int64 4294968732
+: int64 4294968734
 : string
 | r14
 : string
@@ -82360,7 +82715,7 @@
 |
 : null
 < row
-: int64 4294968733
+: int64 4294968735
 : string
 | r14
 : string
@@ -83221,7 +83576,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968746
+: int64 4294968748
 : string
 | r14
 : string
@@ -83788,7 +84143,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968747
+: int64 4294968749
 : string
 | r14
 : string
@@ -83847,7 +84202,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -83862,8 +84219,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968748
+: int64 4294968750
 : string
 | r14
 : string
@@ -83874,6 +84233,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -84011,7 +84372,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968749
+: int64 4294968751
 : string
 | r14
 : string
@@ -84025,7 +84386,7 @@
 |
 : null
 < row
-: int64 4294968750
+: int64 4294968752
 : string
 | r14
 : string
@@ -84043,7 +84404,7 @@
 |
 : null
 < row
-: int64 4294968751
+: int64 4294968753
 : string
 | r14
 : string
@@ -84886,7 +85247,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968734
+: int64 4294968736
 : string
 | r14
 : string
@@ -85453,7 +85814,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968735
+: int64 4294968737
 : string
 | r14
 : string
@@ -85512,7 +85873,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -85527,8 +85890,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968736
+: int64 4294968738
 : string
 | r14
 : string
@@ -85539,6 +85904,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -85676,7 +86043,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968737
+: int64 4294968739
 : string
 | r14
 : string
@@ -85690,7 +86057,7 @@
 |
 : null
 < row
-: int64 4294968738
+: int64 4294968740
 : string
 | r14
 : string
@@ -85708,7 +86075,7 @@
 |
 : null
 < row
-: int64 4294968739
+: int64 4294968741
 : string
 | r14
 : string
@@ -86560,7 +86927,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968740
+: int64 4294968742
 : string
 | r14
 : string
@@ -87127,7 +87494,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968741
+: int64 4294968743
 : string
 | r14
 : string
@@ -87186,7 +87553,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -87201,8 +87570,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968742
+: int64 4294968744
 : string
 | r14
 : string
@@ -87213,6 +87584,8 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -87350,7 +87723,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968743
+: int64 4294968745
 : string
 | r14
 : string
@@ -87364,7 +87737,7 @@
 |
 : null
 < row
-: int64 4294968744
+: int64 4294968746
 : string
 | r14
 : string
@@ -87382,7 +87755,7 @@
 |
 : null
 < row
-: int64 4294968745
+: int64 4294968747
 : string
 | r14
 : string
@@ -88227,7 +88600,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968752
+: int64 4294968754
 : string
 | r15
 : string
@@ -89017,7 +89390,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968753
+: int64 4294968755
 : string
 | r15
 : string
@@ -89034,7 +89407,7 @@
 : string
 | []
 < row
-: int64 4294968754
+: int64 4294968756
 : string
 | r15
 : string
@@ -89051,7 +89424,7 @@
 : string
 | []
 < row
-: int64 4294968755
+: int64 4294968757
 : string
 | r15
 : string
@@ -89068,7 +89441,7 @@
 : string
 | []
 < row
-: int64 4294968756
+: int64 4294968758
 : string
 | r15
 : string
@@ -89127,7 +89500,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -89142,8 +89517,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968757
+: int64 4294968759
 : string
 | r15
 : string
@@ -89153,6 +89530,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -90128,7 +90507,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968758
+: int64 4294968760
 : string
 | r15
 : string
@@ -90918,7 +91297,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968759
+: int64 4294968761
 : string
 | r15
 : string
@@ -90935,7 +91314,7 @@
 : string
 | []
 < row
-: int64 4294968760
+: int64 4294968762
 : string
 | r15
 : string
@@ -90952,7 +91331,7 @@
 : string
 | []
 < row
-: int64 4294968761
+: int64 4294968763
 : string
 | r15
 : string
@@ -90969,7 +91348,7 @@
 : string
 | []
 < row
-: int64 4294968762
+: int64 4294968764
 : string
 | r15
 : string
@@ -91028,7 +91407,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -91043,8 +91424,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968763
+: int64 4294968765
 : string
 | r15
 : string
@@ -91054,6 +91437,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool true
+: bool false
 > query
 |
 | 		SELECT
@@ -91522,6 +91907,8 @@
 | CREATE ACCESS METHOD heap3 TYPE TABLE HANDLER heap_tableam_handler;
 | ALTER TABLE "r15"."am" SET ACCESS METHOD heap3;
 | ALTER TABLE r15.keys ADD CONSTRAINT keys_ab UNIQUE (a, b);
+| CREATE OR REPLACE VIEW "r15"."invoker" AS  SELECT a
+|    FROM r15.keys;
 | CREATE UNIQUE INDEX keys_b ON r15.keys (b) NULLS NOT DISTINCT
 < error
 | 42710 access method "heap3" already exists
@@ -91547,6 +91934,11 @@
 < ok 0 -
 > exec
 |
+| CREATE OR REPLACE VIEW "r15"."invoker" AS  SELECT a
+|    FROM r15.keys;
+< ok 0 -
+> exec
+|
 | CREATE UNIQUE INDEX keys_b ON r15.keys (b) NULLS NOT DISTINCT
 < ok 0 -
 
@@ -91566,6 +91958,8 @@
 | DROP INDEX r15.keys_b;
 | ALTER TABLE r15.keys DROP CONSTRAINT keys_ab;
 | ALTER TABLE r15.keys ADD CONSTRAINT keys_ab UNIQUE (a, b);
+| CREATE OR REPLACE VIEW "r15"."invoker" AS  SELECT a
+|    FROM r15.keys;
 | CREATE UNIQUE INDEX keys_b ON r15.keys USING btree (b) NULLS NOT DISTINCT
 < ok 0 -
 
@@ -92092,7 +92486,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968764
+: int64 4294968766
 : string
 | r15
 : string
@@ -92882,7 +93276,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968765
+: int64 4294968767
 : string
 | r15
 : string
@@ -92899,7 +93293,7 @@
 : string
 | []
 < row
-: int64 4294968766
+: int64 4294968768
 : string
 | r15
 : string
@@ -92916,7 +93310,7 @@
 : string
 | []
 < row
-: int64 4294968767
+: int64 4294968769
 : string
 | r15
 : string
@@ -92933,7 +93327,7 @@
 : string
 | []
 < row
-: int64 4294968768
+: int64 4294968770
 : string
 | r15
 : string
@@ -92992,7 +93386,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -93007,8 +93403,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968769
+: int64 4294968771
 : string
 | r15
 : string
@@ -93018,6 +93416,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -93484,6 +93884,8 @@
 | DROP INDEX r15.keys_b;
 | ALTER TABLE r15.keys DROP CONSTRAINT keys_ab;
 | ALTER TABLE r15.keys ADD CONSTRAINT keys_ab UNIQUE (a, b);
+| CREATE OR REPLACE VIEW "r15"."invoker" AS  SELECT a
+|    FROM r15.keys;
 | CREATE UNIQUE INDEX keys_b ON r15.keys (b) NULLS NOT DISTINCT
 < ok 0 -
 
@@ -94019,7 +94421,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968770
+: int64 4294968772
 : string
 | r15
 : string
@@ -94809,7 +95211,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968771
+: int64 4294968773
 : string
 | r15
 : string
@@ -94826,7 +95228,7 @@
 : string
 | []
 < row
-: int64 4294968772
+: int64 4294968774
 : string
 | r15
 : string
@@ -94843,7 +95245,7 @@
 : string
 | []
 < row
-: int64 4294968773
+: int64 4294968775
 : string
 | r15
 : string
@@ -94860,7 +95262,7 @@
 : string
 | []
 < row
-: int64 4294968774
+: int64 4294968776
 : string
 | r15
 : string
@@ -94919,7 +95321,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -94934,8 +95338,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968775
+: int64 4294968777
 : string
 | r15
 : string
@@ -94945,6 +95351,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -95956,7 +96364,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968776
+: int64 4294968778
 : string
 | r15
 : string
@@ -96746,7 +97154,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968777
+: int64 4294968779
 : string
 | r15
 : string
@@ -96763,7 +97171,7 @@
 : string
 | []
 < row
-: int64 4294968778
+: int64 4294968780
 : string
 | r15
 : string
@@ -96780,7 +97188,7 @@
 : string
 | []
 < row
-: int64 4294968779
+: int64 4294968781
 : string
 | r15
 : string
@@ -96797,7 +97205,7 @@
 : string
 | []
 < row
-: int64 4294968780
+: int64 4294968782
 : string
 | r15
 : string
@@ -96856,7 +97264,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -96871,8 +97281,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968781
+: int64 4294968783
 : string
 | r15
 : string
@@ -96882,6 +97294,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool true
+: bool false
 > query
 |
 | 		SELECT
@@ -97902,7 +98316,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968782
+: int64 4294968784
 : string
 | r15
 : string
@@ -98692,7 +99106,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968783
+: int64 4294968785
 : string
 | r15
 : string
@@ -98709,7 +99123,7 @@
 : string
 | []
 < row
-: int64 4294968784
+: int64 4294968786
 : string
 | r15
 : string
@@ -98726,7 +99140,7 @@
 : string
 | []
 < row
-: int64 4294968785
+: int64 4294968787
 : string
 | r15
 : string
@@ -98743,7 +99157,7 @@
 : string
 | []
 < row
-: int64 4294968786
+: int64 4294968788
 : string
 | r15
 : string
@@ -98802,7 +99216,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -98817,8 +99233,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968787
+: int64 4294968789
 : string
 | r15
 : string
@@ -98828,6 +99246,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool false
+: bool false
 > query
 |
 | 		SELECT
@@ -99342,6 +99762,8 @@
 | DROP INDEX r15.keys_b;
 | ALTER TABLE r15.keys DROP CONSTRAINT keys_ab;
 | ALTER TABLE r15.keys ADD CONSTRAINT keys_ab UNIQUE NULLS NOT DISTINCT (a, b);
+| CREATE OR REPLACE VIEW "r15"."invoker" WITH (security_invoker=true) AS  SELECT a
+|    FROM r15.keys;
 | CREATE UNIQUE INDEX keys_b ON r15.keys USING btree (b)
 < ok 0 -
 
@@ -99913,7 +100335,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968788
+: int64 4294968790
 : string
 | r15
 : string
@@ -100703,7 +101125,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968789
+: int64 4294968791
 : string
 | r15
 : string
@@ -100720,7 +101142,7 @@
 : string
 | []
 < row
-: int64 4294968790
+: int64 4294968792
 : string
 | r15
 : string
@@ -100737,7 +101159,7 @@
 : string
 | []
 < row
-: int64 4294968791
+: int64 4294968793
 : string
 | r15
 : string
@@ -100754,7 +101176,7 @@
 : string
 | []
 < row
-: int64 4294968792
+: int64 4294968794
 : string
 | r15
 : string
@@ -100813,7 +101235,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -100828,8 +101252,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968793
+: int64 4294968795
 : string
 | r15
 : string
@@ -100839,6 +101265,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool true
+: bool false
 > query
 |
 | 		SELECT
@@ -101305,6 +101733,8 @@
 | DROP INDEX r15.keys_b;
 | ALTER TABLE r15.keys DROP CONSTRAINT keys_ab;
 | ALTER TABLE r15.keys ADD CONSTRAINT keys_ab UNIQUE NULLS NOT DISTINCT (a, b);
+| CREATE OR REPLACE VIEW "r15"."invoker" WITH (security_invoker=true) AS  SELECT a
+|    FROM r15.keys;
 | CREATE UNIQUE INDEX keys_b ON r15.keys (b)
 < ok 0 -
 
@@ -101885,7 +102315,7 @@
 : string
 | standard public schema
 < row
-: int64 4294968794
+: int64 4294968796
 : string
 | r15
 : string
@@ -102675,7 +103105,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968795
+: int64 4294968797
 : string
 | r15
 : string
@@ -102692,7 +103122,7 @@
 : string
 | []
 < row
-: int64 4294968796
+: int64 4294968798
 : string
 | r15
 : string
@@ -102709,7 +103139,7 @@
 : string
 | []
 < row
-: int64 4294968797
+: int64 4294968799
 : string
 | r15
 : string
@@ -102726,7 +103156,7 @@
 : string
 | []
 < row
-: int64 4294968798
+: int64 4294968800
 : string
 | r15
 : string
@@ -102785,7 +103215,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -102800,8 +103232,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968799
+: int64 4294968801
 : string
 | r15
 : string
@@ -102811,6 +103245,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool true
+: bool false
 > query
 |
 | 		SELECT
@@ -103552,6 +103988,7 @@
 | COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 | COMMENT ON COLUMN app.order_totals.total IS 'summed';
 | CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+| CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 | CREATE SCHEMA trgm;
 | CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 | CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);
@@ -103747,8 +104184,6 @@
 : int64 13662
 < row
 : int64 13663
-< row
-: int64 4294967918
 < row
 : int64 4294967919
 < row
@@ -104729,6 +105164,8 @@
 : int64 4294968407
 < row
 : int64 4294968408
+< row
+: int64 4294968409
 > query
 |
 | SELECT oid, nspname, pg_catalog.pg_get_userbyid(nspowner) as schema_owner,
@@ -104745,14 +105182,14 @@
 < column "schema_owner" "NAME"
 < column "schema_comment" "TEXT"
 < row
-: int64 4294968409
+: int64 4294968410
 : string
 | Mixed Case
 : string
 | postgres
 : null
 < row
-: int64 4294968410
+: int64 4294968411
 : string
 | app
 : string
@@ -104760,7 +105197,7 @@
 : string
 | the application
 < row
-: int64 4294968411
+: int64 4294968412
 : string
 | audit
 : string
@@ -104775,28 +105212,28 @@
 : string
 | standard public schema
 < row
-: int64 4294968412
+: int64 4294968413
 : string
 | r13
 : string
 | postgres
 : null
 < row
-: int64 4294968413
+: int64 4294968414
 : string
 | r14
 : string
 | postgres
 : null
 < row
-: int64 4294968414
+: int64 4294968415
 : string
 | r15
 : string
 | postgres
 : null
 < row
-: int64 4294968415
+: int64 4294968416
 : string
 | trgm
 : string
@@ -106970,6 +107407,68 @@
 | pg_catalog
 : string
 | int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: null
+: int64 1
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+: null
+: string
+| []
+: bool false
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| note
+: string
+| text
+: null
+: null
+: null
+: null
+: int64 2
+: null
+: string
+|
+: null
+: string
+| YES
+: null
+: null
+: string
+| pg_catalog
+: string
+| text
 : null
 : null
 : string
@@ -111050,7 +111549,7 @@
 < column "disabled" "BOOL"
 < column "trigger_comment" "TEXT"
 < row
-: int64 4294968416
+: int64 4294968417
 : string
 | app
 : string
@@ -111063,7 +111562,7 @@
 : string
 | keeps updated_at
 < row
-: int64 4294968417
+: int64 4294968418
 : string
 | app
 : string
@@ -111075,7 +111574,7 @@
 : bool false
 : null
 < row
-: int64 4294968418
+: int64 4294968419
 : string
 | app
 : string
@@ -111087,7 +111586,7 @@
 : bool false
 : null
 < row
-: int64 4294968419
+: int64 4294968420
 : string
 | r13
 : string
@@ -111514,7 +112013,7 @@
 | remote_animal
 : string
 | []
-: int64 4294968420
+: int64 4294968421
 : string
 |
 < row
@@ -111524,7 +112023,7 @@
 | remote_orders
 : string
 | ["schema_name=public","table_name=orders"]
-: int64 4294968421
+: int64 4294968422
 : string
 |
 > query
@@ -111697,7 +112196,7 @@
 < column "relforcerowsecurity" "BOOL"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968422
+: int64 4294968423
 : string
 | Mixed Case
 : string
@@ -111714,7 +112213,7 @@
 : string
 | []
 < row
-: int64 4294968423
+: int64 4294968424
 : string
 | app
 : string
@@ -111731,7 +112230,7 @@
 : string
 | []
 < row
-: int64 4294968424
+: int64 4294968425
 : string
 | app
 : string
@@ -111748,7 +112247,7 @@
 : string
 | []
 < row
-: int64 4294968425
+: int64 4294968426
 : string
 | app
 : string
@@ -111765,7 +112264,7 @@
 : string
 | []
 < row
-: int64 4294968426
+: int64 4294968427
 : string
 | app
 : string
@@ -111782,7 +112281,7 @@
 : string
 | []
 < row
-: int64 4294968427
+: int64 4294968428
 : string
 | app
 : string
@@ -111799,7 +112298,7 @@
 : string
 | []
 < row
-: int64 4294968428
+: int64 4294968429
 : string
 | app
 : string
@@ -111816,7 +112315,7 @@
 : string
 | []
 < row
-: int64 4294968429
+: int64 4294968430
 : string
 | app
 : string
@@ -111833,7 +112332,7 @@
 : string
 | []
 < row
-: int64 4294968430
+: int64 4294968431
 : string
 | app
 : string
@@ -111851,7 +112350,7 @@
 : string
 | ["fillfactor=80","autovacuum_enabled=false","toast.autovacuum_enabled=false"]
 < row
-: int64 4294968431
+: int64 4294968432
 : string
 | app
 : string
@@ -111868,7 +112367,7 @@
 : string
 | []
 < row
-: int64 4294968432
+: int64 4294968433
 : string
 | app
 : string
@@ -111885,7 +112384,7 @@
 : string
 | []
 < row
-: int64 4294968433
+: int64 4294968434
 : string
 | app
 : string
@@ -111902,7 +112401,7 @@
 : string
 | []
 < row
-: int64 4294968434
+: int64 4294968435
 : string
 | app
 : string
@@ -111919,7 +112418,7 @@
 : string
 | []
 < row
-: int64 4294968435
+: int64 4294968436
 : string
 | app
 : string
@@ -111936,7 +112435,7 @@
 : string
 | []
 < row
-: int64 4294968436
+: int64 4294968437
 : string
 | app
 : string
@@ -111953,7 +112452,7 @@
 : string
 | []
 < row
-: int64 4294968437
+: int64 4294968438
 : string
 | app
 : string
@@ -111970,7 +112469,7 @@
 : string
 | []
 < row
-: int64 4294968438
+: int64 4294968439
 : string
 | app
 : string
@@ -111987,7 +112486,7 @@
 : string
 | []
 < row
-: int64 4294968439
+: int64 4294968440
 : string
 | app
 : string
@@ -112004,7 +112503,7 @@
 : string
 | []
 < row
-: int64 4294968440
+: int64 4294968441
 : string
 | app
 : string
@@ -112021,7 +112520,7 @@
 : string
 | []
 < row
-: int64 4294968441
+: int64 4294968442
 : string
 | app
 : string
@@ -112038,7 +112537,7 @@
 : string
 | []
 < row
-: int64 4294968442
+: int64 4294968443
 : string
 | app
 : string
@@ -112055,7 +112554,7 @@
 : string
 | []
 < row
-: int64 4294968443
+: int64 4294968444
 : string
 | app
 : string
@@ -112072,7 +112571,7 @@
 : string
 | []
 < row
-: int64 4294968444
+: int64 4294968445
 : string
 | app
 : string
@@ -112089,7 +112588,7 @@
 : string
 | []
 < row
-: int64 4294968445
+: int64 4294968446
 : string
 | audit
 : string
@@ -112106,7 +112605,7 @@
 : string
 | []
 < row
-: int64 4294968446
+: int64 4294968447
 : string
 | public
 : string
@@ -112123,7 +112622,7 @@
 : string
 | []
 < row
-: int64 4294968447
+: int64 4294968448
 : string
 | public
 : string
@@ -112140,7 +112639,7 @@
 : string
 | []
 < row
-: int64 4294968448
+: int64 4294968449
 : string
 | r13
 : string
@@ -112157,7 +112656,7 @@
 : string
 | []
 < row
-: int64 4294968449
+: int64 4294968450
 : string
 | r13
 : string
@@ -112174,7 +112673,7 @@
 : string
 | []
 < row
-: int64 4294968450
+: int64 4294968451
 : string
 | r14
 : string
@@ -112191,7 +112690,7 @@
 : string
 | []
 < row
-: int64 4294968451
+: int64 4294968452
 : string
 | r15
 : string
@@ -112208,7 +112707,7 @@
 : string
 | []
 < row
-: int64 4294968452
+: int64 4294968453
 : string
 | r15
 : string
@@ -112225,7 +112724,7 @@
 : string
 | []
 < row
-: int64 4294968453
+: int64 4294968454
 : string
 | r15
 : string
@@ -112242,7 +112741,7 @@
 : string
 | []
 < row
-: int64 4294968454
+: int64 4294968455
 : string
 | r15
 : string
@@ -112519,7 +113018,9 @@
 > query
 |
 | SELECT pc.oid, v.schemaname, v.viewname, v.definition, obj_description(pc.oid),
-| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option')
+| 	(SELECT upper(option_value) FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'check_option'),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_invoker'), false),
+| 	COALESCE((SELECT option_value::boolean FROM pg_catalog.pg_options_to_table(pc.reloptions) WHERE option_name = 'security_barrier'), false)
 | FROM pg_catalog.pg_views v
 | 	LEFT JOIN pg_namespace n ON n.nspname = v.schemaname
 | 	LEFT JOIN pg_class pc ON pc.relname = v.viewname AND pc.relnamespace = n.oid AND pc.relkind = 'v'
@@ -112534,8 +113035,10 @@
 < column "definition" "TEXT"
 < column "obj_description" "TEXT"
 < column "upper" "TEXT"
+< column "coalesce" "BOOL"
+< column "coalesce" "BOOL"
 < row
-: int64 4294968455
+: int64 4294968456
 : string
 | app
 : string
@@ -112547,8 +113050,26 @@
 : null
 : string
 | CASCADED
+: bool false
+: bool false
 < row
-: int64 4294968456
+: int64 4294968457
+: string
+| app
+: string
+| guarded_tickets
+: string
+|  SELECT ticket.id,
+|     ticket.note
+|    FROM app.ticket
+|   WHERE (ticket.id > 0);
+: null
+: string
+| CASCADED
+: bool false
+: bool true
+< row
+: int64 4294968458
 : string
 | app
 : string
@@ -112563,8 +113084,10 @@
 : string
 | happy ones
 : null
+: bool false
+: bool false
 < row
-: int64 4294968457
+: int64 4294968459
 : string
 | app
 : string
@@ -112577,8 +113100,10 @@
 : null
 : string
 | LOCAL
+: bool false
+: bool false
 < row
-: int64 4294968458
+: int64 4294968460
 : string
 | app
 : string
@@ -112588,8 +113113,10 @@
 |    FROM app.customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294968459
+: int64 4294968461
 : string
 | app
 : string
@@ -112599,8 +113126,10 @@
 |    FROM app.happy_customer;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294968460
+: int64 4294968462
 : string
 | public
 : string
@@ -112610,8 +113139,10 @@
 |    FROM public.z_source;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294968461
+: int64 4294968463
 : string
 | r13
 : string
@@ -112624,8 +113155,10 @@
 |  FETCH FIRST (3) ROWS WITH TIES;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294968462
+: int64 4294968464
 : string
 | r14
 : string
@@ -112636,8 +113169,10 @@
 |    FROM r14.spans;
 : null
 : null
+: bool false
+: bool false
 < row
-: int64 4294968463
+: int64 4294968465
 : string
 | r15
 : string
@@ -112647,6 +113182,8 @@
 |    FROM r15.keys;
 : null
 : null
+: bool true
+: bool false
 > query
 |
 | 		SELECT
@@ -112712,7 +113249,7 @@
 < column "obj_description" "TEXT"
 < column "array_to_json" "TEXT"
 < row
-: int64 4294968464
+: int64 4294968466
 : string
 | app
 : string
@@ -112778,6 +113315,28 @@
 | customer
 : string
 | name
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| id
+< row
+: string
+| app
+: string
+| guarded_tickets
+: string
+| app
+: string
+| ticket
+: string
+| note
 < row
 : string
 | app
@@ -112974,9 +113533,6 @@
 < column "function_oid" "OID"
 < column "table_oid" "OID"
 < row
-: int64 4294967919
-: int64 0
-< row
 : int64 4294967920
 : int64 0
 < row
@@ -112992,10 +113548,10 @@
 : int64 4294967924
 : int64 0
 < row
-: int64 4294967926
+: int64 4294967925
 : int64 0
 < row
-: int64 4294967928
+: int64 4294967927
 : int64 0
 < row
 : int64 4294967929
@@ -113004,13 +113560,13 @@
 : int64 4294967930
 : int64 0
 < row
-: int64 4294967932
+: int64 4294967931
 : int64 0
 < row
-: int64 4294967934
+: int64 4294967933
 : int64 0
 < row
-: int64 4294967936
+: int64 4294967935
 : int64 0
 < row
 : int64 4294967937
@@ -113025,16 +113581,16 @@
 : int64 4294967940
 : int64 0
 < row
-: int64 4294967944
+: int64 4294967941
 : int64 0
 < row
-: int64 4294967946
+: int64 4294967945
 : int64 0
 < row
 : int64 4294967947
 : int64 0
 < row
-: int64 4294967950
+: int64 4294967948
 : int64 0
 < row
 : int64 4294967951
@@ -113046,16 +113602,16 @@
 : int64 4294967953
 : int64 0
 < row
-: int64 4294967955
+: int64 4294967954
 : int64 0
 < row
-: int64 4294967957
+: int64 4294967956
 : int64 0
 < row
 : int64 4294967958
 : int64 0
 < row
-: int64 4294967960
+: int64 4294967959
 : int64 0
 < row
 : int64 4294967961
@@ -113064,10 +113620,10 @@
 : int64 4294967962
 : int64 0
 < row
-: int64 4294967964
+: int64 4294967963
 : int64 0
 < row
-: int64 4294967966
+: int64 4294967965
 : int64 0
 < row
 : int64 4294967967
@@ -113085,7 +113641,7 @@
 : int64 4294967971
 : int64 0
 < row
-: int64 4294967973
+: int64 4294967972
 : int64 0
 < row
 : int64 4294967974
@@ -113106,16 +113662,16 @@
 : int64 4294967979
 : int64 0
 < row
-: int64 4294967988
+: int64 4294967980
 : int64 0
 < row
-: int64 4294967992
+: int64 4294967989
 : int64 0
 < row
 : int64 4294967993
 : int64 0
 < row
-: int64 4294967998
+: int64 4294967994
 : int64 0
 < row
 : int64 4294967999
@@ -113124,7 +113680,7 @@
 : int64 4294968000
 : int64 0
 < row
-: int64 4294968003
+: int64 4294968001
 : int64 0
 < row
 : int64 4294968004
@@ -113133,10 +113689,10 @@
 : int64 4294968005
 : int64 0
 < row
-: int64 4294968008
+: int64 4294968006
 : int64 0
 < row
-: int64 4294968012
+: int64 4294968009
 : int64 0
 < row
 : int64 4294968013
@@ -113157,7 +113713,7 @@
 : int64 4294968018
 : int64 0
 < row
-: int64 4294968027
+: int64 4294968019
 : int64 0
 < row
 : int64 4294968028
@@ -113175,19 +113731,19 @@
 : int64 4294968032
 : int64 0
 < row
-: int64 4294968039
+: int64 4294968033
 : int64 0
 < row
 : int64 4294968040
 : int64 0
 < row
-: int64 4294968045
+: int64 4294968041
 : int64 0
 < row
 : int64 4294968046
 : int64 0
 < row
-: int64 4294968049
+: int64 4294968047
 : int64 0
 < row
 : int64 4294968050
@@ -113199,7 +113755,7 @@
 : int64 4294968052
 : int64 0
 < row
-: int64 4294968061
+: int64 4294968053
 : int64 0
 < row
 : int64 4294968062
@@ -113211,7 +113767,7 @@
 : int64 4294968064
 : int64 0
 < row
-: int64 4294968073
+: int64 4294968065
 : int64 0
 < row
 : int64 4294968074
@@ -113265,184 +113821,175 @@
 : int64 4294968090
 : int64 0
 < row
-: int64 4294968095
+: int64 4294968091
 : int64 0
 < row
-: int64 4294968098
+: int64 4294968096
 : int64 0
 < row
-: int64 4294968100
+: int64 4294968099
 : int64 0
 < row
 : int64 4294968101
 : int64 0
 < row
-: int64 4294968103
+: int64 4294968102
 : int64 0
 < row
 : int64 4294968104
 : int64 0
 < row
-: int64 4294968106
+: int64 4294968105
 : int64 0
 < row
 : int64 4294968107
 : int64 0
 < row
-: int64 4294968109
+: int64 4294968108
 : int64 0
 < row
 : int64 4294968110
 : int64 0
 < row
-: int64 4294968112
+: int64 4294968111
 : int64 0
 < row
 : int64 4294968113
 : int64 0
 < row
-: int64 4294968147
+: int64 4294968114
 : int64 0
 < row
 : int64 4294968148
 : int64 0
 < row
-: int64 4294968157
+: int64 4294968149
 : int64 0
 < row
 : int64 4294968158
 : int64 0
 < row
-: int64 4294968167
+: int64 4294968159
 : int64 0
 < row
 : int64 4294968168
 : int64 0
 < row
-: int64 4294968177
+: int64 4294968169
 : int64 0
 < row
 : int64 4294968178
 : int64 0
 < row
-: int64 4294968187
+: int64 4294968179
 : int64 0
 < row
 : int64 4294968188
 : int64 0
 < row
-: int64 4294968197
+: int64 4294968189
 : int64 0
 < row
 : int64 4294968198
 : int64 0
 < row
-: int64 4294968210
+: int64 4294968199
 : int64 0
 < row
 : int64 4294968211
 : int64 0
 < row
-: int64 4294968224
+: int64 4294968212
 : int64 0
 < row
 : int64 4294968225
 : int64 0
 < row
-: int64 4294968236
+: int64 4294968226
 : int64 0
 < row
 : int64 4294968237
 : int64 0
 < row
-: int64 4294968247
+: int64 4294968238
 : int64 0
 < row
 : int64 4294968248
 : int64 0
 < row
-: int64 4294968257
+: int64 4294968249
 : int64 0
 < row
 : int64 4294968258
 : int64 0
 < row
-: int64 4294968266
+: int64 4294968259
 : int64 0
 < row
 : int64 4294968267
 : int64 0
 < row
-: int64 4294968276
+: int64 4294968268
 : int64 0
 < row
 : int64 4294968277
 : int64 0
 < row
-: int64 4294968286
+: int64 4294968278
 : int64 0
 < row
 : int64 4294968287
 : int64 0
 < row
-: int64 4294968294
+: int64 4294968288
 : int64 0
 < row
 : int64 4294968295
 : int64 0
 < row
-: int64 4294968302
+: int64 4294968296
 : int64 0
 < row
 : int64 4294968303
 : int64 0
 < row
-: int64 4294968312
+: int64 4294968304
 : int64 0
 < row
 : int64 4294968313
 : int64 0
 < row
-: int64 4294968323
+: int64 4294968314
 : int64 0
 < row
 : int64 4294968324
 : int64 0
 < row
-: int64 4294968332
+: int64 4294968325
 : int64 0
 < row
 : int64 4294968333
 : int64 0
 < row
-: int64 4294968341
+: int64 4294968334
 : int64 0
 < row
 : int64 4294968342
 : int64 0
 < row
-: int64 4294968346
+: int64 4294968343
 : int64 0
 < row
 : int64 4294968347
 : int64 0
 < row
-: int64 4294968353
+: int64 4294968348
 : int64 0
 < row
 : int64 4294968354
 : int64 0
 < row
-: int64 4294968465
-: int64 0
-< row
-: int64 4294968465
-: int64 0
-< row
-: int64 4294968466
-: int64 0
-< row
-: int64 4294968466
+: int64 4294968355
 : int64 0
 < row
 : int64 4294968467
@@ -113457,40 +114004,40 @@
 : int64 4294968468
 : int64 0
 < row
-: int64 4294968468
-: int64 0
-< row
 : int64 4294968469
 : int64 0
 < row
 : int64 4294968469
 : int64 0
 < row
-: int64 4294968469
+: int64 4294968470
 : int64 0
 < row
-: int64 4294968381
+: int64 4294968470
+: int64 0
+< row
+: int64 4294968470
+: int64 0
+< row
+: int64 4294968471
+: int64 0
+< row
+: int64 4294968471
+: int64 0
+< row
+: int64 4294968471
 : int64 0
 < row
 : int64 4294968382
 : int64 0
 < row
-: int64 4294968389
+: int64 4294968383
 : int64 0
 < row
 : int64 4294968390
 : int64 0
 < row
-: int64 4294968470
-: int64 0
-< row
-: int64 4294968470
-: int64 0
-< row
-: int64 4294968471
-: int64 0
-< row
-: int64 4294968471
+: int64 4294968391
 : int64 0
 < row
 : int64 4294968472
@@ -113505,16 +114052,28 @@
 : int64 4294968473
 : int64 0
 < row
-: int64 4294968473
-: int64 0
-< row
 : int64 4294968474
 : int64 0
 < row
 : int64 4294968474
 : int64 0
 < row
-: int64 4294968474
+: int64 4294968475
+: int64 0
+< row
+: int64 4294968475
+: int64 0
+< row
+: int64 4294968475
+: int64 0
+< row
+: int64 4294968476
+: int64 0
+< row
+: int64 4294968476
+: int64 0
+< row
+: int64 4294968476
 : int64 0
 > query
 |
@@ -113553,7 +114112,7 @@
 < column "definition" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968475
+: int64 4294968477
 : string
 | app
 : string
@@ -113570,7 +114129,7 @@
 : string
 | adds integers
 < row
-: int64 4294968476
+: int64 4294968478
 : string
 | app
 : string
@@ -113586,7 +114145,7 @@
 |
 : null
 < row
-: int64 4294968477
+: int64 4294968479
 : string
 | app
 : string
@@ -113602,7 +114161,7 @@
 |
 : null
 < row
-: int64 4294968478
+: int64 4294968480
 : string
 | app
 : string
@@ -113618,7 +114177,7 @@
 |
 : null
 < row
-: int64 4294968479
+: int64 4294968481
 : string
 | app
 : string
@@ -113635,7 +114194,7 @@
 |
 : null
 < row
-: int64 4294968480
+: int64 4294968482
 : string
 | app
 : string
@@ -113654,7 +114213,7 @@
 |
 : null
 < row
-: int64 4294968481
+: int64 4294968483
 : string
 | app
 : string
@@ -113672,7 +114231,7 @@
 |
 : null
 < row
-: int64 4294968482
+: int64 4294968484
 : string
 | app
 : string
@@ -113692,7 +114251,7 @@
 |
 : null
 < row
-: int64 4294968483
+: int64 4294968485
 : string
 | audit
 : string
@@ -113711,7 +114270,7 @@
 |
 : null
 < row
-: int64 4294967966
+: int64 4294967967
 : string
 | public
 : string
@@ -113727,7 +114286,7 @@
 |
 : null
 < row
-: int64 4294967967
+: int64 4294967968
 : string
 | public
 : string
@@ -113743,7 +114302,7 @@
 |
 : null
 < row
-: int64 4294968114
+: int64 4294968115
 : string
 | public
 : string
@@ -113759,7 +114318,7 @@
 |
 : null
 < row
-: int64 4294968017
+: int64 4294968018
 : string
 | public
 : string
@@ -113770,7 +114329,7 @@
 | booltext
 : null
 < row
-: int64 4294968016
+: int64 4294968017
 : string
 | public
 : string
@@ -113781,7 +114340,7 @@
 | rtrim1
 : null
 < row
-: int64 4294968018
+: int64 4294968019
 : string
 | public
 : string
@@ -113792,7 +114351,7 @@
 | network_show
 : null
 < row
-: int64 4294968039
+: int64 4294968040
 : string
 | public
 : string
@@ -113808,7 +114367,7 @@
 |
 : null
 < row
-: int64 4294968027
+: int64 4294968028
 : string
 | public
 : string
@@ -113824,7 +114383,7 @@
 |
 : null
 < row
-: int64 4294968032
+: int64 4294968033
 : string
 | public
 : string
@@ -113840,7 +114399,7 @@
 |
 : null
 < row
-: int64 4294968031
+: int64 4294968032
 : string
 | public
 : string
@@ -113856,7 +114415,7 @@
 |
 : null
 < row
-: int64 4294968040
+: int64 4294968041
 : string
 | public
 : string
@@ -113872,7 +114431,7 @@
 |
 : null
 < row
-: int64 4294968098
+: int64 4294968099
 : string
 | public
 : string
@@ -113888,7 +114447,7 @@
 |
 : null
 < row
-: int64 4294968046
+: int64 4294968047
 : string
 | public
 : string
@@ -113904,7 +114463,7 @@
 |
 : null
 < row
-: int64 4294968030
+: int64 4294968031
 : string
 | public
 : string
@@ -113920,7 +114479,7 @@
 |
 : null
 < row
-: int64 4294968029
+: int64 4294968030
 : string
 | public
 : string
@@ -113936,7 +114495,7 @@
 |
 : null
 < row
-: int64 4294968028
+: int64 4294968029
 : string
 | public
 : string
@@ -113952,7 +114511,7 @@
 |
 : null
 < row
-: int64 4294968095
+: int64 4294968096
 : string
 | public
 : string
@@ -113968,7 +114527,7 @@
 |
 : null
 < row
-: int64 4294968090
+: int64 4294968091
 : string
 | public
 : string
@@ -113984,7 +114543,7 @@
 |
 : null
 < row
-: int64 4294968089
+: int64 4294968090
 : string
 | public
 : string
@@ -114000,7 +114559,7 @@
 |
 : null
 < row
-: int64 4294968088
+: int64 4294968089
 : string
 | public
 : string
@@ -114016,7 +114575,7 @@
 |
 : null
 < row
-: int64 4294968087
+: int64 4294968088
 : string
 | public
 : string
@@ -114032,7 +114591,7 @@
 |
 : null
 < row
-: int64 4294968045
+: int64 4294968046
 : string
 | public
 : string
@@ -114048,7 +114607,7 @@
 |
 : null
 < row
-: int64 4294968012
+: int64 4294968013
 : string
 | public
 : string
@@ -114059,7 +114618,7 @@
 | textin
 : null
 < row
-: int64 4294968013
+: int64 4294968014
 : string
 | public
 : string
@@ -114070,7 +114629,7 @@
 | textout
 : null
 < row
-: int64 4294968014
+: int64 4294968015
 : string
 | public
 : string
@@ -114081,7 +114640,7 @@
 | textrecv
 : null
 < row
-: int64 4294968015
+: int64 4294968016
 : string
 | public
 : string
@@ -114092,7 +114651,7 @@
 | textsend
 : null
 < row
-: int64 4294968116
+: int64 4294968117
 : string
 | public
 : string
@@ -114108,7 +114667,7 @@
 |
 : null
 < row
-: int64 4294967937
+: int64 4294967938
 : string
 | public
 : string
@@ -114124,7 +114683,7 @@
 |
 : null
 < row
-: int64 4294967940
+: int64 4294967941
 : string
 | public
 : string
@@ -114140,7 +114699,7 @@
 |
 : null
 < row
-: int64 4294967938
+: int64 4294967939
 : string
 | public
 : string
@@ -114156,7 +114715,7 @@
 |
 : null
 < row
-: int64 4294967939
+: int64 4294967940
 : string
 | public
 : string
@@ -114172,7 +114731,7 @@
 |
 : null
 < row
-: int64 4294967970
+: int64 4294967971
 : string
 | public
 : string
@@ -114188,7 +114747,7 @@
 |
 : null
 < row
-: int64 4294967930
+: int64 4294967931
 : string
 | public
 : string
@@ -114204,7 +114763,7 @@
 |
 : null
 < row
-: int64 4294967934
+: int64 4294967935
 : string
 | public
 : string
@@ -114220,7 +114779,7 @@
 |
 : null
 < row
-: int64 4294967932
+: int64 4294967933
 : string
 | public
 : string
@@ -114236,7 +114795,7 @@
 |
 : null
 < row
-: int64 4294967924
+: int64 4294967925
 : string
 | public
 : string
@@ -114252,7 +114811,7 @@
 |
 : null
 < row
-: int64 4294968118
+: int64 4294968119
 : string
 | public
 : string
@@ -114268,7 +114827,7 @@
 |
 : null
 < row
-: int64 4294968120
+: int64 4294968121
 : string
 | public
 : string
@@ -114284,7 +114843,7 @@
 |
 : null
 < row
-: int64 4294968299
+: int64 4294968300
 : string
 | public
 : string
@@ -114300,7 +114859,7 @@
 |
 : null
 < row
-: int64 4294968298
+: int64 4294968299
 : string
 | public
 : string
@@ -114316,7 +114875,7 @@
 |
 : null
 < row
-: int64 4294968300
+: int64 4294968301
 : string
 | public
 : string
@@ -114332,7 +114891,7 @@
 |
 : null
 < row
-: int64 4294968301
+: int64 4294968302
 : string
 | public
 : string
@@ -114348,7 +114907,7 @@
 |
 : null
 < row
-: int64 4294968303
+: int64 4294968304
 : string
 | public
 : string
@@ -114364,7 +114923,7 @@
 |
 : null
 < row
-: int64 4294968302
+: int64 4294968303
 : string
 | public
 : string
@@ -114380,7 +114939,7 @@
 |
 : null
 < row
-: int64 4294968349
+: int64 4294968350
 : string
 | public
 : string
@@ -114396,7 +114955,7 @@
 |
 : null
 < row
-: int64 4294968348
+: int64 4294968349
 : string
 | public
 : string
@@ -114412,7 +114971,7 @@
 |
 : null
 < row
-: int64 4294968350
+: int64 4294968351
 : string
 | public
 : string
@@ -114428,7 +114987,7 @@
 |
 : null
 < row
-: int64 4294968351
+: int64 4294968352
 : string
 | public
 : string
@@ -114444,7 +115003,7 @@
 |
 : null
 < row
-: int64 4294968352
+: int64 4294968353
 : string
 | public
 : string
@@ -114460,7 +115019,7 @@
 |
 : null
 < row
-: int64 4294968354
+: int64 4294968355
 : string
 | public
 : string
@@ -114476,7 +115035,7 @@
 |
 : null
 < row
-: int64 4294968353
+: int64 4294968354
 : string
 | public
 : string
@@ -114492,7 +115051,7 @@
 |
 : null
 < row
-: int64 4294968273
+: int64 4294968274
 : string
 | public
 : string
@@ -114508,7 +115067,7 @@
 |
 : null
 < row
-: int64 4294968271
+: int64 4294968272
 : string
 | public
 : string
@@ -114524,7 +115083,7 @@
 |
 : null
 < row
-: int64 4294968283
+: int64 4294968284
 : string
 | public
 : string
@@ -114540,7 +115099,7 @@
 |
 : null
 < row
-: int64 4294968282
+: int64 4294968283
 : string
 | public
 : string
@@ -114556,7 +115115,7 @@
 |
 : null
 < row
-: int64 4294968284
+: int64 4294968285
 : string
 | public
 : string
@@ -114572,7 +115131,7 @@
 |
 : null
 < row
-: int64 4294968285
+: int64 4294968286
 : string
 | public
 : string
@@ -114588,7 +115147,7 @@
 |
 : null
 < row
-: int64 4294968287
+: int64 4294968288
 : string
 | public
 : string
@@ -114604,7 +115163,7 @@
 |
 : null
 < row
-: int64 4294968286
+: int64 4294968287
 : string
 | public
 : string
@@ -114620,7 +115179,7 @@
 |
 : null
 < row
-: int64 4294968253
+: int64 4294968254
 : string
 | public
 : string
@@ -114636,7 +115195,7 @@
 |
 : null
 < row
-: int64 4294968251
+: int64 4294968252
 : string
 | public
 : string
@@ -114652,7 +115211,7 @@
 |
 : null
 < row
-: int64 4294968252
+: int64 4294968253
 : string
 | public
 : string
@@ -114668,7 +115227,7 @@
 |
 : null
 < row
-: int64 4294968254
+: int64 4294968255
 : string
 | public
 : string
@@ -114684,7 +115243,7 @@
 |
 : null
 < row
-: int64 4294968255
+: int64 4294968256
 : string
 | public
 : string
@@ -114700,7 +115259,7 @@
 |
 : null
 < row
-: int64 4294968256
+: int64 4294968257
 : string
 | public
 : string
@@ -114716,7 +115275,7 @@
 |
 : null
 < row
-: int64 4294968258
+: int64 4294968259
 : string
 | public
 : string
@@ -114732,7 +115291,7 @@
 |
 : null
 < row
-: int64 4294968257
+: int64 4294968258
 : string
 | public
 : string
@@ -114748,7 +115307,7 @@
 |
 : null
 < row
-: int64 4294968232
+: int64 4294968233
 : string
 | public
 : string
@@ -114764,7 +115323,7 @@
 |
 : null
 < row
-: int64 4294968230
+: int64 4294968231
 : string
 | public
 : string
@@ -114780,7 +115339,7 @@
 |
 : null
 < row
-: int64 4294968231
+: int64 4294968232
 : string
 | public
 : string
@@ -114796,7 +115355,7 @@
 |
 : null
 < row
-: int64 4294968233
+: int64 4294968234
 : string
 | public
 : string
@@ -114812,7 +115371,7 @@
 |
 : null
 < row
-: int64 4294968234
+: int64 4294968235
 : string
 | public
 : string
@@ -114828,7 +115387,7 @@
 |
 : null
 < row
-: int64 4294968235
+: int64 4294968236
 : string
 | public
 : string
@@ -114844,7 +115403,7 @@
 |
 : null
 < row
-: int64 4294968237
+: int64 4294968238
 : string
 | public
 : string
@@ -114860,7 +115419,7 @@
 |
 : null
 < row
-: int64 4294968236
+: int64 4294968237
 : string
 | public
 : string
@@ -114876,7 +115435,7 @@
 |
 : null
 < row
-: int64 4294968142
+: int64 4294968143
 : string
 | public
 : string
@@ -114892,7 +115451,7 @@
 |
 : null
 < row
-: int64 4294968337
+: int64 4294968338
 : string
 | public
 : string
@@ -114908,7 +115467,7 @@
 |
 : null
 < row
-: int64 4294968336
+: int64 4294968337
 : string
 | public
 : string
@@ -114924,7 +115483,7 @@
 |
 : null
 < row
-: int64 4294968338
+: int64 4294968339
 : string
 | public
 : string
@@ -114940,7 +115499,7 @@
 |
 : null
 < row
-: int64 4294968339
+: int64 4294968340
 : string
 | public
 : string
@@ -114956,7 +115515,7 @@
 |
 : null
 < row
-: int64 4294968340
+: int64 4294968341
 : string
 | public
 : string
@@ -114972,7 +115531,7 @@
 |
 : null
 < row
-: int64 4294968342
+: int64 4294968343
 : string
 | public
 : string
@@ -114988,7 +115547,7 @@
 |
 : null
 < row
-: int64 4294968341
+: int64 4294968342
 : string
 | public
 : string
@@ -115004,7 +115563,7 @@
 |
 : null
 < row
-: int64 4294968183
+: int64 4294968184
 : string
 | public
 : string
@@ -115020,7 +115579,7 @@
 |
 : null
 < row
-: int64 4294968181
+: int64 4294968182
 : string
 | public
 : string
@@ -115036,7 +115595,7 @@
 |
 : null
 < row
-: int64 4294968182
+: int64 4294968183
 : string
 | public
 : string
@@ -115052,7 +115611,7 @@
 |
 : null
 < row
-: int64 4294968184
+: int64 4294968185
 : string
 | public
 : string
@@ -115068,7 +115627,7 @@
 |
 : null
 < row
-: int64 4294968185
+: int64 4294968186
 : string
 | public
 : string
@@ -115084,7 +115643,7 @@
 |
 : null
 < row
-: int64 4294968186
+: int64 4294968187
 : string
 | public
 : string
@@ -115100,7 +115659,7 @@
 |
 : null
 < row
-: int64 4294968188
+: int64 4294968189
 : string
 | public
 : string
@@ -115116,7 +115675,7 @@
 |
 : null
 < row
-: int64 4294968187
+: int64 4294968188
 : string
 | public
 : string
@@ -115132,7 +115691,7 @@
 |
 : null
 < row
-: int64 4294968193
+: int64 4294968194
 : string
 | public
 : string
@@ -115148,7 +115707,7 @@
 |
 : null
 < row
-: int64 4294968191
+: int64 4294968192
 : string
 | public
 : string
@@ -115164,7 +115723,7 @@
 |
 : null
 < row
-: int64 4294968192
+: int64 4294968193
 : string
 | public
 : string
@@ -115180,7 +115739,7 @@
 |
 : null
 < row
-: int64 4294968194
+: int64 4294968195
 : string
 | public
 : string
@@ -115196,7 +115755,7 @@
 |
 : null
 < row
-: int64 4294968195
+: int64 4294968196
 : string
 | public
 : string
@@ -115212,7 +115771,7 @@
 |
 : null
 < row
-: int64 4294968196
+: int64 4294968197
 : string
 | public
 : string
@@ -115228,7 +115787,7 @@
 |
 : null
 < row
-: int64 4294968198
+: int64 4294968199
 : string
 | public
 : string
@@ -115244,7 +115803,7 @@
 |
 : null
 < row
-: int64 4294968197
+: int64 4294968198
 : string
 | public
 : string
@@ -115260,7 +115819,7 @@
 |
 : null
 < row
-: int64 4294968309
+: int64 4294968310
 : string
 | public
 : string
@@ -115276,7 +115835,7 @@
 |
 : null
 < row
-: int64 4294968308
+: int64 4294968309
 : string
 | public
 : string
@@ -115292,7 +115851,7 @@
 |
 : null
 < row
-: int64 4294968310
+: int64 4294968311
 : string
 | public
 : string
@@ -115308,7 +115867,7 @@
 |
 : null
 < row
-: int64 4294968311
+: int64 4294968312
 : string
 | public
 : string
@@ -115324,7 +115883,7 @@
 |
 : null
 < row
-: int64 4294968313
+: int64 4294968314
 : string
 | public
 : string
@@ -115340,7 +115899,7 @@
 |
 : null
 < row
-: int64 4294968312
+: int64 4294968313
 : string
 | public
 : string
@@ -115356,7 +115915,7 @@
 |
 : null
 < row
-: int64 4294968153
+: int64 4294968154
 : string
 | public
 : string
@@ -115372,7 +115931,7 @@
 |
 : null
 < row
-: int64 4294968151
+: int64 4294968152
 : string
 | public
 : string
@@ -115388,7 +115947,7 @@
 |
 : null
 < row
-: int64 4294968152
+: int64 4294968153
 : string
 | public
 : string
@@ -115404,7 +115963,7 @@
 |
 : null
 < row
-: int64 4294968154
+: int64 4294968155
 : string
 | public
 : string
@@ -115420,7 +115979,7 @@
 |
 : null
 < row
-: int64 4294968155
+: int64 4294968156
 : string
 | public
 : string
@@ -115436,7 +115995,7 @@
 |
 : null
 < row
-: int64 4294968156
+: int64 4294968157
 : string
 | public
 : string
@@ -115452,7 +116011,7 @@
 |
 : null
 < row
-: int64 4294968158
+: int64 4294968159
 : string
 | public
 : string
@@ -115468,7 +116027,7 @@
 |
 : null
 < row
-: int64 4294968157
+: int64 4294968158
 : string
 | public
 : string
@@ -115484,7 +116043,7 @@
 |
 : null
 < row
-: int64 4294968163
+: int64 4294968164
 : string
 | public
 : string
@@ -115500,7 +116059,7 @@
 |
 : null
 < row
-: int64 4294968161
+: int64 4294968162
 : string
 | public
 : string
@@ -115516,7 +116075,7 @@
 |
 : null
 < row
-: int64 4294968162
+: int64 4294968163
 : string
 | public
 : string
@@ -115532,7 +116091,7 @@
 |
 : null
 < row
-: int64 4294968164
+: int64 4294968165
 : string
 | public
 : string
@@ -115548,7 +116107,7 @@
 |
 : null
 < row
-: int64 4294968165
+: int64 4294968166
 : string
 | public
 : string
@@ -115564,7 +116123,7 @@
 |
 : null
 < row
-: int64 4294968166
+: int64 4294968167
 : string
 | public
 : string
@@ -115580,7 +116139,7 @@
 |
 : null
 < row
-: int64 4294968168
+: int64 4294968169
 : string
 | public
 : string
@@ -115596,7 +116155,7 @@
 |
 : null
 < row
-: int64 4294968167
+: int64 4294968168
 : string
 | public
 : string
@@ -115612,7 +116171,7 @@
 |
 : null
 < row
-: int64 4294968173
+: int64 4294968174
 : string
 | public
 : string
@@ -115628,7 +116187,7 @@
 |
 : null
 < row
-: int64 4294968171
+: int64 4294968172
 : string
 | public
 : string
@@ -115644,7 +116203,7 @@
 |
 : null
 < row
-: int64 4294968172
+: int64 4294968173
 : string
 | public
 : string
@@ -115660,7 +116219,7 @@
 |
 : null
 < row
-: int64 4294968174
+: int64 4294968175
 : string
 | public
 : string
@@ -115676,7 +116235,7 @@
 |
 : null
 < row
-: int64 4294968175
+: int64 4294968176
 : string
 | public
 : string
@@ -115692,7 +116251,7 @@
 |
 : null
 < row
-: int64 4294968176
+: int64 4294968177
 : string
 | public
 : string
@@ -115708,7 +116267,7 @@
 |
 : null
 < row
-: int64 4294968178
+: int64 4294968179
 : string
 | public
 : string
@@ -115724,7 +116283,7 @@
 |
 : null
 < row
-: int64 4294968177
+: int64 4294968178
 : string
 | public
 : string
@@ -115740,7 +116299,7 @@
 |
 : null
 < row
-: int64 4294968242
+: int64 4294968243
 : string
 | public
 : string
@@ -115756,7 +116315,7 @@
 |
 : null
 < row
-: int64 4294968240
+: int64 4294968241
 : string
 | public
 : string
@@ -115772,7 +116331,7 @@
 |
 : null
 < row
-: int64 4294968243
+: int64 4294968244
 : string
 | public
 : string
@@ -115788,7 +116347,7 @@
 |
 : null
 < row
-: int64 4294968241
+: int64 4294968242
 : string
 | public
 : string
@@ -115804,7 +116363,7 @@
 |
 : null
 < row
-: int64 4294968244
+: int64 4294968245
 : string
 | public
 : string
@@ -115820,7 +116379,7 @@
 |
 : null
 < row
-: int64 4294968245
+: int64 4294968246
 : string
 | public
 : string
@@ -115836,7 +116395,7 @@
 |
 : null
 < row
-: int64 4294968246
+: int64 4294968247
 : string
 | public
 : string
@@ -115852,7 +116411,7 @@
 |
 : null
 < row
-: int64 4294968248
+: int64 4294968249
 : string
 | public
 : string
@@ -115868,7 +116427,7 @@
 |
 : null
 < row
-: int64 4294968247
+: int64 4294968248
 : string
 | public
 : string
@@ -115884,7 +116443,7 @@
 |
 : null
 < row
-: int64 4294968328
+: int64 4294968329
 : string
 | public
 : string
@@ -115900,7 +116459,7 @@
 |
 : null
 < row
-: int64 4294968327
+: int64 4294968328
 : string
 | public
 : string
@@ -115916,7 +116475,7 @@
 |
 : null
 < row
-: int64 4294968329
+: int64 4294968330
 : string
 | public
 : string
@@ -115932,7 +116491,7 @@
 |
 : null
 < row
-: int64 4294968330
+: int64 4294968331
 : string
 | public
 : string
@@ -115948,7 +116507,7 @@
 |
 : null
 < row
-: int64 4294968331
+: int64 4294968332
 : string
 | public
 : string
@@ -115964,7 +116523,7 @@
 |
 : null
 < row
-: int64 4294968333
+: int64 4294968334
 : string
 | public
 : string
@@ -115980,7 +116539,7 @@
 |
 : null
 < row
-: int64 4294968332
+: int64 4294968333
 : string
 | public
 : string
@@ -115996,7 +116555,7 @@
 |
 : null
 < row
-: int64 4294968262
+: int64 4294968263
 : string
 | public
 : string
@@ -116012,7 +116571,7 @@
 |
 : null
 < row
-: int64 4294968261
+: int64 4294968262
 : string
 | public
 : string
@@ -116028,7 +116587,7 @@
 |
 : null
 < row
-: int64 4294968263
+: int64 4294968264
 : string
 | public
 : string
@@ -116044,7 +116603,7 @@
 |
 : null
 < row
-: int64 4294968264
+: int64 4294968265
 : string
 | public
 : string
@@ -116060,7 +116619,7 @@
 |
 : null
 < row
-: int64 4294968265
+: int64 4294968266
 : string
 | public
 : string
@@ -116076,7 +116635,7 @@
 |
 : null
 < row
-: int64 4294968267
+: int64 4294968268
 : string
 | public
 : string
@@ -116092,7 +116651,7 @@
 |
 : null
 < row
-: int64 4294968266
+: int64 4294968267
 : string
 | public
 : string
@@ -116108,7 +116667,7 @@
 |
 : null
 < row
-: int64 4294968291
+: int64 4294968292
 : string
 | public
 : string
@@ -116124,7 +116683,7 @@
 |
 : null
 < row
-: int64 4294968290
+: int64 4294968291
 : string
 | public
 : string
@@ -116140,7 +116699,7 @@
 |
 : null
 < row
-: int64 4294968292
+: int64 4294968293
 : string
 | public
 : string
@@ -116156,7 +116715,7 @@
 |
 : null
 < row
-: int64 4294968293
+: int64 4294968294
 : string
 | public
 : string
@@ -116172,7 +116731,7 @@
 |
 : null
 < row
-: int64 4294968295
+: int64 4294968296
 : string
 | public
 : string
@@ -116188,7 +116747,7 @@
 |
 : null
 < row
-: int64 4294968294
+: int64 4294968295
 : string
 | public
 : string
@@ -116204,7 +116763,7 @@
 |
 : null
 < row
-: int64 4294968141
+: int64 4294968142
 : string
 | public
 : string
@@ -116220,7 +116779,7 @@
 |
 : null
 < row
-: int64 4294968138
+: int64 4294968139
 : string
 | public
 : string
@@ -116236,7 +116795,7 @@
 |
 : null
 < row
-: int64 4294968139
+: int64 4294968140
 : string
 | public
 : string
@@ -116252,7 +116811,7 @@
 |
 : null
 < row
-: int64 4294968140
+: int64 4294968141
 : string
 | public
 : string
@@ -116268,7 +116827,7 @@
 |
 : null
 < row
-: int64 4294968145
+: int64 4294968146
 : string
 | public
 : string
@@ -116284,7 +116843,7 @@
 |
 : null
 < row
-: int64 4294968146
+: int64 4294968147
 : string
 | public
 : string
@@ -116300,7 +116859,7 @@
 |
 : null
 < row
-: int64 4294968148
+: int64 4294968149
 : string
 | public
 : string
@@ -116316,7 +116875,7 @@
 |
 : null
 < row
-: int64 4294968147
+: int64 4294968148
 : string
 | public
 : string
@@ -116332,7 +116891,7 @@
 |
 : null
 < row
-: int64 4294968272
+: int64 4294968273
 : string
 | public
 : string
@@ -116348,7 +116907,7 @@
 |
 : null
 < row
-: int64 4294968270
+: int64 4294968271
 : string
 | public
 : string
@@ -116364,7 +116923,7 @@
 |
 : null
 < row
-: int64 4294968274
+: int64 4294968275
 : string
 | public
 : string
@@ -116380,7 +116939,7 @@
 |
 : null
 < row
-: int64 4294968275
+: int64 4294968276
 : string
 | public
 : string
@@ -116396,7 +116955,7 @@
 |
 : null
 < row
-: int64 4294968277
+: int64 4294968278
 : string
 | public
 : string
@@ -116412,7 +116971,7 @@
 |
 : null
 < row
-: int64 4294968276
+: int64 4294968277
 : string
 | public
 : string
@@ -116428,7 +116987,7 @@
 |
 : null
 < row
-: int64 4294968219
+: int64 4294968220
 : string
 | public
 : string
@@ -116444,7 +117003,7 @@
 |
 : null
 < row
-: int64 4294968216
+: int64 4294968217
 : string
 | public
 : string
@@ -116460,7 +117019,7 @@
 |
 : null
 < row
-: int64 4294968217
+: int64 4294968218
 : string
 | public
 : string
@@ -116476,7 +117035,7 @@
 |
 : null
 < row
-: int64 4294968221
+: int64 4294968222
 : string
 | public
 : string
@@ -116492,7 +117051,7 @@
 |
 : null
 < row
-: int64 4294968222
+: int64 4294968223
 : string
 | public
 : string
@@ -116508,7 +117067,7 @@
 |
 : null
 < row
-: int64 4294968223
+: int64 4294968224
 : string
 | public
 : string
@@ -116524,7 +117083,7 @@
 |
 : null
 < row
-: int64 4294968225
+: int64 4294968226
 : string
 | public
 : string
@@ -116540,7 +117099,7 @@
 |
 : null
 < row
-: int64 4294968224
+: int64 4294968225
 : string
 | public
 : string
@@ -116556,7 +117115,7 @@
 |
 : null
 < row
-: int64 4294968220
+: int64 4294968221
 : string
 | public
 : string
@@ -116572,7 +117131,7 @@
 |
 : null
 < row
-: int64 4294968218
+: int64 4294968219
 : string
 | public
 : string
@@ -116588,7 +117147,7 @@
 |
 : null
 < row
-: int64 4294968205
+: int64 4294968206
 : string
 | public
 : string
@@ -116604,7 +117163,7 @@
 |
 : null
 < row
-: int64 4294968201
+: int64 4294968202
 : string
 | public
 : string
@@ -116620,7 +117179,7 @@
 |
 : null
 < row
-: int64 4294968202
+: int64 4294968203
 : string
 | public
 : string
@@ -116636,7 +117195,7 @@
 |
 : null
 < row
-: int64 4294968207
+: int64 4294968208
 : string
 | public
 : string
@@ -116652,7 +117211,7 @@
 |
 : null
 < row
-: int64 4294968208
+: int64 4294968209
 : string
 | public
 : string
@@ -116668,7 +117227,7 @@
 |
 : null
 < row
-: int64 4294968209
+: int64 4294968210
 : string
 | public
 : string
@@ -116684,7 +117243,7 @@
 |
 : null
 < row
-: int64 4294968211
+: int64 4294968212
 : string
 | public
 : string
@@ -116700,7 +117259,7 @@
 |
 : null
 < row
-: int64 4294968210
+: int64 4294968211
 : string
 | public
 : string
@@ -116716,7 +117275,7 @@
 |
 : null
 < row
-: int64 4294968206
+: int64 4294968207
 : string
 | public
 : string
@@ -116732,7 +117291,7 @@
 |
 : null
 < row
-: int64 4294968203
+: int64 4294968204
 : string
 | public
 : string
@@ -116748,7 +117307,7 @@
 |
 : null
 < row
-: int64 4294968204
+: int64 4294968205
 : string
 | public
 : string
@@ -116764,7 +117323,7 @@
 |
 : null
 < row
-: int64 4294968320
+: int64 4294968321
 : string
 | public
 : string
@@ -116780,7 +117339,7 @@
 |
 : null
 < row
-: int64 4294968318
+: int64 4294968319
 : string
 | public
 : string
@@ -116796,7 +117355,7 @@
 |
 : null
 < row
-: int64 4294968319
+: int64 4294968320
 : string
 | public
 : string
@@ -116812,7 +117371,7 @@
 |
 : null
 < row
-: int64 4294968321
+: int64 4294968322
 : string
 | public
 : string
@@ -116828,7 +117387,7 @@
 |
 : null
 < row
-: int64 4294968322
+: int64 4294968323
 : string
 | public
 : string
@@ -116844,7 +117403,7 @@
 |
 : null
 < row
-: int64 4294968324
+: int64 4294968325
 : string
 | public
 : string
@@ -116860,7 +117419,7 @@
 |
 : null
 < row
-: int64 4294968323
+: int64 4294968324
 : string
 | public
 : string
@@ -116876,7 +117435,7 @@
 |
 : null
 < row
-: int64 4294968143
+: int64 4294968144
 : string
 | public
 : string
@@ -116892,7 +117451,7 @@
 |
 : null
 < row
-: int64 4294968144
+: int64 4294968145
 : string
 | public
 : string
@@ -116908,7 +117467,7 @@
 |
 : null
 < row
-: int64 4294968106
+: int64 4294968107
 : string
 | public
 : string
@@ -116924,7 +117483,7 @@
 |
 : null
 < row
-: int64 4294968107
+: int64 4294968108
 : string
 | public
 : string
@@ -116940,7 +117499,7 @@
 |
 : null
 < row
-: int64 4294968346
+: int64 4294968347
 : string
 | public
 : string
@@ -116956,7 +117515,7 @@
 |
 : null
 < row
-: int64 4294968347
+: int64 4294968348
 : string
 | public
 : string
@@ -116972,7 +117531,7 @@
 |
 : null
 < row
-: int64 4294968109
+: int64 4294968110
 : string
 | public
 : string
@@ -116988,7 +117547,7 @@
 |
 : null
 < row
-: int64 4294968110
+: int64 4294968111
 : string
 | public
 : string
@@ -117004,7 +117563,7 @@
 |
 : null
 < row
-: int64 4294968100
+: int64 4294968101
 : string
 | public
 : string
@@ -117020,7 +117579,7 @@
 |
 : null
 < row
-: int64 4294968101
+: int64 4294968102
 : string
 | public
 : string
@@ -117036,7 +117595,7 @@
 |
 : null
 < row
-: int64 4294968103
+: int64 4294968104
 : string
 | public
 : string
@@ -117052,7 +117611,7 @@
 |
 : null
 < row
-: int64 4294968104
+: int64 4294968105
 : string
 | public
 : string
@@ -117068,7 +117627,7 @@
 |
 : null
 < row
-: int64 4294968112
+: int64 4294968113
 : string
 | public
 : string
@@ -117084,7 +117643,7 @@
 |
 : null
 < row
-: int64 4294968113
+: int64 4294968114
 : string
 | public
 : string
@@ -117100,7 +117659,7 @@
 |
 : null
 < row
-: int64 4294967994
+: int64 4294967995
 : string
 | public
 : string
@@ -117116,7 +117675,7 @@
 |
 : null
 < row
-: int64 4294968000
+: int64 4294968001
 : string
 | public
 : string
@@ -117132,7 +117691,7 @@
 |
 : null
 < row
-: int64 4294967995
+: int64 4294967996
 : string
 | public
 : string
@@ -117148,7 +117707,7 @@
 |
 : null
 < row
-: int64 4294967992
+: int64 4294967993
 : string
 | public
 : string
@@ -117164,7 +117723,7 @@
 |
 : null
 < row
-: int64 4294968009
+: int64 4294968010
 : string
 | public
 : string
@@ -117180,7 +117739,7 @@
 |
 : null
 < row
-: int64 4294967993
+: int64 4294967994
 : string
 | public
 : string
@@ -117196,7 +117755,7 @@
 |
 : null
 < row
-: int64 4294967996
+: int64 4294967997
 : string
 | public
 : string
@@ -117212,7 +117771,7 @@
 |
 : null
 < row
-: int64 4294967997
+: int64 4294967998
 : string
 | public
 : string
@@ -117228,7 +117787,7 @@
 |
 : null
 < row
-: int64 4294967999
+: int64 4294968000
 : string
 | public
 : string
@@ -117244,7 +117803,7 @@
 |
 : null
 < row
-: int64 4294967998
+: int64 4294967999
 : string
 | public
 : string
@@ -117260,7 +117819,7 @@
 |
 : null
 < row
-: int64 4294968005
+: int64 4294968006
 : string
 | public
 : string
@@ -117276,7 +117835,7 @@
 |
 : null
 < row
-: int64 4294968003
+: int64 4294968004
 : string
 | public
 : string
@@ -117292,7 +117851,7 @@
 |
 : null
 < row
-: int64 4294968004
+: int64 4294968005
 : string
 | public
 : string
@@ -117308,7 +117867,7 @@
 |
 : null
 < row
-: int64 4294967944
+: int64 4294967945
 : string
 | public
 : string
@@ -117324,7 +117883,7 @@
 |
 : null
 < row
-: int64 4294967947
+: int64 4294967948
 : string
 | public
 : string
@@ -117340,7 +117899,7 @@
 |
 : null
 < row
-: int64 4294967946
+: int64 4294967947
 : string
 | public
 : string
@@ -117356,7 +117915,7 @@
 |
 : null
 < row
-: int64 4294967961
+: int64 4294967962
 : string
 | public
 : string
@@ -117372,7 +117931,7 @@
 |
 : null
 < row
-: int64 4294967951
+: int64 4294967952
 : string
 | public
 : string
@@ -117388,7 +117947,7 @@
 |
 : null
 < row
-: int64 4294967953
+: int64 4294967954
 : string
 | public
 : string
@@ -117404,7 +117963,7 @@
 |
 : null
 < row
-: int64 4294967952
+: int64 4294967953
 : string
 | public
 : string
@@ -117420,7 +117979,7 @@
 |
 : null
 < row
-: int64 4294967979
+: int64 4294967980
 : string
 | public
 : string
@@ -117436,7 +117995,7 @@
 |
 : null
 < row
-: int64 4294967973
+: int64 4294967974
 : string
 | public
 : string
@@ -117452,7 +118011,7 @@
 |
 : null
 < row
-: int64 4294967976
+: int64 4294967977
 : string
 | public
 : string
@@ -117468,7 +118027,7 @@
 |
 : null
 < row
-: int64 4294967975
+: int64 4294967976
 : string
 | public
 : string
@@ -117484,7 +118043,7 @@
 |
 : null
 < row
-: int64 4294967988
+: int64 4294967989
 : string
 | public
 : string
@@ -117500,7 +118059,7 @@
 |
 : null
 < row
-: int64 4294968008
+: int64 4294968009
 : string
 | public
 : string
@@ -117516,7 +118075,7 @@
 |
 : null
 < row
-: int64 4294967919
+: int64 4294967920
 : string
 | public
 : string
@@ -117532,7 +118091,7 @@
 |
 : null
 < row
-: int64 4294967978
+: int64 4294967979
 : string
 | public
 : string
@@ -117548,7 +118107,7 @@
 |
 : null
 < row
-: int64 4294967977
+: int64 4294967978
 : string
 | public
 : string
@@ -117564,7 +118123,7 @@
 |
 : null
 < row
-: int64 4294967974
+: int64 4294967975
 : string
 | public
 : string
@@ -117580,7 +118139,7 @@
 |
 : null
 < row
-: int64 4294967920
+: int64 4294967921
 : string
 | public
 : string
@@ -117596,7 +118155,7 @@
 |
 : null
 < row
-: int64 4294967921
+: int64 4294967922
 : string
 | public
 : string
@@ -117612,7 +118171,7 @@
 |
 : null
 < row
-: int64 4294967922
+: int64 4294967923
 : string
 | public
 : string
@@ -117628,7 +118187,7 @@
 |
 : null
 < row
-: int64 4294968010
+: int64 4294968011
 : string
 | public
 : string
@@ -117644,7 +118203,7 @@
 |
 : null
 < row
-: int64 4294967962
+: int64 4294967963
 : string
 | public
 : string
@@ -117660,7 +118219,7 @@
 |
 : null
 < row
-: int64 4294967955
+: int64 4294967956
 : string
 | public
 : string
@@ -117676,7 +118235,7 @@
 |
 : null
 < row
-: int64 4294967957
+: int64 4294967958
 : string
 | public
 : string
@@ -117692,7 +118251,7 @@
 |
 : null
 < row
-: int64 4294967958
+: int64 4294967959
 : string
 | public
 : string
@@ -117708,7 +118267,7 @@
 |
 : null
 < row
-: int64 4294967960
+: int64 4294967961
 : string
 | public
 : string
@@ -117724,7 +118283,7 @@
 |
 : null
 < row
-: int64 4294967964
+: int64 4294967965
 : string
 | public
 : string
@@ -117740,7 +118299,7 @@
 |
 : null
 < row
-: int64 4294967923
+: int64 4294967924
 : string
 | public
 : string
@@ -117756,7 +118315,7 @@
 |
 : null
 < row
-: int64 4294968122
+: int64 4294968123
 : string
 | public
 : string
@@ -117772,7 +118331,7 @@
 |
 : null
 < row
-: int64 4294968124
+: int64 4294968125
 : string
 | public
 : string
@@ -117788,7 +118347,7 @@
 |
 : null
 < row
-: int64 4294968126
+: int64 4294968127
 : string
 | public
 : string
@@ -117804,7 +118363,7 @@
 |
 : null
 < row
-: int64 4294968128
+: int64 4294968129
 : string
 | public
 : string
@@ -117820,7 +118379,7 @@
 |
 : null
 < row
-: int64 4294967936
+: int64 4294967937
 : string
 | public
 : string
@@ -117836,7 +118395,7 @@
 |
 : null
 < row
-: int64 4294967929
+: int64 4294967930
 : string
 | public
 : string
@@ -117852,7 +118411,7 @@
 |
 : null
 < row
-: int64 4294968130
+: int64 4294968131
 : string
 | public
 : string
@@ -117868,7 +118427,7 @@
 |
 : null
 < row
-: int64 4294967971
+: int64 4294967972
 : string
 | public
 : string
@@ -117884,7 +118443,7 @@
 |
 : null
 < row
-: int64 4294968361
+: int64 4294968362
 : string
 | public
 : string
@@ -117900,7 +118459,7 @@
 |
 : null
 < row
-: int64 4294968362
+: int64 4294968363
 : string
 | public
 : string
@@ -117916,7 +118475,7 @@
 |
 : null
 < row
-: int64 4294968360
+: int64 4294968361
 : string
 | public
 : string
@@ -117932,7 +118491,7 @@
 |
 : null
 < row
-: int64 4294968357
+: int64 4294968358
 : string
 | public
 : string
@@ -117948,7 +118507,7 @@
 |
 : null
 < row
-: int64 4294968358
+: int64 4294968359
 : string
 | public
 : string
@@ -117964,7 +118523,7 @@
 |
 : null
 < row
-: int64 4294968073
+: int64 4294968074
 : string
 | public
 : string
@@ -117982,7 +118541,7 @@
 |
 : null
 < row
-: int64 4294968074
+: int64 4294968075
 : string
 | public
 : string
@@ -118000,7 +118559,7 @@
 |
 : null
 < row
-: int64 4294968075
+: int64 4294968076
 : string
 | public
 : string
@@ -118018,7 +118577,7 @@
 |
 : null
 < row
-: int64 4294968076
+: int64 4294968077
 : string
 | public
 : string
@@ -118036,7 +118595,7 @@
 |
 : null
 < row
-: int64 4294968077
+: int64 4294968078
 : string
 | public
 : string
@@ -118054,7 +118613,7 @@
 |
 : null
 < row
-: int64 4294968078
+: int64 4294968079
 : string
 | public
 : string
@@ -118072,7 +118631,7 @@
 |
 : null
 < row
-: int64 4294968079
+: int64 4294968080
 : string
 | public
 : string
@@ -118090,7 +118649,7 @@
 |
 : null
 < row
-: int64 4294968080
+: int64 4294968081
 : string
 | public
 : string
@@ -118108,7 +118667,7 @@
 |
 : null
 < row
-: int64 4294968081
+: int64 4294968082
 : string
 | public
 : string
@@ -118126,7 +118685,7 @@
 |
 : null
 < row
-: int64 4294968082
+: int64 4294968083
 : string
 | public
 : string
@@ -118144,7 +118703,7 @@
 |
 : null
 < row
-: int64 4294968084
+: int64 4294968085
 : string
 | public
 : string
@@ -118162,7 +118721,7 @@
 |
 : null
 < row
-: int64 4294967968
+: int64 4294967969
 : string
 | public
 : string
@@ -118178,7 +118737,7 @@
 |
 : null
 < row
-: int64 4294967928
+: int64 4294967929
 : string
 | public
 : string
@@ -118194,7 +118753,7 @@
 |
 : null
 < row
-: int64 4294967926
+: int64 4294967927
 : string
 | public
 : string
@@ -118210,7 +118769,7 @@
 |
 : null
 < row
-: int64 4294968085
+: int64 4294968086
 : string
 | public
 : string
@@ -118228,7 +118787,7 @@
 |
 : null
 < row
-: int64 4294968083
+: int64 4294968084
 : string
 | public
 : string
@@ -118246,7 +118805,7 @@
 |
 : null
 < row
-: int64 4294967969
+: int64 4294967970
 : string
 | public
 : string
@@ -118262,7 +118821,7 @@
 |
 : null
 < row
-: int64 4294967950
+: int64 4294967951
 : string
 | public
 : string
@@ -118278,65 +118837,65 @@
 |
 : null
 < row
-: int64 4294968049
-: string
-| public
-: string
-| texticlike
-: string
-| public.citext, public.citext
-: string
-| texticlike
-: null
-< row
-: int64 4294968061
-: string
-| public
-: string
-| texticlike
-: string
-| public.citext, text
-: string
-| texticlike
-: null
-< row
 : int64 4294968050
 : string
 | public
 : string
-| texticnlike
+| texticlike
 : string
 | public.citext, public.citext
 : string
-| texticnlike
+| texticlike
 : null
 < row
 : int64 4294968062
 : string
 | public
 : string
-| texticnlike
+| texticlike
 : string
 | public.citext, text
 : string
-| texticnlike
+| texticlike
 : null
 < row
 : int64 4294968051
 : string
 | public
 : string
-| texticregexeq
+| texticnlike
 : string
 | public.citext, public.citext
 : string
-| texticregexeq
+| texticnlike
 : null
 < row
 : int64 4294968063
 : string
 | public
 : string
+| texticnlike
+: string
+| public.citext, text
+: string
+| texticnlike
+: null
+< row
+: int64 4294968052
+: string
+| public
+: string
+| texticregexeq
+: string
+| public.citext, public.citext
+: string
+| texticregexeq
+: null
+< row
+: int64 4294968064
+: string
+| public
+: string
 | texticregexeq
 : string
 | public.citext, text
@@ -118344,7 +118903,7 @@
 | texticregexeq
 : null
 < row
-: int64 4294968052
+: int64 4294968053
 : string
 | public
 : string
@@ -118355,7 +118914,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968064
+: int64 4294968065
 : string
 | public
 : string
@@ -118366,7 +118925,7 @@
 | texticregexne
 : null
 < row
-: int64 4294968132
+: int64 4294968133
 : string
 | public
 : string
@@ -118382,7 +118941,7 @@
 |
 : null
 < row
-: int64 4294968086
+: int64 4294968087
 : string
 | public
 : string
@@ -118400,7 +118959,7 @@
 |
 : null
 < row
-: int64 4294968134
+: int64 4294968135
 : string
 | public
 : string
@@ -118416,7 +118975,7 @@
 |
 : null
 < row
-: int64 4294968136
+: int64 4294968137
 : string
 | public
 : string
@@ -118432,7 +118991,7 @@
 |
 : null
 < row
-: int64 4294968484
+: int64 4294968486
 : string
 | r13
 : string
@@ -118447,7 +119006,7 @@
 |
 : null
 < row
-: int64 4294968485
+: int64 4294968487
 : string
 | r14
 : string
@@ -118461,7 +119020,7 @@
 |
 : null
 < row
-: int64 4294968486
+: int64 4294968488
 : string
 | r14
 : string
@@ -118477,7 +119036,7 @@
 |
 : null
 < row
-: int64 4294968394
+: int64 4294968395
 : string
 | trgm
 : string
@@ -118493,7 +119052,7 @@
 |
 : null
 < row
-: int64 4294968393
+: int64 4294968394
 : string
 | trgm
 : string
@@ -118509,7 +119068,7 @@
 |
 : null
 < row
-: int64 4294968395
+: int64 4294968396
 : string
 | trgm
 : string
@@ -118525,7 +119084,7 @@
 |
 : null
 < row
-: int64 4294968398
+: int64 4294968399
 : string
 | trgm
 : string
@@ -118541,7 +119100,7 @@
 |
 : null
 < row
-: int64 4294968385
+: int64 4294968386
 : string
 | trgm
 : string
@@ -118557,7 +119116,7 @@
 |
 : null
 < row
-: int64 4294968383
+: int64 4294968384
 : string
 | trgm
 : string
@@ -118573,7 +119132,7 @@
 |
 : null
 < row
-: int64 4294968386
+: int64 4294968387
 : string
 | trgm
 : string
@@ -118589,7 +119148,7 @@
 |
 : null
 < row
-: int64 4294968384
+: int64 4294968385
 : string
 | trgm
 : string
@@ -118605,7 +119164,7 @@
 |
 : null
 < row
-: int64 4294968381
+: int64 4294968382
 : string
 | trgm
 : string
@@ -118621,7 +119180,7 @@
 |
 : null
 < row
-: int64 4294968408
+: int64 4294968409
 : string
 | trgm
 : string
@@ -118637,7 +119196,7 @@
 |
 : null
 < row
-: int64 4294968382
+: int64 4294968383
 : string
 | trgm
 : string
@@ -118653,7 +119212,7 @@
 |
 : null
 < row
-: int64 4294968387
+: int64 4294968388
 : string
 | trgm
 : string
@@ -118669,7 +119228,7 @@
 |
 : null
 < row
-: int64 4294968388
+: int64 4294968389
 : string
 | trgm
 : string
@@ -118685,7 +119244,7 @@
 |
 : null
 < row
-: int64 4294968390
+: int64 4294968391
 : string
 | trgm
 : string
@@ -118701,7 +119260,7 @@
 |
 : null
 < row
-: int64 4294968389
+: int64 4294968390
 : string
 | trgm
 : string
@@ -118717,7 +119276,7 @@
 |
 : null
 < row
-: int64 4294968363
+: int64 4294968364
 : string
 | trgm
 : string
@@ -118733,7 +119292,7 @@
 |
 : null
 < row
-: int64 4294968364
+: int64 4294968365
 : string
 | trgm
 : string
@@ -118749,7 +119308,7 @@
 |
 : null
 < row
-: int64 4294968365
+: int64 4294968366
 : string
 | trgm
 : string
@@ -118765,7 +119324,7 @@
 |
 : null
 < row
-: int64 4294968366
+: int64 4294968367
 : string
 | trgm
 : string
@@ -118781,7 +119340,7 @@
 |
 : null
 < row
-: int64 4294968374
+: int64 4294968375
 : string
 | trgm
 : string
@@ -118797,7 +119356,7 @@
 |
 : null
 < row
-: int64 4294968367
+: int64 4294968368
 : string
 | trgm
 : string
@@ -118813,7 +119372,7 @@
 |
 : null
 < row
-: int64 4294968399
+: int64 4294968400
 : string
 | trgm
 : string
@@ -118829,7 +119388,7 @@
 |
 : null
 < row
-: int64 4294968401
+: int64 4294968402
 : string
 | trgm
 : string
@@ -118845,7 +119404,7 @@
 |
 : null
 < row
-: int64 4294968405
+: int64 4294968406
 : string
 | trgm
 : string
@@ -118861,7 +119420,7 @@
 |
 : null
 < row
-: int64 4294968404
+: int64 4294968405
 : string
 | trgm
 : string
@@ -118877,7 +119436,7 @@
 |
 : null
 < row
-: int64 4294968400
+: int64 4294968401
 : string
 | trgm
 : string
@@ -118893,7 +119452,7 @@
 |
 : null
 < row
-: int64 4294968369
+: int64 4294968370
 : string
 | trgm
 : string
@@ -118909,7 +119468,7 @@
 |
 : null
 < row
-: int64 4294968371
+: int64 4294968372
 : string
 | trgm
 : string
@@ -118925,7 +119484,7 @@
 |
 : null
 < row
-: int64 4294968377
+: int64 4294968378
 : string
 | trgm
 : string
@@ -118941,7 +119500,7 @@
 |
 : null
 < row
-: int64 4294968376
+: int64 4294968377
 : string
 | trgm
 : string
@@ -118957,7 +119516,7 @@
 |
 : null
 < row
-: int64 4294968370
+: int64 4294968371
 : string
 | trgm
 : string
@@ -118991,36 +119550,36 @@
 < column "owning_tab" "OID"
 < column "owning_col" "INT4"
 < row
-: int64 4294968487
-: int64 4294968430
+: int64 4294968489
+: int64 4294968431
 : int64 31
 < row
-: int64 4294968488
-: int64 4294968430
-: int64 1
-< row
-: int64 4294968489
-: int64 4294968430
-: int64 2
-< row
 : int64 4294968490
-: int64 4294968437
+: int64 4294968431
 : int64 1
 < row
 : int64 4294968491
-: int64 4294968446
-: int64 1
+: int64 4294968431
+: int64 2
 < row
 : int64 4294968492
-: int64 4294968445
-: int64 2
+: int64 4294968438
+: int64 1
 < row
 : int64 4294968493
-: int64 4294968442
-: int64 2
+: int64 4294968447
+: int64 1
 < row
 : int64 4294968494
-: int64 4294968444
+: int64 4294968446
+: int64 2
+< row
+: int64 4294968495
+: int64 4294968443
+: int64 2
+< row
+: int64 4294968496
+: int64 4294968445
 : int64 1
 > query
 |
@@ -119060,7 +119619,7 @@
 < column "sequence_comment" "TEXT"
 < column "?column?" "BOOL"
 < row
-: int64 4294968495
+: int64 4294968497
 : string
 | app
 : string
@@ -119078,7 +119637,7 @@
 | counts by five
 : bool false
 < row
-: int64 4294968489
+: int64 4294968491
 : string
 | app
 : string
@@ -119095,7 +119654,7 @@
 : null
 : bool false
 < row
-: int64 4294968488
+: int64 4294968490
 : string
 | app
 : string
@@ -119112,7 +119671,7 @@
 : null
 : bool false
 < row
-: int64 4294968490
+: int64 4294968492
 : string
 | app
 : string
@@ -119129,7 +119688,7 @@
 : null
 : bool false
 < row
-: int64 4294968487
+: int64 4294968489
 : string
 | app
 : string
@@ -119146,7 +119705,7 @@
 : null
 : bool false
 < row
-: int64 4294968496
+: int64 4294968498
 : string
 | app
 : string
@@ -119163,7 +119722,7 @@
 : null
 : bool false
 < row
-: int64 4294968493
+: int64 4294968495
 : string
 | app
 : string
@@ -119180,7 +119739,7 @@
 : null
 : bool false
 < row
-: int64 4294968494
+: int64 4294968496
 : string
 | app
 : string
@@ -119197,7 +119756,7 @@
 : null
 : bool false
 < row
-: int64 4294968497
+: int64 4294968499
 : string
 | audit
 : string
@@ -119214,7 +119773,7 @@
 : null
 : bool false
 < row
-: int64 4294968492
+: int64 4294968494
 : string
 | audit
 : string
@@ -119231,7 +119790,7 @@
 : null
 : bool true
 < row
-: int64 4294968491
+: int64 4294968493
 : string
 | public
 : string
@@ -119248,7 +119807,7 @@
 : null
 : bool false
 < row
-: int64 4294968498
+: int64 4294968500
 : string
 | r15
 : string
@@ -119345,7 +119904,7 @@
 < column "enum_value" "NAME"
 < column "enum_comment" "TEXT"
 < row
-: int64 4294968499
+: int64 4294968501
 : string
 | app
 : string
@@ -119355,7 +119914,7 @@
 : string
 | how it feels
 < row
-: int64 4294968499
+: int64 4294968501
 : string
 | app
 : string
@@ -119365,7 +119924,7 @@
 : string
 | how it feels
 < row
-: int64 4294968499
+: int64 4294968501
 : string
 | app
 : string
@@ -119375,7 +119934,7 @@
 : string
 | how it feels
 < row
-: int64 4294968500
+: int64 4294968502
 : string
 | public
 : string
@@ -119427,8 +119986,8 @@
 < column "attribute_collation" "TEXT"
 < column "attribute_comment" "TEXT"
 < row
-: int64 4294968501
-: int64 4294968502
+: int64 4294968503
+: int64 4294968504
 : string
 | app
 : string
@@ -119444,8 +120003,8 @@
 : string
 | street line
 < row
-: int64 4294968501
-: int64 4294968502
+: int64 4294968503
+: int64 4294968504
 : string
 | app
 : string
@@ -119459,8 +120018,8 @@
 : null
 : null
 < row
-: int64 4294968501
-: int64 4294968502
+: int64 4294968503
+: int64 4294968504
 : string
 | app
 : string
@@ -119474,8 +120033,8 @@
 : null
 : null
 < row
-: int64 4294968503
-: int64 4294968504
+: int64 4294968505
+: int64 4294968506
 : string
 | app
 : string
@@ -119488,8 +120047,8 @@
 : null
 : null
 < row
-: int64 4294968503
-: int64 4294968504
+: int64 4294968505
+: int64 4294968506
 : string
 | app
 : string
@@ -119502,8 +120061,8 @@
 : null
 : null
 < row
-: int64 4294968505
-: int64 4294968506
+: int64 4294968507
+: int64 4294968508
 : string
 | app
 : string
@@ -119516,8 +120075,8 @@
 : null
 : null
 < row
-: int64 4294968507
-: int64 4294968508
+: int64 4294968509
+: int64 4294968510
 : string
 | app
 : string
@@ -119560,7 +120119,7 @@
 < column "rules" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968509
+: int64 4294968511
 : string
 | app
 : string
@@ -119612,7 +120171,7 @@
 < column "multirange_name" "TEXT"
 < column "comment" "TEXT"
 < row
-: int64 4294968510
+: int64 4294968512
 : string
 | app
 : string
@@ -119627,7 +120186,7 @@
 | app.float_multirange
 : null
 < row
-: int64 4294968511
+: int64 4294968513
 : string
 | r14
 : string
@@ -119757,7 +120316,7 @@
 < column "typnotnull" "BOOL"
 < column "coalesce" "TEXT"
 < row
-: int64 4294968512
+: int64 4294968514
 : string
 | app
 : string
@@ -119771,7 +120330,7 @@
 : string
 |
 < row
-: int64 4294968513
+: int64 4294968515
 : string
 | app
 : string
@@ -119786,7 +120345,7 @@
 : string
 | short code
 < row
-: int64 4294968514
+: int64 4294968516
 : string
 | app
 : string
@@ -119800,7 +120359,7 @@
 : string
 |
 < row
-: int64 4294968515
+: int64 4294968517
 : string
 | app
 : string
@@ -119814,7 +120373,7 @@
 : string
 |
 < row
-: int64 4294968516
+: int64 4294968518
 : string
 | app
 : string
@@ -119828,7 +120387,7 @@
 : string
 |
 < row
-: int64 4294968517
+: int64 4294968519
 : string
 | app
 : string
@@ -119842,7 +120401,7 @@
 : string
 |
 < row
-: int64 4294968518
+: int64 4294968520
 : string
 | app
 : string
@@ -119880,7 +120439,7 @@
 < column "enabled" "CHAR"
 < column "comment" "TEXT"
 < row
-: int64 4294968519
+: int64 4294968521
 : string
 | corpus_ddl
 : string
@@ -119896,7 +120455,7 @@
 : string
 | logs DDL
 < row
-: int64 4294968520
+: int64 4294968522
 : string
 | corpus_drop
 : string
@@ -120361,6 +120920,11 @@
 | CREATE TABLE "app"."sharded_0" PARTITION OF "app"."sharded" FOR VALUES WITH (MODULUS 2, REMAINDER 0);
 | CREATE TABLE "app"."sharded_1" PARTITION OF "app"."sharded" FOR VALUES WITH (MODULUS 2, REMAINDER 1);
 | ALTER TABLE "app"."ticket" OWNER TO postgres;
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier=true) AS  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0)
+|  WITH CASCADED CHECK OPTION;
 | CREATE VIEW "app"."open_tickets" AS  SELECT id,
 |     note
 |    FROM app.ticket
@@ -120390,7 +120954,7 @@
 |    FROM r14.spans;
 | ALTER TABLE "r15"."child" OWNER TO postgres;
 | ALTER TABLE "r15"."keys" OWNER TO postgres;
-| CREATE VIEW "r15"."invoker" AS  SELECT a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker=true) AS  SELECT a
 |    FROM r15.keys;
 | CREATE UNIQUE INDEX keys_b ON r15.keys USING btree (b) NULLS NOT DISTINCT;
 | ALTER TABLE "r15"."money" OWNER TO postgres;
@@ -121277,6 +121841,14 @@
 < ok 0 -
 > exec
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier=true) AS  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0)
+|  WITH CASCADED CHECK OPTION;
+< ok 0 -
+> exec
+|
 | CREATE VIEW "app"."open_tickets" AS  SELECT id,
 |     note
 |    FROM app.ticket
@@ -121360,7 +121932,7 @@
 < ok 0 -
 > exec
 |
-| CREATE VIEW "r15"."invoker" AS  SELECT a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker=true) AS  SELECT a
 |    FROM r15.keys;
 < ok 0 -
 > exec
@@ -122002,6 +122574,11 @@
 |     name
 |    FROM app.customer
 |  WITH CASCADED CHECK OPTION;
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier=true) AS  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0)
+|  WITH CASCADED CHECK OPTION;
 | CREATE VIEW "app"."happy_customer" AS  SELECT c.id,
 |     c.name,
 |     o.total
@@ -122031,7 +122608,7 @@
 | CREATE VIEW "r14"."subscripted" AS  SELECT id,
 |     ('{"a": 1}'::jsonb)['a'::text] AS a
 |    FROM r14.spans;
-| CREATE VIEW "r15"."invoker" AS  SELECT a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker=true) AS  SELECT a
 |    FROM r15.keys;
 | CREATE INDEX measurement_2025_eu_city_id_logdate_idx ON app.measurement_2025_eu (city_id, logdate);
 | CREATE UNIQUE INDEX measurement_2025_eu_city_id_logdate_region_idx ON app.measurement_2025_eu (city_id, logdate, region);
@@ -122754,6 +123331,14 @@
 < ok 0 -
 > exec
 |
+| CREATE VIEW "app"."guarded_tickets" WITH (security_barrier=true) AS  SELECT id,
+|     note
+|    FROM app.ticket
+|   WHERE (id > 0)
+|  WITH CASCADED CHECK OPTION;
+< ok 0 -
+> exec
+|
 | CREATE VIEW "app"."happy_customer" AS  SELECT c.id,
 |     c.name,
 |     o.total
@@ -122807,7 +123392,7 @@
 < ok 0 -
 > exec
 |
-| CREATE VIEW "r15"."invoker" AS  SELECT a
+| CREATE VIEW "r15"."invoker" WITH (security_invoker=true) AS  SELECT a
 |    FROM r15.keys;
 < ok 0 -
 > exec

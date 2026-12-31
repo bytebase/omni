@@ -3523,6 +3523,16 @@ func relationToViewProto(c *Catalog, rel *Relation) *metadatapb.ViewMetadata {
 	view := &metadatapb.ViewMetadata{
 		Name:              rel.Name,
 		DependencyColumns: relationDependencyColumns(c, rel),
+		SecurityBarrier:   rel.SecurityBarrier,
+	}
+	if rel.SecurityInvoker {
+		view.SqlSecurity = "INVOKER"
+	}
+	switch rel.CheckOption {
+	case 'l':
+		view.CheckOption = "LOCAL"
+	case 'c':
+		view.CheckOption = "CASCADED"
 	}
 	for _, col := range rel.Columns {
 		view.Columns = append(view.Columns, columnToProto(c, col))

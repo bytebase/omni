@@ -1048,6 +1048,13 @@ func (c *Catalog) installMetadataObject(o *metadataObject, full bool) error {
 		case "CASCADED":
 			stmt.WithCheckOption = 2
 		}
+		for _, option := range viewSecurity(o.view) {
+			if stmt.Options == nil {
+				stmt.Options = &nodes.List{}
+			}
+			name, _, _ := strings.Cut(option, "=")
+			stmt.Options.Items = append(stmt.Options.Items, &nodes.DefElem{Defname: name})
+		}
 		// The view's columns take the names the sync read, as a column list
 		// gives them: CockroachDB stores CREATE VIEW v (a, b) AS SELECT x, y
 		// with the definition alone, which names x and y. A list that does

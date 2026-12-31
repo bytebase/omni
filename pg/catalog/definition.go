@@ -2219,6 +2219,18 @@ func writeMaterializedViewComment(out io.Writer, schema string, view *metadatapb
 	return err
 }
 
+// viewSecurity returns the options of a view that say how it guards what it reads.
+func viewSecurity(view *metadatapb.ViewMetadata) []string {
+	var options []string
+	if view.GetSecurityBarrier() {
+		options = append(options, "security_barrier=true")
+	}
+	if strings.EqualFold(view.GetSqlSecurity(), "INVOKER") {
+		options = append(options, "security_invoker=true")
+	}
+	return options
+}
+
 func writeView(out io.Writer, schema string, view *metadatapb.ViewMetadata) error {
 	if _, err := io.WriteString(out, `CREATE VIEW "`); err != nil {
 		return err
@@ -2232,7 +2244,7 @@ func writeView(out io.Writer, schema string, view *metadatapb.ViewMetadata) erro
 	if _, err := io.WriteString(out, escapeIdentifier(view.Name)); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, "\" AS \n"); err != nil {
+	if _, err := io.WriteString(out, "\""+formatWithClause(viewSecurity(view))+" AS \n"); err != nil {
 		return err
 	}
 	definition := view.Definition

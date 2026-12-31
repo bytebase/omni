@@ -290,6 +290,7 @@ CREATE TABLE app.ticket (
 COMMENT ON COLUMN app.happy_customer.name IS 'the customer''s name';
 COMMENT ON COLUMN app.order_totals.total IS 'summed';
 CREATE VIEW app.open_tickets AS SELECT id, note FROM app.ticket WHERE note IS NOT NULL WITH LOCAL CHECK OPTION;
+CREATE VIEW app.guarded_tickets WITH (security_barrier) AS SELECT id, note FROM app.ticket WHERE id > 0 WITH CHECK OPTION;
 CREATE SCHEMA trgm;
 CREATE EXTENSION pg_trgm WITH SCHEMA trgm;
 CREATE INDEX ticket_note_trgm ON app.ticket USING gin (note trgm.gin_trgm_ops);

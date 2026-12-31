@@ -731,6 +731,13 @@ COMMENT ON MATERIALIZED VIEW "app"."order_totals" IS 'per customer';
 
 COMMENT ON COLUMN "app"."order_totals"."total" IS 'summed';
 
+CREATE VIEW "app"."guarded_tickets" WITH (security_barrier='true') AS 
+ SELECT ticket.id,
+    ticket.note
+   FROM app.ticket
+  WHERE (ticket.id > 0)
+  WITH CASCADED CHECK OPTION;
+
 CREATE VIEW "app"."open_tickets" AS 
  SELECT ticket.id,
     ticket.note

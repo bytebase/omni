@@ -2098,7 +2098,8 @@ message ViewMetadata {
 
   // The list of dependency columns of a view. For SQL Server, the tables that a
   // view whose definition the server withholds reads, through any view in
-  // between; empty when it reads anything but tables of its database.
+  // between; empty when it reads anything but tables of its database. Snowflake
+  // leaves it empty: its catalog does not say in time what a view reads.
   repeated DependencyColumn dependency_columns = 4;
 
   // The ordered list of columns in the view.
@@ -2112,8 +2113,13 @@ message ViewMetadata {
   // The rules is the list of rules in a view (PostgreSQL specific).
   repeated RuleMetadata rules = 8;
 
-  // View execution algorithm (UNDEFINED, MERGE, TEMPTABLE) and SQL security (DEFINER, INVOKER).
+  // How MySQL and its forks run the view: MERGE or TEMPTABLE. Empty for their
+  // default, UNDEFINED.
   string algorithm = 9;
+
+  // Whose rights the view reads with, such as INVOKER, which PostgreSQL calls
+  // security_invoker. Empty for the default of MySQL, its forks and PostgreSQL,
+  // DEFINER.
   string sql_security = 10;
 
   // View check option clause ("LOCAL", "CASCADED", or empty).
@@ -2145,6 +2151,10 @@ message ViewMetadata {
 
   // What a MongoDB view runs, which has no query: its definition is empty.
   MongoDBViewMetadata mongodb = 19;
+
+  // Whether the view's own conditions run before a query's (PostgreSQL's
+  // security_barrier).
+  bool security_barrier = 20;
 }
 
 // MongoDBViewMetadata is what a MongoDB view was created with.
