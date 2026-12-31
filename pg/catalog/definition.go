@@ -297,33 +297,8 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata, opts Defini
 
 	// Write each object, then order them by what their statements use.
 	inh := newInheritance(tableMap)
-	statements := make(map[string]string)
-	for _, id := range sortedMapIDs(functionMap) {
-		var out strings.Builder
-		if err := writeFunction(&out, getSchemaNameFromID(id), functionMap[id]); err != nil {
-			return "", err
-		}
-		statements[id] = out.String()
-	}
-	for _, id := range sortedMapIDs(tableMap) {
-		var out strings.Builder
-		schemaName := getSchemaNameFromID(id)
-		if err := writeTable(&out, schemaName, tableMap[id], sequenceOwnershipMap[id], externalTables, inh); err != nil {
-			return "", err
-		}
-		if err := writeForeignPartitionSequences(&out, schemaName, tableMap[id], externalTables, sequenceOwnershipMap); err != nil {
-			return "", err
-		}
-		statements[id] = out.String()
-	}
-	for _, id := range sortedMapIDs(foreignTableMap) {
-		var out strings.Builder
-		if err := writeStandaloneForeignTable(&out, getSchemaNameFromID(id), foreignTableMap[id], sequenceOwnershipMap[id]); err != nil {
-			return "", err
-		}
-		statements[id] = out.String()
-	}
-	if err := writeViews(statements, viewMap, materializedViewMap); err != nil {
+	statements, err := writeStatements(functionMap, tableMap, foreignTableMap, viewMap, materializedViewMap, sequenceOwnershipMap, externalTables, inh)
+	if err != nil {
 		return "", err
 	}
 	addStatementEdges(graph, functionIDsByName, statements)
@@ -602,23 +577,8 @@ func SchemaDefinition(schema *metadatapb.SchemaMetadata) (string, error) {
 
 	// Write each object, then order them by what their statements use.
 	inh := newInheritance(tableMap)
-	externalTables := collectExternalTables(schemas)
-	statements := make(map[string]string)
-	for _, id := range sortedMapIDs(functionMap) {
-		var out strings.Builder
-		if err := writeFunction(&out, schema.Name, functionMap[id]); err != nil {
-			return "", err
-		}
-		statements[id] = out.String()
-	}
-	for _, id := range sortedMapIDs(tableMap) {
-		var out strings.Builder
-		if err := writeTable(&out, schema.Name, tableMap[id], sequenceOwnershipMap[id], externalTables, inh); err != nil {
-			return "", err
-		}
-		statements[id] = out.String()
-	}
-	if err := writeViews(statements, viewMap, materializedViewMap); err != nil {
+	statements, err := writeStatements(functionMap, tableMap, nil, viewMap, materializedViewMap, sequenceOwnershipMap, collectExternalTables(schemas), inh)
+	if err != nil {
 		return "", err
 	}
 	addStatementEdges(graph, functionIDsByName, statements)
@@ -2833,23 +2793,42 @@ func writeStandaloneForeignTable(out io.Writer, schema string, externalTable *me
 	return writeNotNullComments(out, schema, externalTable.Name, externalTable.Columns, nil)
 }
 
-// writeViews adds the statements of each view to statements.
-func writeViews(statements map[string]string, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata) error {
-	for _, id := range sortedMapIDs(views) {
+// writeStatements returns the statements of each object by its ID.
+func writeStatements(functions map[string]*metadatapb.FunctionMetadata, tables map[string]*metadatapb.TableMetadata, foreignTables map[string]*metadatapb.ExternalTableMetadata, views map[string]*metadatapb.ViewMetadata, materializedViews map[string]*metadatapb.MaterializedViewMetadata, sequences map[string][]*metadatapb.SequenceMetadata, externalTables map[string]*metadatapb.ExternalTableMetadata, inh *inheritance) (map[string]string, error) {
+	statements := make(map[string]string)
+	var err error
+	write := func(id string, object func(out io.Writer, schema string) error) {
 		var out strings.Builder
-		if err := writeView(&out, getSchemaNameFromID(id), views[id]); err != nil {
-			return err
+		if err == nil {
+			err = object(&out, getSchemaNameFromID(id))
 		}
 		statements[id] = out.String()
+	}
+	for _, id := range sortedMapIDs(functions) {
+		write(id, func(out io.Writer, schema string) error { return writeFunction(out, schema, functions[id]) })
+	}
+	for _, id := range sortedMapIDs(tables) {
+		write(id, func(out io.Writer, schema string) error {
+			if err := writeTable(out, schema, tables[id], sequences[id], externalTables, inh); err != nil {
+				return err
+			}
+			return writeForeignPartitionSequences(out, schema, tables[id], externalTables, sequences)
+		})
+	}
+	for _, id := range sortedMapIDs(foreignTables) {
+		write(id, func(out io.Writer, schema string) error {
+			return writeStandaloneForeignTable(out, schema, foreignTables[id], sequences[id])
+		})
+	}
+	for _, id := range sortedMapIDs(views) {
+		write(id, func(out io.Writer, schema string) error { return writeView(out, schema, views[id]) })
 	}
 	for _, id := range sortedMapIDs(materializedViews) {
-		var out strings.Builder
-		if err := writeMaterializedView(&out, getSchemaNameFromID(id), materializedViews[id]); err != nil {
-			return err
-		}
-		statements[id] = out.String()
+		write(id, func(out io.Writer, schema string) error {
+			return writeMaterializedView(out, schema, materializedViews[id])
+		})
 	}
-	return nil
+	return statements, err
 }
 
 // addStatementEdges orders each object after the functions its statements call
@@ -2874,6 +2853,11 @@ func addStatementEdges(graph *definitionGraph, functionIDsByName map[string][]st
 							graph.AddEdge(typeID, id)
 							break
 						}
+					}
+				case *nodes.String:
+					// A constant can be the name of a type, as in 'public.r'::regtype.
+					if schema, name, ok := parseQualifiedTypeIdent(n.Str); ok && graph.deferred[getObjectID(schema, name)] {
+						graph.AddCallEdge(getObjectID(schema, name), id)
 					}
 				case *nodes.FuncCall:
 					// A name without a schema is a built-in's.
@@ -5603,6 +5587,11 @@ func (g *definitionGraph) TopologicalSort() ([]string, error) {
 	for _, edge := range g.edges {
 		add(edge)
 	}
+	// Of the calls that make a cycle, those in name order stay, as the order
+	// has been without them.
+	slices.SortStableFunc(g.calls, func(a, b [2]string) int {
+		return cmp.Compare(strings.Compare(a[0], a[1]), strings.Compare(b[0], b[1]))
+	})
 	for _, call := range g.calls {
 		reached := map[string]bool{call[1]: true}
 		for queue := []string{call[1]}; len(queue) > 0; queue = queue[1:] {
