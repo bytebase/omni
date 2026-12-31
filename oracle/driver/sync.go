@@ -276,7 +276,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, fmt.Errorf("failed to get triggers from database %q: %w", schemaName, err)
 	}
-	indexMap, otherIndexes, checkConstraintMap, foreignKeyMap, err := getIndexesAndConstraints(txn, schemaName)
+	indexMap, otherIndexes, checkConstraintMap, foreignKeyMap, err := getIndexesAndConstraints(txn, schemaName, columnMap)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get indices: %w", err)
 	}
@@ -1286,7 +1286,7 @@ func (s constraintState) setIndex(index *metadatapb.IndexMetadata) {
 	index.InitiallyDeferred = s.deferred
 }
 
-func getConstraints(txn *sql.Tx, schemaName string) (
+func getConstraints(txn *sql.Tx, schemaName string, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (
 	map[tableKey][]*metadatapb.IndexMetadata,
 	map[tableKey][]*metadatapb.CheckConstraintMetadata,
 	map[tableKey][]*metadatapb.ForeignKeyMetadata,
@@ -1347,8 +1347,10 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 		}
 		switch constraintType {
 		case "P", "U":
-			// The key of a nested table's storage, on a column Oracle hides.
-			if columns := constraintColumnMap[constraintKey]; len(columns) > 0 && strings.HasPrefix(columns[0], "SYS_NC") {
+			// The key of a nested table is on a column Oracle makes, which columnMap
+			// leaves out.
+			if columns := constraintColumnMap[constraintKey]; len(columns) > 0 &&
+				!slices.ContainsFunc(columnMap[key], func(column *metadatapb.ColumnMetadata) bool { return column.Name == columns[0] }) {
 				continue
 			}
 			// An enabled primary key or unique constraint is enforced by an index
@@ -1458,8 +1460,8 @@ func getConstraints(txn *sql.Tx, schemaName string) (
 // schema's table or on a cluster, which are its too and no table of it holds
 // (TestSyncOtherIndexes). An index carries no comment: Oracle names no index
 // in its COMMENT statement, and TestSyncCommentableObjects pins the refusal.
-func getIndexesAndConstraints(txn *sql.Tx, schemaName string) (map[tableKey][]*metadatapb.IndexMetadata, []*metadatapb.SchemaIndexMetadata, map[tableKey][]*metadatapb.CheckConstraintMetadata, map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
-	indexMap, checkConstraintMap, foreignKeyMap, constraintIndexMap, err := getConstraints(txn, schemaName)
+func getIndexesAndConstraints(txn *sql.Tx, schemaName string, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]*metadatapb.IndexMetadata, []*metadatapb.SchemaIndexMetadata, map[tableKey][]*metadatapb.CheckConstraintMetadata, map[tableKey][]*metadatapb.ForeignKeyMetadata, error) {
+	indexMap, checkConstraintMap, foreignKeyMap, constraintIndexMap, err := getConstraints(txn, schemaName, columnMap)
 	if err != nil {
 		return nil, nil, nil, nil, fmt.Errorf("failed to get constraints: %w", err)
 	}
@@ -2423,7 +2425,7 @@ func getTablePartitions(txn *sql.Tx, schemaName string, version *oracleanalysis.
 	if version.First > 12 || (version.First == 12 && version.Second >= 2) {
 		automatic = "AUTOLIST"
 	}
-	automaticLists := make(map[string]bool)
+	automaticLists := make(map[string][]string)
 	queryTables := fmt.Sprintf(`
 		SELECT TABLE_NAME, PARTITIONING_TYPE, SUBPARTITIONING_TYPE, INTERVAL, REF_PTN_CONSTRAINT_NAME, %s
 		FROM all_part_tables
@@ -2450,7 +2452,7 @@ func getTablePartitions(txn *sql.Tx, schemaName string, version *oracleanalysis.
 		case pt == metadatapb.TablePartitionMetadata_TYPE_UNSPECIFIED:
 			continue
 		case autolist.String == "YES":
-			automaticLists[tableName] = true
+			automaticLists[tableName] = nil
 		default:
 		}
 		spt := oraclePartitionType(subpartType)
@@ -2490,6 +2492,9 @@ func getTablePartitions(txn *sql.Tx, schemaName string, version *oracleanalysis.
 			return nil, nil, err
 		}
 		partKeys[tableName] = append(partKeys[tableName], formatOraclePartitionKeyColumn(colName))
+		if columns, ok := automaticLists[tableName]; ok {
+			automaticLists[tableName] = append(columns, colName)
+		}
 	}
 	if err := keyRows.Err(); err != nil {
 		return nil, nil, fmt.Errorf("failed to execute query %q: %w", queryKeys, err)
@@ -2498,8 +2503,8 @@ func getTablePartitions(txn *sql.Tx, schemaName string, version *oracleanalysis.
 		return nil, nil, fmt.Errorf("failed to close rows: %w", err)
 	}
 
-	for tableName := range automaticLists {
-		partitionBy[tableKey{Schema: schemaName, Table: tableName}] = "PARTITION BY LIST (" + strings.Join(partKeys[tableName], ", ") + ") AUTOMATIC"
+	for tableName, columns := range automaticLists {
+		partitionBy[tableKey{Schema: schemaName, Table: tableName}] = "PARTITION BY LIST (" + strings.Join(quoteOracleColumns(columns), ", ") + ") AUTOMATIC"
 	}
 
 	type partRef struct {
