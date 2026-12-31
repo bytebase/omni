@@ -586,6 +586,10 @@ func (s *databaseSync) readMaterializedViews(ctx context.Context) error {
 // one.
 const systemConstraint = "SYS_CONSTRAINT_"
 
+// derivedKey is the key Snowflake derives for a dynamic table from its query,
+// such as the columns of its GROUP BY. It refuses the statement that adds it.
+const derivedKey = systemConstraint + "DERIVED_PK"
+
 // readKeys reads the primary and unique keys of the database's tables.
 func (s *databaseSync) readKeys(ctx context.Context) error {
 	for _, kind := range []string{"PRIMARY", "UNIQUE"} {
@@ -597,7 +601,7 @@ func (s *databaseSync) readKeys(ctx context.Context) error {
 			r := columns[0]
 			name := tableKey{schema: r["schema_name"], table: r["table_name"]}
 			table, external := s.tables[name], s.externalTables[name]
-			if table == nil && external == nil {
+			if table == nil && external == nil || r["constraint_name"] == derivedKey {
 				continue
 			}
 			key := &metadatapb.IndexMetadata{Name: r["constraint_name"], Primary: kind == "PRIMARY", Unique: true, Visible: true, IsConstraint: true, Rely: r["rely"] == "true", Comment: r["comment"]}
@@ -848,7 +852,8 @@ func unquote(name string) string {
 }
 
 // argumentTypes returns the types of a routine's arguments, in parentheses, from
-// what SHOW states of the routine: F(NUMBER, DEFAULT VARCHAR) RETURN NUMBER.
+// what SHOW states of the routine: F(NUMBER, DEFAULT VARCHAR, OUT DATE) RETURN
+// NUMBER. The types alone name the routine.
 func argumentTypes(name, arguments string) string {
 	arguments = strings.TrimPrefix(arguments, name)
 	var types strings.Builder
@@ -870,8 +875,12 @@ func argumentTypes(name, arguments string) string {
 				return types.String()
 			}
 		}
-		if (c == '(' || c == ' ') && strings.HasPrefix(arguments[i+1:], "DEFAULT ") {
-			i += len("DEFAULT ")
+		if c == '(' || c == ' ' {
+			for _, word := range []string{"DEFAULT ", "OUT "} {
+				if strings.HasPrefix(arguments[i+1:], word) {
+					i += len(word)
+				}
+			}
 		}
 	}
 	return "()"

@@ -68,11 +68,20 @@ func viewStatement(name string, r relation) (string, error) {
 	if r.query == "" || len(r.clauses) == 0 {
 		return "", errNotStated
 	}
-	elements := make([]string, len(r.columns))
-	for i, column := range r.columns {
-		elements[i] = QuoteIdentifier(column.GetName())
-		if column.GetComment() != "" {
-			elements[i] += " COMMENT " + QuoteString(column.GetComment())
+	// The service makes a view with a column list WITH SCHEMA TYPE EVOLUTION, so
+	// one that takes on new columns states none.
+	evolves := slices.Contains(r.clauses, "WITH SCHEMA EVOLUTION")
+	var elements, comments []string
+	for _, column := range r.columns {
+		element, comment := QuoteIdentifier(column.GetName()), QuoteString(column.GetComment())
+		switch {
+		case evolves && column.GetComment() != "":
+			comments = append(comments, "COMMENT ON COLUMN "+name+"."+element+" IS "+comment)
+		case evolves:
+		case column.GetComment() != "":
+			elements = append(elements, element+" COMMENT "+comment)
+		default:
+			elements = append(elements, element)
 		}
 	}
 	var b strings.Builder
@@ -86,7 +95,7 @@ func viewStatement(name string, r relation) (string, error) {
 		return b.String(), nil
 	}
 	fmt.Fprintf(&b, "\nAS %s", r.query)
-	return b.String(), nil
+	return strings.Join(append([]string{b.String()}, comments...), ";\n"), nil
 }
 
 // MetricView is the clause of a view whose definition is YAML.

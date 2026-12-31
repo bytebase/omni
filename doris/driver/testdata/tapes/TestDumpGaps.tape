@@ -862,9 +862,7 @@
 < result
 < column "SPECIFIC_NAME" "CHAR"
 > query
-| SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`;
-| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`
+| SHOW CREATE TABLE `omni_dump_gap_relocate`.`t`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -890,6 +888,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE VIEW `omni_dump_gap_relocate`.`v`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -906,6 +906,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_gap_relocate`.`mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"

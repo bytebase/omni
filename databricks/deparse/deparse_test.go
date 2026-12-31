@@ -131,6 +131,22 @@ func TestDatabaseDefinitionWritesEveryField(t *testing.T) {
 	}
 }
 
+// TestEvolvingView holds that a view that takes on its table's new columns names
+// none, since the service refuses that one with a column list.
+func TestEvolvingView(t *testing.T) {
+	view := relation{
+		create: "CREATE VIEW", clauses: []string{"WITH SCHEMA EVOLUTION"}, query: "SELECT * FROM t",
+		columns: []*metadatapb.ColumnMetadata{{Name: "a"}, {Name: "b c", Comment: "it's"}},
+	}
+	got, err := viewStatement("v", view)
+	require.NoError(t, err)
+	require.Equal(t, "CREATE VIEW v\nWITH SCHEMA EVOLUTION\nAS SELECT * FROM t;\nCOMMENT ON COLUMN v.`b c` IS 'it\\'s'", got)
+	view.clauses = []string{"WITH SCHEMA TYPE EVOLUTION"}
+	got, err = viewStatement("v", view)
+	require.NoError(t, err)
+	require.Equal(t, "CREATE VIEW v (\n  `a`,\n  `b c` COMMENT 'it\\'s')\nWITH SCHEMA TYPE EVOLUTION\nAS SELECT * FROM t", got)
+}
+
 func TestDatabaseDefinitionOfSystemCatalog(t *testing.T) {
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "system", Schemas: []*metadatapb.SchemaMetadata{
 		{Name: "access", Tables: []*metadatapb.TableMetadata{{Name: "audit"}}},

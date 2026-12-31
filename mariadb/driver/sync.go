@@ -349,7 +349,6 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 				text = iso
 			}
 		}
-		text = strings.ReplaceAll(text, `\'`, `'`)
 		upperExtra := strings.ToUpper(extra)
 		if extra != "" && strings.Contains(upperExtra, virtualGenToken) && len(generationExpr) != 0 {
 			column.Generation = &metadatapb.GenerationMetadata{
@@ -559,7 +558,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err := d.readMariaDBSequenceAttributes(ctx, d.databaseName, sequences); err != nil {
 		return nil, err
 	}
-	if err := d.syncApplicationPeriods(ctx, d.databaseName, schemaMetadata.Tables); err != nil {
+	if err := d.syncTableDetails(ctx, d.databaseName, schemaMetadata.Tables); err != nil {
 		return nil, err
 	}
 	schemaMetadata.Sequences = sequences
@@ -1102,7 +1101,12 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 		// information_schema.PARTITIONS reports a LIST partitioning's
 		// DEFAULT partition as the value 0.
 		defaults := make(map[string]bool)
+		options := make(map[string][]string)
 		for _, def := range clause.Partitions {
+			options[def.Name] = partitionRowCounts(createTable, def.Options)
+			for _, sub := range def.SubPartitions {
+				options[sub.Name] = partitionRowCounts(createTable, sub.Options)
+			}
 			if v, ok := def.Values.(*mariadbast.String); ok && v.Str == "DEFAULT" {
 				defaults[def.Name] = true
 			}
@@ -1114,6 +1118,8 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 			if defaults[p.Name] {
 				p.Value = "DEFAULT"
 			}
+			p.Algorithm = int32(clause.Algorithm)
+			p.Clauses = options[p.Name]
 			if p.Type == metadatapb.TablePartitionMetadata_SYSTEM_TIME {
 				p.Expression = systemTimePartitionSpec(createTable, clause)
 			}
@@ -1121,12 +1127,26 @@ func (d *Driver) listPartitionTables(ctx context.Context, databaseName string) (
 				if clause.NumSubParts != 0 {
 					sp.UseDefault = strconv.Itoa(clause.NumSubParts)
 				}
+				sp.Algorithm = int32(clause.SubPartAlgo)
+				sp.Clauses = options[sp.Name]
 			}
 		}
 	}); err != nil {
 		return nil, err
 	}
 	return result, nil
+}
+
+// partitionRowCounts is a partition's MAX_ROWS and MIN_ROWS as SHOW CREATE
+// TABLE states them, which information_schema.PARTITIONS does not.
+func partitionRowCounts(createTable string, options []*mariadbast.TableOption) []string {
+	var clauses []string
+	for _, opt := range options {
+		if strings.EqualFold(opt.Name, "MAX_ROWS") || strings.EqualFold(opt.Name, "MIN_ROWS") {
+			clauses = append(clauses, createTable[opt.Loc.Start:opt.Loc.End])
+		}
+	}
+	return clauses
 }
 
 // systemTimePartitionSpec is what follows PARTITION BY SYSTEM_TIME on its
@@ -1147,15 +1167,18 @@ func systemTimePartitionSpec(createTable string, clause *mariadbast.PartitionCla
 // user's and a key WITHOUT OVERLAPS from one over the period's columns.
 var periodCheckRe = regexp.MustCompile("^`(?:[^`]|``)+` < `(?:[^`]|``)+`$")
 
-// syncApplicationPeriods records each table's application-time period and
+// syncTableDetails reads what only SHOW CREATE TABLE states of a table: a vector
+// index's options and an application-time period. It records the period and
 // drops the CHECK MariaDB keeps for it, which the period declares again, and
 // marks the keys that end in the period WITHOUT OVERLAPS.
-func (d *Driver) syncApplicationPeriods(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata) error {
+func (d *Driver) syncTableDetails(ctx context.Context, databaseName string, tables []*metadatapb.TableMetadata) error {
 	var candidates []*metadatapb.TableMetadata
 	var names []string
 	for _, table := range tables {
 		if slices.ContainsFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool {
 			return periodCheckRe.MatchString(c.Expression)
+		}) || slices.ContainsFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool {
+			return index.Type == "VECTOR"
 		}) {
 			candidates = append(candidates, table)
 			names = append(names, table.Name)
@@ -1164,7 +1187,22 @@ func (d *Driver) syncApplicationPeriods(ctx context.Context, databaseName string
 	return d.showCreate(ctx, "TABLE", names, func(i int, createTable string) {
 		table := candidates[i]
 		stmt := parseShowCreateTable(createTable)
-		if stmt == nil || stmt.AppPeriodName == "" {
+		if stmt == nil {
+			return
+		}
+		for _, con := range stmt.Constraints {
+			for _, index := range table.Indexes {
+				if con.Type != mariadbast.ConstrVector || con.Name != index.Name {
+					continue
+				}
+				for _, opt := range con.IndexOptions {
+					if opt.Engine {
+						index.VectorParams = append(index.VectorParams, createTable[opt.Loc.Start:opt.Loc.End])
+					}
+				}
+			}
+		}
+		if stmt.AppPeriodName == "" {
 			return
 		}
 		table.ApplicationPeriod = &metadatapb.PeriodMetadata{

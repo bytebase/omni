@@ -256,6 +256,25 @@
 | PROPERTIES("replication_num" = "1");
 < ok 0 0
 > exec
+| CREATE TABLE commented_default (
+| 	k INT NOT NULL,
+| 	v VARCHAR(20) DEFAULT 'q"q' COMMENT 'a "default"',
+| 	w VARCHAR(20) DEFAULT 'plain' COMMENT 'late',
+| 	x VARCHAR(40) DEFAULT 'a" COMMENT "b',
+| 	y VARCHAR(40) DEFAULT "it's \"q\"",
+| 	z VARCHAR(40) DEFAULT 'back\\slash',
+| 	b VARCHAR(40) DEFAULT 'it''s "b"',
+| 	d VARCHAR(40) DEFAULT "it's ""d""",
+| 	n VARCHAR(60) DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| )
+| DUPLICATE KEY(k)
+| COMMENT "Ann's table"
+| DISTRIBUTED BY HASH(k) BUCKETS 1
+| PROPERTIES("replication_num" = "1");
+< ok 0 0
+> exec
 | CREATE VIEW commented_view (a COMMENT 'it''s "a" \\ key', b) COMMENT 'a "view"' AS SELECT k, concat(v, 'q''x\\y') FROM duplicate_keys;
 < ok 0 0
 > exec
@@ -1060,6 +1079,187 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| v
+: int64 2
+: bytes
+| q"q
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a "default"
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| w
+: int64 3
+: bytes
+| plain
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| late
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -1922,6 +2122,21 @@
 | it''s "a" \ table
 < row
 : bytes
+| commented_default
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| Ann's table
+< row
+: bytes
 | commented_view
 : bytes
 | VIEW
@@ -2170,36 +2385,7 @@
 : bytes
 | PROC_WITH_BODY
 > query
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
-| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2228,6 +2414,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2257,6 +2445,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2285,6 +2475,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2313,6 +2505,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2341,6 +2535,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2384,6 +2580,46 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2412,6 +2648,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2442,6 +2680,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2455,9 +2695,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
-| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
+| (PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')),
+| PARTITION p20270102 VALUES [('2027-01-02'), ('2027-01-03')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -2487,6 +2727,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2516,6 +2758,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2545,6 +2789,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2571,6 +2817,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2600,6 +2848,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2626,6 +2876,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2652,6 +2904,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -2681,6 +2935,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2697,6 +2953,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2713,6 +2971,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2729,6 +2989,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2745,6 +3007,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2761,6 +3025,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2777,6 +3043,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2793,6 +3061,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2809,6 +3079,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2825,6 +3097,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -2841,6 +3115,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -2867,6 +3143,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -2895,6 +3173,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`d`, `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_roundtrip`.`dynamic_partitions`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -2921,6 +3201,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
+> query
+| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
 < result
 < column "Procedure" "TEXT"
 < column "Create Procedure" "TEXT"
@@ -2934,22 +3216,7 @@
 | 	SET @second = @first * 2;
 | END
 > query
-| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`aggregate_types` ALL;
-| DESC `omni_dump_roundtrip`.`auto_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`automatic_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_shapes` ALL;
-| DESC `omni_dump_roundtrip`.`default_lists` ALL;
-| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`identities` ALL;
-| DESC `omni_dump_roundtrip`.`list_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL;
-| DESC `omni_dump_roundtrip`.`open_range` ALL;
-| DESC `omni_dump_roundtrip`.`select_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`unique_keys` ALL
+| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3059,6 +3326,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`aggregate_types` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3195,6 +3464,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`auto_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3256,6 +3527,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`automatic_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3317,6 +3590,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3378,6 +3653,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_shapes` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3760,6 +4037,249 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`commented_default` ALL
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| DUP_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| v
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| q"q
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| w
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+> query
+| DESC `omni_dump_roundtrip`.`default_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3797,6 +4317,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3906,6 +4428,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -3967,6 +4491,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`identities` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4054,6 +4580,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`list_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4115,6 +4643,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4176,6 +4706,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`open_range` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4237,6 +4769,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`select_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4371,6 +4905,8 @@
 | `v`
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4505,6 +5041,8 @@
 | CAST(`v` AS bigint)
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`unique_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -4591,8 +5129,7 @@
 : bytes
 |
 > query
-| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
+| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -4604,6 +5141,8 @@
 | select
 : bytes
 | CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+> query
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -5444,6 +5983,187 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| v
+: int64 2
+: bytes
+| q"q
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a "default"
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| w
+: int64 3
+: bytes
+| plain
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| late
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -6306,6 +7026,21 @@
 | it''s "a" \ table
 < row
 : bytes
+| commented_default
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| Ann's table
+< row
+: bytes
 | commented_view
 : bytes
 | VIEW
@@ -6554,36 +7289,7 @@
 : bytes
 | PROC_WITH_BODY
 > query
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
-| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6612,6 +7318,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6641,6 +7349,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6669,6 +7379,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6697,6 +7409,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6725,6 +7439,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6768,6 +7484,46 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6796,6 +7552,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6826,6 +7584,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6839,9 +7599,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
-| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
+| (PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')),
+| PARTITION p20270102 VALUES [('2027-01-02'), ('2027-01-03')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -6871,6 +7631,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6900,6 +7662,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6929,6 +7693,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6955,6 +7721,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -6984,6 +7752,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -7010,6 +7780,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -7036,6 +7808,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -7065,6 +7839,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7081,6 +7857,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7097,6 +7875,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7113,6 +7893,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7129,6 +7911,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7145,6 +7929,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7161,6 +7947,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7177,6 +7965,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7193,6 +7983,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7209,6 +8001,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -7225,6 +8019,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -7251,6 +8047,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -7279,6 +8077,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`d`, `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_roundtrip`.`dynamic_partitions`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -7305,6 +8105,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
+> query
+| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
 < result
 < column "Procedure" "TEXT"
 < column "Create Procedure" "TEXT"
@@ -7318,22 +8120,7 @@
 | 	SET @second = @first * 2;
 | END
 > query
-| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`aggregate_types` ALL;
-| DESC `omni_dump_roundtrip`.`auto_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`automatic_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_shapes` ALL;
-| DESC `omni_dump_roundtrip`.`default_lists` ALL;
-| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`identities` ALL;
-| DESC `omni_dump_roundtrip`.`list_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL;
-| DESC `omni_dump_roundtrip`.`open_range` ALL;
-| DESC `omni_dump_roundtrip`.`select_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`unique_keys` ALL
+| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -7443,6 +8230,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`aggregate_types` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -7579,6 +8368,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`auto_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -7640,6 +8431,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`automatic_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -7701,6 +8494,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -7762,6 +8557,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_shapes` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8144,6 +8941,249 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`commented_default` ALL
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| DUP_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| v
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| q"q
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| w
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+> query
+| DESC `omni_dump_roundtrip`.`default_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8181,6 +9221,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8290,6 +9332,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8351,6 +9395,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`identities` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8438,6 +9484,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`list_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8499,6 +9547,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8560,6 +9610,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`open_range` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8621,6 +9673,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`select_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8755,6 +9809,8 @@
 | `v`
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8889,6 +9945,8 @@
 | CAST(`v` AS bigint)
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`unique_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -8975,8 +10033,7 @@
 : bytes
 |
 > query
-| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
+| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -8988,6 +10045,8 @@
 | select
 : bytes
 | CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+> query
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -9037,37 +10096,7 @@
 < column "Intermediate Type" "CHAR"
 < column "Properties" "CHAR"
 > query
-| SHOW CREATE TABLE `aggregate_keys`;
-| SHOW CREATE TABLE `aggregate_types`;
-| SHOW CREATE TABLE `auto_partitions`;
-| SHOW CREATE TABLE `automatic_lists`;
-| SHOW CREATE TABLE `column_lists`;
-| SHOW CREATE TABLE `column_shapes`;
-| SHOW CREATE TABLE `default_lists`;
-| SHOW CREATE TABLE `duplicate_keys`;
-| SHOW CREATE TABLE `dynamic_partitions`;
-| SHOW CREATE TABLE `identities`;
-| SHOW CREATE TABLE `list_partitions`;
-| SHOW CREATE TABLE `materialized_view_base`;
-| SHOW CREATE TABLE `open_range`;
-| SHOW CREATE TABLE `select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `select` ON `select_mv_base`;
-| SHOW CREATE TABLE `sync_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `sync_mv_base`;
-| SHOW CREATE TABLE `unique_keys`;
-| SHOW CREATE VIEW `a_child_view`;
-| SHOW CREATE VIEW `aa_union_view`;
-| SHOW CREATE VIEW `ab_cte_view`;
-| SHOW CREATE VIEW `ac_subquery_view`;
-| SHOW CREATE VIEW `af_function_view`;
-| SHOW CREATE VIEW `b_mv_view`;
-| SHOW CREATE VIEW `commented_view`;
-| SHOW CREATE VIEW `cyc_child`;
-| SHOW CREATE VIEW `cyc_parent`;
-| SHOW CREATE VIEW `z_parent_view`;
-| SHOW CREATE MATERIALIZED VIEW `a_child_mv`;
-| SHOW CREATE MATERIALIZED VIEW `partitioned_mv`;
-| SHOW CREATE MATERIALIZED VIEW `z_parent_mv`
+| SHOW CREATE TABLE `aggregate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9096,6 +10125,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `aggregate_types`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9125,6 +10156,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `auto_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9153,6 +10186,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `automatic_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9181,6 +10216,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `column_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9209,6 +10246,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `column_shapes`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9252,6 +10291,46 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `default_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9280,6 +10359,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `duplicate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9310,6 +10391,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `dynamic_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9323,9 +10406,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
-| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
+| (PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')),
+| PARTITION p20270102 VALUES [('2027-01-02'), ('2027-01-03')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -9355,6 +10438,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `identities`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9384,6 +10469,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `list_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9413,6 +10500,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `materialized_view_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9439,6 +10528,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `open_range`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9468,6 +10559,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `select_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9494,6 +10587,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE MATERIALIZED VIEW `select` ON `select_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -9505,6 +10600,8 @@
 | select
 : bytes
 | CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+> query
+| SHOW CREATE TABLE `sync_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9531,6 +10628,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `sync_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -9542,6 +10641,8 @@
 | smv_total
 : bytes
 | CREATE MATERIALIZED VIEW `smv_total` AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+> query
+| SHOW CREATE TABLE `unique_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -9571,6 +10672,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE VIEW `a_child_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9587,6 +10690,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `aa_union_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9603,6 +10708,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `ab_cte_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9619,6 +10726,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `ac_subquery_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9635,6 +10744,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `af_function_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9651,6 +10762,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `b_mv_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9667,6 +10780,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `commented_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9683,6 +10798,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `cyc_child`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9699,6 +10816,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `cyc_parent`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9715,6 +10834,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `z_parent_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -9731,6 +10852,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `a_child_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -9757,6 +10880,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+> query
+| SHOW CREATE MATERIALIZED VIEW `partitioned_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -9785,6 +10910,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`d`, `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_roundtrip`.`dynamic_partitions`
+> query
+| SHOW CREATE MATERIALIZED VIEW `z_parent_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -9993,6 +11120,40 @@
 < ok 0 0
 > exec
 | --
+| -- Table structure for `commented_default`
+| --
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT 'q"q' COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT 'a" COMMENT "b',
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT 'it''s "b"',
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT "Ann's table"
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+|   "disable_auto_compaction" = "false",
+|   "enable_single_replica_compaction" = "false",
+|   "group_commit_data_bytes" = "134217728",
+|   "group_commit_interval_ms" = "10000",
+|   "inverted_index_storage_format" = "V2",
+|   "is_being_synced" = "false",
+|   "light_schema_change" = "true",
+|   "min_load_replica_num" = "-1",
+|   "replication_allocation" = "tag.location.default: 1",
+|   "storage_format" = "V2",
+|   "storage_medium" = "hdd"
+| );
+< ok 0 0
+> exec
+| --
 | -- Table structure for `default_lists`
 | --
 | CREATE TABLE `default_lists` (
@@ -10056,9 +11217,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`) (
-|   PARTITION `p20261230` VALUES [('2026-12-30'), ('2026-12-31')),
 |   PARTITION `p20261231` VALUES [('2026-12-31'), ('2027-01-01')),
-|   PARTITION `p20270101` VALUES [('2027-01-01'), ('2027-01-02'))
+|   PARTITION `p20270101` VALUES [('2027-01-01'), ('2027-01-02')),
+|   PARTITION `p20270102` VALUES [('2027-01-02'), ('2027-01-03'))
 | )
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
@@ -11225,6 +12386,187 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| v
+: int64 2
+: bytes
+| q"q
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a "default"
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| w
+: int64 3
+: bytes
+| plain
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| late
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -12087,6 +13429,21 @@
 | it''s "a" \ table
 < row
 : bytes
+| commented_default
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| Ann's table
+< row
+: bytes
 | commented_view
 : bytes
 | VIEW
@@ -12335,36 +13692,7 @@
 : bytes
 | PROC_WITH_BODY
 > query
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
-| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12393,6 +13721,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12422,6 +13752,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12450,6 +13782,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12478,6 +13812,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12506,6 +13842,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12549,6 +13887,46 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12577,6 +13955,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12607,6 +13987,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12620,9 +14002,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
-| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
+| (PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')),
+| PARTITION p20270102 VALUES [('2027-01-02'), ('2027-01-03')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -12652,6 +14034,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12681,6 +14065,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12710,6 +14096,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12736,6 +14124,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12765,6 +14155,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12791,6 +14183,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12817,6 +14211,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -12846,6 +14242,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12862,6 +14260,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12878,6 +14278,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12894,6 +14296,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12910,6 +14314,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12926,6 +14332,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12942,6 +14350,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12958,6 +14368,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12974,6 +14386,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -12990,6 +14404,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -13006,6 +14422,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -13032,6 +14450,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -13060,6 +14480,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`d`, `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_roundtrip`.`dynamic_partitions`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -13086,6 +14508,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
+> query
+| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
 < result
 < column "Procedure" "TEXT"
 < column "Create Procedure" "TEXT"
@@ -13099,22 +14523,7 @@
 | 	SET @second = @first * 2;
 | END
 > query
-| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`aggregate_types` ALL;
-| DESC `omni_dump_roundtrip`.`auto_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`automatic_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_shapes` ALL;
-| DESC `omni_dump_roundtrip`.`default_lists` ALL;
-| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`identities` ALL;
-| DESC `omni_dump_roundtrip`.`list_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL;
-| DESC `omni_dump_roundtrip`.`open_range` ALL;
-| DESC `omni_dump_roundtrip`.`select_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`unique_keys` ALL
+| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13224,6 +14633,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`aggregate_types` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13360,6 +14771,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`auto_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13421,6 +14834,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`automatic_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13482,6 +14897,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13543,6 +14960,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_shapes` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13925,6 +15344,249 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`commented_default` ALL
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| DUP_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| v
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| q"q
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| w
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+> query
+| DESC `omni_dump_roundtrip`.`default_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -13962,6 +15624,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14071,6 +15735,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14132,6 +15798,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`identities` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14219,6 +15887,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`list_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14280,6 +15950,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14341,6 +16013,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`open_range` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14402,6 +16076,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`select_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14536,6 +16212,8 @@
 | `v`
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14670,6 +16348,8 @@
 | CAST(`v` AS bigint)
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`unique_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -14756,8 +16436,7 @@
 : bytes
 |
 > query
-| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
+| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -14769,6 +16448,8 @@
 | select
 : bytes
 | CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+> query
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -15609,6 +17290,187 @@
 |
 < row
 : bytes
+| commented_default
+: bytes
+| k
+: int64 1
+: null
+: bytes
+| NO
+: bytes
+| int(11)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| v
+: int64 2
+: bytes
+| q"q
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| a "default"
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| w
+: int64 3
+: bytes
+| plain
+: bytes
+| YES
+: bytes
+| varchar(20)
+: bytes
+|
+: bytes
+|
+: bytes
+| late
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| x
+: int64 4
+: bytes
+| a" COMMENT "b
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| y
+: int64 5
+: bytes
+| it's \"q\"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| z
+: int64 6
+: bytes
+| back\\slash
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| b
+: int64 7
+: bytes
+| it''s "b"
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| d
+: int64 8
+: bytes
+| it's ""d""
+: bytes
+| YES
+: bytes
+| varchar(40)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+| commented_default
+: bytes
+| n
+: int64 9
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| YES
+: bytes
+| varchar(60)
+: bytes
+|
+: bytes
+|
+: bytes
+|
+: bytes
+|
+< row
+: bytes
 | commented_view
 : bytes
 | a
@@ -16471,6 +18333,21 @@
 | it''s "a" \ table
 < row
 : bytes
+| commented_default
+: bytes
+| BASE TABLE
+: bytes
+| Doris
+: bytes
+| utf-8
+: int64 0
+: int64 0
+: int64 0
+: int64 0
+: bytes
+| Ann's table
+< row
+: bytes
 | commented_view
 : bytes
 | VIEW
@@ -16719,36 +18596,7 @@
 : bytes
 | PROC_WITH_BODY
 > query
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`;
-| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`;
-| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`;
-| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`;
-| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16777,6 +18625,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`aggregate_types`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16806,6 +18656,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`auto_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16834,6 +18686,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`automatic_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16862,6 +18716,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16890,6 +18746,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`column_shapes`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16933,6 +18791,46 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`default_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16961,6 +18859,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`duplicate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -16991,6 +18891,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`dynamic_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17004,9 +18906,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
-| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
+| (PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')),
+| PARTITION p20270102 VALUES [('2027-01-02'), ('2027-01-03')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -17036,6 +18938,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`identities`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17065,6 +18969,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`list_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17094,6 +19000,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`materialized_view_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17120,6 +19028,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`open_range`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17149,6 +19059,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17175,6 +19087,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17201,6 +19115,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `omni_dump_roundtrip`.`unique_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -17230,6 +19146,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`a_child_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17246,6 +19164,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`aa_union_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17262,6 +19182,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ab_cte_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17278,6 +19200,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`ac_subquery_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17294,6 +19218,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`af_function_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17310,6 +19236,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`b_mv_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17326,6 +19254,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`commented_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17342,6 +19272,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_child`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17358,6 +19290,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`cyc_parent`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17374,6 +19308,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `omni_dump_roundtrip`.`z_parent_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -17390,6 +19326,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`a_child_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -17416,6 +19354,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`partitioned_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -17444,6 +19384,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`d`, `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_roundtrip`.`dynamic_partitions`
+> query
+| SHOW CREATE MATERIALIZED VIEW `omni_dump_roundtrip`.`z_parent_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -17470,6 +19412,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`, sum(`internal`.`omni_dump_roundtrip`.`materialized_view_base`.`v`) AS `s` FROM `internal`.`omni_dump_roundtrip`.`materialized_view_base` GROUP BY `internal`.`omni_dump_roundtrip`.`materialized_view_base`.`k`
+> query
+| SHOW CREATE PROCEDURE `omni_dump_roundtrip`.`PROC_WITH_BODY`
 < result
 < column "Procedure" "TEXT"
 < column "Create Procedure" "TEXT"
@@ -17483,22 +19427,7 @@
 | 	SET @second = @first * 2;
 | END
 > query
-| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`aggregate_types` ALL;
-| DESC `omni_dump_roundtrip`.`auto_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`automatic_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_lists` ALL;
-| DESC `omni_dump_roundtrip`.`column_shapes` ALL;
-| DESC `omni_dump_roundtrip`.`default_lists` ALL;
-| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL;
-| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`identities` ALL;
-| DESC `omni_dump_roundtrip`.`list_partitions` ALL;
-| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL;
-| DESC `omni_dump_roundtrip`.`open_range` ALL;
-| DESC `omni_dump_roundtrip`.`select_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL;
-| DESC `omni_dump_roundtrip`.`unique_keys` ALL
+| DESC `omni_dump_roundtrip`.`aggregate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -17608,6 +19537,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`aggregate_types` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -17744,6 +19675,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`auto_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -17805,6 +19738,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`automatic_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -17866,6 +19801,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -17927,6 +19864,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`column_shapes` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18309,6 +20248,249 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`commented_default` ALL
+< result
+< column "IndexName" "CHAR"
+< column "IndexKeysType" "CHAR"
+< column "Field" "CHAR"
+< column "Type" "CHAR"
+< column "InternalType" "CHAR"
+< column "Null" "CHAR"
+< column "Key" "CHAR"
+< column "Default" "CHAR"
+< column "Extra" "CHAR"
+< column "Visible" "CHAR"
+< column "DefineExpr" "CHAR"
+< column "WhereClause" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| DUP_KEYS
+: bytes
+| k
+: bytes
+| int
+: bytes
+| int
+: bytes
+| No
+: bytes
+| true
+: null
+: bytes
+|
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| v
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| q"q
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| w
+: bytes
+| varchar(20)
+: bytes
+| varchar(20)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| plain
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| x
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| a" COMMENT "b
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| y
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's \"q\"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| z
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| back\\slash
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| b
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it''s "b"
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| d
+: bytes
+| varchar(40)
+: bytes
+| varchar(40)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| it's ""d""
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+< row
+: bytes
+|
+: bytes
+|
+: bytes
+| n
+: bytes
+| varchar(60)
+: bytes
+| varchar(60)
+: bytes
+| Yes
+: bytes
+| false
+: bytes
+| one
+| COMMENT 'Ann's table'
+| two
+: bytes
+| NONE
+: bytes
+| true
+: bytes
+|
+: bytes
+|
+> query
+| DESC `omni_dump_roundtrip`.`default_lists` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18346,6 +20528,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`duplicate_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18455,6 +20639,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`dynamic_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18516,6 +20702,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`identities` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18603,6 +20791,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`list_partitions` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18664,6 +20854,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`materialized_view_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18725,6 +20917,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`open_range` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18786,6 +20980,8 @@
 |
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`select_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -18920,6 +21116,8 @@
 | `v`
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`sync_mv_base` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -19054,6 +21252,8 @@
 | CAST(`v` AS bigint)
 : bytes
 |
+> query
+| DESC `omni_dump_roundtrip`.`unique_keys` ALL
 < result
 < column "IndexName" "CHAR"
 < column "IndexKeysType" "CHAR"
@@ -19140,8 +21340,7 @@
 : bytes
 |
 > query
-| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
+| SHOW CREATE MATERIALIZED VIEW `select` ON `omni_dump_roundtrip`.`select_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -19153,6 +21352,8 @@
 | select
 : bytes
 | CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+> query
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `omni_dump_roundtrip`.`sync_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -19202,37 +21403,7 @@
 < column "Intermediate Type" "CHAR"
 < column "Properties" "CHAR"
 > query
-| SHOW CREATE TABLE `aggregate_keys`;
-| SHOW CREATE TABLE `aggregate_types`;
-| SHOW CREATE TABLE `auto_partitions`;
-| SHOW CREATE TABLE `automatic_lists`;
-| SHOW CREATE TABLE `column_lists`;
-| SHOW CREATE TABLE `column_shapes`;
-| SHOW CREATE TABLE `default_lists`;
-| SHOW CREATE TABLE `duplicate_keys`;
-| SHOW CREATE TABLE `dynamic_partitions`;
-| SHOW CREATE TABLE `identities`;
-| SHOW CREATE TABLE `list_partitions`;
-| SHOW CREATE TABLE `materialized_view_base`;
-| SHOW CREATE TABLE `open_range`;
-| SHOW CREATE TABLE `select_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `select` ON `select_mv_base`;
-| SHOW CREATE TABLE `sync_mv_base`;
-| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `sync_mv_base`;
-| SHOW CREATE TABLE `unique_keys`;
-| SHOW CREATE VIEW `a_child_view`;
-| SHOW CREATE VIEW `aa_union_view`;
-| SHOW CREATE VIEW `ab_cte_view`;
-| SHOW CREATE VIEW `ac_subquery_view`;
-| SHOW CREATE VIEW `af_function_view`;
-| SHOW CREATE VIEW `b_mv_view`;
-| SHOW CREATE VIEW `commented_view`;
-| SHOW CREATE VIEW `cyc_child`;
-| SHOW CREATE VIEW `cyc_parent`;
-| SHOW CREATE VIEW `z_parent_view`;
-| SHOW CREATE MATERIALIZED VIEW `a_child_mv`;
-| SHOW CREATE MATERIALIZED VIEW `partitioned_mv`;
-| SHOW CREATE MATERIALIZED VIEW `z_parent_mv`
+| SHOW CREATE TABLE `aggregate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19261,6 +21432,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `aggregate_types`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19290,6 +21463,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `auto_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19318,6 +21493,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `automatic_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19346,6 +21523,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `column_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19374,6 +21553,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `column_shapes`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19417,6 +21598,46 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `commented_default`
+< result
+< column "Table" "CHAR"
+< column "Create Table" "CHAR"
+< row
+: bytes
+| commented_default
+: bytes
+| CREATE TABLE `commented_default` (
+|   `k` int NOT NULL,
+|   `v` varchar(20) NULL DEFAULT "q"q" COMMENT "a \"default\"",
+|   `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+|   `x` varchar(40) NULL DEFAULT "a" COMMENT "b",
+|   `y` varchar(40) NULL DEFAULT "it's \"q\"",
+|   `z` varchar(40) NULL DEFAULT "back\\slash",
+|   `b` varchar(40) NULL DEFAULT "it''s "b"",
+|   `d` varchar(40) NULL DEFAULT "it's ""d""",
+|   `n` varchar(60) NULL DEFAULT "one
+| COMMENT 'Ann's table'
+| two"
+| ) ENGINE=OLAP
+| DUPLICATE KEY(`k`)
+| COMMENT 'Ann's table'
+| DISTRIBUTED BY HASH(`k`) BUCKETS 1
+| PROPERTIES (
+| "replication_allocation" = "tag.location.default: 1",
+| "min_load_replica_num" = "-1",
+| "is_being_synced" = "false",
+| "storage_medium" = "hdd",
+| "storage_format" = "V2",
+| "inverted_index_storage_format" = "V2",
+| "light_schema_change" = "true",
+| "disable_auto_compaction" = "false",
+| "enable_single_replica_compaction" = "false",
+| "group_commit_interval_ms" = "10000",
+| "group_commit_data_bytes" = "134217728"
+| );
+> query
+| SHOW CREATE TABLE `default_lists`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19445,6 +21666,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `duplicate_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19475,6 +21698,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `dynamic_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19488,9 +21713,9 @@
 | ) ENGINE=OLAP
 | UNIQUE KEY(`d`)
 | PARTITION BY RANGE(`d`)
-| (PARTITION p20261230 VALUES [('2026-12-30'), ('2026-12-31')),
-| PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
-| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')))
+| (PARTITION p20261231 VALUES [('2026-12-31'), ('2027-01-01')),
+| PARTITION p20270101 VALUES [('2027-01-01'), ('2027-01-02')),
+| PARTITION p20270102 VALUES [('2027-01-02'), ('2027-01-03')))
 | DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 | PROPERTIES (
 | "replication_allocation" = "tag.location.default: 1",
@@ -19520,6 +21745,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `identities`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19549,6 +21776,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE TABLE `list_partitions`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19578,6 +21807,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `materialized_view_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19604,6 +21835,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `open_range`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19633,6 +21866,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE TABLE `select_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19659,6 +21894,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE MATERIALIZED VIEW `select` ON `select_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -19670,6 +21907,8 @@
 | select
 : bytes
 | CREATE MATERIALIZED VIEW `select` AS SELECT k, max(v) AS m FROM select_mv_base GROUP BY k;
+> query
+| SHOW CREATE TABLE `sync_mv_base`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19696,6 +21935,8 @@
 | "group_commit_interval_ms" = "10000",
 | "group_commit_data_bytes" = "134217728"
 | );
+> query
+| SHOW CREATE MATERIALIZED VIEW `smv_total` ON `sync_mv_base`
 < result
 < column "TableName" "CHAR"
 < column "ViewName" "CHAR"
@@ -19707,6 +21948,8 @@
 | smv_total
 : bytes
 | CREATE MATERIALIZED VIEW `smv_total` AS SELECT k, sum(v) AS s FROM sync_mv_base GROUP BY k;
+> query
+| SHOW CREATE TABLE `unique_keys`
 < result
 < column "Table" "CHAR"
 < column "Create Table" "CHAR"
@@ -19736,6 +21979,8 @@
 | "group_commit_data_bytes" = "134217728",
 | "enable_mow_light_delete" = "false"
 | );
+> query
+| SHOW CREATE VIEW `a_child_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19752,6 +21997,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `aa_union_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19768,6 +22015,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `ab_cte_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19784,6 +22033,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `ac_subquery_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19800,6 +22051,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `af_function_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19816,6 +22069,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `b_mv_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19832,6 +22087,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `commented_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19848,6 +22105,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `cyc_child`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19864,6 +22123,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `cyc_parent`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19880,6 +22141,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE VIEW `z_parent_view`
 < result
 < column "View" "CHAR"
 < column "Create View" "CHAR"
@@ -19896,6 +22159,8 @@
 | utf8mb4
 : bytes
 | utf8mb4_0900_bin
+> query
+| SHOW CREATE MATERIALIZED VIEW `a_child_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -19922,6 +22187,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`, sum(`internal`.`omni_dump_roundtrip`.`z_parent_mv`.`s`) AS `s2` FROM `internal`.`omni_dump_roundtrip`.`z_parent_mv` GROUP BY `internal`.`omni_dump_roundtrip`.`z_parent_mv`.`k`
+> query
+| SHOW CREATE MATERIALIZED VIEW `partitioned_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"
@@ -19950,6 +22217,8 @@
 | "group_commit_data_bytes" = "134217728"
 | )
 | AS SELECT `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`d`, `internal`.`omni_dump_roundtrip`.`dynamic_partitions`.`v` FROM `internal`.`omni_dump_roundtrip`.`dynamic_partitions`
+> query
+| SHOW CREATE MATERIALIZED VIEW `z_parent_mv`
 < result
 < column "Materialized View" "CHAR"
 < column "Create Materialized View" "CHAR"

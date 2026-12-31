@@ -128,6 +128,23 @@
 | CREATE TABLE omni_dump.escaped (s STRUCT<`date`:STRING,`a b`:INT,n:ARRAY<STRUCT<`order`:DECIMAL(10,2)>>> COMMENT 'line 1\nline 2', `c``d` MAP<STRING,INT> COMMENT 'it\'s \\ é') COMMENT 'tab\there' PARTITIONED BY (`d t` STRING COMMENT 'a day', n INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ' ' COLLECTION ITEMS TERMINATED BY '\001' STORED AS TEXTFILE TBLPROPERTIES ('it\'s'='a \\ b', 'lines'='a\nb', 'padded'='x ')
 < ok - -
 > exec
+| -- An ORC table that was text when its first partition was added. Hive changes no
+| -- partition of an ORC table to another format.
+| CREATE EXTERNAL TABLE omni_dump.evolved (a INT) PARTITIONED BY (p STRING) STORED AS TEXTFILE LOCATION '/tmp/omni/evolved'
+< ok - -
+> exec
+| ALTER TABLE omni_dump.evolved ADD PARTITION (p='1')
+< ok - -
+> exec
+| ALTER TABLE omni_dump.evolved SET FILEFORMAT ORC
+< ok - -
+> exec
+| ALTER TABLE omni_dump.evolved SET SERDEPROPERTIES ('serialization.format'='7')
+< ok - -
+> exec
+| ALTER TABLE omni_dump.evolved ADD PARTITION (p='2')
+< ok - -
+> exec
 | -- A view with column comments, a view comment, and custom TBLPROPERTIES, all of
 | -- which SHOW CREATE TABLE omits.
 | CREATE VIEW omni_dump.v_docs (id COMMENT 'the id', label COMMENT 'it\'s a \\label') COMMENT 'documented view' TBLPROPERTIES ('team'='core') AS SELECT id, name FROM omni_dump.ext_users
@@ -180,6 +197,9 @@
 < row
 : string
 | events__
+< row
+: string
+| evolved
 < row
 : string
 | ext_events
@@ -3111,6 +3131,706 @@
 < row
 : string
 |   'transient_lastDdlTime'='1000000000')
+> query
+| DESCRIBE FORMATTED `OMNI_DUMP`.`evolved`
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| a
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| p
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Table Information
+: null
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| OwnerType:          
+: string
+| USER                
+: null
+< row
+: string
+| Owner:              
+: string
+| hive                
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Retention:          
+: string
+| 0                   
+: null
+< row
+: string
+| Location:           
+: string
+| file:/tmp/omni/evolved
+: null
+< row
+: string
+| Table Type:         
+: string
+| EXTERNAL_TABLE      
+: null
+< row
+: string
+| Table Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\"}
+< row
+: string
+|
+: string
+| EXTERNAL            
+: string
+| TRUE                
+< row
+: string
+|
+: string
+| bucketing_version   
+: string
+| 2                   
+< row
+: string
+|
+: string
+| last_modified_by    
+: string
+| hive                
+< row
+: string
+|
+: string
+| last_modified_time  
+: string
+| 1000000000          
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numPartitions       
+: string
+| 2                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcSerde
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 7                   
+> query
+| SHOW CREATE TABLE `omni_dump`.`evolved`
+< result
+< column "createtab_stmt" "STRING"
+< row
+: string
+| CREATE EXTERNAL TABLE `omni_dump`.`evolved`(
+< row
+: string
+|   `a` int)
+< row
+: string
+| PARTITIONED BY ( 
+< row
+: string
+|   `p` string)
+< row
+: string
+| ROW FORMAT SERDE 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcSerde' 
+< row
+: string
+| WITH SERDEPROPERTIES ( 
+< row
+: string
+|   'serialization.format'='7') 
+< row
+: string
+| STORED AS INPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' 
+< row
+: string
+| OUTPUTFORMAT 
+< row
+: string
+|   'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat'
+< row
+: string
+| LOCATION
+< row
+: string
+|   'file:/tmp/omni/evolved'
+< row
+: string
+| TBLPROPERTIES (
+< row
+: string
+|   'bucketing_version'='2', 
+< row
+: string
+|   'last_modified_by'='hive', 
+< row
+: string
+|   'last_modified_time'='1000000000', 
+< row
+: string
+|   'transient_lastDdlTime'='1000000000')
+> query
+| SHOW PARTITIONS `omni_dump`.`evolved`
+< result
+< column "partition" "STRING"
+< row
+: string
+| p=1
+< row
+: string
+| p=2
+> query
+| DESCRIBE FORMATTED `omni_dump`.`evolved` PARTITION (`p`='1')
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| a
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| p
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Partition Information
+: null
+: null
+< row
+: string
+| Partition Value:    
+: string
+| [1]                 
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| Table:              
+: string
+| evolved             
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Location:           
+: string
+| file:/tmp/omni/evolved/p=1
+: null
+< row
+: string
+| Partition Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"a\":\"true\"}}
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.mapred.TextInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 1                   
+> query
+| DESCRIBE FORMATTED `omni_dump`.`evolved` PARTITION (`p`='2')
+< result
+< column "col_name" "STRING"
+< column "data_type" "STRING"
+< column "comment" "STRING"
+< row
+: string
+| a
+: string
+| int
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Partition Information
+: null
+: null
+< row
+: string
+| # col_name
+: string
+| data_type
+: string
+| comment
+< row
+: string
+| p
+: string
+| string
+: string
+|
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Detailed Partition Information
+: null
+: null
+< row
+: string
+| Partition Value:    
+: string
+| [2]                 
+: null
+< row
+: string
+| Database:           
+: string
+| omni_dump           
+: null
+< row
+: string
+| Table:              
+: string
+| evolved             
+: null
+< row
+: string
+| CreateTime:         
+: string
+| Thu Jan  1 00:00:00 UTC 2026
+: null
+< row
+: string
+| LastAccessTime:     
+: string
+| UNKNOWN             
+: null
+< row
+: string
+| Location:           
+: string
+| file:/tmp/omni/evolved/p=2
+: null
+< row
+: string
+| Partition Parameters:
+: null
+: null
+< row
+: string
+|
+: string
+| COLUMN_STATS_ACCURATE
+: string
+| {\"BASIC_STATS\":\"true\",\"COLUMN_STATS\":{\"a\":\"true\"}}
+< row
+: string
+|
+: string
+| numFiles            
+: string
+| 0                   
+< row
+: string
+|
+: string
+| numRows             
+: string
+| 0                   
+< row
+: string
+|
+: string
+| rawDataSize         
+: string
+| 0                   
+< row
+: string
+|
+: string
+| totalSize           
+: string
+| 0                   
+< row
+: string
+|
+: string
+| transient_lastDdlTime
+: string
+| 1000000000          
+< row
+: string
+|
+: null
+: null
+< row
+: string
+| # Storage Information
+: null
+: null
+< row
+: string
+| SerDe Library:      
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcSerde
+: null
+< row
+: string
+| InputFormat:        
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcInputFormat
+: null
+< row
+: string
+| OutputFormat:       
+: string
+| org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat
+: null
+< row
+: string
+| Compressed:         
+: string
+| No                  
+: null
+< row
+: string
+| Num Buckets:        
+: string
+| -1                  
+: null
+< row
+: string
+| Bucket Columns:     
+: string
+| []                  
+: null
+< row
+: string
+| Sort Columns:       
+: string
+| []                  
+: null
+< row
+: string
+| Storage Desc Params:
+: null
+: null
+< row
+: string
+|
+: string
+| serialization.format
+: string
+| 7                   
 > query
 | DESCRIBE FORMATTED `OMNI_DUMP`.`ext_events`
 < result

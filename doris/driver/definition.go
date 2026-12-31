@@ -6,7 +6,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"maps"
 	"slices"
@@ -398,33 +397,19 @@ func readTextRows(rows *sql.Rows) ([][]string, error) {
 	return values, rows.Err()
 }
 
-// queryBatch is how many statements one request of queryEach holds.
-const queryBatch = 1000
-
-// queryEach runs queries, queryBatch to a request, since a sync asks about
-// every object and a round trip for each takes minutes across regions. read
-// takes the answer of queries[i].
+// queryEach runs each query in a request of its own; read takes the answer of
+// queries[i]. Do not join them into one request to save round trips: Doris before
+// 4.1.6, and SelectDB as of 26.1.4, do not advertise CLIENT_MULTI_STATEMENTS.
+// They run every statement of such a request but do not mark where each result
+// ends, so go-sql-driver 1.11 fails with "malformed packet" (BYT-10880).
 func (d *Driver) queryEach(ctx context.Context, queries []string, read func(i int, rows *sql.Rows) error) error {
-	done := 0
-	for batch := range slices.Chunk(queries, queryBatch) {
-		rows, err := d.db.QueryContext(ctx, strings.Join(batch, ";\n"))
+	for i, query := range queries {
+		rows, err := d.db.QueryContext(ctx, query)
 		if err != nil {
-			return fmt.Errorf("%s: %w", batch[0], err)
+			return fmt.Errorf("%s: %w", query, err)
 		}
-		for i, query := range batch {
-			if i > 0 && !rows.NextResultSet() {
-				err = cmp.Or(rows.Err(), io.ErrUnexpectedEOF)
-			} else if err = read(done, rows); err == nil {
-				err = rows.Err()
-			}
-			if err != nil {
-				_ = rows.Close()
-				return fmt.Errorf("%s: %w", query, err)
-			}
-			done++
-		}
-		if err := rows.Close(); err != nil {
-			return err
+		if err := cmp.Or(read(i, rows), rows.Err(), rows.Close()); err != nil {
+			return fmt.Errorf("%s: %w", query, err)
 		}
 	}
 	return nil

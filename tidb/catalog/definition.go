@@ -920,7 +920,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 					return err
 				}
 			}
-			if _, err := fmt.Fprintf(buf, "PARTITION %s", partition.Name); err != nil {
+			if _, err := fmt.Fprintf(buf, "PARTITION %s", quoteIdent(partition.Name)); err != nil {
 				return err
 			}
 			if preposition != "" {
@@ -951,7 +951,7 @@ func printPartitionClause(buf *strings.Builder, partitions []*metadata.TablePart
 					return err
 				}
 				for j, subPartition := range partition.Subpartitions {
-					if _, err := fmt.Fprintf(buf, "SUBPARTITION %s", subPartition.Name); err != nil {
+					if _, err := fmt.Fprintf(buf, "SUBPARTITION %s", quoteIdent(subPartition.Name)); err != nil {
 						return err
 					}
 					if err := writePartitionOptions(buf, subPartition.Comment); err != nil {
@@ -1059,7 +1059,7 @@ func keyAlgorithmClause(algorithm int32) string {
 }
 
 func printCheckClause(buf *strings.Builder, check *metadata.CheckConstraintMetadata) error {
-	if _, err := fmt.Fprintf(buf, ",\n  CONSTRAINT `%s` CHECK %s", check.Name, check.Expression); err != nil {
+	if _, err := fmt.Fprintf(buf, ",\n  CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression); err != nil {
 		return err
 	}
 	if check.NotEnforced {
@@ -1071,7 +1071,7 @@ func printCheckClause(buf *strings.Builder, check *metadata.CheckConstraintMetad
 }
 
 func printForeignKeyClause(buf *strings.Builder, fk *metadata.ForeignKeyMetadata, dbName string) error {
-	if _, err := fmt.Fprintf(buf, ",\n  CONSTRAINT `%s` FOREIGN KEY (", fk.Name); err != nil {
+	if _, err := fmt.Fprintf(buf, ",\n  CONSTRAINT %s FOREIGN KEY (", quoteIdent(fk.Name)); err != nil {
 		return err
 	}
 
@@ -1081,7 +1081,7 @@ func printForeignKeyClause(buf *strings.Builder, fk *metadata.ForeignKeyMetadata
 				return err
 			}
 		}
-		if _, err := fmt.Fprintf(buf, "`%s`", column); err != nil {
+		if _, err := fmt.Fprint(buf, quoteIdent(column)); err != nil {
 			return err
 		}
 	}
@@ -1100,7 +1100,7 @@ func printForeignKeyClause(buf *strings.Builder, fk *metadata.ForeignKeyMetadata
 				return err
 			}
 		}
-		if _, err := fmt.Fprintf(buf, "`%s`", column); err != nil {
+		if _, err := fmt.Fprint(buf, quoteIdent(column)); err != nil {
 			return err
 		}
 	}
@@ -1288,8 +1288,19 @@ func isAutoRandom(column *metadata.ColumnMetadata) bool {
 	return strings.HasPrefix(column.GetDefault(), autoRandomSymbol)
 }
 
+// columnTypeSQL is a synced column type as a statement writes it. TiDB states
+// an ENUM's or a SET's values with their quotes doubled and their backslashes
+// as they are, so 'e\f' is the value whose literal is 'e\\f'.
+func columnTypeSQL(columnType string) string {
+	lower := strings.ToLower(columnType)
+	if strings.HasPrefix(lower, "enum(") || strings.HasPrefix(lower, "set(") {
+		return strings.ReplaceAll(columnType, `\`, `\\`)
+	}
+	return columnType
+}
+
 func printColumnClause(buf *strings.Builder, column *metadata.ColumnMetadata, table *metadata.TableMetadata) error {
-	if _, err := fmt.Fprintf(buf, "  `%s` %s", column.Name, column.Type); err != nil {
+	if _, err := fmt.Fprintf(buf, "  %s %s", quoteIdent(column.Name), columnTypeSQL(column.Type)); err != nil {
 		return err
 	}
 
@@ -1392,12 +1403,22 @@ func printDefaultClause(buf *strings.Builder, column *metadata.ColumnMetadata) e
 			return nil
 		}
 
-		if _, err := fmt.Fprintf(buf, " DEFAULT %s", column.Default); err != nil {
+		if _, err := fmt.Fprintf(buf, " DEFAULT %s", renderColumnDefault(column)); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// renderColumnDefault is a column's default as a DEFAULT clause states it.
+// information_schema states a BIT default as its literal, b'101', which sync
+// quotes like any other text, and TiDB refuses that string on a BIT column.
+func renderColumnDefault(column *metadata.ColumnMetadata) string {
+	if value := unquoteTableOption(column.Default); isBitLiteral(column.Type, value) {
+		return value
+	}
+	return column.Default
 }
 
 func typeSupportsDefaultValue(tp string) bool {

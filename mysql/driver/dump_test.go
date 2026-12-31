@@ -224,6 +224,47 @@ func splitLikeMySQLClient(script string) []string {
 	return stmts
 }
 
+// TestDumpRestoresExactDefinitions pins definitions that read as valid once a
+// part is lost, by what the restored database dumps rather than by comparing
+// two syncs that would both lose it.
+func TestDumpRestoresExactDefinitions(t *testing.T) {
+	const setup = `CREATE TABLE gen (a INT, c VARCHAR(50) GENERATED ALWAYS AS (CONCAT('x;', a, '''')) STORED, d VARCHAR(50) GENERATED ALWAYS AS (REPLACE(a, '\\''', 'n\n')) VIRTUAL);
+
+CREATE TABLE bin (a VARBINARY(20) NOT NULL DEFAULT 0xFF00, b BINARY(4) DEFAULT 'ab\0c', c BINARY(4) DEFAULT 'ab', d VARBINARY(9) DEFAULT 'q''\\', e VARBINARY(9) DEFAULT '');
+
+CREATE TABLE p_rows (a INT) PARTITION BY RANGE (a) (PARTITION p0 VALUES LESS THAN (10) MAX_ROWS=5 MIN_ROWS=2 COMMENT='c', PARTITION p1 VALUES LESS THAN (20));
+
+CREATE TABLE p_sub (a INT, b INT) PARTITION BY RANGE (a) SUBPARTITION BY HASH (b) (PARTITION p0 VALUES LESS THAN (10) (SUBPARTITION s0 MAX_ROWS=7, SUBPARTITION s1));`
+	want := []string{
+		"concat(_utf8mb4'x;',`a`,_utf8mb4'\\'')",
+		"replace(`a`,_utf8mb4'\\\\\\'',_utf8mb4'n\\n')",
+		"`a` varbinary(20) NOT NULL DEFAULT 0xff00",
+		"`b` binary(4) DEFAULT 0x61620063",
+		"`c` binary(4) DEFAULT 'ab'",
+		"`d` varbinary(9) DEFAULT 'q\\'\\\\'",
+		"`e` varbinary(9) DEFAULT ''",
+		"MAX_ROWS = 5 MIN_ROWS = 2",
+		"SUBPARTITION `s0` MAX_ROWS = 7",
+	}
+	for _, role := range roles {
+		t.Run(role, func(t *testing.T) {
+			_, restored, err := dumpAndRestore(t, role, "omni_dump_exact", setup)
+			if err != nil {
+				t.Fatalf("restoring dump on %s: %v", role, err)
+			}
+			var dump strings.Builder
+			if err := (&Driver{}).Dump(context.Background(), &dump, restored); err != nil {
+				t.Fatal(err)
+			}
+			for _, want := range want {
+				if !strings.Contains(dump.String(), want) {
+					t.Errorf("restored on %s, no %s in:\n%s", role, want, dump.String())
+				}
+			}
+		})
+	}
+}
+
 func TestDumpRestoresCheckNotEnforcedAndViewOptions(t *testing.T) {
 	const setup = `CREATE TABLE t_chk (
 	id INT PRIMARY KEY,

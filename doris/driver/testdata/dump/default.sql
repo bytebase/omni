@@ -164,6 +164,39 @@ PROPERTIES (
 );
 
 --
+-- Table structure for `commented_default`
+--
+CREATE TABLE `commented_default` (
+  `k` int NOT NULL,
+  `v` varchar(20) NULL DEFAULT 'q"q' COMMENT "a \"default\"",
+  `w` varchar(20) NULL DEFAULT "plain" COMMENT "late",
+  `x` varchar(40) NULL DEFAULT 'a" COMMENT "b',
+  `y` varchar(40) NULL DEFAULT "it's \"q\"",
+  `z` varchar(40) NULL DEFAULT "back\\slash",
+  `b` varchar(40) NULL DEFAULT 'it''s "b"',
+  `d` varchar(40) NULL DEFAULT "it's ""d""",
+  `n` varchar(60) NULL DEFAULT "one
+COMMENT 'Ann's table'
+two"
+) ENGINE=OLAP
+DUPLICATE KEY(`k`)
+COMMENT "Ann's table"
+DISTRIBUTED BY HASH(`k`) BUCKETS 1
+PROPERTIES (
+  "disable_auto_compaction" = "false",
+  "enable_single_replica_compaction" = "false",
+  "group_commit_data_bytes" = "134217728",
+  "group_commit_interval_ms" = "10000",
+  "inverted_index_storage_format" = "V2",
+  "is_being_synced" = "false",
+  "light_schema_change" = "true",
+  "min_load_replica_num" = "-1",
+  "replication_allocation" = "tag.location.default: 1",
+  "storage_format" = "V2",
+  "storage_medium" = "hdd"
+);
+
+--
 -- Table structure for `default_lists`
 --
 CREATE TABLE `default_lists` (
@@ -225,9 +258,9 @@ CREATE TABLE `dynamic_partitions` (
 ) ENGINE=OLAP
 UNIQUE KEY(`d`)
 PARTITION BY RANGE(`d`) (
-  PARTITION `p20261230` VALUES [('2026-12-30'), ('2026-12-31')),
   PARTITION `p20261231` VALUES [('2026-12-31'), ('2027-01-01')),
-  PARTITION `p20270101` VALUES [('2027-01-01'), ('2027-01-02'))
+  PARTITION `p20270101` VALUES [('2027-01-01'), ('2027-01-02')),
+  PARTITION `p20270102` VALUES [('2027-01-02'), ('2027-01-03'))
 )
 DISTRIBUTED BY HASH(`d`) BUCKETS AUTO
 PROPERTIES (

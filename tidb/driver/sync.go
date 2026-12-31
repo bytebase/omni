@@ -933,6 +933,18 @@ func populateTableDetails(table *metadatapb.TableMetadata, createTable string, c
 
 	reconcileIndexesFromShowCreate(table, stmt.Constraints)
 
+	// COLUMN_TYPE leaves ZEROFILL out.
+	for _, def := range stmt.Columns {
+		if def.TypeName == nil || !def.TypeName.Zerofill {
+			continue
+		}
+		for _, column := range table.Columns {
+			if column.Name == def.Name && !strings.HasSuffix(column.Type, " zerofill") {
+				column.Type += " zerofill"
+			}
+		}
+	}
+
 	var checks []*metadatapb.CheckConstraintMetadata
 	for _, con := range stmt.Constraints {
 		if con == nil || con.Type != tidbast.ConstrCheck {

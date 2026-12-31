@@ -925,8 +925,8 @@
 |   UNIQUE KEY `uk_k` (`k`) /*T![global_index] GLOBAL */
 | ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin /*T![placement] PLACEMENT POLICY=`p_sync_ext` */
 | /*!50100 PARTITION BY HASH (`id`)
-| (PARTITION p0 ENGINE=InnoDB,
-|  PARTITION p1 ENGINE=InnoDB) */
+| (PARTITION `p0` ENGINE=InnoDB,
+|  PARTITION `p1` ENGINE=InnoDB) */
 < ok 0 0
 > exec
 | ALTER DATABASE PLACEMENT POLICY=`p_sync_ext`
