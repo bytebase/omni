@@ -1079,7 +1079,8 @@ func writeCheckConstraint(buf *strings.Builder, check *metadatapb.CheckConstrain
 // this shape for ALTER TABLE ... ADD CONSTRAINT ... USING INDEX.
 func needsReusedIndexClause(index *metadatapb.IndexMetadata) bool {
 	constraints := index.GetConstraints()
-	if len(constraints) == 0 {
+	// The index of an index-organized table is the table.
+	if len(constraints) == 0 || index.GetType() == "IOT - TOP" {
 		return false
 	}
 	if !index.GetUnique() {
@@ -1815,14 +1816,15 @@ func writeDeferredMaterializedViewFunctionIndexes(buf *strings.Builder, views []
 
 // materializedViewIndexes drops the indexes Oracle creates on a materialized
 // view's container. Their name is SYS_C_SNAP$_<object id>, and the id differs
-// between snapshots, or I_SNAP$_ and the start of the view's name (its
-// first 116 characters on Oracle 23), so neither a definition nor
+// between snapshots, or I_SNAP$_ and the view's name, of 124 bytes at most
+// (Oracle 23), so neither a definition nor
 // a diff may carry them: the view makes Oracle create one again.
 func materializedViewIndexes(view *metadatapb.MaterializedViewMetadata) []*metadatapb.IndexMetadata {
+	snapshotIndex := "I_SNAP$_" + view.GetName()
+	snapshotIndex = snapshotIndex[:min(len(snapshotIndex), 124)]
 	kept := make([]*metadatapb.IndexMetadata, 0, len(view.GetIndexes()))
 	for _, index := range view.GetIndexes() {
-		owner, snap := strings.CutPrefix(index.GetName(), "I_SNAP$_")
-		if strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") || snap && owner != "" && strings.HasPrefix(view.GetName(), owner) {
+		if strings.HasPrefix(index.GetName(), "SYS_C_SNAP$") || index.GetName() == snapshotIndex {
 			continue
 		}
 		kept = append(kept, index)

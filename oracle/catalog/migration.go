@@ -3846,7 +3846,7 @@ func addedKey(diff *MetadataDiff, schemaName string, fk *metadatapb.ForeignKeyMe
 			}
 			// The sync quotes a key's columns and not a foreign key's.
 			key := unquoteIdentifiers(indexDiff.NewIndex.GetExpressions())
-			if !slices.ContainsFunc(fk.GetReferencedColumns(), func(column string) bool { return !slices.Contains(key, unquoteIdentifier(column)) }) {
+			if len(key) == len(fk.GetReferencedColumns()) && !slices.ContainsFunc(fk.GetReferencedColumns(), func(column string) bool { return !slices.Contains(key, unquoteIdentifier(column)) }) {
 				return tableDiff, indexDiff
 			}
 		}

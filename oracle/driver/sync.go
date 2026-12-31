@@ -539,17 +539,17 @@ func getTables(
 	if err != nil {
 		return nil, fmt.Errorf("failed to get table comments: %w", err)
 	}
-	// The tables that hold a materialized view log. RUPD$_ is the second one some
-	// releases make for a log.
-	isLog := make(map[string]bool)
+	// The tables that hold a materialized view log, and RUPD$_, the temporary one
+	// some releases make beside it.
+	isLog, isUpdatableLog := make(map[string]bool), make(map[string]bool)
 	queryLogs := fmt.Sprintf("SELECT LOG_TABLE FROM all_mview_logs WHERE LOG_OWNER = '%s'", sqlLiteral(schemaName))
 	if err := queryRows(txn, queryLogs, 1, func(row []sql.NullString) {
 		isLog[row[0].String] = true
-		isLog["RUPD$_"+strings.TrimPrefix(row[0].String, "MLOG$_")] = true
+		isUpdatableLog["RUPD$_"+strings.TrimPrefix(row[0].String, "MLOG$_")] = true
 	}); err != nil {
 		return nil, err
 	}
-	// VECTOR$<index>$... are the tables of a vector index.
+	// VECTOR$<index>$<object ids>$<kind> are the tables of a vector index.
 	var vectorTables []string
 	for _, indexes := range indexMap {
 		for _, index := range indexes {
@@ -559,7 +559,10 @@ func getTables(
 		}
 	}
 	isVectorTable := func(name string) bool {
-		return slices.ContainsFunc(vectorTables, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
+		return slices.ContainsFunc(vectorTables, func(prefix string) bool {
+			rest, ok := strings.CutPrefix(name, prefix)
+			return ok && rest != "" && '0' <= rest[0] && rest[0] <= '9'
+		})
 	}
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
 	// The tables Oracle makes for an index-organized table, by its name: the
@@ -630,7 +633,7 @@ func getTables(
 			// them again: the storage of a nested table, of an index-organized
 			// table, of a domain or vector index, and a materialized view log.
 			if nested.String == "YES" || iotName.String != "" || secondary.String == "Y" ||
-				isLog[table.Name] || isVectorTable(table.Name) {
+				isLog[table.Name] || isUpdatableLog[table.Name] && temporary.String == "Y" || isVectorTable(table.Name) {
 				table.SkipDump = true
 			}
 			movesRows[table.Name] = rowMovement.String == "ENABLED"
