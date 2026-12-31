@@ -262,16 +262,16 @@ func ExpandViews(reads []Namespace, find func(Namespace) *metadata.ViewMetadata)
 		if err != nil {
 			return nil, fmt.Errorf("database %s: %w", ns.Database, err)
 		}
-		if view.GetViewOn() == "" {
+		if view.GetMongodb().GetViewOn() == "" {
 			return nil, fmt.Errorf("view %s.%s: the metadata does not say what it reads", ns.Database, ns.Collection)
 		}
 		var pipeline any
-		if text := view.GetPipeline(); text != "" {
+		if text := view.GetMongodb().GetPipeline(); text != "" {
 			if err := json.Unmarshal([]byte(text), &pipeline); err != nil {
 				return nil, fmt.Errorf("view %s.%s: unreadable pipeline: %w", ns.Database, ns.Collection, err)
 			}
 		}
-		queue = append(queue, Namespace{Database: ns.Database, Collection: view.GetViewOn()})
+		queue = append(queue, Namespace{Database: ns.Database, Collection: view.GetMongodb().GetViewOn()})
 		queue = append(queue, pipelineReads(jsonNode(pipeline), ns.Database)...)
 	}
 	return out, nil

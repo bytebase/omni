@@ -143,14 +143,18 @@
       "views":  [
         {
           "name":  "v_adults",
-          "viewOn":  "users",
-          "pipeline":  "[{\"$match\":{\"age\":{\"$gte\":{\"$numberInt\":\"18\"}}}}]"
+          "mongodb":  {
+            "viewOn":  "users",
+            "pipeline":  "[{\"$match\":{\"age\":{\"$gte\":{\"$numberInt\":\"18\"}}}}]"
+          }
         },
         {
           "name":  "v_french",
-          "options":  "{\"collation\":{\"locale\":\"fr\",\"caseLevel\":false,\"caseFirst\":\"off\",\"strength\":{\"$numberInt\":\"1\"},\"numericOrdering\":false,\"alternate\":\"non-ignorable\",\"maxVariable\":\"punct\",\"normalization\":false,\"backwards\":false,\"version\":\"57.1\"}}",
-          "viewOn":  "users",
-          "pipeline":  "[]"
+          "mongodb":  {
+            "viewOn":  "users",
+            "pipeline":  "[]",
+            "options":  "{\"collation\":{\"locale\":\"fr\",\"caseLevel\":false,\"caseFirst\":\"off\",\"strength\":{\"$numberInt\":\"1\"},\"numericOrdering\":false,\"alternate\":\"non-ignorable\",\"maxVariable\":\"punct\",\"normalization\":false,\"backwards\":false,\"version\":\"57.1\"}}"
+          }
         }
       ]
     }

@@ -2136,18 +2136,27 @@ message ViewMetadata {
   DatabricksTableMetadata databricks = 16;
 
   // Its rarer clauses, as the statement writes them: WITH SCHEMABINDING,
-  // VIEW_METADATA of SQL Server. Of a MongoDB view, the options beyond view_on
-  // and pipeline, such as its collation, as an Extended JSON document.
+  // VIEW_METADATA of SQL Server.
   string options = 17;
 
   // Whether the statement lists the names of the columns after the view's name
   // (SQL Server). They are those of columns.
   bool lists_columns = 18;
 
-  // The collection or view that a MongoDB view reads, and the aggregation
-  // pipeline it runs over it, as an Extended JSON array.
-  string view_on = 19;
-  string pipeline = 20;
+  // What a MongoDB view runs, which has no query: its definition is empty.
+  MongoDBViewMetadata mongodb = 19;
+}
+
+// MongoDBViewMetadata is what a MongoDB view was created with.
+message MongoDBViewMetadata {
+  // The collection or view it reads.
+  string view_on = 1;
+
+  // The aggregation pipeline it runs over that, as an Extended JSON array.
+  string pipeline = 2;
+
+  // Its other options, such as its collation, as an Extended JSON document.
+  string options = 3;
 }
 
 // DependencyColumn is the metadata for dependency columns.

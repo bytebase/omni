@@ -72,7 +72,7 @@ func writeCollection(b *strings.Builder, table *metadata.TableMetadata) error {
 // recreated, so the dump names it in a comment instead of inventing a
 // definition.
 func writeView(b *strings.Builder, view *metadata.ViewMetadata) error {
-	if view.GetViewOn() == "" && (view.GetDefinition() == "" || view.GetDefinition() == "{}") {
+	if view.GetMongodb().GetViewOn() == "" && (view.GetDefinition() == "" || view.GetDefinition() == "{}") {
 		fmt.Fprintf(b, "// View %s is not restorable: the synced metadata carries no definition.\n", strconv.Quote(view.GetName()))
 		return nil
 	}
@@ -80,16 +80,16 @@ func writeView(b *strings.Builder, view *metadata.ViewMetadata) error {
 	if err != nil {
 		return err
 	}
-	fields := []string{`"create": ` + strconv.Quote(view.GetName()), `"viewOn": ` + strconv.Quote(view.GetViewOn())}
-	if view.GetPipeline() != "" {
-		literal, err := renderExtendedJSON(view.GetPipeline())
+	fields := []string{`"create": ` + strconv.Quote(view.GetName()), `"viewOn": ` + strconv.Quote(view.GetMongodb().GetViewOn())}
+	if view.GetMongodb().GetPipeline() != "" {
+		literal, err := renderExtendedJSON(view.GetMongodb().GetPipeline())
 		if err != nil {
 			return fmt.Errorf("view %q pipeline: %w", view.GetName(), err)
 		}
 		fields = append(fields, `"pipeline": `+literal)
 	}
-	if view.GetOptions() != "" {
-		literal, err := renderExtendedJSON(view.GetOptions())
+	if view.GetMongodb().GetOptions() != "" {
+		literal, err := renderExtendedJSON(view.GetMongodb().GetOptions())
 		if err != nil {
 			return fmt.Errorf("view %q options: %w", view.GetName(), err)
 		}

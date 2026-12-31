@@ -119,8 +119,8 @@ func (d *describer) view(schemaName string, view *metadata.ViewMetadata) string 
 	parts = append(parts, triggerParts(on, view,
 		func(view *viewpb, triggers []*metadata.TriggerMetadata) { view.Triggers = triggers })...)
 	plain := join(fmt.Sprintf("VIEW %s AS\n%s", on, view.GetDefinition()), plainFact("OPTIONS", view.GetOptions()), plainFact("CHECK OPTION", view.GetCheckOption()), engineFacts(view, "\n"))
-	if view.GetViewOn() != "" { // MongoDB
-		plain = join(fmt.Sprintf("VIEW %s ON %s", on, ident(view.GetViewOn())), plainFact("PIPELINE", view.GetPipeline()), plainFact("OPTIONS", view.GetOptions()))
+	if mongodb := view.GetMongodb(); mongodb != nil {
+		plain = join(fmt.Sprintf("VIEW %s ON %s", on, ident(mongodb.GetViewOn())), plainFact("PIPELINE", mongodb.GetPipeline()), plainFact("OPTIONS", mongodb.GetOptions()))
 	}
 	return complete(schemaName, view, d.renderers.View, plain, parts...)
 }

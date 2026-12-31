@@ -47,9 +47,9 @@ func SetViewOptions(view *metadata.ViewMetadata, options string) error {
 	if viewOn == "" {
 		return errors.New("the options hold no viewOn")
 	}
-	view.ViewOn, view.Pipeline = viewOn, pipeline
+	view.Mongodb = &metadata.MongoDBViewMetadata{ViewOn: viewOn, Pipeline: pipeline}
 	if len(others) > 0 {
-		view.Options = "{" + strings.Join(others, ",") + "}"
+		view.Mongodb.Options = "{" + strings.Join(others, ",") + "}"
 	}
 	return nil
 }

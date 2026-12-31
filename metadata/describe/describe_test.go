@@ -623,7 +623,7 @@ func TestTheSchemaTaskAndAttributeFactsSynced(t *testing.T) {
 	require.Equal(t, "CREATE TASK unknown AS SELECT 1", text["PUBLIC.unknown"])
 
 	text = definitions(engine.MongoDB, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
-		Views: []*metadata.ViewMetadata{{Name: "adults", ViewOn: "users", Pipeline: `[{"$match":{}}]`}},
+		Views: []*metadata.ViewMetadata{{Name: "adults", Mongodb: &metadata.MongoDBViewMetadata{ViewOn: "users", Pipeline: `[{"$match":{}}]`}}},
 	}}})
 	require.Equal(t, "VIEW adults ON users\n\nPIPELINE: [{\"$match\":{}}]", text[".adults"])
 }

@@ -28,10 +28,12 @@ func TestDatabaseDefinition(t *testing.T) {
 			},
 			Views: []*metadata.ViewMetadata{
 				{
-					Name:     "v_adults",
-					ViewOn:   "users",
-					Pipeline: `[{"$match":{"age":{"$gte":{"$numberInt":"18"}}}}]`,
-					Options:  `{"collation":{"locale":"fr"}}`,
+					Name: "v_adults",
+					Mongodb: &metadata.MongoDBViewMetadata{
+						ViewOn:   "users",
+						Pipeline: `[{"$match":{"age":{"$gte":{"$numberInt":"18"}}}}]`,
+						Options:  `{"collation":{"locale":"fr"}}`,
+					},
 				},
 				// As an older sync stored it.
 				{
