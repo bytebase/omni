@@ -1,7 +1,9 @@
 package analysis
 
 import (
+	"cmp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -46,11 +48,7 @@ func (s *scope) collect(e ast.Expr, into analysis.ColumnSet) {
 		s.collect(n.Value, into)
 	case *ast.Lambda:
 		// Its parameters are parts of the arguments beside it.
-		inner := &scope{u: s.u, place: place{ctes: s.ctes, outer: s}, lenient: s.lenient, names: []column{}}
-		for _, name := range n.Params {
-			inner.names = append(inner.names, column{name: name})
-		}
-		inner.collect(n.Body, into)
+		s.inLambda(n).collect(n.Body, into)
 	case *ast.Row:
 		s.collectAll(n.Items, into)
 	case *ast.NamedExpr:
@@ -72,6 +70,20 @@ func (s *scope) collect(e ast.Expr, into analysis.ColumnSet) {
 		s.collectAll(n.Sets, into)
 	default:
 	}
+}
+
+// inLambda returns the scope of a lambda's body, whose parameters are of types,
+// as far as those are known.
+func (s *scope) inLambda(n *ast.Lambda, types ...*dataType) *scope {
+	inner := &scope{u: s.u, place: place{ctes: s.ctes, outer: s}, lenient: s.lenient, names: []column{}}
+	for i, name := range n.Params {
+		c := column{name: name}
+		if i < len(types) {
+			c.typ = types[i]
+		}
+		inner.names = append(inner.names, c)
+	}
+	return inner
 }
 
 func (s *scope) collectAll(exprs []ast.Expr, into analysis.ColumnSet) {
@@ -200,6 +212,13 @@ func (s *scope) typeOf(e ast.Expr) *dataType {
 				return columns[0].typ
 			}
 		}
+	case *ast.Case:
+		for _, when := range n.Whens {
+			if t := s.typeOf(when.Result); t != nil {
+				return t
+			}
+		}
+		return s.typeOf(n.Else)
 	case *ast.Call:
 		return s.typeOfCall(n)
 	default:
@@ -260,12 +279,51 @@ func (s *scope) typeOfCall(n *ast.Call) *dataType {
 		return arrayOf(of(0))
 	case "map":
 		return &dataType{kind: "MAP", args: []*dataType{of(0), of(1)}}
-	case "split", "sequence", "map_keys", "map_values", "map_entries", "collect_list", "collect_set", "array_agg", "transform", "arrays_zip":
+	case "window", "session_window":
+		return &dataType{kind: "STRUCT", fields: []typedName{{name: "start"}, {name: "end"}}}
+	case "from_json", "from_csv", "from_xml":
+		if len(n.Args) > 1 {
+			if schema, ok := s.u.literal(n.Args[1]); ok {
+				return readSchema(schema)
+			}
+		}
+		return nil
+	case "if", "iff":
+		return cmp.Or(of(1), of(2))
+	case "arrays_zip":
+		t := &dataType{kind: "STRUCT"}
+		for i, arg := range n.Args {
+			name := strconv.Itoa(i)
+			if ref, ok := arg.(*ast.ColumnRef); ok && len(ref.Parts) > 0 {
+				name = ref.Parts[len(ref.Parts)-1]
+			}
+			t.fields = append(t.fields, typedName{name: name, typ: of(i).element("")})
+		}
+		return arrayOf(t)
+	case "map_entries":
+		t := &dataType{kind: "STRUCT", fields: []typedName{{name: "key"}, {name: "value"}}}
+		if m := of(0); m != nil && len(m.args) == 2 {
+			t.fields[0].typ, t.fields[1].typ = m.args[0], m.args[1]
+		}
+		return arrayOf(t)
+	case "transform":
+		if len(n.Args) == 2 {
+			if lambda, ok := n.Args[1].(*ast.Lambda); ok {
+				return arrayOf(s.inLambda(lambda, of(0).element("")).typeOf(lambda.Body))
+			}
+		}
 		return arrayOf(nil)
+	case "split", "sequence", "map_keys", "map_values":
+		return arrayOf(nil)
+	case "collect_list", "collect_set", "array_agg", "array_repeat":
+		return arrayOf(of(0))
+	case "flatten":
+		return cmp.Or(of(0).element(""), arrayOf(nil))
 	case "map_from_arrays", "map_from_entries", "str_to_map", "map_zip_with", "transform_keys", "transform_values":
 		return &dataType{kind: "MAP", args: []*dataType{nil, nil}}
 	case "coalesce", "nvl", "ifnull", "first", "first_value", "last", "last_value", "any_value", "max", "min", "filter", "sort_array", "array_sort",
 		"array_distinct", "slice", "reverse", "shuffle", "array_union", "array_except", "array_intersect", "array_remove", "array_compact",
+		"array_append", "array_prepend", "array_insert",
 		"map_concat", "map_filter", "explode", "lag", "lead":
 		return of(0)
 	case "element_at", "try_element_at":
