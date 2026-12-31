@@ -95,6 +95,18 @@ CREATE TABLE omni_dump.laid_out (`a, b` INT, b STRING, s STRING) CLUSTERED BY (`
 -- holds a quote, a line break or a space at its end.
 CREATE TABLE omni_dump.escaped (s STRUCT<`date`:STRING,`a b`:INT,n:ARRAY<STRUCT<`order`:DECIMAL(10,2)>>> COMMENT 'line 1\nline 2', `c``d` MAP<STRING,INT> COMMENT 'it\'s \\ é') COMMENT 'tab\there' PARTITIONED BY (`d t` STRING COMMENT 'a day', n INT) ROW FORMAT DELIMITED FIELDS TERMINATED BY ' ' COLLECTION ITEMS TERMINATED BY '\001' STORED AS TEXTFILE TBLPROPERTIES ('it\'s'='a \\ b', 'lines'='a\nb', 'padded'='x ')
 
+-- An ORC table that was text when its first partition was added. Hive changes no
+-- partition of an ORC table to another format.
+CREATE EXTERNAL TABLE omni_dump.evolved (a INT) PARTITIONED BY (p STRING) STORED AS TEXTFILE LOCATION '/tmp/omni/evolved'
+
+ALTER TABLE omni_dump.evolved ADD PARTITION (p='1')
+
+ALTER TABLE omni_dump.evolved SET FILEFORMAT ORC
+
+ALTER TABLE omni_dump.evolved SET SERDEPROPERTIES ('serialization.format'='7')
+
+ALTER TABLE omni_dump.evolved ADD PARTITION (p='2')
+
 -- A view with column comments, a view comment, and custom TBLPROPERTIES, all of
 -- which SHOW CREATE TABLE omits.
 CREATE VIEW omni_dump.v_docs (id COMMENT 'the id', label COMMENT 'it\'s a \\label') COMMENT 'documented view' TBLPROPERTIES ('team'='core') AS SELECT id, name FROM omni_dump.ext_users

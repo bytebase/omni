@@ -88,6 +88,35 @@ LOCATION 'file:/opt/hive/data/warehouse/omni_dump.db/events__'
 TBLPROPERTIES ('TRANSLATED_TO_EXTERNAL'='TRUE', 'bucketing_version'='2', 'external.table.purge'='TRUE', 'transient_lastDdlTime'='1000000000');
 
 --
+-- Table structure for `evolved`
+--
+CREATE EXTERNAL TABLE `omni_dump`.`evolved` (
+  `a` int)
+PARTITIONED BY (
+  `p` string)
+STORED AS TEXTFILE
+LOCATION 'file:/tmp/omni/evolved'
+TBLPROPERTIES ('bucketing_version'='2', 'last_modified_by'='hive', 'last_modified_time'='1000000000', 'transient_lastDdlTime'='1000000000');
+
+ALTER TABLE `omni_dump`.`evolved` ADD PARTITION (`p`='1') LOCATION 'file:/tmp/omni/evolved/p=1';
+
+ALTER TABLE `omni_dump`.`evolved` PARTITION (`p`='1') SET SERDEPROPERTIES ('serialization.format'='7');
+
+ALTER TABLE `omni_dump`.`evolved` PARTITION (`p`='1') SET FILEFORMAT INPUTFORMAT 'org.apache.hadoop.mapred.TextInputFormat' OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat' SERDE 'org.apache.hadoop.hive.serde2.lazy.LazySimpleSerDe';
+
+ALTER TABLE `omni_dump`.`evolved` PARTITION (`p`='1') SET SERDEPROPERTIES ('serialization.format'='1');
+
+ALTER TABLE `omni_dump`.`evolved` ADD PARTITION (`p`='2') LOCATION 'file:/tmp/omni/evolved/p=2';
+
+ALTER TABLE `omni_dump`.`evolved` PARTITION (`p`='2') SET FILEFORMAT INPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat' SERDE 'org.apache.hadoop.hive.ql.io.orc.OrcSerde';
+
+ALTER TABLE `omni_dump`.`evolved` PARTITION (`p`='2') SET SERDEPROPERTIES ('serialization.format'='7');
+
+ALTER TABLE `omni_dump`.`evolved` SET FILEFORMAT INPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcInputFormat' OUTPUTFORMAT 'org.apache.hadoop.hive.ql.io.orc.OrcOutputFormat' SERDE 'org.apache.hadoop.hive.ql.io.orc.OrcSerde';
+
+ALTER TABLE `omni_dump`.`evolved` SET SERDEPROPERTIES ('serialization.format'='7');
+
+--
 -- Table structure for `ext_events`
 --
 CREATE EXTERNAL TABLE `omni_dump`.`ext_events` (

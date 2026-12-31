@@ -27,10 +27,53 @@ func ConstraintOptions(enabled, rely bool) string {
 // declares.
 const partitionedBy = "PARTITIONED BY ("
 
+const (
+	rowFormat    = "ROW FORMAT SERDE "
+	serdeOptions = "WITH "
+	storedAs     = "STORED AS "
+	setFormat    = "SET FILEFORMAT "
+)
+
+// createClauses returns the clauses a table is created with, and what sets its
+// storage once its partitions have theirs. Hive changes no ORC table's partition
+// to another format (error 40000), so an ORC table that holds one is created as
+// text. Any other table is created as it is, and format is empty.
+func createClauses(t table) (clauses, format []string) {
+	stated := t.GetClauses()
+	own := func(p *metadatapb.TablePartitionMetadata) bool { return hasFormat(p.GetAlters()) }
+	if !slices.ContainsFunc(stated, func(c string) bool { return strings.HasPrefix(c, rowFormat) && strings.Contains(c, ".OrcSerde'") }) ||
+		!slices.ContainsFunc(t.GetPartitions(), own) {
+		return stated, nil
+	}
+	var serde, options, files string
+	for _, clause := range stated {
+		switch {
+		case strings.HasPrefix(clause, rowFormat):
+			serde = strings.TrimPrefix(clause, "ROW FORMAT ")
+		case strings.HasPrefix(clause, serdeOptions):
+			options = "SET " + strings.TrimPrefix(clause, serdeOptions)
+		case strings.HasPrefix(clause, storedAs):
+			files = strings.TrimPrefix(clause, storedAs)
+			clauses = append(clauses, storedAs+"TEXTFILE")
+		default:
+			clauses = append(clauses, clause)
+		}
+	}
+	format = []string{setFormat + strings.ReplaceAll(files, "\n", " ") + " " + serde}
+	if options != "" {
+		format = append(format, options)
+	}
+	return clauses, format
+}
+
+func hasFormat(alters []string) bool {
+	return slices.ContainsFunc(alters, func(set string) bool { return strings.HasPrefix(set, setFormat) })
+}
+
 // tableStatements returns what creates a table and its constraints. local are
 // the statements that follow its partitions, and foreignKeys the ones that wait
 // for the tables they reference.
-func tableStatements(database string, t table, kind, location string) (create string, local, foreignKeys []string, err error) {
+func tableStatements(database string, t table, kind, location string, clauses []string) (create string, local, foreignKeys []string, err error) {
 	name := quoteIdentifier(database) + "." + quoteIdentifier(t.GetName())
 	for _, index := range t.GetIndexes() {
 		kind := "UNIQUE"
@@ -75,7 +118,6 @@ func tableStatements(database string, t table, kind, location string) (create st
 	if by != "" {
 		b.WriteString("\n" + by)
 	}
-	clauses := t.GetClauses()
 	if location != "" {
 		// It goes before the properties, which come last.
 		at := len(clauses)
@@ -229,10 +271,11 @@ func materializedViewStatement(database string, view *metadatapb.MaterializedVie
 
 // partitionStatements returns the statements that give a table one partition:
 // the ALTER TABLE that adds it at its location, and those that set what it does
-// not share with its table. There are none for the partition a null value lives
+// not share with its table. format is the table's own storage where the table
+// takes it after its partitions (createClauses). There are none for the partition a null value lives
 // in: Hive refuses its name as a literal (error 10111) and a null value (error
 // 10248).
-func partitionStatements(database, table string, partition *metadatapb.TablePartitionMetadata) ([]string, error) {
+func partitionStatements(database, table string, partition *metadatapb.TablePartitionMetadata, format []string) ([]string, error) {
 	spec, ok := PartitionSpec(partition.GetName())
 	if !ok {
 		return nil, nil
@@ -242,7 +285,10 @@ func partitionStatements(database, table string, partition *metadatapb.TablePart
 	}
 	alter := "ALTER TABLE " + quoteIdentifier(database) + "." + quoteIdentifier(table)
 	stmts := []string{alter + " ADD PARTITION (" + spec + ") " + strings.Join(partition.GetClauses(), " ")}
-	for _, set := range partition.GetAlters() {
+	if hasFormat(partition.GetAlters()) && len(format) > 0 {
+		format = format[1:]
+	}
+	for _, set := range slices.Concat(format, partition.GetAlters()) {
 		stmts = append(stmts, alter+" PARTITION ("+spec+") "+set)
 	}
 	return stmts, nil
