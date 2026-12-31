@@ -20,7 +20,6 @@ func TestReadLayoutRefuses(t *testing.T) {
 		"CREATE TABLE db.t (`a` UInt8, INDEX i a GRANULARITY 1) ENGINE = Memory",
 		"CREATE TABLE db.t (`a` UInt8) SHARDED BY a ENGINE = Memory",
 		"CREATE TABLE db.t (`a` UInt8) ENGINE = Memory QUOTA 3",
-		"CREATE TABLE db.t (`a` UInt8) ENGINE = Memory SETTINGS a",
 		"CREATE TABLE db.t (`a` UInt8) ENGINE = Memory LAYOUT(FLAT())",
 		"CREATE TABLE db.t (`a` UInt8) ENGINE = Memory DEFINER = bob",
 		"CREATE TABLE db.t (`a` UInt8) ENGINE =",

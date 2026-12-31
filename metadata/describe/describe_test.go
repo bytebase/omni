@@ -368,6 +368,21 @@ func TestWritesWhatOnlySnowflakeStates(t *testing.T) {
 	}}}))
 }
 
+func TestWritesTheClausesSyncedWithoutARenderer(t *testing.T) {
+	t.Parallel()
+
+	require.Equal(t, map[string]string{
+		".mv":     "MATERIALIZED VIEW mv (\n  k UInt32 NOT NULL\n)\n\nPROJECTION p (SELECT k ORDER BY k)\n\nPARTITION BY k\nTO db.t\n\nQUERY: SELECT 1 AS k",
+		".tenant": "ROW POLICY tenant\nON db.t\nTO ALL",
+	}, definitions(engine.Snowflake, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+		Tables: []*metadata.TableMetadata{{
+			Name: "mv", Kind: "MATERIALIZED VIEW", Columns: []*metadata.ColumnMetadata{{Name: "k", Type: "UInt32"}},
+			Elements: []string{"PROJECTION p (SELECT k ORDER BY k)"}, PartitionBy: "PARTITION BY k", Clauses: []string{"TO db.t"}, Query: "SELECT 1 AS k",
+		}},
+		OtherObjects: []*metadata.ObjectMetadata{{Type: "ROW POLICY", Name: "tenant", Clauses: []string{"ON db.t", "TO ALL"}}},
+	}}}))
+}
+
 func TestWritesTheTableFactsSyncedWithoutARenderer(t *testing.T) {
 	t.Parallel()
 

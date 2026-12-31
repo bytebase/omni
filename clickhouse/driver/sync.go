@@ -13,6 +13,7 @@ import (
 
 	clickhouse "github.com/ClickHouse/clickhouse-go/v2"
 
+	"github.com/bytebase/omni/clickhouse/deparse"
 	chparser "github.com/bytebase/omni/clickhouse/parser"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -283,7 +284,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			}
 			if layout != nil {
 				view.Definition = row.query
-				view.Definer, view.SqlSecurity = layout.view.GetDefiner(), layout.view.GetSqlSecurity()
+				view.Clauses, view.SqlSecurity = layout.clauses, layout.sqlSecurity
 			}
 			schemaMetadata.Views = append(schemaMetadata.Views, view)
 			continue
@@ -312,13 +313,13 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		}
 		if layout != nil {
 			layout.setTable(table)
-			if view := table.Clickhouse.MaterializedView; view != nil {
-				view.Query = row.query
+			if strings.HasSuffix(table.Kind, "VIEW") {
+				table.Query = row.query
 			}
 		}
 		schemaMetadata.Tables = append(schemaMetadata.Tables, table)
 	}
-	if schemaMetadata.RowPolicies, err = d.getRowPolicies(ctx, databaseName); err != nil {
+	if schemaMetadata.OtherObjects, err = d.getRowPolicies(ctx, databaseName); err != nil {
 		return nil, err
 	}
 
@@ -459,7 +460,7 @@ func (d *Driver) getDataSkippingIndices(ctx context.Context, database string) (m
 // getRowPolicies reads the row policies on the database's tables and on the
 // database itself (ON db.*), in table and name order. A login that may not read
 // them (SHOW ROW POLICIES) syncs the database without them.
-func (d *Driver) getRowPolicies(ctx context.Context, database string) ([]*metadatapb.RowPolicyMetadata, error) {
+func (d *Driver) getRowPolicies(ctx context.Context, database string) ([]*metadatapb.ObjectMetadata, error) {
 	const query = `
 		SELECT
 			short_name,
@@ -481,28 +482,47 @@ func (d *Driver) getRowPolicies(ctx context.Context, database string) ([]*metada
 		return nil, formatErrorWithQuery(err, query)
 	}
 	defer rows.Close()
-	var policies []*metadatapb.RowPolicyMetadata
+	var policies []*metadatapb.ObjectMetadata
 	for rows.Next() {
-		policy := &metadatapb.RowPolicyMetadata{}
+		var name, table, using string
 		var restrictive, applyToAll uint8
-		if err := rows.Scan(
-			&policy.Name,
-			&policy.Table,
-			&restrictive,
-			&policy.UsingExpression,
-			&applyToAll,
-			&policy.Roles,
-			&policy.ExceptRoles,
-		); err != nil {
+		var roles, exceptRoles []string
+		if err := rows.Scan(&name, &table, &restrictive, &using, &applyToAll, &roles, &exceptRoles); err != nil {
 			return nil, err
 		}
-		policy.Restrictive, policy.ApplyToAll = restrictive == 1, applyToAll == 1
-		policies = append(policies, policy)
+		target := "*"
+		if table != "" {
+			target = deparse.QuoteIdentifier(table)
+		}
+		clauses := []string{"ON " + deparse.QuoteIdentifier(database) + "." + target}
+		if restrictive == 1 {
+			clauses = append(clauses, "AS RESTRICTIVE")
+		}
+		if using != "" {
+			clauses = append(clauses, "FOR SELECT USING "+using)
+		}
+		switch {
+		case applyToAll == 1 && len(exceptRoles) > 0:
+			clauses = append(clauses, "TO ALL EXCEPT "+quoteIdentifiers(exceptRoles))
+		case applyToAll == 1:
+			clauses = append(clauses, "TO ALL")
+		case len(roles) > 0:
+			clauses = append(clauses, "TO "+quoteIdentifiers(roles))
+		}
+		policies = append(policies, &metadatapb.ObjectMetadata{Type: "ROW POLICY", Name: name, Clauses: clauses})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, formatErrorWithQuery(err, query)
 	}
 	return policies, rows.Close()
+}
+
+func quoteIdentifiers(names []string) string {
+	quoted := make([]string, len(names))
+	for i, name := range names {
+		quoted[i] = deparse.QuoteIdentifier(name)
+	}
+	return strings.Join(quoted, ", ")
 }
 
 func (d *Driver) getVersion(ctx context.Context) (string, error) {

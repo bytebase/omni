@@ -1,6 +1,7 @@
 package deparse
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
@@ -19,20 +20,52 @@ var errNotStated = errors.New("its definition is not in the metadata, sync the d
 // table, a dictionary, or a materialized or window view. It names the object in
 // database, or without one when that is empty.
 func tableStatement(database string, table *metadatapb.TableMetadata) (string, error) {
-	switch view := table.GetClickhouse().GetMaterializedView(); {
-	case table.GetClickhouse() == nil:
+	// Every table states its engine or the table function it is, every dictionary
+	// its source, and every view its query.
+	if table.GetQuery() == "" && (len(table.GetClauses()) == 0 || isMaterializedView(table)) {
 		return "", fmt.Errorf("%s %q: %w", strings.ToLower(tableKind(table)), table.GetName(), errNotStated)
-	case isDictionary(table):
-		return dictionaryStatement(database, table), nil
-	case view != nil && view.GetQuery() == "":
-		return "", fmt.Errorf("materialized view %q: %w", table.GetName(), errNotStated)
-	case view != nil:
-		return materializedViewStatement(database, table), nil
-	default:
 	}
-	stated := table.GetClickhouse()
+	refresh, clauses := take(table.GetClauses(), "REFRESH ")
+	target, clauses := take(clauses, "TO ")
+	engine, clauses := take(clauses, "ENGINE ")
+
 	var b strings.Builder
-	b.WriteString("CREATE TABLE " + qualify(database, table.GetName()))
+	b.WriteString("CREATE " + cmp.Or(table.GetKind(), "TABLE") + " " + qualify(database, table.GetName()))
+	writeClause(&b, refresh)
+	if target != "" {
+		b.WriteString(" " + target)
+	}
+	switch {
+	case isDictionary(table):
+		var attributes []string
+		for _, column := range table.GetColumns() {
+			attributes = append(attributes, attributeDefinition(column))
+		}
+		writeElements(&b, attributes)
+	case isMaterializedView(table):
+		writeElements(&b, viewColumns(table.GetColumns()))
+	default:
+		writeElements(&b, tableElements(table))
+	}
+	writeClause(&b, engine)
+	writeClause(&b, table.GetPartitionBy())
+	if key := primaryKey(table); key != "" {
+		writeClause(&b, "PRIMARY KEY "+key)
+	}
+	if engine != "" && len(table.GetSortingKeys()) > 0 && !oldMergeTree.MatchString(engine) {
+		writeClause(&b, "ORDER BY "+keyList(table.GetSortingKeys()))
+	}
+	for _, clause := range clauses {
+		writeClause(&b, clause)
+	}
+	writeComment(&b, table.GetComment())
+	if query := table.GetQuery(); query != "" {
+		writeClause(&b, "AS "+query)
+	}
+	return b.String(), nil
+}
+
+func tableElements(table *metadatapb.TableMetadata) []string {
 	var elements []string
 	for _, column := range table.GetColumns() {
 		elements = append(elements, columnDefinition(column))
@@ -44,79 +77,15 @@ func tableStatement(database string, table *metadatapb.TableMetadata) (string, e
 		elements = append(elements, indexDefinition(index))
 	}
 	for _, check := range table.GetCheckConstraints() {
-		elements = append(elements, "CONSTRAINT "+quoteIdentifier(check.GetName())+" CHECK "+check.GetExpression())
+		elements = append(elements, "CONSTRAINT "+QuoteIdentifier(check.GetName())+" CHECK "+check.GetExpression())
 	}
-	for _, assumption := range stated.GetAssumptions() {
-		elements = append(elements, "CONSTRAINT "+quoteIdentifier(assumption.GetName())+" ASSUME "+assumption.GetExpression())
-	}
-	for _, projection := range stated.GetProjections() {
-		elements = append(elements, "PROJECTION "+quoteIdentifier(projection.GetName())+" "+projection.GetDefinition())
-	}
-	writeElements(&b, elements)
-	if stated.GetTableFunction() == "" {
-		writeStorage(&b, table.GetEngine(), table)
-	}
-	writeClause(&b, "", stated.GetInnerStorage())
-	writeComment(&b, table.GetComment())
-	writeClause(&b, "AS ", stated.GetTableFunction())
-	return b.String(), nil
+	return append(elements, table.GetElements()...)
 }
 
 // implicitIndexPrefix starts the name of an index ClickHouse makes for a column
 // because of the table's settings (add_minmax_index_for_numeric_columns and its
 // like). It lists the index and refuses a statement that names one.
 const implicitIndexPrefix = "auto_minmax_index_"
-
-func dictionaryStatement(database string, table *metadatapb.TableMetadata) string {
-	stated := table.GetClickhouse()
-	dictionary := stated.GetDictionary()
-	var b strings.Builder
-	b.WriteString("CREATE DICTIONARY " + qualify(database, table.GetName()))
-	var attributes []string
-	for _, column := range table.GetColumns() {
-		attributes = append(attributes, attributeDefinition(column))
-	}
-	writeElements(&b, attributes)
-	writeClause(&b, "PRIMARY KEY ", primaryKey(table))
-	for _, c := range []struct{ keyword, text string }{
-		{"SOURCE", dictionary.GetSource()},
-		{"LIFETIME", dictionary.GetLifetime()},
-		{"LAYOUT", dictionary.GetLayout()},
-		{"RANGE", dictionary.GetRange()},
-		{"SETTINGS", settingList(table.GetOptions())},
-	} {
-		if c.text != "" {
-			b.WriteString("\n" + c.keyword + "(" + c.text + ")")
-		}
-	}
-	writeComment(&b, table.GetComment())
-	return b.String()
-}
-
-func materializedViewStatement(database string, table *metadatapb.TableMetadata) string {
-	stated := table.GetClickhouse()
-	view := stated.GetMaterializedView()
-	var b strings.Builder
-	if table.GetEngine() == "WindowView" {
-		b.WriteString("CREATE WINDOW VIEW ")
-	} else {
-		b.WriteString("CREATE MATERIALIZED VIEW ")
-	}
-	b.WriteString(qualify(database, table.GetName()))
-	writeClause(&b, "REFRESH ", view.GetRefresh())
-	if view.GetTarget() != "" {
-		b.WriteString(" TO " + view.GetTarget())
-	}
-	writeElements(&b, viewColumns(table.GetColumns()))
-	writeStorage(&b, view.GetEngine(), table)
-	writeClause(&b, "", stated.GetInnerStorage())
-	writeClause(&b, "WATERMARK = ", view.GetWatermark())
-	writeClause(&b, "ALLOWED_LATENESS = ", view.GetAllowedLateness())
-	writeSecurity(&b, view.GetDefiner(), view.GetSqlSecurity())
-	writeComment(&b, table.GetComment())
-	b.WriteString("\nAS " + view.GetQuery())
-	return b.String()
-}
 
 func viewStatement(database string, view *metadatapb.ViewMetadata) (string, error) {
 	query := strings.TrimRight(strings.TrimSpace(view.GetDefinition()), "; \t\r\n")
@@ -127,7 +96,12 @@ func viewStatement(database string, view *metadatapb.ViewMetadata) (string, erro
 	var b strings.Builder
 	b.WriteString("CREATE VIEW " + qualify(database, view.GetName()))
 	writeElements(&b, viewColumns(view.GetColumns()))
-	writeSecurity(&b, view.GetDefiner(), view.GetSqlSecurity())
+	for _, clause := range view.GetClauses() {
+		writeClause(&b, clause)
+	}
+	if security := view.GetSqlSecurity(); security != "" {
+		writeClause(&b, "SQL SECURITY "+security)
+	}
 	writeComment(&b, view.GetComment())
 	b.WriteString("\nAS " + query)
 	return b.String(), nil
@@ -138,7 +112,7 @@ func viewStatement(database string, view *metadatapb.ViewMetadata) (string, erro
 func viewColumns(columns []*metadatapb.ColumnMetadata) []string {
 	var list []string
 	for _, column := range columns {
-		list = append(list, quoteIdentifier(column.GetName())+" "+column.GetType())
+		list = append(list, QuoteIdentifier(column.GetName())+" "+column.GetType())
 	}
 	return list
 }
@@ -151,7 +125,7 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	if value == "NULL" {
 		value = ""
 	}
-	parts := []string{quoteIdentifier(column.GetName()), column.GetType()}
+	parts := []string{QuoteIdentifier(column.GetName()), column.GetType()}
 	switch generation := column.GetGeneration(); {
 	case generation.GetType() == metadatapb.GenerationMetadata_TYPE_VIRTUAL:
 		parts = append(parts, "ALIAS", generation.GetExpression())
@@ -167,15 +141,11 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 	if comment := column.GetComment(); comment != "" {
 		parts = append(parts, "COMMENT", quoteStringLiteral(comment))
 	}
-	parts = append(parts, clauses...)
-	if settings := column.GetOptions(); len(settings) > 0 {
-		parts = append(parts, "SETTINGS ("+settingList(settings)+")")
-	}
-	return strings.Join(parts, " ")
+	return strings.Join(append(parts, clauses...), " ")
 }
 
 func attributeDefinition(column *metadatapb.ColumnMetadata) string {
-	parts := []string{quoteIdentifier(column.GetName()), column.GetType()}
+	parts := []string{QuoteIdentifier(column.GetName()), column.GetType()}
 	if value := column.GetDefault(); value != "" && value != "NULL" {
 		parts = append(parts, "DEFAULT", value)
 	}
@@ -187,7 +157,7 @@ func indexDefinition(index *metadatapb.IndexMetadata) string {
 	if len(index.GetExpressions()) > 1 {
 		expression = "(" + expression + ")"
 	}
-	text := fmt.Sprintf("INDEX %s %s TYPE %s", quoteIdentifier(index.GetName()), expression, index.GetType())
+	text := fmt.Sprintf("INDEX %s %s TYPE %s", QuoteIdentifier(index.GetName()), expression, index.GetType())
 	if index.GetGranularity() > 0 {
 		text += fmt.Sprintf(" GRANULARITY %d", index.GetGranularity())
 	}
@@ -197,9 +167,9 @@ func indexDefinition(index *metadatapb.IndexMetadata) string {
 // qualify writes the name of an object of database.
 func qualify(database, name string) string {
 	if database == "" {
-		return quoteIdentifier(name)
+		return QuoteIdentifier(name)
 	}
-	return quoteIdentifier(database) + "." + quoteIdentifier(name)
+	return QuoteIdentifier(database) + "." + QuoteIdentifier(name)
 }
 
 func writeElements(b *strings.Builder, elements []string) {
@@ -208,30 +178,10 @@ func writeElements(b *strings.Builder, elements []string) {
 	}
 }
 
-// writeStorage writes an engine, and the clauses that belong to it.
-func writeStorage(b *strings.Builder, engine string, table *metadatapb.TableMetadata) {
-	if engine == "" {
-		return
-	}
-	b.WriteString("\nENGINE = " + engine)
-	stated := table.GetClickhouse()
-	if arguments := stated.GetEngineArguments(); arguments != "" {
-		b.WriteString("(" + arguments + ")")
-	}
-	writeClause(b, "PARTITION BY ", table.GetLayout().GetPartitionBy())
-	writeClause(b, "PRIMARY KEY ", primaryKey(table))
-	if !oldMergeTree.MatchString(stated.GetEngineArguments()) {
-		writeClause(b, "ORDER BY ", keyList(table.GetSortingKeys()))
-	}
-	writeClause(b, "SAMPLE BY ", stated.GetSampleBy())
-	writeClause(b, "TTL ", stated.GetTtl())
-	writeClause(b, "SETTINGS ", settingList(table.GetOptions()))
-}
-
-// oldMergeTree matches the arguments of an old MergeTree(date, key, 8192), which
-// hold the table's keys. No other form has an integer among them, which is the
-// granularity of its index.
-var oldMergeTree = regexp.MustCompile(`, \d+(,|$)`)
+// oldMergeTree matches the engine of an old MergeTree(date, key, 8192), whose
+// arguments hold the table's keys. No other form has an integer among them, which
+// is the granularity of its index.
+var oldMergeTree = regexp.MustCompile(`, \d+(,|\)$)`)
 
 // primaryKey returns what follows PRIMARY KEY, or "" for a table whose
 // statement states none: its sorting key is the one it has.
@@ -257,29 +207,23 @@ func keyList(keys []string) string {
 	return list
 }
 
-func writeSecurity(b *strings.Builder, definer, security string) {
-	writeClause(b, "DEFINER = ", definer)
-	writeClause(b, "SQL SECURITY ", security)
-}
-
 func writeComment(b *strings.Builder, comment string) {
 	if comment != "" {
 		b.WriteString("\nCOMMENT " + quoteStringLiteral(comment))
 	}
 }
 
-func writeClause(b *strings.Builder, keyword, text string) {
-	if text != "" {
-		b.WriteString("\n" + keyword + text)
+func writeClause(b *strings.Builder, clause string) {
+	if clause != "" {
+		b.WriteString("\n" + clause)
 	}
 }
 
-// settingList writes settings, each "name=value" in SQL, as SETTINGS lists them.
-func settingList(settings []string) string {
-	list := make([]string, len(settings))
-	for i, setting := range settings {
-		name, value, _ := strings.Cut(setting, "=")
-		list[i] = name + " = " + value
+// take returns the clause that begins with word, and the others.
+func take(clauses []string, word string) (string, []string) {
+	i := slices.IndexFunc(clauses, func(clause string) bool { return strings.HasPrefix(clause, word) })
+	if i < 0 {
+		return "", clauses
 	}
-	return strings.Join(list, ", ")
+	return clauses[i], slices.Concat(clauses[:i], clauses[i+1:])
 }

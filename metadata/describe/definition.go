@@ -405,7 +405,7 @@ func plainTable(e engine.Kind, schemaName string, table *metadata.TableMetadata)
 			fmt.Fprintf(&b, " %s%s", option.keyword, option.value)
 		}
 	}
-	return join(b.String(), plainClauses(table.GetPartitionBy(), table.GetClauses()), engineFacts(table, "\n"))
+	return join(b.String(), strings.Join(table.GetElements(), "\n"), plainClauses(table.GetPartitionBy(), table.GetClauses()), plainFact("QUERY", table.GetQuery()), engineFacts(table, "\n"))
 }
 
 // plainIndexes writes the indexes of an object whose columns are given. An
@@ -836,7 +836,7 @@ func plainClauses(partitionBy string, clauses []string) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "location", "layout", "clickhouse", "hive", "databricks", "refresh", "definer", "sql_security", "security_barrier", "properties")
+	return fieldFacts(object, separator, "location", "layout", "hive", "databricks", "refresh", "sql_security", "security_barrier", "properties")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {

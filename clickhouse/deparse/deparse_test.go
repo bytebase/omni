@@ -36,8 +36,7 @@ func TestDatabaseDefinitionTablesAndViews(t *testing.T) {
 					Engine:      "MergeTree",
 					Comment:     "raw 'events'\\log",
 					SortingKeys: []string{"tenant_id", "created_at"},
-					Options:     []string{"index_granularity=8192", "storage_policy='hot'"},
-					Clickhouse:  &metadatapb.ClickHouseTableMetadata{},
+					Clauses:     []string{"ENGINE = MergeTree", "SETTINGS index_granularity = 8192, storage_policy = 'hot'"},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "id", Type: "UUID", Default: "generateUUIDv4()", Comment: "event's id"},
 						{Name: "tenant_id", Type: "UInt64", Default: "NULL"},
@@ -52,9 +51,9 @@ func TestDatabaseDefinitionTablesAndViews(t *testing.T) {
 					},
 				},
 				{
-					Name:       "odd-name `with` space",
-					Engine:     "Memory",
-					Clickhouse: &metadatapb.ClickHouseTableMetadata{},
+					Name:    "odd-name `with` space",
+					Engine:  "Memory",
+					Clauses: []string{"ENGINE = Memory"},
 					Columns: []*metadatapb.ColumnMetadata{
 						{Name: "select", Type: "Int32"},
 						{Name: "v", Type: "Nullable(String)", Nullable: true},
@@ -186,21 +185,19 @@ func TestDatabaseDefinitionOrdersObjects(t *testing.T) {
 		return []*metadatapb.ColumnMetadata{{Name: name, Type: kind}}
 	}
 	view := func(name, target, query string) *metadatapb.TableMetadata {
-		return &metadatapb.TableMetadata{Name: name, Engine: "MaterializedView", Columns: column("k", "UInt32"), Clickhouse: &metadatapb.ClickHouseTableMetadata{
-			MaterializedView: &metadatapb.ClickHouseMaterializedViewMetadata{Target: target, Query: query},
-		}}
+		return &metadatapb.TableMetadata{Name: name, Engine: "MaterializedView", Columns: column("k", "UInt32"), Kind: "MATERIALIZED VIEW", Clauses: []string{"TO " + target}, Query: query}
 	}
 	meta := &metadatapb.DatabaseSchemaMetadata{
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{
-				{Name: ".inner_id.00000000-0000-0000-0000-000000000000", Engine: "MergeTree", SkipDump: true, SortingKeys: []string{"k"}, Clickhouse: &metadatapb.ClickHouseTableMetadata{}},
-				{Name: "a_names", Engine: "Dictionary", Columns: column("id", "UInt64"), Clickhouse: &metadatapb.ClickHouseTableMetadata{EngineArguments: "'db.names'"}},
+				{Name: ".inner_id.00000000-0000-0000-0000-000000000000", Engine: "MergeTree", SkipDump: true, SortingKeys: []string{"k"}, Clauses: []string{"ENGINE = MergeTree"}},
+				{Name: "a_names", Engine: "Dictionary", Columns: column("id", "UInt64"), Clauses: []string{"ENGINE = Dictionary('db.names')"}},
 				view("a_forward", "db.z_storage", "SELECT k FROM db.signs"),
-				{Name: "names", Engine: "Dictionary", Columns: column("id", "UInt64"), Indexes: []*metadatapb.IndexMetadata{{Primary: true, IsConstraint: true, Expressions: []string{"id"}}}, Clickhouse: &metadatapb.ClickHouseTableMetadata{
-					Dictionary: &metadatapb.ClickHouseDictionaryMetadata{Source: "CLICKHOUSE(TABLE 'z_source' DB 'db')", Lifetime: "MIN 0 MAX 0", Layout: "FLAT()"},
+				{Name: "names", Engine: "Dictionary", Columns: column("id", "UInt64"), Indexes: []*metadatapb.IndexMetadata{{Primary: true, IsConstraint: true, Expressions: []string{"id"}}}, Kind: "DICTIONARY", Clauses: []string{
+					"SOURCE(CLICKHOUSE(TABLE 'z_source' DB 'db'))", "LIFETIME(MIN 0 MAX 0)", "LAYOUT(FLAT())",
 				}},
-				{Name: "signs", Engine: "CollapsingMergeTree", Columns: column("k", "UInt32"), SortingKeys: []string{"k"}, Clickhouse: &metadatapb.ClickHouseTableMetadata{EngineArguments: "sign"}},
+				{Name: "signs", Engine: "CollapsingMergeTree", Columns: column("k", "UInt32"), SortingKeys: []string{"k"}, Clauses: []string{"ENGINE = CollapsingMergeTree(sign)"}},
 				view("z_storage", "db.totals", "SELECT k FROM db.signs"),
 			},
 			Views: []*metadatapb.ViewMetadata{
@@ -242,11 +239,11 @@ func TestDatabaseDefinitionRowPolicies(t *testing.T) {
 	got, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
 		Name: "db",
 		Schemas: []*metadatapb.SchemaMetadata{{
-			RowPolicies: []*metadatapb.RowPolicyMetadata{
-				{Name: "everything", UsingExpression: "1", ApplyToAll: true},
-				{Name: "nobody", Table: "t"},
-				{Name: "odd`one", Table: "t", Restrictive: true, UsingExpression: "id > 0", ApplyToAll: true, ExceptRoles: []string{"a", "b c"}},
-				{Name: "readers", Table: "t", UsingExpression: "id = 1", Roles: []string{"ALL", "r"}},
+			OtherObjects: []*metadatapb.ObjectMetadata{
+				{Type: "ROW POLICY", Name: "everything", Clauses: []string{"ON `db`.*", "FOR SELECT USING 1", "TO ALL"}},
+				{Type: "ROW POLICY", Name: "nobody", Clauses: []string{"ON `db`.`t`"}},
+				{Type: "ROW POLICY", Name: "odd`one", Clauses: []string{"ON `db`.`t`", "AS RESTRICTIVE", "FOR SELECT USING id > 0", "TO ALL EXCEPT `a`, `b c`"}},
+				{Type: "ROW POLICY", Name: "readers", Clauses: []string{"ON `db`.`t`", "FOR SELECT USING id = 1", "TO `ALL`, `r`"}},
 			},
 		}},
 	})
@@ -283,7 +280,7 @@ func TestDatabaseDefinitionRefusesWhatIsNotStated(t *testing.T) {
 		{Views: []*metadatapb.ViewMetadata{{Name: "v", Definition: "CREATE VIEW db.v (`a` UInt8) AS SELECT 1 AS a"}}},
 		{Tables: []*metadatapb.TableMetadata{{Name: "t", Engine: "MergeTree"}}},
 		{Tables: []*metadatapb.TableMetadata{{Name: "t", Engine: "MergeTree", CreateOptions: "CREATE TABLE db.t (`a` UInt8) ENGINE = MergeTree ORDER BY a TTL b"}}},
-		{Tables: []*metadatapb.TableMetadata{{Name: "mv", Engine: "MaterializedView", Clickhouse: &metadatapb.ClickHouseTableMetadata{MaterializedView: &metadatapb.ClickHouseMaterializedViewMetadata{}}}}},
+		{Tables: []*metadatapb.TableMetadata{{Name: "mv", Engine: "MaterializedView", Kind: "MATERIALIZED VIEW", Clauses: []string{"TO db.t"}}}},
 	} {
 		_, err := DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{Name: "db", Schemas: []*metadatapb.SchemaMetadata{schema}})
 		require.ErrorIs(t, err, errNotStated)

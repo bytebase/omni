@@ -134,10 +134,10 @@
             "id",
             "name"
           ],
-          "options":  [
-            "index_granularity=8192"
-          ],
-          "clickhouse":  {}
+          "clauses":  [
+            "ENGINE = MergeTree",
+            "SETTINGS index_granularity = 8192"
+          ]
         },
         {
           "name":  "skipped",
@@ -175,10 +175,10 @@
           "sortingKeys":  [
             "url"
           ],
-          "options":  [
-            "index_granularity=8192"
-          ],
-          "clickhouse":  {}
+          "clauses":  [
+            "ENGINE = MergeTree",
+            "SETTINGS index_granularity = 8192"
+          ]
         }
       ],
       "views":  [
