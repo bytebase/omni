@@ -228,8 +228,8 @@ partition_type=USER_SPECIFIED
 // not read its statement or the sync does not, and keeps no statement.
 func TestReadStatedWithoutClauses(t *testing.T) {
 	s := &databaseSync{Driver: &Driver{databaseName: "D"}, stated: map[tableKey]*statedTable{}}
-	hidden := &metadatapb.TableMetadata{Clauses: []string{"CLUSTER BY (A)"}}
-	unread := &metadatapb.TableMetadata{Clauses: []string{"CLUSTER BY (A)"}}
+	hidden := &metadatapb.TableMetadata{SortingKeys: []string{"A"}}
+	unread := &metadatapb.TableMetadata{SortingKeys: []string{"A"}}
 	external := &metadatapb.ExternalTableMetadata{}
 	s.state(tableKey{schema: "S", table: "A"}, hidden, nil)
 	s.state(tableKey{schema: "S", table: "B"}, unread, nil)
@@ -237,8 +237,8 @@ func TestReadStatedWithoutClauses(t *testing.T) {
 	*s.defined[1].definition = "create gizmo table D.S.B over D.S.C"
 	*s.defined[2].definition = "create external table D.S.C partition by (P) location=@S file_format=F"
 	s.readStated(t.Context())
-	require.Empty(t, hidden.Clauses)
-	require.Empty(t, unread.Clauses)
+	require.Empty(t, hidden.SortingKeys)
+	require.Empty(t, unread.SortingKeys)
 	require.Equal(t, "PARTITION BY (P)", external.PartitionBy)
 	require.Equal(t, []string{"LOCATION=@S", "file_format=F"}, external.Clauses)
 	require.Empty(t, s.stated[tableKey{schema: "S", table: "B"}].statement)
