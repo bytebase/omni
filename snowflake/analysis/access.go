@@ -89,7 +89,7 @@ func (q *querySpanExtractor) unnamedSource(node ast.Node, sources *namedSources)
 	if sources.unnamed != nil {
 		return sources.unnamed
 	}
-	if _, ok := node.(*ast.UseStmt); !ok && holdsUse(node) {
+	if _, ok := node.(*ast.UseStmt); !ok && holds[*ast.UseStmt](node) {
 		return errors.New("a USE in a result pipe switches the database of the statements after it")
 	}
 	if isUnnamedDatabase(q.defaultDatbase) {
@@ -116,14 +116,15 @@ func (q *querySpanExtractor) resolvesLineage(node ast.Node, queryType analysis.Q
 }
 
 // searchesPublic reports whether node looks a name up along the search path, as
-// a query does. A statement that writes looks in the current schema alone.
+// a query does, even one that calls a procedure. A statement that writes looks in
+// the current schema alone.
 //
 // https://docs.snowflake.com/en/sql-reference/name-resolution
 func searchesPublic(node ast.Node) bool {
 	if explain, ok := node.(*ast.ExplainStmt); ok {
 		node = explain.Stmt
 	}
-	return QueryTypeOf(node) == analysis.Select
+	return isQuery(node) || isSessionCommand(node) || QueryTypeOf(node) == analysis.Select
 }
 
 // candidates returns the objects name may be, in the order they are looked up.

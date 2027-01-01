@@ -157,15 +157,26 @@ func classify(statement string, maskingEnabled bool) (bool, error) {
 	return returns, nil
 }
 
-// isProcedureCall reports whether statement calls a stored procedure, which a
-// WITH before the CALL can define.
+// isProcedureCall reports whether statement is a CALL, which a WITH can precede,
+// or a query that holds one.
 func isProcedureCall(statement string) bool {
 	file, err := parser.Parse(statement)
 	if err != nil || len(file.Stmts) != 1 {
 		return false
 	}
-	_, ok := file.Stmts[0].(*ast.CallStmt)
-	return ok
+	switch file.Stmts[0].(type) {
+	case *ast.CallStmt, *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr:
+	default:
+		return false
+	}
+	calls := false
+	ast.Inspect(file.Stmts[0], func(n ast.Node) bool {
+		if _, ok := n.(*ast.CallStmt); ok {
+			calls = true
+		}
+		return !calls
+	})
+	return calls
 }
 
 // statementContext returns ctx with the client's one-statement limit lifted. A

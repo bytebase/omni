@@ -347,6 +347,7 @@ func TestAccessesSearchPath(t *testing.T) {
 		{"SELECT * FROM app.t", []string{"DB.APP.T"}},
 		{"EXPLAIN SELECT * FROM t", []string{"T"}},
 		{"WITH c AS (SELECT * FROM t) SELECT * FROM c", []string{"T"}},
+		{"SELECT * FROM t WHERE EXISTS (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())", []string{"T"}},
 		{"INSERT INTO t SELECT * FROM u", []string{"DB.APP.T", "DB.APP.U"}},
 		{"EXPLAIN INSERT INTO t SELECT * FROM u", []string{"DB.APP.T", "DB.APP.U"}},
 		{"CREATE TABLE n AS SELECT * FROM t", []string{"DB.APP.T"}},
