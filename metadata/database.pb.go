@@ -2983,9 +2983,9 @@ type TableMetadata struct {
 	DataSize  int64 `protobuf:"varint,7,opt,name=data_size,json=dataSize,proto3" json:"data_size,omitempty"`
 	IndexSize int64 `protobuf:"varint,8,opt,name=index_size,json=indexSize,proto3" json:"index_size,omitempty"`
 	DataFree  int64 `protobuf:"varint,9,opt,name=data_free,json=dataFree,proto3" json:"data_free,omitempty"`
-	// What the MySQL family, CockroachDB and MongoDB state after the columns, as
-	// one string, such as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the
-	// whole CREATE TABLE here.
+	// What the MySQL family and MongoDB state after the columns, as one string, such
+	// as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the whole CREATE TABLE
+	// here.
 	CreateOptions    string                     `protobuf:"bytes,10,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
 	Comment          string                     `protobuf:"bytes,11,opt,name=comment,proto3" json:"comment,omitempty"`
 	ForeignKeys      []*ForeignKeyMetadata      `protobuf:"bytes,12,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
@@ -2995,7 +2995,7 @@ type TableMetadata struct {
 	Owner string `protobuf:"bytes,18,opt,name=owner,proto3" json:"owner,omitempty"`
 	// What the rows are sorted or clustered by, each key as SQL with its direction,
 	// such as `a` or b DESC: ORDER BY of ClickHouse and StarRocks, CLUSTER BY of
-	// Doris and Databricks.
+	// Databricks, Doris and Snowflake.
 	SortingKeys []string           `protobuf:"bytes,19,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	Triggers    []*TriggerMetadata `protobuf:"bytes,20,rep,name=triggers,proto3" json:"triggers,omitempty"`
 	SkipDump    bool               `protobuf:"varint,21,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
@@ -3042,8 +3042,8 @@ type TableMetadata struct {
 	SystemTime *SystemTimeMetadata `protobuf:"bytes,45,opt,name=system_time,json=systemTime,proto3" json:"system_time,omitempty"`
 	// ROW or PAGE, for a table without a clustered index (SQL Server).
 	DataCompression string `protobuf:"bytes,46,opt,name=data_compression,json=dataCompression,proto3" json:"data_compression,omitempty"`
-	// WITH, each name=value. One of the TOAST table is toast.name=value
-	// (PostgreSQL).
+	// WITH, each name=value, with the value unquoted for PostgreSQL and as SQL for
+	// CockroachDB. One of PostgreSQL's TOAST table is toast.name=value.
 	StorageParameters []string `protobuf:"bytes,47,rep,name=storage_parameters,json=storageParameters,proto3" json:"storage_parameters,omitempty"`
 	// CockroachDB. Empty for a table with the one family it makes by itself.
 	ColumnFamilies []*ColumnFamilyMetadata `protobuf:"bytes,48,rep,name=column_families,json=columnFamilies,proto3" json:"column_families,omitempty"`
@@ -3063,7 +3063,7 @@ type TableMetadata struct {
 	//   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
 	//   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
 	//   Oracle           ORGANIZATION INDEX, ENABLE ROW MOVEMENT
-	//   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
+	//   Snowflake        CLUSTER BY AUTO, CHANGE_TRACKING=TRUE
 	//   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
 	//   SQL Server       AS NODE or AS EDGE
 	//   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
@@ -5311,7 +5311,7 @@ type MaterializedViewMetadata struct {
 	Refresh string `protobuf:"bytes,14,opt,name=refresh,proto3" json:"refresh,omitempty"`
 	// Databricks.
 	ForeignKeys []*ForeignKeyMetadata `protobuf:"bytes,17,rep,name=foreign_keys,json=foreignKeys,proto3" json:"foreign_keys,omitempty"`
-	// Databricks and StarRocks.
+	// Databricks, Snowflake and StarRocks.
 	SortingKeys []string `protobuf:"bytes,18,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	// As TableMetadata.clauses (Databricks, Doris, Hive, Snowflake and
 	// StarRocks), or ENABLE QUERY REWRITE (Oracle).

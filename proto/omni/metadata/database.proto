@@ -687,9 +687,9 @@ message TableMetadata {
   int64 index_size = 8;
   int64 data_free = 9;
 
-  // What the MySQL family, CockroachDB and MongoDB state after the columns, as
-  // one string, such as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the
-  // whole CREATE TABLE here.
+  // What the MySQL family and MongoDB state after the columns, as one string, such
+  // as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the whole CREATE TABLE
+  // here.
   string create_options = 10;
 
   string comment = 11;
@@ -705,7 +705,7 @@ message TableMetadata {
 
   // What the rows are sorted or clustered by, each key as SQL with its direction,
   // such as `a` or b DESC: ORDER BY of ClickHouse and StarRocks, CLUSTER BY of
-  // Doris and Databricks.
+  // Databricks, Doris and Snowflake.
   repeated string sorting_keys = 19;
 
   repeated TriggerMetadata triggers = 20;
@@ -771,8 +771,8 @@ message TableMetadata {
   // ROW or PAGE, for a table without a clustered index (SQL Server).
   string data_compression = 46;
 
-  // WITH, each name=value. One of the TOAST table is toast.name=value
-  // (PostgreSQL).
+  // WITH, each name=value, with the value unquoted for PostgreSQL and as SQL for
+  // CockroachDB. One of PostgreSQL's TOAST table is toast.name=value.
   repeated string storage_parameters = 47;
 
   // CockroachDB. Empty for a table with the one family it makes by itself.
@@ -797,7 +797,7 @@ message TableMetadata {
   //   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
   //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
   //   Oracle           ORGANIZATION INDEX, ENABLE ROW MOVEMENT
-  //   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
+  //   Snowflake        CLUSTER BY AUTO, CHANGE_TRACKING=TRUE
   //   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
   //   SQL Server       AS NODE or AS EDGE
   //   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
@@ -1356,7 +1356,7 @@ message MaterializedViewMetadata {
   // Databricks.
   repeated ForeignKeyMetadata foreign_keys = 17;
 
-  // Databricks and StarRocks.
+  // Databricks, Snowflake and StarRocks.
   repeated string sorting_keys = 18;
 
   // As TableMetadata.clauses (Databricks, Doris, Hive, Snowflake and
