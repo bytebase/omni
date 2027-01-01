@@ -40,6 +40,10 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 
 	var buf strings.Builder
 
+	for _, object := range to.GetOtherObjects() {
+		buf.WriteString(createObjectSQL(object))
+	}
+
 	for _, schema := range to.Schemas {
 		if schema.Name != defaultSchema {
 			fmt.Fprintf(&buf, "CREATE SCHEMA %s;\nGO\n\n", quote(schema.Name))
@@ -161,6 +165,11 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 	return buf.String(), nil
 }
 
+// createObjectSQL is the batch that creates a partition function or scheme.
+func createObjectSQL(object *metadata.ObjectMetadata) string {
+	return fmt.Sprintf("CREATE %s %s %s;\nGO\n\n", object.Type, quote(object.Name), strings.Join(object.Clauses, " "))
+}
+
 // writeSystemVersioning turns versioning on for the tables not yet in
 // versioned, once each and its history table exist (all of them when written
 // is nil), records them in versioned, and reports whether it wrote anything.
@@ -234,7 +243,8 @@ func periodColumnClause(period *metadata.SystemTimeMetadata, column *metadata.Co
 	return clause
 }
 
-// indexWithClause is the WITH clause of an index or a key, or "".
+// indexWithClause is the WITH clause of an index or a key, and the ON clause of
+// one that is not where its table is.
 func indexWithClause(index *metadata.IndexMetadata) string {
 	var options []string
 	for _, option := range index.GetOptions() {
@@ -243,10 +253,18 @@ func indexWithClause(index *metadata.IndexMetadata) string {
 	if index.GetDataCompression() != "" {
 		options = append(options, "DATA_COMPRESSION = "+index.GetDataCompression())
 	}
-	if len(options) == 0 {
-		return ""
+	clause := ""
+	if len(options) > 0 {
+		clause = " WITH (" + strings.Join(options, ", ") + ")"
 	}
-	return " WITH (" + strings.Join(options, ", ") + ")"
+	// The clauses of an XML index come before WITH, where xmlIndexStatement
+	// writes them.
+	if !isXMLIndex(index) {
+		for _, on := range index.GetClauses() {
+			clause += " " + on
+		}
+	}
+	return clause
 }
 
 // quoteIndexColumn quotes a column of an index or a key, except the
@@ -282,6 +300,9 @@ func tableClauses(table *metadata.TableMetadata) string {
 	clauses := ""
 	for _, clause := range table.GetClauses() {
 		clauses += " " + clause
+	}
+	if table.GetPartitionBy() != "" {
+		clauses += " " + table.GetPartitionBy()
 	}
 	return clauses + compressionClause(table.GetDataCompression())
 }

@@ -49,8 +49,7 @@ func TestDumpRestores(t *testing.T) {
 
 	// The fixture's partitioned rowstore index reports its partitioning column
 	// at key_ordinal 0, which the sync must put in neither the key list nor
-	// INCLUDE. Restoring without partitioning then agrees, because the index
-	// carries only the key it declares.
+	// INCLUDE.
 	var found bool
 	for _, schema := range source.Schemas {
 		if schema.Name != "dump" {
@@ -169,6 +168,12 @@ func assertRendering(t *testing.T, dump string) {
 	// sync to miss it too.
 	for _, stated := range []string{
 		"CREATE TYPE [dump].[ratio] FROM real NULL;",
+		"CREATE PARTITION FUNCTION [dump_pf] (int) AS RANGE RIGHT FOR VALUES (100, 200);",
+		"CREATE PARTITION SCHEME [dump_ps] AS PARTITION [dump_pf] ALL TO ([PRIMARY]);",
+		") ON [dump_ps]([tenant]);",
+		") WITH (FILLFACTOR = 80) ON [PRIMARY];",
+		"[amount] = '/a/f' AS SQL decimal(10, 2), [plain path] = '/a/@g')",
+		"USING XML INDEX [SXI_documents] FOR ([text]);",
 		"PRIMARY KEY CLUSTERED ([id] ASC) WITH (IGNORE_DUP_KEY = ON)",
 		"[id] int IDENTITY(5,2) NOT FOR REPLICATION NOT NULL",
 		"[single] real,",
@@ -271,6 +276,9 @@ func dropScript(snapshot *metadatapb.DatabaseSchemaMetadata) string {
 		if !strings.EqualFold(schema.Name, "dbo") {
 			lines = append(lines, fmt.Sprintf("DROP SCHEMA IF EXISTS [%s];", schema.Name))
 		}
+	}
+	for _, object := range slices.Backward(snapshot.OtherObjects) {
+		lines = append(lines, fmt.Sprintf("DROP %s [%s];", object.Type, object.Name))
 	}
 	return strings.Join(lines, "\n")
 }

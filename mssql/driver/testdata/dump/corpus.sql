@@ -64,10 +64,7 @@ CREATE INDEX [IX_children_open] ON [dump].[children] ([parent_id]) INCLUDE ([sta
 GO
 
 -- A partitioned rowstore index reports the partitioning column it does not
--- key at key_ordinal 0 with is_included_column 0. The dump carries no
--- partition scheme to restore it with, so the index must be dumped with its
--- own key alone: taking the implicit column as the leading key would make the
--- source and the restored index disagree.
+-- key at key_ordinal 0 with is_included_column 0, which is not a key.
 CREATE PARTITION FUNCTION [dump_pf] (INT) AS RANGE RIGHT FOR VALUES (100, 200);
 GO
 
@@ -82,6 +79,61 @@ CREATE TABLE [dump].[events] (
 GO
 
 CREATE CLUSTERED INDEX [IX_events_id] ON [dump].[events] ([id] ASC) ON [dump_ps] ([tenant]);
+GO
+
+-- An index is where its table is unless it states otherwise.
+CREATE INDEX [IX_events_aligned] ON [dump].[events] ([payload]);
+CREATE INDEX [IX_events_primary] ON [dump].[events] ([payload]) WITH (FILLFACTOR = 80) ON [PRIMARY];
+GO
+
+CREATE TABLE [dump].[partitioned_keys] (
+	[id] INT NOT NULL,
+	[at] DATETIME NOT NULL,
+	[tenant] INT NOT NULL CONSTRAINT [UQ_partitioned_keys] UNIQUE ON [PRIMARY],
+	CONSTRAINT [PK_partitioned_keys] PRIMARY KEY CLUSTERED ([id], [at])
+);
+CREATE INDEX [IX_partitioned_keys] ON [dump].[partitioned_keys] ([id]) ON [dump_ps] ([tenant]);
+GO
+
+CREATE VIEW [dump].[partitioned_view] WITH SCHEMABINDING AS SELECT [id], [tenant] FROM [dump].[partitioned_keys];
+GO
+CREATE UNIQUE CLUSTERED INDEX [IX_partitioned_view] ON [dump].[partitioned_view] ([id], [tenant]) ON [dump_ps] ([tenant]);
+CREATE INDEX [IX_partitioned_view_tenant] ON [dump].[partitioned_view] ([tenant]);
+GO
+
+-- Each way a boundary is written.
+CREATE PARTITION FUNCTION [dump_pf_empty] (INT) AS RANGE LEFT FOR VALUES ();
+CREATE PARTITION FUNCTION [dump_pf_null] (DATETIME) AS RANGE LEFT FOR VALUES (NULL, '2020-01-02T03:04:05.007');
+CREATE PARTITION FUNCTION [dump_pf_date] (DATE) AS RANGE RIGHT FOR VALUES ('2020-01-02');
+CREATE PARTITION FUNCTION [dump_pf_offset] (DATETIMEOFFSET(7)) AS RANGE RIGHT FOR VALUES ('2020-01-02T03:04:05.1234567+08:00');
+CREATE PARTITION FUNCTION [dump_pf_text] (NVARCHAR(20)) AS RANGE RIGHT FOR VALUES (N'a''b', N'é');
+CREATE PARTITION FUNCTION [dump_pf_collated] (VARCHAR(20) COLLATE Latin1_General_BIN2) AS RANGE RIGHT FOR VALUES ('a');
+CREATE PARTITION FUNCTION [dump_pf_float] (FLOAT) AS RANGE RIGHT FOR VALUES (0.1, 1e300);
+CREATE PARTITION FUNCTION [dump_pf_money] (MONEY) AS RANGE RIGHT FOR VALUES (1234567.8912);
+CREATE PARTITION FUNCTION [dump_pf_decimal] (DECIMAL(20, 5)) AS RANGE RIGHT FOR VALUES (-1234567.89123);
+CREATE PARTITION FUNCTION [dump_pf_binary] (BINARY(4)) AS RANGE RIGHT FOR VALUES (0x0102);
+CREATE PARTITION FUNCTION [dump_pf_guid] (UNIQUEIDENTIFIER) AS RANGE RIGHT FOR VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FF');
+GO
+
+CREATE PARTITION SCHEME [dump_ps_date] AS PARTITION [dump_pf_date] ALL TO ([PRIMARY]);
+GO
+CREATE TABLE [dump].[partitioned_store] ([id] INT NOT NULL, [at] DATE NOT NULL) ON [dump_ps_date] ([at]);
+CREATE CLUSTERED COLUMNSTORE INDEX [CCI_partitioned_store] ON [dump].[partitioned_store];
+GO
+
+CREATE TABLE [dump].[documents] ([id] INT NOT NULL PRIMARY KEY, [body] XML NULL);
+CREATE SELECTIVE XML INDEX [SXI_documents] ON [dump].[documents] ([body])
+WITH XMLNAMESPACES (DEFAULT 'urn:d', 'urn:a''q' AS [ns])
+FOR (
+	[text] = '/a/b' AS XQUERY 'xs:string' MAXLENGTH(20) SINGLETON,
+	[number] = '/a/c' AS XQUERY 'xs:double',
+	[node] = '/a/d' AS XQUERY 'node()',
+	[sql] = '/a/ns:e' AS SQL NVARCHAR(30) SINGLETON,
+	[amount] = '/a/f' AS SQL DECIMAL(10, 2),
+	[plain path] = '/a/@g'
+);
+GO
+CREATE XML INDEX [SXI_documents_text] ON [dump].[documents] ([body]) USING XML INDEX [SXI_documents] FOR ([text]);
 GO
 
 CREATE VIEW [dump].[v_parents] AS
