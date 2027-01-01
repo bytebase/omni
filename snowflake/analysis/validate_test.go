@@ -130,6 +130,31 @@ func TestValidateQuery(t *testing.T) {
 			gotAllQuery: false,
 		},
 		{
+			statement:   "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE (a INT) LANGUAGE SQL AS 'DELETE FROM u' CALL p())",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "SELECT a FROM t WHERE EXISTS (WITH p AS PROCEDURE () RETURNS TABLE (a INT) LANGUAGE SQL AS 'DELETE FROM u' CALL p())",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "WITH c AS (SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE (a INT) LANGUAGE SQL AS 'DELETE FROM u' CALL p())) SELECT * FROM c",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "SHOW TABLES ->> SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE (a INT) LANGUAGE SQL AS 'DELETE FROM u' CALL p())",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
+			statement:   "SET x = (SELECT a FROM (WITH p AS PROCEDURE () RETURNS TABLE (a INT) LANGUAGE SQL AS 'DELETE FROM u' CALL p()))",
+			valid:       false,
+			gotAllQuery: false,
+		},
+		{
 			// A carriage return ends the comment, and the DELETE runs.
 			statement:   "SELECT 1 -- a\r; DELETE FROM t",
 			valid:       false,

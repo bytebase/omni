@@ -9,7 +9,8 @@ import (
 // in a case, so only nil or a non-statement node is QueryTypeUnknown:
 //
 //   - SELECT and set operations are Select, and so are the session commands
-//     USE, SET and UNSET.
+//     USE, SET and UNSET. One that calls a procedure it defines in place, as
+//     FROM (WITH p AS PROCEDURE ... CALL p()) does, is DML like the CALL.
 //   - SHOW, DESCRIBE and LIST (a stage's file listing) are SelectInfoSchema.
 //   - The statements of a result pipe (->>) all run, so it is DDL or DML when
 //     one of them is, and Select when one of the rest is.
@@ -24,21 +25,20 @@ import (
 //     COMMENT, GRANT and REVOKE.
 func QueryTypeOf(node ast.Node) analysis.QueryType {
 	switch n := node.(type) {
-	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr,
-		*ast.UseStmt, *ast.SetStmt, *ast.UnsetStmt:
+	case *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr, *ast.SetStmt:
+		if holds[*ast.CallStmt](n) {
+			return analysis.DML
+		}
+		return analysis.Select
+
+	case *ast.UseStmt, *ast.UnsetStmt:
 		return analysis.Select
 
 	case *ast.ShowStmt, *ast.DescribeStmt, *ast.ListStmt:
 		return analysis.SelectInfoSchema
 
 	case *ast.ResultScanStmt:
-		source, query := QueryTypeOf(n.Source), QueryTypeOf(n.Query)
-		for _, t := range []analysis.QueryType{analysis.QueryTypeUnknown, analysis.DDL, analysis.DML, analysis.Select} {
-			if source == t || query == t {
-				return t
-			}
-		}
-		return query
+		return pipeType(QueryTypeOf(n.Source), QueryTypeOf(n.Query))
 
 	case *ast.ExplainStmt:
 		return analysis.Explain
@@ -61,7 +61,7 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		// A USE inside a block, perhaps run conditionally, switches the
 		// database of the statements after the block in a way the span
 		// cannot follow.
-		if holdsUse(n) {
+		if holds[*ast.UseStmt](n) {
 			return analysis.QueryTypeUnknown
 		}
 		return analysis.DML
@@ -110,11 +110,22 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 	return analysis.QueryTypeUnknown
 }
 
-// holdsUse reports whether a USE statement is nested in node.
-func holdsUse(node ast.Node) bool {
+// pipeType returns the type of a result pipe of a source and a query of these
+// types.
+func pipeType(source, query analysis.QueryType) analysis.QueryType {
+	for _, t := range []analysis.QueryType{analysis.QueryTypeUnknown, analysis.DDL, analysis.DML, analysis.Select} {
+		if source == t || query == t {
+			return t
+		}
+	}
+	return query
+}
+
+// holds reports whether node is a T or one is nested in it.
+func holds[T ast.Node](node ast.Node) bool {
 	found := false
 	ast.Inspect(node, func(n ast.Node) bool {
-		if _, ok := n.(*ast.UseStmt); ok {
+		if _, ok := n.(T); ok {
 			found = true
 		}
 		return !found

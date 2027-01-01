@@ -151,21 +151,38 @@ func classify(statement string, maskingEnabled bool) (bool, error) {
 		}
 		return true, nil
 	}
-	if isProcedureCall(statement) {
-		return !maskingEnabled, nil
+	if returns || maskingEnabled {
+		return returns, nil
 	}
-	return returns, nil
+	return returnsFromProcedure(statement), nil
 }
 
-// isProcedureCall reports whether statement calls a stored procedure, which a
-// WITH before the CALL can define.
-func isProcedureCall(statement string) bool {
+// returnsFromProcedure reports whether statement calls a procedure and returns
+// data: a CALL, which a WITH can precede, a query that holds one, or a result
+// pipe with one anywhere in it, which returns what its last statement does.
+func returnsFromProcedure(statement string) bool {
 	file, err := parser.Parse(statement)
 	if err != nil || len(file.Stmts) != 1 {
 		return false
 	}
-	_, ok := file.Stmts[0].(*ast.CallStmt)
-	return ok
+	last := file.Stmts[0]
+	if pipe, ok := last.(*ast.ResultScanStmt); ok {
+		last = pipe.Query
+	}
+	switch last.(type) {
+	case *ast.CallStmt, *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr,
+		*ast.ShowStmt, *ast.DescribeStmt, *ast.ListStmt, *ast.ExplainStmt:
+	default:
+		return false
+	}
+	calls := false
+	ast.Inspect(file.Stmts[0], func(n ast.Node) bool {
+		if _, ok := n.(*ast.CallStmt); ok {
+			calls = true
+		}
+		return !calls
+	})
+	return calls
 }
 
 // statementContext returns ctx with the client's one-statement limit lifted. A

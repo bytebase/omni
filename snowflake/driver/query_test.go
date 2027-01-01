@@ -31,6 +31,15 @@ func TestClassify(t *testing.T) {
 		// counts as a statement that returns nothing.
 		{statement: "CALL a_procedure(1)", want: true},
 		{statement: "WITH p AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN 1; END' CALL p()", want: true},
+		{statement: "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())", want: true},
+		{statement: "SHOW TABLES ->> SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())", want: true},
+		{statement: "CALL p() ->> SELECT * FROM $1", want: true},
+		{statement: "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p()) ->> SHOW TABLES", want: true},
+		{statement: "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p()) ->> DESCRIBE TABLE t", want: true},
+		{statement: "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p()) ->> LIST @s", want: true},
+		{statement: "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p()) ->> EXPLAIN SELECT 1", want: true},
+		{statement: "CALL p() ->> DELETE FROM t", want: false},
+		{statement: "BEGIN CALL p(); END", want: false},
 		{statement: "BEGIN SELECT 1; END", want: false},
 		// A statement omni cannot parse runs as a query: the answer is a hint
 		// about how to send it, and the server judges the statement.
@@ -54,8 +63,17 @@ func TestClassify(t *testing.T) {
 	if _, err := classify("SELECT * FROM t A STATEMENT OMNI CANNOT PARSE", true); err == nil {
 		t.Error("a statement the analysis cannot read was accepted with masking on")
 	}
-	if got, err := classify("CALL a_procedure(1)", true); err != nil || got {
-		t.Errorf("classify of a procedure call with masking on = %v, %v; want no rows and no error", got, err)
+	if got, err := classify("EXPLAIN SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())", true); err != nil || !got {
+		t.Errorf("classify of a plan with masking on = %v, %v; want rows and no error", got, err)
+	}
+	for _, statement := range []string{
+		"CALL a_procedure(1)",
+		"CALL p() ->> SELECT * FROM $1",
+		"SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())",
+	} {
+		if got, err := classify(statement, true); err != nil || got {
+			t.Errorf("classify(%q) with masking on = %v, %v; want no rows and no error", statement, got, err)
+		}
 	}
 }
 
