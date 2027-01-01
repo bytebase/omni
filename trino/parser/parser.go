@@ -693,22 +693,25 @@ func ParseBestEffort(input string) *ParseResult {
 // strictTrailing selects whether parseSingle rejects unconsumed trailing
 // tokens.
 func parseAll(input string, strictTrailing bool) *ParseResult {
-	var segs []Segment
-	for _, seg := range Split(input) {
+	lx := NewLexer(input)
+	segments := split(lx)
+	segs := segments[:0]
+	for _, seg := range segments {
 		// A lone ';' or a comment holds no statement to parse.
 		if !seg.Empty() {
 			segs = append(segs, seg)
 		}
 	}
-	return parseSegments(input, segs, strictTrailing, 0)
+	return parseSegments(lx, segs, strictTrailing, 0)
 }
 
-// parseSegments parses segs, the statements of input, and collects their
+// parseSegments parses segs, the statements of lx.input, and collects their
 // nodes and errors (see parseAll). depth is the nesting depth the statements
 // start at: 0, or for a query body this parse validates on behalf of an
 // enclosing statement (see validateRawQuery), the depth there, so the
 // nesting limit counts the enclosing levels too.
-func parseSegments(input string, segs []Segment, strictTrailing bool, depth int) *ParseResult {
+func parseSegments(lx *Lexer, segs []Segment, strictTrailing bool, depth int) *ParseResult {
+	input := lx.input
 	file := &ast.File{Loc: ast.Loc{Start: 0, End: len(input)}}
 	result := &ParseResult{File: file}
 
@@ -723,14 +726,14 @@ func parseSegments(input string, segs []Segment, strictTrailing bool, depth int)
 		result.Errors = append(result.Errors, errs...)
 	}
 
-	// parseAll skips segments that lex to nothing, and with them their lex
-	// errors: Parse("/* unterminated") produced zero segments and zero
-	// errors. Strict mode lexes the whole input once more and promotes any
-	// error the per-segment parses did not already report (matched by
-	// position; segment offsets are absolute).
+	// A successful strict parse reads through EOF. If split skipped the
+	// scan (no delimiter, or a subquery parsed whole), only a failed or
+	// empty statement can have missed a lexical error. Otherwise split
+	// already reached EOF, including in comment-only segments.
 	if strictTrailing {
-		lx := NewLexer(input)
-		for lx.NextToken().Kind != tokEOF {
+		if len(result.Errors) != 0 || len(segs) == 0 {
+			for lx.NextToken().Kind != tokEOF {
+			}
 		}
 		if lexErrs := lx.Errors(); len(lexErrs) > 0 {
 			// Matched through a set: scanning result.Errors once per lex
@@ -1003,7 +1006,7 @@ func (p *Parser) validateRawQuery(q rawQuery) []ParseError {
 	if strings.TrimSpace(q.text) == "" {
 		return []ParseError{{Position: q.start, End: q.start, Message: "subquery must contain exactly one query"}}
 	}
-	res := parseSegments(q.text, []Segment{{Text: q.text, ByteEnd: len(q.text)}}, true, q.depth)
+	res := parseSegments(NewLexer(q.text), []Segment{{Text: q.text, ByteEnd: len(q.text)}}, true, q.depth)
 	if len(res.Errors) > 0 {
 		out := make([]ParseError, 0, len(res.Errors))
 		for _, e := range res.Errors {
