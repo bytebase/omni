@@ -603,10 +603,6 @@ type v241Gap struct {
 // (lostWith). Every other refusal and difference must match an entry of
 // its subtest, and every entry must match one.
 var v241Gaps = gapsAt(
-	// SDL text, from either snapshot.
-	gaps("definitions/constraints-sequences/v24.1", sdlForms, notValidWas, notValidIs),
-	gaps("definitions/constraints-sequences/v25.2", sdlForms, notValidWas, notValidIs),
-
 	// Every form written from 24.1's own snapshot.
 	gaps("definitions/views-routines-sequences/v24.1", everyForm, quotedRoutineDefault),
 
@@ -630,9 +626,6 @@ var v241Gaps = gapsAt(
 // for an unknown release, which write what the forms for 24.1 write.
 var everyForm = []string{"database", "sdl", "multi_file", "schemas", "objects", "metadata_migration_24.1", "sdl_migration_24.1"}
 
-// sdlForms is every form that writes SDL text or migrates to it.
-var sdlForms = []string{"sdl", "multi_file", "sdl_migration_24.1"}
-
 // everyMigration is every form a migration case's target is written in,
 // but the forms for an unknown release, which write what the forms for 24.1
 // write.
@@ -649,8 +642,6 @@ const (
 		"fid_routines.\"Quoted\"() as fid_routines.Quoted(), unquoted, which names no routine"
 	causeCollatedDefault = "a catalog answer the release gives differently: 25.2 states a collated column's " +
 		"default 'anon' as 'anon' COLLATE en_US, which 24.1 then keeps as written; the meaning is the same"
-	causeNotValid = "not the release: SDL text states the constraints a table has, not that one was left NOT VALID, " +
-		"on every release"
 	causePolicies = "a fact the release cannot hold: 24.1 has no row-level security"
 	causeTriggers = "a fact the release cannot hold: 24.1 has no trigger"
 )
@@ -681,14 +672,6 @@ var (
 	collatedDefaultIs = v241Gap{
 		difference: `^CREATE TABLE "fid_cols"\."customers" \( \| \+\s+"name" character varying\(50\) COLLATE "en_US" DEFAULT \('anon' COLLATE en_US\) NOT NULL,$`,
 		cause:      causeCollatedDefault,
-	}
-	notValidWas = v241Gap{
-		difference: `^- ALTER TABLE "fid_uniq"\."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX \("active"\) NOT VALID;$`,
-		cause:      causeNotValid,
-	}
-	notValidIs = v241Gap{
-		difference: `^CREATE TABLE "fid_uniq"\."members" \( \| \+\s+CONSTRAINT "one_active" UNIQUE WITHOUT INDEX \("active"\),$`,
-		cause:      causeNotValid,
 	}
 	policiesTriggers = []v241Gap{
 		{

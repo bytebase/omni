@@ -31698,6 +31698,9 @@
 | ALTER TABLE "fid_c"."child" DROP CONSTRAINT "child_b_fkey";
 < ok 0 -
 > exec
+| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "changed";
 < ok 0 -
 > exec
@@ -31708,9 +31711,6 @@
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "with_column";
-< ok 0 -
-> exec
-| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP COLUMN "gone";
@@ -31746,21 +31746,23 @@
 | CREATE TABLE "fid_c"."created" (
 |     "id" INT8 NOT NULL,
 |     "a" INT8,
-|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX ("a")
+|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."created" ADD CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX (a);
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX (b) WHERE a > 0;
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX indexed ON fid_c.t (c ASC);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX ("b") WHERE a > 0;
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX (c, a);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX ("c", "a");
-< ok 0 -
-> exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX ("d");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX (d);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."child"
@@ -31771,10 +31773,10 @@
 | COMMENT ON CONSTRAINT "t_pkey" ON "fid_c"."t" IS NULL;
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "indexed" ON "fid_c"."t" IS 'after';
+| COMMENT ON CONSTRAINT "kept" ON "fid_c"."t" IS 'after';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "kept" ON "fid_c"."t" IS 'after';
+| COMMENT ON CONSTRAINT "indexed" ON "fid_c"."t" IS 'after';
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "added" ON "fid_c"."t" IS 'after';

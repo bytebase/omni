@@ -125,6 +125,7 @@
                 "id"
               ],
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true
             }
           ],
@@ -162,13 +163,15 @@
                 "url"
               ],
               "type":  "bloom_filter",
+              "visible":  true,
               "granularity":  "4"
             },
             {
               "expressions":  [
                 "url"
               ],
-              "primary":  true
+              "primary":  true,
+              "visible":  true
             }
           ],
           "engine":  "MergeTree",

@@ -101,6 +101,7 @@
               "type":  "CLUSTERED",
               "unique":  true,
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true
             },
             {
@@ -113,6 +114,7 @@
               ],
               "type":  "NONCLUSTERED",
               "unique":  true,
+              "visible":  true,
               "isConstraint":  true
             },
             {
@@ -124,6 +126,7 @@
                 false
               ],
               "type":  "NONCLUSTERED",
+              "visible":  true,
               "storingColumns":  [
                 "email"
               ],
@@ -137,7 +140,8 @@
               "descending":  [
                 false
               ],
-              "type":  "XML"
+              "type":  "XML",
+              "visible":  true
             }
           ],
           "comment":  "customer accounts",
@@ -183,6 +187,7 @@
               "type":  "CLUSTERED",
               "unique":  true,
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true
             }
           ]
@@ -244,6 +249,7 @@
               "type":  "CLUSTERED",
               "unique":  true,
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true
             },
             {
@@ -256,7 +262,8 @@
                 false,
                 false
               ],
-              "type":  "NONCLUSTERED COLUMNSTORE"
+              "type":  "NONCLUSTERED COLUMNSTORE",
+              "visible":  true
             }
           ]
         },
@@ -308,6 +315,7 @@
               "type":  "CLUSTERED",
               "unique":  true,
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true
             }
           ],
@@ -396,6 +404,7 @@
               "type":  "CLUSTERED",
               "unique":  true,
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true,
               "dataCompression":  "ROW"
             },
@@ -408,6 +417,7 @@
                 false
               ],
               "type":  "NONCLUSTERED",
+              "visible":  true,
               "dataCompression":  "PAGE"
             }
           ],
@@ -456,6 +466,7 @@
                 false
               ],
               "type":  "CLUSTERED",
+              "visible":  true,
               "dataCompression":  "PAGE"
             }
           ]
@@ -584,6 +595,7 @@
               "type":  "NONCLUSTERED",
               "unique":  true,
               "primary":  true,
+              "visible":  true,
               "isConstraint":  true
             },
             {
@@ -594,7 +606,8 @@
               "descending":  [
                 false
               ],
-              "type":  "NONCLUSTERED"
+              "type":  "NONCLUSTERED",
+              "visible":  true
             }
           ],
           "checkConstraints":  [

@@ -239,7 +239,7 @@ func (f outputForm) view(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.Datab
 	for _, s := range m.Schemas {
 		for _, table := range s.Tables {
 			for _, check := range table.CheckConstraints {
-				check.Expression = strings.TrimSuffix(check.Expression, " NOT VALID")
+				check.NotValidated = false
 			}
 			for _, key := range table.ForeignKeys {
 				key.NotValidated = false

@@ -197,17 +197,20 @@ CREATE TABLE "app"."members" (
     "email" text,
     "Team Id" bigint,
     "active" boolean,
-    CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-    CONSTRAINT "Any Team" UNIQUE WITHOUT INDEX ("Team Id"),
-    CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-    CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+    CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 );
 
-ALTER TABLE "app"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+COMMENT ON CONSTRAINT "members_pkey" ON "app"."members" IS 'the member';
+
+ALTER TABLE "app"."members" ADD CONSTRAINT "Any Team" UNIQUE WITHOUT INDEX ("Team Id");
+
+ALTER TABLE "app"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+
+ALTER TABLE "app"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 
 COMMENT ON CONSTRAINT "one_team" ON "app"."members" IS 'one member a team';
 
-COMMENT ON CONSTRAINT "members_pkey" ON "app"."members" IS 'the member';
+ALTER TABLE "app"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 
 CREATE TABLE "app"."numbered" (
     "id" bigint GENERATED ALWAYS AS IDENTITY (VIRTUAL) NOT NULL,

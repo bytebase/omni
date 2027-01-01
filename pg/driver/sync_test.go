@@ -1758,13 +1758,13 @@ func validChecks(m *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchem
 	for _, schema := range m.Schemas {
 		for _, domain := range schema.Domains {
 			for _, check := range domain.CheckConstraints {
-				check.Expression = strings.TrimSuffix(check.Expression, " NOT VALID")
+				check.NotValidated = false
 			}
 		}
 		for _, table := range schema.Tables {
 			for _, check := range table.CheckConstraints {
 				if check.Inherited {
-					check.Expression = strings.TrimSuffix(check.Expression, " NOT VALID")
+					check.NotValidated = false
 				}
 			}
 		}
@@ -1864,17 +1864,17 @@ CREATE TABLE ref (
 	}
 	want := map[string][]string{
 		"parent": {
-			"a_pos: (a > 0) NOT ENFORCED not_enforced=true inherited=false",
-			"b_even: ((b % 2) = 0) NOT ENFORCED not_enforced=true inherited=false",
-			"b_odd: ((b % 2) = 1) NOT VALID not_enforced=false inherited=false",
+			"a_pos: (a > 0) not_enforced=true inherited=false",
+			"b_even: ((b % 2) = 0) not_enforced=true inherited=false",
+			"b_odd: ((b % 2) = 1) not_enforced=false inherited=false",
 			"b_pos: (b > 0) not_enforced=false inherited=false",
-			"b_small: (b < 100) NO INHERIT NOT ENFORCED not_enforced=true inherited=false",
+			"b_small: (b < 100) NO INHERIT not_enforced=true inherited=false",
 		},
 		// A table that inherits a CHECK takes it valid, and NOT ENFORCED
 		// when its parent's is.
 		"child": {
-			"a_pos: (a > 0) NOT ENFORCED not_enforced=true inherited=true",
-			"b_even: ((b % 2) = 0) NOT ENFORCED not_enforced=true inherited=true",
+			"a_pos: (a > 0) not_enforced=true inherited=true",
+			"b_even: ((b % 2) = 0) not_enforced=true inherited=true",
 			"b_odd: ((b % 2) = 1) not_enforced=false inherited=true",
 			"b_pos: (b > 0) not_enforced=false inherited=true",
 		},

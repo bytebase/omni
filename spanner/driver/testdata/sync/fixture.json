@@ -34,7 +34,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -126,7 +127,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             },
             {
               "name": "SingersByFirstName",
@@ -137,7 +139,8 @@
                 false
               ],
               "type": "INDEX",
-              "unique": true
+              "unique": true,
+              "visible": true
             },
             {
               "name": "SingersByLastName",
@@ -147,7 +150,8 @@
               "descending": [
                 true
               ],
-              "type": "INDEX"
+              "type": "INDEX",
+              "visible": true
             }
           ]
         }

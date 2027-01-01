@@ -986,8 +986,8 @@ GO
 		t.Fatal("view dbo.v_customer_totals not synced")
 	}
 	want := []*metadatapb.IndexMetadata{
-		{Name: "IX_v_customer_totals_count", Type: "NONCLUSTERED", Expressions: []string{"order_count"}, Descending: []bool{true}, StoringColumns: []string{"total"}},
-		{Name: "UX_v_customer_totals", Type: "CLUSTERED", Unique: true, Expressions: []string{"customer_id"}, Descending: []bool{false}},
+		{Visible: true, Name: "IX_v_customer_totals_count", Type: "NONCLUSTERED", Expressions: []string{"order_count"}, Descending: []bool{true}, StoringColumns: []string{"total"}},
+		{Visible: true, Name: "UX_v_customer_totals", Type: "CLUSTERED", Unique: true, Expressions: []string{"customer_id"}, Descending: []bool{false}},
 	}
 	if diff := cmp.Diff(want, view.Indexes, protocmp.Transform()); diff != "" {
 		t.Errorf("view indexes (-want +got):\n%s", diff)

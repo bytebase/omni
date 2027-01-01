@@ -152,20 +152,20 @@ CREATE VIEW e_view AS SELECT id FROM a_many;`)
 	}
 	want := map[string][]*metadatapb.IndexMetadata{
 		"a_many": {
-			{Name: "z_url", Type: "bloom_filter", Expressions: []string{"url"}, Granularity: 4},
-			{Name: "shared", Type: "minmax", Expressions: []string{"id", "lower(body)"}, Granularity: 1},
-			{Name: "b_body", Type: "set(100)", Expressions: []string{"body"}, Granularity: 2},
-			{Primary: true, Expressions: []string{"id"}},
+			{Visible: true, Name: "z_url", Type: "bloom_filter", Expressions: []string{"url"}, Granularity: 4},
+			{Visible: true, Name: "shared", Type: "minmax", Expressions: []string{"id", "lower(body)"}, Granularity: 1},
+			{Visible: true, Name: "b_body", Type: "set(100)", Expressions: []string{"body"}, Granularity: 2},
+			{Visible: true, Primary: true, Expressions: []string{"id"}},
 		},
 		"b_none": {
-			{Primary: true, Expressions: []string{"id"}},
+			{Visible: true, Primary: true, Expressions: []string{"id"}},
 		},
 		"c_one": {
-			{Name: "shared", Type: "minmax", Expressions: []string{"id"}, Granularity: 3},
-			{Primary: true, Expressions: []string{"id", "id % 8"}},
+			{Visible: true, Name: "shared", Type: "minmax", Expressions: []string{"id"}, Granularity: 3},
+			{Visible: true, Primary: true, Expressions: []string{"id", "id % 8"}},
 		},
 		"d_no_key": {
-			{Name: "only_index", Type: "minmax", Expressions: []string{"id"}, Granularity: 1},
+			{Visible: true, Name: "only_index", Type: "minmax", Expressions: []string{"id"}, Granularity: 1},
 		},
 	}
 	if diff := cmp.Diff(want, got, protocmp.Transform()); diff != "" {
