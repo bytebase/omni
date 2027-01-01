@@ -82,11 +82,17 @@ func TestMSSQLEngineMetadataMigrationRefusesCaseOnlyIdentities(t *testing.T) {
 		}
 		return t
 	}
+	scheme := func(name string) *omnianalysis.Database {
+		database := snapshot(true)
+		database.Metadata.OtherObjects = []*metadata.ObjectMetadata{{Type: "PARTITION SCHEME", Name: name}}
+		return database
+	}
 	for _, tc := range []struct {
 		name     string
 		from, to *omnianalysis.Database
 		err      string
 	}{
+		{"partition scheme", scheme("PS"), scheme("ps"), `case-only rename "PS" to "ps" is not supported by the catalog diff`},
 		{"collision", snapshot(true, table("T", "id")), snapshot(true, table("T", "id"), table("t", "id")),
 			`case-sensitive database has "dbo.T" and "dbo.t", which the catalog cannot distinguish`},
 		{"rename", snapshot(true, table("T", "id")), snapshot(false, table("t", "id")),
