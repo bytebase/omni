@@ -456,7 +456,8 @@ type DatabaseSchemaMetadata struct {
 	// OPTIONS (version_retention_period='7d') of Spanner.
 	Alters []string `protobuf:"bytes,26,rep,name=alters,proto3" json:"alters,omitempty"`
 	// The objects of the database, not of a schema, that no other list holds: a
-	// PLACEMENT, LOCALITY GROUP or ROLE of Spanner.
+	// PLACEMENT, LOCALITY GROUP or ROLE of Spanner, or a PARTITION FUNCTION or
+	// PARTITION SCHEME of SQL Server.
 	OtherObjects []*ObjectMetadata `protobuf:"bytes,27,rep,name=other_objects,json=otherObjects,proto3" json:"other_objects,omitempty"`
 	// What the database grants to its roles, each a whole statement, such as GRANT
 	// SELECT ON TABLE t TO ROLE r (Spanner).
@@ -3077,7 +3078,7 @@ type TableMetadata struct {
 	// Hive, Snowflake and StarRocks), without the partitions, which are in
 	// partitions. CockroachDB's PARTITION ALL BY holds them. Oracle has it where the
 	// partitions cannot say it: PARTITION BY REFERENCE ("FK"), PARTITION BY SYSTEM or
-	// PARTITION BY LIST (A) AUTOMATIC.
+	// PARTITION BY LIST (A) AUTOMATIC. ON [ps]([d]), a partition scheme, of SQL Server.
 	PartitionBy string `protobuf:"bytes,67,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
 	// The tags and policies set on it, each as the ALTER that sets it writes it after
 	// the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
@@ -6055,7 +6056,8 @@ type IndexMetadata struct {
 	// default: last ascending, first descending (PostgreSQL).
 	NullsFirst []bool `protobuf:"varint,41,rep,packed,name=nulls_first,json=nullsFirst,proto3" json:"nulls_first,omitempty"`
 	// Such as NULLS NOT DISTINCT of PostgreSQL, LOCAL or COMPRESS 1 of Oracle, USING HASH
-	// of CockroachDB, FOR VALUE of a SQL Server XML index, NULL_FILTERED and INTERLEAVE
+	// of CockroachDB, FOR VALUE of a SQL Server XML index, ON [ps]([d]) of a SQL Server
+	// index that is not partitioned as its table is, NULL_FILTERED and INTERLEAVE
 	// IN t of Spanner, or AS and the query of a synchronous materialized view of Doris.
 	// WITHOUT INDEX of CockroachDB is a unique constraint that no index backs.
 	Clauses []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`

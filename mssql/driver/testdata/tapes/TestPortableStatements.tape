@@ -279,10 +279,7 @@
 < ok 0 -
 > exec
 | -- A partitioned rowstore index reports the partitioning column it does not
-| -- key at key_ordinal 0 with is_included_column 0. The dump carries no
-| -- partition scheme to restore it with, so the index must be dumped with its
-| -- own key alone: taking the implicit column as the leading key would make the
-| -- source and the restored index disagree.
+| -- key at key_ordinal 0 with is_included_column 0, which is not a key.
 | CREATE PARTITION FUNCTION [dump_pf] (INT) AS RANGE RIGHT FOR VALUES (100, 200);
 < ok 0 -
 > exec
@@ -297,6 +294,64 @@
 < ok 0 -
 > exec
 | CREATE CLUSTERED INDEX [IX_events_id] ON [dump].[events] ([id] ASC) ON [dump_ps] ([tenant]);
+< ok 0 -
+> exec
+| -- An index is where its table is unless it states otherwise.
+| CREATE INDEX [IX_events_aligned] ON [dump].[events] ([payload]);
+| CREATE INDEX [IX_events_primary] ON [dump].[events] ([payload]) WITH (FILLFACTOR = 80) ON [PRIMARY];
+< ok 0 -
+> exec
+| CREATE TABLE [dump].[partitioned_keys] (
+| 	[id] INT NOT NULL,
+| 	[at] DATETIME NOT NULL,
+| 	[tenant] INT NOT NULL CONSTRAINT [UQ_partitioned_keys] UNIQUE ON [PRIMARY],
+| 	CONSTRAINT [PK_partitioned_keys] PRIMARY KEY CLUSTERED ([id], [at])
+| );
+| CREATE INDEX [IX_partitioned_keys] ON [dump].[partitioned_keys] ([id]) ON [dump_ps] ([tenant]);
+< ok 0 -
+> exec
+| CREATE VIEW [dump].[partitioned_view] WITH SCHEMABINDING AS SELECT [id], [tenant] FROM [dump].[partitioned_keys];
+< ok 0 -
+> exec
+| CREATE UNIQUE CLUSTERED INDEX [IX_partitioned_view] ON [dump].[partitioned_view] ([id], [tenant]) ON [dump_ps] ([tenant]);
+| CREATE INDEX [IX_partitioned_view_tenant] ON [dump].[partitioned_view] ([tenant]);
+< ok 0 -
+> exec
+| -- Each way a boundary is written.
+| CREATE PARTITION FUNCTION [dump_pf_empty] (INT) AS RANGE LEFT FOR VALUES ();
+| CREATE PARTITION FUNCTION [dump_pf_null] (DATETIME) AS RANGE LEFT FOR VALUES (NULL, '2020-01-02T03:04:05.007');
+| CREATE PARTITION FUNCTION [dump_pf_date] (DATE) AS RANGE RIGHT FOR VALUES ('2020-01-02');
+| CREATE PARTITION FUNCTION [dump_pf_offset] (DATETIMEOFFSET(7)) AS RANGE RIGHT FOR VALUES ('2020-01-02T03:04:05.1234567+08:00');
+| CREATE PARTITION FUNCTION [dump_pf_text] (NVARCHAR(20)) AS RANGE RIGHT FOR VALUES (N'a''b', N'é');
+| CREATE PARTITION FUNCTION [dump_pf_collated] (VARCHAR(20) COLLATE Latin1_General_BIN2) AS RANGE RIGHT FOR VALUES ('a');
+| CREATE PARTITION FUNCTION [dump_pf_float] (FLOAT) AS RANGE RIGHT FOR VALUES (0.1, 1e300);
+| CREATE PARTITION FUNCTION [dump_pf_money] (MONEY) AS RANGE RIGHT FOR VALUES (1234567.8912);
+| CREATE PARTITION FUNCTION [dump_pf_decimal] (DECIMAL(20, 5)) AS RANGE RIGHT FOR VALUES (-1234567.89123);
+| CREATE PARTITION FUNCTION [dump_pf_binary] (BINARY(4)) AS RANGE RIGHT FOR VALUES (0x0102);
+| CREATE PARTITION FUNCTION [dump_pf_guid] (UNIQUEIDENTIFIER) AS RANGE RIGHT FOR VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FF');
+< ok 0 -
+> exec
+| CREATE PARTITION SCHEME [dump_ps_date] AS PARTITION [dump_pf_date] ALL TO ([PRIMARY]);
+< ok 0 -
+> exec
+| CREATE TABLE [dump].[partitioned_store] ([id] INT NOT NULL, [at] DATE NOT NULL) ON [dump_ps_date] ([at]);
+| CREATE CLUSTERED COLUMNSTORE INDEX [CCI_partitioned_store] ON [dump].[partitioned_store];
+< ok 0 -
+> exec
+| CREATE TABLE [dump].[documents] ([id] INT NOT NULL PRIMARY KEY, [body] XML NULL);
+| CREATE SELECTIVE XML INDEX [SXI_documents] ON [dump].[documents] ([body])
+| WITH XMLNAMESPACES (DEFAULT 'urn:d', 'urn:a''q' AS [ns])
+| FOR (
+| 	[text] = '/a/b' AS XQUERY 'xs:string' MAXLENGTH(20) SINGLETON,
+| 	[number] = '/a/c' AS XQUERY 'xs:double',
+| 	[node] = '/a/d' AS XQUERY 'node()',
+| 	[sql] = '/a/ns:e' AS SQL NVARCHAR(30) SINGLETON,
+| 	[amount] = '/a/f' AS SQL DECIMAL(10, 2),
+| 	[plain path] = '/a/@g'
+| );
+< ok 0 -
+> exec
+| CREATE XML INDEX [SXI_documents_text] ON [dump].[documents] ([body]) USING XML INDEX [SXI_documents] FOR ([text]);
 < ok 0 -
 > exec
 | CREATE VIEW [dump].[v_parents] AS
@@ -824,25 +879,25 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 98099390
+: int64 226099846
 : string
 | ([fid_trans_fn].[outer_value]())
 : string
 | DF_items_v
 < row
-: int64 194099732
+: int64 322100188
 : string
 | ([fid_sb_fn].[lookup_value]())
 : string
 | DF_items_v
 < row
-: int64 290100074
+: int64 418100530
 : string
 | (sysutcdatetime())
 : string
 | DF_prices_from
 < row
-: int64 306100131
+: int64 434100587
 : string
 | (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
 : string
@@ -896,13 +951,13 @@
 : string
 | DF_audits_row_guid
 < row
-: int64 1669580986
+: int64 1797581442
 : string
 | ((0))
 : string
-| DF__TT_lines_60__qty__standin2
+| DF__TT_lines_68__qty__standin2
 < row
-: int64 1925581898
+: int64 2053582354
 : string
 | (N'')
 : string
@@ -2145,6 +2200,535 @@
 : string
 | dump
 : string
+| graph_b_knows
+: int64 2099048
+: int64 1
+: string
+| graph_id_00000000000000000000000000000003
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 2
+: string
+| $edge_id_00000000000000000000000000000004
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 2000
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 3
+: string
+| from_obj_id_00000000000000000000000000000005
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 4
+: string
+| from_id_00000000000000000000000000000006
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 5
+: string
+| $from_id_00000000000000000000000000000007
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 2000
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 6
+: string
+| to_obj_id_00000000000000000000000000000008
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 7
+: string
+| to_id_00000000000000000000000000000009
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 8
+: string
+| $to_id_00000000000000000000000000000010
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 2000
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: int64 2099048
+: int64 9
+: string
+| since
+: string
+| date
+: bool false
+: null
+: null
+: int64 3
+: int64 10
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 1
+: string
+| graph_id_00000000000000000000000000000011
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 2
+: string
+| $edge_id_00000000000000000000000000000012
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 2000
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 3
+: string
+| from_obj_id_00000000000000000000000000000013
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 4
+: string
+| from_id_00000000000000000000000000000014
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 5
+: string
+| $from_id_00000000000000000000000000000015
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 2000
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 6
+: string
+| to_obj_id_00000000000000000000000000000016
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 7
+: string
+| to_id_00000000000000000000000000000017
+: string
+| bigint
+: bool false
+: null
+: null
+: int64 8
+: int64 19
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool true
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: int64 50099219
+: int64 8
+: string
+| $to_id_00000000000000000000000000000018
+: string
+| nvarchar
+: bool false
+: null
+: null
+: int64 2000
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| quoted_view
+: int64 82099333
+: int64 1
+: string
+| x
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 3
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
 | parents
 : int64 1189579276
 : int64 1
@@ -2644,8 +3228,269 @@
 : string
 | dump
 : string
-| v_parents
+| partitioned_keys
 : int64 1493580359
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: int64 1493580359
+: int64 2
+: string
+| at
+: string
+| datetime
+: bool false
+: null
+: null
+: int64 8
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: int64 1493580359
+: int64 3
+: string
+| tenant
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1541580530
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1541580530
+: int64 2
+: string
+| tenant
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1557580587
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1557580587
+: int64 2
+: string
+| at
+: string
+| date
+: bool false
+: null
+: null
+: int64 3
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: int64 1573580644
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: int64 1573580644
+: int64 2
+: string
+| body
+: string
+| xml
+: bool false
+: null
+: null
+: int64 -1
+: int64 0
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| v_parents
+: int64 1621580815
 : int64 1
 : string
 | id
@@ -2674,7 +3519,7 @@
 | dump
 : string
 | v_parents
-: int64 1493580359
+: int64 1621580815
 : int64 2
 : string
 | name
@@ -2704,7 +3549,7 @@
 | dump
 : string
 | v_clauses
-: int64 1509580416
+: int64 1637580872
 : int64 1
 : string
 | parent id
@@ -2733,7 +3578,7 @@
 | dump
 : string
 | v_clauses
-: int64 1509580416
+: int64 1637580872
 : int64 2
 : string
 | as
@@ -2762,8 +3607,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 1
 : string
 | id
@@ -2791,8 +3636,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 2
 : string
 | phone
@@ -2821,8 +3666,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 3
 : string
 | qty
@@ -2837,7 +3682,7 @@
 : null
 : bool true
 : bool false
-: int64 1669580986
+: int64 1797581442
 : null
 : null
 : bool false
@@ -2850,8 +3695,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 4
 : string
 | label
@@ -2880,8 +3725,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 5
 : string
 | seq
@@ -2909,8 +3754,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 6
 : string
 | twice
@@ -2940,7 +3785,7 @@
 | dump
 : string
 | contacts
-: int64 1701581100
+: int64 1829581556
 : int64 1
 : string
 | id
@@ -2969,7 +3814,7 @@
 | dump
 : string
 | contacts
-: int64 1701581100
+: int64 1829581556
 : int64 2
 : string
 | phone
@@ -2999,7 +3844,7 @@
 | dump
 : string
 | contacts
-: int64 1701581100
+: int64 1829581556
 : int64 3
 : string
 | fax
@@ -3029,7 +3874,7 @@
 | dump
 : string
 | new_table
-: int64 1765581328
+: int64 1893581784
 : int64 1
 : string
 | id
@@ -3058,7 +3903,7 @@
 | dump
 : string
 | new_view
-: int64 1781581385
+: int64 1909581841
 : int64 1
 : string
 | id
@@ -3086,8 +3931,8 @@
 : string
 | dump
 : string
-| TT_distinct_ids_6EF57B66
-: int64 1861581670
+| TT_distinct_ids_76969D2E
+: int64 1989582126
 : int64 1
 : string
 | id
@@ -3115,8 +3960,8 @@
 : string
 | dump
 : string
-| TT_distinct_ids_6EF57B66
-: int64 1861581670
+| TT_distinct_ids_76969D2E
+: int64 1989582126
 : int64 2
 : string
 | n
@@ -3145,7 +3990,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 1
 : string
 | id
@@ -3174,7 +4019,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 2
 : string
 | single
@@ -3203,7 +4048,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 3
 : string
 | ratio
@@ -3232,7 +4077,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 4
 : string
 | email
@@ -3248,7 +4093,7 @@
 | Latin1_General_BIN
 : bool false
 : bool false
-: int64 1925581898
+: int64 2053582354
 : null
 : null
 : bool false
@@ -3263,7 +4108,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 5
 : string
 | rare
@@ -3292,7 +4137,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 6
 : string
 | rares
@@ -3321,7 +4166,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 7
 : string
 | body
@@ -3350,7 +4195,7 @@
 | dump
 : string
 | stated_columns
-: int64 1957582012
+: int64 2085582468
 : int64 1
 : string
 | id
@@ -3379,7 +4224,7 @@
 | dump
 : string
 | stated_columns
-: int64 1957582012
+: int64 2085582468
 : int64 2
 : string
 | n
@@ -3408,10 +4253,10 @@
 | dump
 : string
 | graph_a_people
-: int64 1989582126
+: int64 2117582582
 : int64 1
 : string
-| graph_id_00000000000000000000000000000003
+| graph_id_00000000000000000000000000000019
 : string
 | bigint
 : bool false
@@ -3437,10 +4282,10 @@
 | dump
 : string
 | graph_a_people
-: int64 1989582126
+: int64 2117582582
 : int64 2
 : string
-| $node_id_00000000000000000000000000000004
+| $node_id_00000000000000000000000000000020
 : string
 | nvarchar
 : bool false
@@ -3467,7 +4312,7 @@
 | dump
 : string
 | graph_a_people
-: int64 1989582126
+: int64 2117582582
 : int64 3
 : string
 | id
@@ -3496,7 +4341,7 @@
 | dump
 : string
 | graph_a_people
-: int64 1989582126
+: int64 2117582582
 : int64 4
 : string
 | name
@@ -3523,539 +4368,10 @@
 : null
 < row
 : string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 1
-: string
-| graph_id_00000000000000000000000000000005
-: string
-| bigint
-: bool false
-: null
-: null
-: int64 8
-: int64 19
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 2
-: string
-| $edge_id_00000000000000000000000000000006
-: string
-| nvarchar
-: bool false
-: null
-: null
-: int64 2000
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 3
-: string
-| from_obj_id_00000000000000000000000000000007
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 4
-: string
-| from_id_00000000000000000000000000000008
-: string
-| bigint
-: bool false
-: null
-: null
-: int64 8
-: int64 19
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 5
-: string
-| $from_id_00000000000000000000000000000009
-: string
-| nvarchar
-: bool false
-: null
-: null
-: int64 2000
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 6
-: string
-| to_obj_id_00000000000000000000000000000010
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 7
-: string
-| to_id_00000000000000000000000000000011
-: string
-| bigint
-: bool false
-: null
-: null
-: int64 8
-: int64 19
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 8
-: string
-| $to_id_00000000000000000000000000000012
-: string
-| nvarchar
-: bool false
-: null
-: null
-: int64 2000
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: int64 2021582240
-: int64 9
-: string
-| since
-: string
-| date
-: bool false
-: null
-: null
-: int64 3
-: int64 10
-: int64 0
-: null
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 1
-: string
-| graph_id_00000000000000000000000000000013
-: string
-| bigint
-: bool false
-: null
-: null
-: int64 8
-: int64 19
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 2
-: string
-| $edge_id_00000000000000000000000000000014
-: string
-| nvarchar
-: bool false
-: null
-: null
-: int64 2000
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 3
-: string
-| from_obj_id_00000000000000000000000000000015
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 4
-: string
-| from_id_00000000000000000000000000000016
-: string
-| bigint
-: bool false
-: null
-: null
-: int64 8
-: int64 19
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 5
-: string
-| $from_id_00000000000000000000000000000017
-: string
-| nvarchar
-: bool false
-: null
-: null
-: int64 2000
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 6
-: string
-| to_obj_id_00000000000000000000000000000018
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 7
-: string
-| to_id_00000000000000000000000000000019
-: string
-| bigint
-: bool false
-: null
-: null
-: int64 8
-: int64 19
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool true
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: int64 2069582411
-: int64 8
-: string
-| $to_id_00000000000000000000000000000020
-: string
-| nvarchar
-: bool false
-: null
-: null
-: int64 2000
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| quoted_view
-: int64 2101582525
-: int64 1
-: string
-| x
-: string
-| varchar
-: bool false
-: null
-: null
-: int64 3
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
 | fid_a
 : string
 | parents
-: int64 402100473
+: int64 530100929
 : int64 1
 : string
 | id
@@ -4084,7 +4400,7 @@
 | fid_b
 : string
 | children
-: int64 434100587
+: int64 562101043
 : int64 1
 : string
 | id
@@ -4113,7 +4429,7 @@
 | fid_b
 : string
 | children
-: int64 434100587
+: int64 562101043
 : int64 2
 : string
 | parent_id
@@ -4142,7 +4458,7 @@
 | fid_iv
 : string
 | orders
-: int64 210099789
+: int64 338100245
 : int64 1
 : string
 | id
@@ -4171,7 +4487,7 @@
 | fid_iv
 : string
 | orders
-: int64 210099789
+: int64 338100245
 : int64 2
 : string
 | customer_id
@@ -4200,7 +4516,7 @@
 | fid_iv
 : string
 | orders
-: int64 210099789
+: int64 338100245
 : int64 3
 : string
 | total
@@ -4229,7 +4545,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : int64 1
 : string
 | customer_id
@@ -4258,7 +4574,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : int64 2
 : string
 | order_count
@@ -4287,7 +4603,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : int64 3
 : string
 | total
@@ -4316,7 +4632,7 @@
 | fid_sb_fn
 : string
 | lookup
-: int64 114099447
+: int64 242099903
 : int64 1
 : string
 | id
@@ -4345,7 +4661,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 162099618
+: int64 290100074
 : int64 1
 : string
 | id
@@ -4374,7 +4690,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 162099618
+: int64 290100074
 : int64 2
 : string
 | v
@@ -4389,7 +4705,7 @@
 : null
 : bool false
 : bool false
-: int64 194099732
+: int64 322100188
 : null
 : null
 : bool false
@@ -4403,7 +4719,7 @@
 | fid_tmp
 : string
 | prices
-: int64 258099960
+: int64 386100416
 : int64 1
 : string
 | id
@@ -4432,7 +4748,7 @@
 | fid_tmp
 : string
 | prices
-: int64 258099960
+: int64 386100416
 : int64 2
 : string
 | amount
@@ -4461,7 +4777,7 @@
 | fid_tmp
 : string
 | prices
-: int64 258099960
+: int64 386100416
 : int64 3
 : string
 | valid_from
@@ -4476,7 +4792,7 @@
 : null
 : bool false
 : bool false
-: int64 290100074
+: int64 418100530
 : null
 : null
 : bool false
@@ -4490,7 +4806,7 @@
 | fid_tmp
 : string
 | prices
-: int64 258099960
+: int64 386100416
 : int64 4
 : string
 | valid_to
@@ -4505,7 +4821,7 @@
 : null
 : bool false
 : bool false
-: int64 306100131
+: int64 434100587
 : null
 : null
 : bool false
@@ -4519,7 +4835,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 338100245
+: int64 466100701
 : int64 1
 : string
 | id
@@ -4548,7 +4864,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 338100245
+: int64 466100701
 : int64 2
 : string
 | amount
@@ -4577,7 +4893,7 @@
 | fid_tmp
 : string
 | slots
-: int64 354100302
+: int64 482100758
 : int64 1
 : string
 | id
@@ -4606,7 +4922,7 @@
 | fid_tmp
 : string
 | slots
-: int64 354100302
+: int64 482100758
 : int64 2
 : string
 | s
@@ -4635,7 +4951,7 @@
 | fid_tmp
 : string
 | slots
-: int64 354100302
+: int64 482100758
 : int64 3
 : string
 | e
@@ -4664,7 +4980,7 @@
 | fid_tmp
 : string
 | facts
-: int64 386100416
+: int64 514100872
 : int64 1
 : string
 | id
@@ -4693,7 +5009,7 @@
 | fid_tmp
 : string
 | facts
-: int64 386100416
+: int64 514100872
 : int64 2
 : string
 | v
@@ -4722,7 +5038,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 322100188
+: int64 450100644
 : int64 1
 : string
 | id
@@ -4751,7 +5067,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 322100188
+: int64 450100644
 : int64 2
 : string
 | amount
@@ -4780,7 +5096,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 322100188
+: int64 450100644
 : int64 3
 : string
 | valid_from
@@ -4809,7 +5125,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 322100188
+: int64 450100644
 : int64 4
 : string
 | valid_to
@@ -4838,7 +5154,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 66099276
+: int64 194099732
 : int64 1
 : string
 | id
@@ -4867,7 +5183,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 66099276
+: int64 194099732
 : int64 2
 : string
 | v
@@ -4882,7 +5198,7 @@
 : null
 : bool false
 : bool false
-: int64 98099390
+: int64 226099846
 : null
 : null
 : bool false
@@ -4896,7 +5212,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 1
 : string
 | id
@@ -4925,7 +5241,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 2
 : string
 | name
@@ -4955,7 +5271,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 3
 : string
 | location_point
@@ -4984,7 +5300,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 4
 : string
 | geo_location
@@ -5201,6 +5517,21 @@
 : string
 | dump
 : string
+| documents
+: string
+| PK__document__standin25
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
 | graph_a_people
 : string
 | PK_graph_a_people
@@ -5263,6 +5594,51 @@
 : string
 | dump
 : string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| at
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| UQ_partitioned_keys
+: string
+| tenant
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: null
+< row
+: string
+| dump
+: string
 | stated
 : string
 | PK_stated
@@ -5293,24 +5669,9 @@
 : string
 | dump
 : string
-| TT_distinct_ids_6EF57B66
+| TT_distinct_ids_76969D2E
 : string
-| PK__TT_disti__standin25
-: string
-| id
-: bool false
-: bool true
-: bool false
-: string
-| CLUSTERED
-: null
-< row
-: string
-| dump
-: string
-| TT_lines_60A75C0F
-: string
-| PK__TT_lines__standin26
+| PK__TT_disti__standin26
 : string
 | id
 : bool false
@@ -5323,9 +5684,24 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
+| TT_lines_68487DD7
 : string
-| UQ__TT_lines__standin27
+| PK__TT_lines__standin27
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| TT_lines_68487DD7
+: string
+| UQ__TT_lines__standin28
 : string
 | label
 : bool false
@@ -5338,9 +5714,9 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
+| TT_lines_68487DD7
 : string
-| UQ__TT_lines__standin27
+| UQ__TT_lines__standin28
 : string
 | qty
 : bool false
@@ -5512,7 +5888,8 @@
 | 		i.type_desc,
 | 		i.is_unique,
 | 		i.filter_definition,
-| 		xi.secondary_type_desc,
+| 		-- A secondary index on a selective one is for one of its paths.
+| 		COALESCE(xi.secondary_type_desc, '(' + xp.name COLLATE DATABASE_DEFAULT + ')') AS secondary_type_desc,
 | 		pi.name AS using_index_name,
 | 		CASE col.graph_type
 | 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
@@ -5537,6 +5914,7 @@
 | 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	LEFT JOIN sys.selective_xml_index_paths xp ON xp.object_id = xi.object_id AND xp.index_id = xi.using_xml_index_id AND xp.path_id = xi.path_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
@@ -5887,6 +6265,48 @@
 : string
 | dump
 : string
+| documents
+: int64 1573580644
+: int64 256000
+: string
+| SXI_documents
+: string
+| XML
+: bool false
+: null
+: null
+: null
+: string
+| body
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| documents
+: int64 1573580644
+: int64 256001
+: string
+| SXI_documents_text
+: string
+| XML
+: bool false
+: null
+: string
+| (text)
+: string
+| SXI_documents
+: string
+| body
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
 | events
 : int64 1477580302
 : int64 1
@@ -5927,11 +6347,71 @@
 : string
 | dump
 : string
-| graph_a_people
-: int64 1989582126
+| events
+: int64 1477580302
 : int64 2
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000028
+| IX_events_aligned
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| tenant
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| events
+: int64 1477580302
+: int64 2
+: string
+| IX_events_aligned
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| payload
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| events
+: int64 1477580302
+: int64 3
+: string
+| IX_events_primary
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| payload
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| graph_a_people
+: int64 2117582582
+: int64 2
+: string
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000029
 : string
 | NONCLUSTERED
 : bool true
@@ -5948,7 +6428,7 @@
 | dump
 : string
 | graph_a_people
-: int64 1989582126
+: int64 2117582582
 : int64 3
 : string
 | IX_people_node
@@ -5968,7 +6448,7 @@
 | dump
 : string
 | graph_a_people
-: int64 1989582126
+: int64 2117582582
 : int64 3
 : string
 | IX_people_node
@@ -5988,7 +6468,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 2021582240
+: int64 2099048
 : int64 2
 : string
 | IX_knows
@@ -6007,7 +6487,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 2021582240
+: int64 2099048
 : int64 2
 : string
 | IX_knows
@@ -6027,7 +6507,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 2021582240
+: int64 2099048
 : int64 2
 : string
 | IX_knows
@@ -6046,7 +6526,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 2021582240
+: int64 2099048
 : int64 2
 : string
 | IX_knows
@@ -6066,7 +6546,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 2021582240
+: int64 2099048
 : int64 2
 : string
 | IX_knows
@@ -6086,10 +6566,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 2069582411
+: int64 50099219
 : int64 2
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000029
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000030
 : string
 | NONCLUSTERED
 : bool true
@@ -6105,8 +6585,148 @@
 : string
 | dump
 : string
+| partitioned_keys
+: int64 1493580359
+: int64 3
+: string
+| IX_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| tenant
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: int64 1493580359
+: int64 3
+: string
+| IX_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1557580587
+: int64 1
+: string
+| CCI_partitioned_store
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1557580587
+: int64 1
+: string
+| CCI_partitioned_store
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| at
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1541580530
+: int64 1
+: string
+| IX_partitioned_view
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1541580530
+: int64 1
+: string
+| IX_partitioned_view
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| tenant
+: int64 2
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1541580530
+: int64 2
+: string
+| IX_partitioned_view_tenant
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| tenant
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 2
 : string
 | IX_stated_options
@@ -6127,7 +6747,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 2
 : string
 | IX_stated_options
@@ -6148,7 +6768,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 3
 : string
 | IX_stated_disabled
@@ -6168,7 +6788,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 256000
 : string
 | XML_stated
@@ -6188,7 +6808,7 @@
 | dump
 : string
 | stated
-: int64 1893581784
+: int64 2021582240
 : int64 256001
 : string
 | XML_stated_path
@@ -6210,7 +6830,7 @@
 | dump
 : string
 | stated_columns
-: int64 1957582012
+: int64 2085582468
 : int64 2
 : string
 | IX_stated_columns_n
@@ -6230,7 +6850,7 @@
 | dump
 : string
 | stated_columns
-: int64 1957582012
+: int64 2085582468
 : int64 3
 : string
 | NCCI_stated_columns
@@ -6249,8 +6869,8 @@
 : string
 | dump
 : string
-| TT_distinct_ids_6EF57B66
-: int64 1861581670
+| TT_distinct_ids_76969D2E
+: int64 1989582126
 : int64 2
 : string
 | ix_n
@@ -6269,8 +6889,8 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
-: int64 1621580815
+| TT_lines_68487DD7
+: int64 1749581271
 : int64 2
 : string
 | IX_lines_phone
@@ -6290,7 +6910,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : int64 1
 : string
 | UX_customer_totals
@@ -6310,7 +6930,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : int64 2
 : string
 | IX_customer_totals_count
@@ -6330,7 +6950,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : int64 2
 : string
 | IX_customer_totals_count
@@ -6350,7 +6970,7 @@
 | fid_tmp
 : string
 | facts
-: int64 386100416
+: int64 514100872
 : int64 1
 : string
 | CCI_facts
@@ -6370,7 +6990,7 @@
 | fid_tmp
 : string
 | facts
-: int64 386100416
+: int64 514100872
 : int64 1
 : string
 | CCI_facts
@@ -6390,7 +7010,7 @@
 | fid_tmp
 : string
 | prices
-: int64 258099960
+: int64 386100416
 : int64 2
 : string
 | IX_prices_amount
@@ -6410,7 +7030,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 322100188
+: int64 450100644
 : int64 1
 : string
 | ix_prices
@@ -6430,7 +7050,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 322100188
+: int64 450100644
 : int64 1
 : string
 | ix_prices
@@ -6450,7 +7070,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 384000
 : string
 | idx_location_point
@@ -6470,7 +7090,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 384001
 : string
 | idx_geo_location
@@ -6526,7 +7146,7 @@
 < column "" "NVARCHAR"
 < column "" "INT"
 < row
-: int64 482100758
+: int64 610101214
 : int64 384000
 : float64 -180
 : float64 -90
@@ -6542,7 +7162,7 @@
 | LOW
 : int64 32
 < row
-: int64 482100758
+: int64 610101214
 : int64 384001
 : float64 0
 : float64 0
@@ -6607,7 +7227,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 384001
 : string
 | idx_geo_location
@@ -6630,7 +7250,7 @@
 | geo
 : string
 | locations
-: int64 482100758
+: int64 610101214
 : int64 384000
 : string
 | idx_location_point
@@ -6925,9 +7545,42 @@
 : string
 | dump
 : string
+| documents
+: string
+| PK__document__standin25
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
 | events
 : string
 | IX_events_id
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| events
+: string
+| IX_events_aligned
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| events
+: string
+| IX_events_primary
 : string
 | NONE
 : string
@@ -6949,7 +7602,7 @@
 : string
 | graph_a_people
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000028
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000029
 : string
 | NONE
 : string
@@ -7015,7 +7668,7 @@
 : string
 | graph_c_likes
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000029
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000030
 : string
 | NONE
 : string
@@ -7049,6 +7702,72 @@
 | parents
 : string
 | UQ_parents_name
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| UQ_partitioned_keys
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| IX_partitioned_keys
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_store
+: string
+| CCI_partitioned_store
+: string
+| COLUMNSTORE
+: string
+| COLUMNSTORE
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view_tenant
 : string
 | NONE
 : string
@@ -7268,6 +7987,60 @@
 < column "allow_page_locks" "BIT"
 < column "optimize_for_sequential_key" "BIT"
 < column "compression_delay" "INT"
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: string
+| IX_knows
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_b_knows
+: string
+| UQ_knows
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| graph_c_likes
+: string
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000030
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
 < row
 : string
 | fid_trans_fn
@@ -7504,60 +8277,6 @@
 : null
 < row
 : string
-| geo
-: string
-| locations
-: string
-| PK_locations
-: string
-| CLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| geo
-: string
-| locations
-: string
-| idx_location_point
-: string
-| SPATIAL
-: bool false
-: int64 90
-: bool true
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| geo
-: string
-| locations
-: string
-| idx_geo_location
-: string
-| SPATIAL
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
 | app
 : string
 | accounts
@@ -7619,6 +8338,60 @@
 | pxml_accounts_doc
 : string
 | XML
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| geo
+: string
+| locations
+: string
+| PK_locations
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| geo
+: string
+| locations
+: string
+| idx_location_point
+: string
+| SPATIAL
+: bool false
+: int64 90
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| geo
+: string
+| locations
+: string
+| idx_geo_location
+: string
+| SPATIAL
 : bool false
 : int64 0
 : bool false
@@ -7920,6 +8693,204 @@
 : string
 | dump
 : string
+| events
+: string
+| IX_events_aligned
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| events
+: string
+| IX_events_primary
+: string
+| NONCLUSTERED
+: bool false
+: int64 80
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| UQ_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| IX_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view_tenant
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_store
+: string
+| CCI_partitioned_store
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool false
+: bool false
+: bool false
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| PK__document__standin25
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: string
+| XML
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents_text
+: string
+| XML
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
 | contacts
 : string
 | PK_contacts
@@ -8102,7 +9073,7 @@
 : string
 | graph_a_people
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000028
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000029
 : string
 | NONCLUSTERED
 : bool false
@@ -8121,60 +9092,6 @@
 | graph_a_people
 : string
 | IX_people_node
-: string
-| NONCLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: string
-| IX_knows
-: string
-| NONCLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_b_knows
-: string
-| UQ_knows
-: string
-| NONCLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| graph_c_likes
-: string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000029
 : string
 | NONCLUSTERED
 : bool false
@@ -8226,9 +9143,9 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
+| TT_lines_68487DD7
 : string
-| PK__TT_lines__standin26
+| PK__TT_lines__standin27
 : string
 | CLUSTERED
 : bool false
@@ -8244,7 +9161,7 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
+| TT_lines_68487DD7
 : string
 | IX_lines_phone
 : string
@@ -8262,9 +9179,9 @@
 : string
 | dump
 : string
-| TT_lines_60A75C0F
+| TT_lines_68487DD7
 : string
-| UQ__TT_lines__standin27
+| UQ__TT_lines__standin28
 : string
 | NONCLUSTERED
 : bool false
@@ -8280,9 +9197,9 @@
 : string
 | dump
 : string
-| TT_distinct_ids_6EF57B66
+| TT_distinct_ids_76969D2E
 : string
-| PK__TT_disti__standin25
+| PK__TT_disti__standin26
 : string
 | CLUSTERED
 : bool false
@@ -8298,7 +9215,7 @@
 : string
 | dump
 : string
-| TT_distinct_ids_6EF57B66
+| TT_distinct_ids_76969D2E
 : string
 | ix_n
 : string
@@ -8312,6 +9229,542 @@
 : bool true
 : bool false
 : null
+> query
+|
+| 		SELECT s.name, o.name, i.name, x.is_path, x.text, x.type_name, x.max_length, x.precision, x.scale, x.is_singleton
+| 		FROM (
+| 			SELECT object_id, index_id, 0 AS is_path, CASE WHEN is_default_uri = 1 THEN 0 ELSE 1 END AS position, prefix AS name,
+| 				CASE WHEN is_default_uri = 1 THEN 'DEFAULT ' ELSE '' END + '''' + REPLACE(uri COLLATE DATABASE_DEFAULT, '''', '''''') + '''' + ISNULL(' AS ' + QUOTENAME(prefix), '') AS text,
+| 				NULL AS type_name, NULL AS max_length, NULL AS precision, NULL AS scale, 0 AS is_singleton
+| 			FROM sys.selective_xml_index_namespaces
+| 			UNION ALL
+| 			SELECT p.object_id, p.index_id, 1, p.path_id, p.name,
+| 				QUOTENAME(p.name) + ' = ''' + REPLACE(p.path COLLATE DATABASE_DEFAULT, '''', '''''') + '''' + CASE
+| 					WHEN p.path_type_desc = 'SQL' THEN ' AS SQL '
+| 					WHEN p.is_node = 1 THEN ' AS XQUERY ''node()'''
+| 					WHEN p.is_singleton = 1 OR q.type <> '' OR q.length <> '' THEN ' AS XQUERY' + q.type + q.length
+| 					ELSE ''
+| 				END,
+| 				t.name, p.max_length, p.precision, p.scale, p.is_singleton
+| 			FROM sys.selective_xml_index_paths p
+| 			LEFT JOIN sys.types t ON t.user_type_id = p.user_type_id
+| 			CROSS APPLY (SELECT
+| 				CASE WHEN p.is_xquery_type_inferred = 0 THEN ISNULL(' ''' + p.xquery_type_description COLLATE DATABASE_DEFAULT + '''', '') ELSE '' END AS type,
+| 				CASE WHEN p.is_xquery_max_length_inferred = 0 AND p.xquery_max_length > 0 THEN ' MAXLENGTH(' + CONVERT(nvarchar(10), p.xquery_max_length) + ')' ELSE '' END AS length
+| 			) q
+| 		) x
+| 		INNER JOIN sys.indexes i ON i.object_id = x.object_id AND i.index_id = x.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'app',N'dbo',N'dump',N'fid_a',N'fid_b',N'fid_iv',N'fid_sb_fn',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'geo')
+| 		ORDER BY s.name, o.name, i.index_id, x.is_path, x.position, x.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_path" "INT"
+< column "text" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_singleton" "INT"
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 0
+: string
+| DEFAULT 'urn:d'
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 0
+: string
+| 'urn:a''q' AS [ns]
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [text] = '/a/b' AS XQUERY 'xs:string' MAXLENGTH(20)
+: null
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [number] = '/a/c' AS XQUERY 'xs:double'
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [node] = '/a/d' AS XQUERY 'node()'
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [sql] = '/a/ns:e' AS SQL 
+: string
+| nvarchar
+: int64 60
+: int64 0
+: int64 0
+: int64 1
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [amount] = '/a/f' AS SQL 
+: string
+| decimal
+: int64 9
+: int64 10
+: int64 2
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [plain path] = '/a/@g'
+: null
+: null
+: null
+: null
+: int64 0
+> query
+|
+| 		SELECT f.name, f.boundary_value_on_right, t.name, p.max_length, p.precision, p.scale, p.collation_name,
+| 			CASE
+| 				WHEN v.boundary_id IS NULL THEN NULL
+| 				WHEN v.value IS NULL THEN 'NULL'
+| 				WHEN b.type IN ('binary', 'varbinary') THEN CONVERT(nvarchar(max), CONVERT(varbinary(8000), v.value), 1)
+| 				WHEN b.type IN ('float', 'real') THEN CONVERT(nvarchar(max), v.value, 3)
+| 				WHEN b.type IN ('money', 'smallmoney') THEN CONVERT(nvarchar(max), v.value, 2)
+| 				WHEN b.type IN ('bigint', 'int', 'smallint', 'tinyint', 'bit', 'decimal', 'numeric') THEN CONVERT(nvarchar(max), v.value)
+| 				ELSE 'N''' + REPLACE(CONVERT(nvarchar(max), v.value, 126), '''', '''''') + ''''
+| 			END
+| 		FROM sys.partition_functions f
+| 		INNER JOIN sys.partition_parameters p ON p.function_id = f.function_id
+| 		INNER JOIN sys.types t ON t.user_type_id = p.user_type_id
+| 		LEFT JOIN sys.partition_range_values v ON v.function_id = f.function_id
+| 		OUTER APPLY (SELECT CONVERT(nvarchar(128), SQL_VARIANT_PROPERTY(v.value, 'BaseType')) AS type) b
+| 		WHERE f.is_system = 0
+| 		ORDER BY f.name, v.boundary_id
+< result
+< column "name" "NVARCHAR"
+< column "boundary_value_on_right" "BIT"
+< column "name" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dump_pf
+: bool true
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: null
+: string
+| 100
+< row
+: string
+| dump_pf
+: bool true
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: null
+: string
+| 200
+< row
+: string
+| dump_pf_binary
+: bool true
+: string
+| binary
+: int64 4
+: int64 0
+: int64 0
+: null
+: string
+| 0x01020000
+< row
+: string
+| dump_pf_collated
+: bool true
+: string
+| varchar
+: int64 20
+: int64 0
+: int64 0
+: string
+| Latin1_General_BIN2
+: string
+| N'a'
+< row
+: string
+| dump_pf_date
+: bool true
+: string
+| date
+: int64 3
+: int64 10
+: int64 0
+: null
+: string
+| N'2020-01-02'
+< row
+: string
+| dump_pf_decimal
+: bool true
+: string
+| decimal
+: int64 13
+: int64 20
+: int64 5
+: null
+: string
+| -1234567.89123
+< row
+: string
+| dump_pf_empty
+: bool false
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: null
+: null
+< row
+: string
+| dump_pf_float
+: bool true
+: string
+| float
+: int64 8
+: int64 53
+: int64 0
+: null
+: string
+| 1.0000000000000001e-001
+< row
+: string
+| dump_pf_float
+: bool true
+: string
+| float
+: int64 8
+: int64 53
+: int64 0
+: null
+: string
+| 1.0000000000000001e+300
+< row
+: string
+| dump_pf_guid
+: bool true
+: string
+| uniqueidentifier
+: int64 16
+: int64 0
+: int64 0
+: null
+: string
+| N'6F9619FF-8B86-D011-B42D-00C04FC964FF'
+< row
+: string
+| dump_pf_money
+: bool true
+: string
+| money
+: int64 8
+: int64 19
+: int64 4
+: null
+: string
+| 1234567.8912
+< row
+: string
+| dump_pf_null
+: bool false
+: string
+| datetime
+: int64 8
+: int64 23
+: int64 3
+: null
+: string
+| NULL
+< row
+: string
+| dump_pf_null
+: bool false
+: string
+| datetime
+: int64 8
+: int64 23
+: int64 3
+: null
+: string
+| N'2020-01-02T03:04:05.007'
+< row
+: string
+| dump_pf_offset
+: bool true
+: string
+| datetimeoffset
+: int64 10
+: int64 34
+: int64 7
+: null
+: string
+| N'2020-01-02T03:04:05.1234567+08:00'
+< row
+: string
+| dump_pf_text
+: bool true
+: string
+| nvarchar
+: int64 40
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: string
+| N'a''b'
+< row
+: string
+| dump_pf_text
+: bool true
+: string
+| nvarchar
+: int64 40
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: string
+| N'é'
+> query
+|
+| 		SELECT s.name, f.name
+| 		FROM sys.partition_schemes s
+| 		INNER JOIN sys.partition_functions f ON f.function_id = s.function_id
+| 		WHERE s.is_system = 0
+| 		ORDER BY s.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dump_ps
+: string
+| dump_pf
+< row
+: string
+| dump_ps_date
+: string
+| dump_pf_date
+> query
+|
+| 		SELECT s.name, o.name, CONVERT(bit, CASE WHEN o.type = 'V' THEN 1 ELSE 0 END), i.index_id, ISNULL(i.name, ''), ps.name, c.name
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.partition_schemes ps ON ps.data_space_id = i.data_space_id
+| 		LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.partition_ordinal = 1
+| 		LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 		-- Heaps and rowstore and columnstore indexes: no other index states it.
+| 		WHERE s.name IN (N'app',N'dbo',N'dump',N'fid_a',N'fid_b',N'fid_iv',N'fid_sb_fn',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'geo') AND o.type IN ('U', 'V') AND i.type IN (0, 1, 2, 5, 6)
+| 			AND EXISTS (SELECT 1 FROM sys.indexes pi INNER JOIN sys.partition_schemes pps ON pps.data_space_id = pi.data_space_id WHERE pi.object_id = i.object_id)
+| 		ORDER BY s.name, o.name, i.index_id
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "BIT"
+< column "index_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| events
+: bool false
+: int64 1
+: string
+| IX_events_id
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| events
+: bool false
+: int64 2
+: string
+| IX_events_aligned
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| events
+: bool false
+: int64 3
+: string
+| IX_events_primary
+: null
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: bool false
+: int64 1
+: string
+| PK_partitioned_keys
+: null
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: bool false
+: int64 2
+: string
+| UQ_partitioned_keys
+: null
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: bool false
+: int64 3
+: string
+| IX_partitioned_keys
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| partitioned_store
+: bool false
+: int64 1
+: string
+| CCI_partitioned_store
+: string
+| dump_ps_date
+: string
+| at
+< row
+: string
+| dump
+: string
+| partitioned_view
+: bool true
+: int64 1
+: string
+| IX_partitioned_view
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| partitioned_view
+: bool true
+: int64 2
+: string
+| IX_partitioned_view_tenant
+: string
+| dump_ps
+: string
+| tenant
 > query
 |
 | 	SELECT 
@@ -8344,77 +9797,89 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 66099276
+: int64 2099048
+: string
+| dump
+: string
+| graph_b_knows
+< row
+: int64 50099219
+: string
+| dump
+: string
+| graph_c_likes
+< row
+: int64 194099732
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 114099447
+: int64 242099903
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 162099618
+: int64 290100074
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 210099789
+: int64 338100245
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 258099960
+: int64 386100416
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 322100188
+: int64 450100644
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 354100302
+: int64 482100758
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 386100416
+: int64 514100872
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 402100473
+: int64 530100929
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 434100587
+: int64 562101043
 : string
 | fid_b
 : string
 | children
-< row
-: int64 482100758
-: string
-| geo
-: string
-| locations
 < row
 : int64 581577110
 : string
 | app
 : string
 | accounts
+< row
+: int64 610101214
+: string
+| geo
+: string
+| locations
 < row
 : int64 709577566
 : string
@@ -8488,59 +9953,65 @@
 : string
 | events
 < row
-: int64 1621580815
+: int64 1493580359
 : string
 | dump
 : string
-| TT_lines_60A75C0F
+| partitioned_keys
 < row
-: int64 1701581100
+: int64 1557580587
+: string
+| dump
+: string
+| partitioned_store
+< row
+: int64 1573580644
+: string
+| dump
+: string
+| documents
+< row
+: int64 1749581271
+: string
+| dump
+: string
+| TT_lines_68487DD7
+< row
+: int64 1829581556
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1765581328
+: int64 1893581784
 : string
 | dump
 : string
 | new_table
 < row
-: int64 1861581670
-: string
-| dump
-: string
-| TT_distinct_ids_6EF57B66
-< row
-: int64 1893581784
-: string
-| dump
-: string
-| stated
-< row
-: int64 1957582012
-: string
-| dump
-: string
-| stated_columns
-< row
 : int64 1989582126
 : string
 | dump
 : string
-| graph_a_people
+| TT_distinct_ids_76969D2E
 < row
 : int64 2021582240
 : string
 | dump
 : string
-| graph_b_knows
+| stated
 < row
-: int64 2069582411
+: int64 2085582468
 : string
 | dump
 : string
-| graph_c_likes
+| stated_columns
+< row
+: int64 2117582582
+: string
+| dump
+: string
+| graph_a_people
 > query
 |
 | 	SELECT
@@ -8594,7 +10065,7 @@
 < row
 : int64 1093578934
 : string
-| CK__TT_line_ite__qty__standin30
+| CK__TT_line_ite__qty__standin31
 : int64 1141579105
 : string
 | ([qty]>=(0))
@@ -8642,10 +10113,10 @@
 : bool true
 : bool false
 < row
-: int64 1621580815
+: int64 1749581271
 : string
-| CK__TT_lines_60__qty__standin31
-: int64 1685581043
+| CK__TT_lines_68__qty__standin32
+: int64 1813581499
 : string
 | ([qty]>=(0))
 : bool false
@@ -8798,7 +10269,7 @@
 | fid_b
 : string
 | children
-: int64 466100701
+: int64 594101157
 : string
 | FK_children_parents
 : string
@@ -8909,109 +10380,127 @@
 : string
 | events
 < row
-: int64 1701581100
+: int64 1493580359
+: string
+| dump
+: string
+| partitioned_keys
+< row
+: int64 1557580587
+: string
+| dump
+: string
+| partitioned_store
+< row
+: int64 1573580644
+: string
+| dump
+: string
+| documents
+< row
+: int64 1829581556
 : string
 | dump
 : string
 | contacts
 < row
-: int64 1765581328
+: int64 1893581784
 : string
 | dump
 : string
 | new_table
 < row
-: int64 1893581784
+: int64 2021582240
 : string
 | dump
 : string
 | stated
 < row
-: int64 1957582012
+: int64 2085582468
 : string
 | dump
 : string
 | stated_columns
 < row
-: int64 1989582126
+: int64 2117582582
 : string
 | dump
 : string
 | graph_a_people
 < row
-: int64 2021582240
+: int64 2099048
 : string
 | dump
 : string
 | graph_b_knows
 < row
-: int64 2069582411
+: int64 50099219
 : string
 | dump
 : string
 | graph_c_likes
 < row
-: int64 66099276
+: int64 194099732
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 114099447
+: int64 242099903
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 162099618
+: int64 290100074
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 210099789
+: int64 338100245
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 258099960
+: int64 386100416
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 354100302
+: int64 482100758
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 386100416
+: int64 514100872
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 322100188
+: int64 450100644
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 402100473
+: int64 530100929
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 434100587
+: int64 562101043
 : string
 | fid_b
 : string
 | children
 < row
-: int64 482100758
+: int64 610101214
 : string
 | geo
 : string
@@ -9065,23 +10554,23 @@
 : string
 | owned by a parent
 < row
-: int64 1493580359
+: int64 1621580815
 : string
 | view note
 < row
-: int64 1525580473
+: int64 1653580929
 : string
 | function note
 < row
-: int64 1541580530
+: int64 1669580986
 : string
 | procedure note
 < row
-: int64 1557580587
+: int64 1685581043
 : string
 | insert hook
 < row
-: int64 1573580644
+: int64 1701581100
 : string
 | sequence note
 > query
@@ -9096,41 +10585,47 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
-: int64 66099276
+: int64 2099048
 : int64 0
 < row
-: int64 114099447
+: int64 50099219
 : int64 0
 < row
-: int64 162099618
+: int64 194099732
 : int64 0
 < row
-: int64 210099789
+: int64 242099903
 : int64 0
 < row
-: int64 258099960
+: int64 290100074
 : int64 0
 < row
-: int64 322100188
-: int64 0
-< row
-: int64 354100302
+: int64 338100245
 : int64 0
 < row
 : int64 386100416
 : int64 0
 < row
-: int64 402100473
-: int64 2
-< row
-: int64 434100587
-: int64 2
+: int64 450100644
+: int64 0
 < row
 : int64 482100758
 : int64 0
 < row
+: int64 514100872
+: int64 0
+< row
+: int64 530100929
+: int64 2
+< row
+: int64 562101043
+: int64 2
+< row
 : int64 581577110
 : int64 3
+< row
+: int64 610101214
+: int64 0
 < row
 : int64 709577566
 : int64 3
@@ -9165,25 +10660,28 @@
 : int64 1477580302
 : int64 0
 < row
-: int64 1701581100
+: int64 1493580359
 : int64 0
 < row
-: int64 1765581328
+: int64 1557580587
+: int64 0
+< row
+: int64 1573580644
+: int64 0
+< row
+: int64 1829581556
 : int64 0
 < row
 : int64 1893581784
 : int64 0
 < row
-: int64 1957582012
-: int64 0
-< row
-: int64 1989582126
-: int64 0
-< row
 : int64 2021582240
 : int64 0
 < row
-: int64 2069582411
+: int64 2085582468
+: int64 0
+< row
+: int64 2117582582
 : int64 0
 > query
 |
@@ -9207,7 +10705,7 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
-: int64 258099960
+: int64 386100416
 : string
 | valid_from
 : string
@@ -9221,7 +10719,7 @@
 : string
 | MONTH
 < row
-: int64 354100302
+: int64 482100758
 : string
 | s
 : string
@@ -9265,7 +10763,7 @@
 < column "delete_referential_action_desc" "NVARCHAR"
 < column "" "NVARCHAR"
 < row
-: int64 2021582240
+: int64 2099048
 : string
 | [EC_knows]
 : bool false
@@ -9275,7 +10773,7 @@
 : string
 | [dump].[graph_a_people] TO [dump].[graph_a_people]
 < row
-: int64 2069582411
+: int64 50099219
 : string
 | [EC_likes]
 : bool true
@@ -9401,11 +10899,21 @@
 : string
 |
 < row
-: int64 1701581100
+: int64 1829581556
 : string
 | dump
 : string
 | contacts
+: string
+| TABLE
+: string
+|
+< row
+: int64 1573580644
+: string
+| dump
+: string
+| documents
 : string
 | TABLE
 : string
@@ -9421,7 +10929,7 @@
 : string
 |
 < row
-: int64 1989582126
+: int64 2117582582
 : string
 | dump
 : string
@@ -9431,7 +10939,7 @@
 : string
 | AS NODE
 < row
-: int64 2021582240
+: int64 2099048
 : string
 | dump
 : string
@@ -9441,7 +10949,7 @@
 : string
 | AS EDGE
 < row
-: int64 2069582411
+: int64 50099219
 : string
 | dump
 : string
@@ -9451,7 +10959,7 @@
 : string
 | AS EDGE
 < row
-: int64 1765581328
+: int64 1893581784
 : string
 | dump
 : string
@@ -9471,7 +10979,27 @@
 : string
 |
 < row
-: int64 1893581784
+: int64 1493580359
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| TABLE
+: string
+|
+< row
+: int64 1557580587
+: string
+| dump
+: string
+| partitioned_store
+: string
+| TABLE
+: string
+|
+< row
+: int64 2021582240
 : string
 | dump
 : string
@@ -9481,7 +11009,7 @@
 : string
 |
 < row
-: int64 1957582012
+: int64 2085582468
 : string
 | dump
 : string
@@ -9491,7 +11019,7 @@
 : string
 |
 < row
-: int64 402100473
+: int64 530100929
 : string
 | fid_a
 : string
@@ -9501,7 +11029,7 @@
 : string
 |
 < row
-: int64 434100587
+: int64 562101043
 : string
 | fid_b
 : string
@@ -9511,7 +11039,7 @@
 : string
 |
 < row
-: int64 210099789
+: int64 338100245
 : string
 | fid_iv
 : string
@@ -9521,7 +11049,7 @@
 : string
 |
 < row
-: int64 162099618
+: int64 290100074
 : string
 | fid_sb_fn
 : string
@@ -9531,7 +11059,7 @@
 : string
 |
 < row
-: int64 114099447
+: int64 242099903
 : string
 | fid_sb_fn
 : string
@@ -9541,7 +11069,7 @@
 : string
 |
 < row
-: int64 386100416
+: int64 514100872
 : string
 | fid_tmp
 : string
@@ -9551,7 +11079,7 @@
 : string
 |
 < row
-: int64 258099960
+: int64 386100416
 : string
 | fid_tmp
 : string
@@ -9561,7 +11089,7 @@
 : string
 |
 < row
-: int64 354100302
+: int64 482100758
 : string
 | fid_tmp
 : string
@@ -9571,7 +11099,7 @@
 : string
 |
 < row
-: int64 322100188
+: int64 450100644
 : string
 | fid_tmp_hist
 : string
@@ -9581,7 +11109,7 @@
 : string
 |
 < row
-: int64 66099276
+: int64 194099732
 : string
 | fid_trans_fn
 : string
@@ -9591,7 +11119,7 @@
 : string
 |
 < row
-: int64 482100758
+: int64 610101214
 : string
 | geo
 : string
@@ -9680,7 +11208,7 @@
 : int64 0
 : bool false
 : string
-| TT_distinct_ids_6EF57B66
+| TT_distinct_ids_76969D2E
 < row
 : string
 | dump
@@ -9694,7 +11222,7 @@
 : int64 0
 : bool false
 : string
-| TT_lines_60A75C0F
+| TT_lines_68487DD7
 < row
 : string
 | dump
@@ -9746,7 +11274,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1493580359
+: int64 1621580815
 : string
 | view note
 > query
@@ -9793,7 +11321,7 @@
 | dump
 : string
 | new_view
-: int64 1781581385
+: int64 1909581841
 : string
 | CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
 : bool false
@@ -9805,8 +11333,21 @@
 : string
 | dump
 : string
+| partitioned_view
+: int64 1541580530
+: string
+| CREATE VIEW [dump].[partitioned_view] WITH SCHEMABINDING AS SELECT [id], [tenant] FROM [dump].[partitioned_keys];
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+< row
+: string
+| dump
+: string
 | quoted_view
-: int64 2101582525
+: int64 82099333
 : string
 | CREATE VIEW [dump].[quoted_view] AS SELECT "a b" AS [x];
 : bool false
@@ -9819,7 +11360,7 @@
 | dump
 : string
 | v_clauses
-: int64 1509580416
+: int64 1637580872
 : string
 | CREATE VIEW [dump].[v_clauses] ([parent id], [as]) WITH SCHEMABINDING, VIEW_METADATA AS
 | -- only the named
@@ -9834,7 +11375,7 @@
 | dump
 : string
 | v_parents
-: int64 1493580359
+: int64 1621580815
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -9848,7 +11389,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 242099903
+: int64 370100359
 : string
 | CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
@@ -9864,7 +11405,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 338100245
+: int64 466100701
 : string
 | CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 : bool false
@@ -10293,7 +11834,7 @@
 : string
 | kept while disabled
 < row
-: int64 1557580587
+: int64 1685581043
 : string
 | insert hook
 > query
@@ -10343,7 +11884,7 @@
 < column "uses_quoted_identifier" "BIT"
 < column "firing_order" "NVARCHAR"
 < row
-: int64 1845581613
+: int64 1973582069
 : string
 | new view trigger
 : string
@@ -10363,7 +11904,7 @@
 : bool true
 : null
 < row
-: int64 1829581556
+: int64 1957582012
 : string
 | new_trigger
 : string
@@ -10383,7 +11924,7 @@
 : bool true
 : null
 < row
-: int64 2099048
+: int64 130099504
 : string
 | quoted_trigger
 : string
@@ -10404,7 +11945,7 @@
 : string
 | FIRST UPDATE
 < row
-: int64 18099105
+: int64 146099561
 : string
 | stated_last
 : string
@@ -10494,7 +12035,7 @@
 : bool true
 : null
 < row
-: int64 1557580587
+: int64 1685581043
 : string
 | trg_parents
 : string
@@ -10517,7 +12058,7 @@
 : bool true
 : null
 < row
-: int64 1605580758
+: int64 1733581214
 : string
 | trg_parents_off
 : string
@@ -11608,10 +13149,7 @@
 < ok 0 -
 > exec
 | -- A partitioned rowstore index reports the partitioning column it does not
-| -- key at key_ordinal 0 with is_included_column 0. The dump carries no
-| -- partition scheme to restore it with, so the index must be dumped with its
-| -- own key alone: taking the implicit column as the leading key would make the
-| -- source and the restored index disagree.
+| -- key at key_ordinal 0 with is_included_column 0, which is not a key.
 | CREATE PARTITION FUNCTION [dump_pf] (INT) AS RANGE RIGHT FOR VALUES (100, 200);
 < ok 0 -
 > exec
@@ -11626,6 +13164,64 @@
 < ok 0 -
 > exec
 | CREATE CLUSTERED INDEX [IX_events_id] ON [dump].[events] ([id] ASC) ON [dump_ps] ([tenant]);
+< ok 0 -
+> exec
+| -- An index is where its table is unless it states otherwise.
+| CREATE INDEX [IX_events_aligned] ON [dump].[events] ([payload]);
+| CREATE INDEX [IX_events_primary] ON [dump].[events] ([payload]) WITH (FILLFACTOR = 80) ON [PRIMARY];
+< ok 0 -
+> exec
+| CREATE TABLE [dump].[partitioned_keys] (
+| 	[id] INT NOT NULL,
+| 	[at] DATETIME NOT NULL,
+| 	[tenant] INT NOT NULL CONSTRAINT [UQ_partitioned_keys] UNIQUE ON [PRIMARY],
+| 	CONSTRAINT [PK_partitioned_keys] PRIMARY KEY CLUSTERED ([id], [at])
+| );
+| CREATE INDEX [IX_partitioned_keys] ON [dump].[partitioned_keys] ([id]) ON [dump_ps] ([tenant]);
+< ok 0 -
+> exec
+| CREATE VIEW [dump].[partitioned_view] WITH SCHEMABINDING AS SELECT [id], [tenant] FROM [dump].[partitioned_keys];
+< ok 0 -
+> exec
+| CREATE UNIQUE CLUSTERED INDEX [IX_partitioned_view] ON [dump].[partitioned_view] ([id], [tenant]) ON [dump_ps] ([tenant]);
+| CREATE INDEX [IX_partitioned_view_tenant] ON [dump].[partitioned_view] ([tenant]);
+< ok 0 -
+> exec
+| -- Each way a boundary is written.
+| CREATE PARTITION FUNCTION [dump_pf_empty] (INT) AS RANGE LEFT FOR VALUES ();
+| CREATE PARTITION FUNCTION [dump_pf_null] (DATETIME) AS RANGE LEFT FOR VALUES (NULL, '2020-01-02T03:04:05.007');
+| CREATE PARTITION FUNCTION [dump_pf_date] (DATE) AS RANGE RIGHT FOR VALUES ('2020-01-02');
+| CREATE PARTITION FUNCTION [dump_pf_offset] (DATETIMEOFFSET(7)) AS RANGE RIGHT FOR VALUES ('2020-01-02T03:04:05.1234567+08:00');
+| CREATE PARTITION FUNCTION [dump_pf_text] (NVARCHAR(20)) AS RANGE RIGHT FOR VALUES (N'a''b', N'é');
+| CREATE PARTITION FUNCTION [dump_pf_collated] (VARCHAR(20) COLLATE Latin1_General_BIN2) AS RANGE RIGHT FOR VALUES ('a');
+| CREATE PARTITION FUNCTION [dump_pf_float] (FLOAT) AS RANGE RIGHT FOR VALUES (0.1, 1e300);
+| CREATE PARTITION FUNCTION [dump_pf_money] (MONEY) AS RANGE RIGHT FOR VALUES (1234567.8912);
+| CREATE PARTITION FUNCTION [dump_pf_decimal] (DECIMAL(20, 5)) AS RANGE RIGHT FOR VALUES (-1234567.89123);
+| CREATE PARTITION FUNCTION [dump_pf_binary] (BINARY(4)) AS RANGE RIGHT FOR VALUES (0x0102);
+| CREATE PARTITION FUNCTION [dump_pf_guid] (UNIQUEIDENTIFIER) AS RANGE RIGHT FOR VALUES ('6F9619FF-8B86-D011-B42D-00C04FC964FF');
+< ok 0 -
+> exec
+| CREATE PARTITION SCHEME [dump_ps_date] AS PARTITION [dump_pf_date] ALL TO ([PRIMARY]);
+< ok 0 -
+> exec
+| CREATE TABLE [dump].[partitioned_store] ([id] INT NOT NULL, [at] DATE NOT NULL) ON [dump_ps_date] ([at]);
+| CREATE CLUSTERED COLUMNSTORE INDEX [CCI_partitioned_store] ON [dump].[partitioned_store];
+< ok 0 -
+> exec
+| CREATE TABLE [dump].[documents] ([id] INT NOT NULL PRIMARY KEY, [body] XML NULL);
+| CREATE SELECTIVE XML INDEX [SXI_documents] ON [dump].[documents] ([body])
+| WITH XMLNAMESPACES (DEFAULT 'urn:d', 'urn:a''q' AS [ns])
+| FOR (
+| 	[text] = '/a/b' AS XQUERY 'xs:string' MAXLENGTH(20) SINGLETON,
+| 	[number] = '/a/c' AS XQUERY 'xs:double',
+| 	[node] = '/a/d' AS XQUERY 'node()',
+| 	[sql] = '/a/ns:e' AS SQL NVARCHAR(30) SINGLETON,
+| 	[amount] = '/a/f' AS SQL DECIMAL(10, 2),
+| 	[plain path] = '/a/@g'
+| );
+< ok 0 -
+> exec
+| CREATE XML INDEX [SXI_documents_text] ON [dump].[documents] ([body]) USING XML INDEX [SXI_documents] FOR ([text]);
 < ok 0 -
 > exec
 | CREATE VIEW [dump].[v_parents] AS
@@ -12153,31 +13749,31 @@
 < column "definition" "NVARCHAR"
 < column "default_name" "NVARCHAR"
 < row
-: int64 98099390
+: int64 226099846
 : string
 | (N'')
 : string
 | DF_stated_email
 < row
-: int64 418100530
+: int64 546100986
 : string
 | ([fid_trans_fn].[outer_value]())
 : string
 | DF_items_v
 < row
-: int64 514100872
+: int64 642101328
 : string
 | ([fid_sb_fn].[lookup_value]())
 : string
 | DF_items_v
 < row
-: int64 610101214
+: int64 738101670
 : string
 | (sysutcdatetime())
 : string
 | DF_prices_from
 < row
-: int64 626101271
+: int64 754101727
 : string
 | (CONVERT([datetime2](3),'9999-12-31 23:59:59.999'))
 : string
@@ -12205,7 +13801,7 @@
 : string
 | ((0))
 : string
-| DF__TT_line_ite__qty__standin32
+| DF__TT_line_ite__qty__standin33
 < row
 : int64 1557580587
 : string
@@ -12231,11 +13827,11 @@
 : string
 | DF_audits_row_guid
 < row
-: int64 1989582126
+: int64 2117582582
 : string
 | ((0))
 : string
-| DF__TT_lines_73__qty__standin33
+| DF__TT_lines_7B__qty__standin34
 > query
 |
 | 	SELECT
@@ -13474,8 +15070,8 @@
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
-: int64 34099162
+| contacts
+: int64 2099048
 : int64 1
 : string
 | id
@@ -13503,8 +15099,155 @@
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
-: int64 34099162
+| contacts
+: int64 2099048
+: int64 2
+: string
+| phone
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| contacts
+: int64 2099048
+: int64 3
+: string
+| fax
+: string
+| [dump].[phone]
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| new_table
+: int64 66099276
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| new_view
+: int64 82099333
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool true
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: bool false
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| TT_distinct_ids_09A971A2
+: int64 162099618
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| TT_distinct_ids_09A971A2
+: int64 162099618
 : int64 2
 : string
 | n
@@ -13533,7 +15276,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 1
 : string
 | id
@@ -13562,7 +15305,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 2
 : string
 | single
@@ -13591,7 +15334,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 3
 : string
 | ratio
@@ -13620,7 +15363,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 4
 : string
 | email
@@ -13636,7 +15379,7 @@
 | Latin1_General_BIN
 : bool false
 : bool false
-: int64 98099390
+: int64 226099846
 : null
 : null
 : bool false
@@ -13651,7 +15394,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 5
 : string
 | rare
@@ -13680,7 +15423,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 6
 : string
 | rares
@@ -13709,7 +15452,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 7
 : string
 | body
@@ -13738,7 +15481,7 @@
 | dump
 : string
 | stated_columns
-: int64 130099504
+: int64 258099960
 : int64 1
 : string
 | id
@@ -13767,7 +15510,7 @@
 | dump
 : string
 | stated_columns
-: int64 130099504
+: int64 258099960
 : int64 2
 : string
 | n
@@ -13796,10 +15539,10 @@
 | dump
 : string
 | graph_a_people
-: int64 162099618
+: int64 290100074
 : int64 1
 : string
-| graph_id_00000000000000000000000000000034
+| graph_id_00000000000000000000000000000035
 : string
 | bigint
 : bool false
@@ -13825,10 +15568,10 @@
 | dump
 : string
 | graph_a_people
-: int64 162099618
+: int64 290100074
 : int64 2
 : string
-| $node_id_00000000000000000000000000000035
+| $node_id_00000000000000000000000000000036
 : string
 | nvarchar
 : bool false
@@ -13855,7 +15598,7 @@
 | dump
 : string
 | graph_a_people
-: int64 162099618
+: int64 290100074
 : int64 3
 : string
 | id
@@ -13884,7 +15627,7 @@
 | dump
 : string
 | graph_a_people
-: int64 162099618
+: int64 290100074
 : int64 4
 : string
 | name
@@ -13914,10 +15657,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 1
 : string
-| graph_id_00000000000000000000000000000036
+| graph_id_00000000000000000000000000000037
 : string
 | bigint
 : bool false
@@ -13943,10 +15686,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 2
 : string
-| $edge_id_00000000000000000000000000000037
+| $edge_id_00000000000000000000000000000038
 : string
 | nvarchar
 : bool false
@@ -13973,10 +15716,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 3
 : string
-| from_obj_id_00000000000000000000000000000038
+| from_obj_id_00000000000000000000000000000039
 : string
 | int
 : bool false
@@ -14002,10 +15745,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 4
 : string
-| from_id_00000000000000000000000000000039
+| from_id_00000000000000000000000000000040
 : string
 | bigint
 : bool false
@@ -14031,10 +15774,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 5
 : string
-| $from_id_00000000000000000000000000000040
+| $from_id_00000000000000000000000000000041
 : string
 | nvarchar
 : bool false
@@ -14061,10 +15804,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 6
 : string
-| to_obj_id_00000000000000000000000000000041
+| to_obj_id_00000000000000000000000000000042
 : string
 | int
 : bool false
@@ -14090,10 +15833,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 7
 : string
-| to_id_00000000000000000000000000000042
+| to_id_00000000000000000000000000000043
 : string
 | bigint
 : bool false
@@ -14119,10 +15862,10 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 8
 : string
-| $to_id_00000000000000000000000000000043
+| $to_id_00000000000000000000000000000044
 : string
 | nvarchar
 : bool false
@@ -14149,7 +15892,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 9
 : string
 | since
@@ -14178,10 +15921,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 1
 : string
-| graph_id_00000000000000000000000000000044
+| graph_id_00000000000000000000000000000045
 : string
 | bigint
 : bool false
@@ -14207,10 +15950,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 2
 : string
-| $edge_id_00000000000000000000000000000045
+| $edge_id_00000000000000000000000000000046
 : string
 | nvarchar
 : bool false
@@ -14237,10 +15980,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 3
 : string
-| from_obj_id_00000000000000000000000000000046
+| from_obj_id_00000000000000000000000000000047
 : string
 | int
 : bool false
@@ -14266,10 +16009,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 4
 : string
-| from_id_00000000000000000000000000000047
+| from_id_00000000000000000000000000000048
 : string
 | bigint
 : bool false
@@ -14295,10 +16038,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 5
 : string
-| $from_id_00000000000000000000000000000048
+| $from_id_00000000000000000000000000000049
 : string
 | nvarchar
 : bool false
@@ -14325,10 +16068,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 6
 : string
-| to_obj_id_00000000000000000000000000000049
+| to_obj_id_00000000000000000000000000000050
 : string
 | int
 : bool false
@@ -14354,10 +16097,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 7
 : string
-| to_id_00000000000000000000000000000050
+| to_id_00000000000000000000000000000051
 : string
 | bigint
 : bool false
@@ -14383,10 +16126,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 8
 : string
-| $to_id_00000000000000000000000000000051
+| $to_id_00000000000000000000000000000052
 : string
 | nvarchar
 : bool false
@@ -14413,7 +16156,7 @@
 | dump
 : string
 | quoted_view
-: int64 274100017
+: int64 402100473
 : int64 1
 : string
 | x
@@ -14941,8 +16684,269 @@
 : string
 | dump
 : string
-| v_parents
+| partitioned_keys
 : int64 1813581499
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: int64 1813581499
+: int64 2
+: string
+| at
+: string
+| datetime
+: bool false
+: null
+: null
+: int64 8
+: int64 23
+: int64 3
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: int64 1813581499
+: int64 3
+: string
+| tenant
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1861581670
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1861581670
+: int64 2
+: string
+| tenant
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1877581727
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1877581727
+: int64 2
+: string
+| at
+: string
+| date
+: bool false
+: null
+: null
+: int64 3
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: int64 1893581784
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: int64 1893581784
+: int64 2
+: string
+| body
+: string
+| xml
+: bool false
+: null
+: null
+: int64 -1
+: int64 0
+: int64 0
+: null
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| v_parents
+: int64 1941581955
 : int64 1
 : string
 | id
@@ -14971,7 +16975,7 @@
 | dump
 : string
 | v_parents
-: int64 1813581499
+: int64 1941581955
 : int64 2
 : string
 | name
@@ -15001,7 +17005,7 @@
 | dump
 : string
 | v_clauses
-: int64 1829581556
+: int64 1957582012
 : int64 1
 : string
 | parent id
@@ -15030,7 +17034,7 @@
 | dump
 : string
 | v_clauses
-: int64 1829581556
+: int64 1957582012
 : int64 2
 : string
 | as
@@ -15059,8 +17063,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 1
 : string
 | id
@@ -15088,8 +17092,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 2
 : string
 | phone
@@ -15118,8 +17122,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 3
 : string
 | qty
@@ -15134,7 +17138,7 @@
 : null
 : bool true
 : bool false
-: int64 1989582126
+: int64 2117582582
 : null
 : null
 : bool false
@@ -15147,8 +17151,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 4
 : string
 | label
@@ -15177,8 +17181,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 5
 : string
 | seq
@@ -15206,8 +17210,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 6
 : string
 | twice
@@ -15234,157 +17238,10 @@
 : null
 < row
 : string
-| dump
-: string
-| contacts
-: int64 2021582240
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| contacts
-: int64 2021582240
-: int64 2
-: string
-| phone
-: string
-| [dump].[phone]
-: bool false
-: null
-: null
-: int64 20
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| contacts
-: int64 2021582240
-: int64 3
-: string
-| fax
-: string
-| [dump].[phone]
-: bool false
-: null
-: null
-: int64 20
-: int64 0
-: int64 0
-: string
-| SQL_Latin1_General_CP1_CI_AS
-: bool true
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| new_table
-: int64 2085582468
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool false
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: null
-: bool false
-: null
-< row
-: string
-| dump
-: string
-| new_view
-: int64 2101582525
-: int64 1
-: string
-| id
-: string
-| int
-: bool false
-: null
-: null
-: int64 4
-: int64 10
-: int64 0
-: null
-: bool false
-: bool true
-: int64 0
-: null
-: null
-: bool false
-: bool false
-: bool false
-: bool false
-: bool false
-: null
-< row
-: string
 | fid_a
 : string
 | parents
-: int64 722101613
+: int64 850102069
 : int64 1
 : string
 | id
@@ -15413,7 +17270,7 @@
 | fid_b
 : string
 | children
-: int64 754101727
+: int64 882102183
 : int64 1
 : string
 | id
@@ -15442,7 +17299,7 @@
 | fid_b
 : string
 | children
-: int64 754101727
+: int64 882102183
 : int64 2
 : string
 | parent_id
@@ -15471,7 +17328,7 @@
 | fid_iv
 : string
 | orders
-: int64 530100929
+: int64 658101385
 : int64 1
 : string
 | id
@@ -15500,7 +17357,7 @@
 | fid_iv
 : string
 | orders
-: int64 530100929
+: int64 658101385
 : int64 2
 : string
 | customer_id
@@ -15529,7 +17386,7 @@
 | fid_iv
 : string
 | orders
-: int64 530100929
+: int64 658101385
 : int64 3
 : string
 | total
@@ -15558,7 +17415,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : int64 1
 : string
 | customer_id
@@ -15587,7 +17444,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : int64 2
 : string
 | order_count
@@ -15616,7 +17473,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : int64 3
 : string
 | total
@@ -15645,7 +17502,7 @@
 | fid_sb_fn
 : string
 | lookup
-: int64 434100587
+: int64 562101043
 : int64 1
 : string
 | id
@@ -15674,7 +17531,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 482100758
+: int64 610101214
 : int64 1
 : string
 | id
@@ -15703,7 +17560,7 @@
 | fid_sb_fn
 : string
 | items
-: int64 482100758
+: int64 610101214
 : int64 2
 : string
 | v
@@ -15718,7 +17575,7 @@
 : null
 : bool false
 : bool false
-: int64 514100872
+: int64 642101328
 : null
 : null
 : bool false
@@ -15732,7 +17589,7 @@
 | fid_tmp
 : string
 | prices
-: int64 578101100
+: int64 706101556
 : int64 1
 : string
 | id
@@ -15761,7 +17618,7 @@
 | fid_tmp
 : string
 | prices
-: int64 578101100
+: int64 706101556
 : int64 2
 : string
 | amount
@@ -15790,7 +17647,7 @@
 | fid_tmp
 : string
 | prices
-: int64 578101100
+: int64 706101556
 : int64 3
 : string
 | valid_from
@@ -15805,7 +17662,7 @@
 : null
 : bool false
 : bool false
-: int64 610101214
+: int64 738101670
 : null
 : null
 : bool false
@@ -15819,7 +17676,7 @@
 | fid_tmp
 : string
 | prices
-: int64 578101100
+: int64 706101556
 : int64 4
 : string
 | valid_to
@@ -15834,7 +17691,7 @@
 : null
 : bool false
 : bool false
-: int64 626101271
+: int64 754101727
 : null
 : null
 : bool false
@@ -15848,7 +17705,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 658101385
+: int64 786101841
 : int64 1
 : string
 | id
@@ -15877,7 +17734,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 658101385
+: int64 786101841
 : int64 2
 : string
 | amount
@@ -15906,7 +17763,7 @@
 | fid_tmp
 : string
 | slots
-: int64 674101442
+: int64 802101898
 : int64 1
 : string
 | id
@@ -15935,7 +17792,7 @@
 | fid_tmp
 : string
 | slots
-: int64 674101442
+: int64 802101898
 : int64 2
 : string
 | s
@@ -15964,7 +17821,7 @@
 | fid_tmp
 : string
 | slots
-: int64 674101442
+: int64 802101898
 : int64 3
 : string
 | e
@@ -15993,7 +17850,7 @@
 | fid_tmp
 : string
 | facts
-: int64 706101556
+: int64 834102012
 : int64 1
 : string
 | id
@@ -16022,7 +17879,7 @@
 | fid_tmp
 : string
 | facts
-: int64 706101556
+: int64 834102012
 : int64 2
 : string
 | v
@@ -16051,7 +17908,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 642101328
+: int64 770101784
 : int64 1
 : string
 | id
@@ -16080,7 +17937,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 642101328
+: int64 770101784
 : int64 2
 : string
 | amount
@@ -16109,7 +17966,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 642101328
+: int64 770101784
 : int64 3
 : string
 | valid_from
@@ -16138,7 +17995,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 642101328
+: int64 770101784
 : int64 4
 : string
 | valid_to
@@ -16167,7 +18024,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 386100416
+: int64 514100872
 : int64 1
 : string
 | id
@@ -16196,7 +18053,7 @@
 | fid_trans_fn
 : string
 | items
-: int64 386100416
+: int64 514100872
 : int64 2
 : string
 | v
@@ -16211,7 +18068,7 @@
 : null
 : bool false
 : bool false
-: int64 418100530
+: int64 546100986
 : null
 : null
 : bool false
@@ -16225,7 +18082,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 1
 : string
 | id
@@ -16254,7 +18111,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 2
 : string
 | name
@@ -16284,7 +18141,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 3
 : string
 | location_point
@@ -16313,7 +18170,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 4
 : string
 | geo_location
@@ -16382,7 +18239,7 @@
 : string
 | accounts
 : string
-| PK__accounts__standin52
+| PK__accounts__standin53
 : string
 | id
 : bool false
@@ -16412,7 +18269,7 @@
 : string
 | contacts
 : string
-| PK__contacts__standin53
+| PK__contacts__standin54
 : string
 | id
 : bool false
@@ -16442,7 +18299,7 @@
 : string
 | orders
 : string
-| PK__orders__standin54
+| PK__orders__standin55
 : string
 | id
 : bool false
@@ -16472,7 +18329,7 @@
 : string
 | TT_line_items_5441852A
 : string
-| PK__TT_line___standin55
+| PK__TT_line___standin56
 : string
 | id
 : bool false
@@ -16518,6 +18375,21 @@
 | contacts
 : string
 | PK_contacts
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| documents
+: string
+| PK__document__standin57
 : string
 | id
 : bool false
@@ -16592,6 +18464,51 @@
 : string
 | dump
 : string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| at
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| UQ_partitioned_keys
+: string
+| tenant
+: bool false
+: bool false
+: bool true
+: string
+| NONCLUSTERED
+: null
+< row
+: string
+| dump
+: string
 | stated
 : string
 | PK_stated
@@ -16622,24 +18539,9 @@
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
+| TT_distinct_ids_09A971A2
 : string
-| PK__TT_disti__standin56
-: string
-| id
-: bool false
-: bool true
-: bool false
-: string
-| CLUSTERED
-: null
-< row
-: string
-| dump
-: string
-| TT_lines_73BA3083
-: string
-| PK__TT_lines__standin57
+| PK__TT_disti__standin58
 : string
 | id
 : bool false
@@ -16652,9 +18554,24 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
+| TT_lines_7B5B524B
 : string
-| UQ__TT_lines__standin58
+| PK__TT_lines__standin59
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| dump
+: string
+| TT_lines_7B5B524B
+: string
+| UQ__TT_lines__standin60
 : string
 | label
 : bool false
@@ -16667,9 +18584,9 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
+| TT_lines_7B5B524B
 : string
-| UQ__TT_lines__standin58
+| UQ__TT_lines__standin60
 : string
 | qty
 : bool false
@@ -16841,7 +18758,8 @@
 | 		i.type_desc,
 | 		i.is_unique,
 | 		i.filter_definition,
-| 		xi.secondary_type_desc,
+| 		-- A secondary index on a selective one is for one of its paths.
+| 		COALESCE(xi.secondary_type_desc, '(' + xp.name COLLATE DATABASE_DEFAULT + ')') AS secondary_type_desc,
 | 		pi.name AS using_index_name,
 | 		CASE col.graph_type
 | 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
@@ -16866,6 +18784,7 @@
 | 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 | 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 | 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	LEFT JOIN sys.selective_xml_index_paths xp ON xp.object_id = xi.object_id AND xp.index_id = xi.using_xml_index_id AND xp.path_id = xi.path_id
 | 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 | 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 | 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
@@ -17216,6 +19135,48 @@
 : string
 | dump
 : string
+| documents
+: int64 1893581784
+: int64 256000
+: string
+| SXI_documents
+: string
+| XML
+: bool false
+: null
+: null
+: null
+: string
+| body
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| documents
+: int64 1893581784
+: int64 256001
+: string
+| SXI_documents_text
+: string
+| XML
+: bool false
+: null
+: string
+| (text)
+: string
+| SXI_documents
+: string
+| body
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
 | events
 : int64 1797581442
 : int64 1
@@ -17256,11 +19217,71 @@
 : string
 | dump
 : string
-| graph_a_people
-: int64 162099618
+| events
+: int64 1797581442
 : int64 2
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000059
+| IX_events_aligned
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| tenant
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| events
+: int64 1797581442
+: int64 2
+: string
+| IX_events_aligned
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| payload
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| events
+: int64 1797581442
+: int64 3
+: string
+| IX_events_primary
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| payload
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| graph_a_people
+: int64 290100074
+: int64 2
+: string
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000061
 : string
 | NONCLUSTERED
 : bool true
@@ -17277,7 +19298,7 @@
 | dump
 : string
 | graph_a_people
-: int64 162099618
+: int64 290100074
 : int64 3
 : string
 | IX_people_node
@@ -17297,7 +19318,7 @@
 | dump
 : string
 | graph_a_people
-: int64 162099618
+: int64 290100074
 : int64 3
 : string
 | IX_people_node
@@ -17317,7 +19338,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 2
 : string
 | IX_knows
@@ -17336,7 +19357,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 2
 : string
 | IX_knows
@@ -17356,7 +19377,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 2
 : string
 | IX_knows
@@ -17375,7 +19396,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 2
 : string
 | IX_knows
@@ -17395,7 +19416,7 @@
 | dump
 : string
 | graph_b_knows
-: int64 194099732
+: int64 322100188
 : int64 2
 : string
 | IX_knows
@@ -17415,10 +19436,10 @@
 | dump
 : string
 | graph_c_likes
-: int64 242099903
+: int64 370100359
 : int64 2
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000060
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000062
 : string
 | NONCLUSTERED
 : bool true
@@ -17434,8 +19455,148 @@
 : string
 | dump
 : string
+| partitioned_keys
+: int64 1813581499
+: int64 3
+: string
+| IX_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| tenant
+: int64 0
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: int64 1813581499
+: int64 3
+: string
+| IX_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1877581727
+: int64 1
+: string
+| CCI_partitioned_store
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_store
+: int64 1877581727
+: int64 1
+: string
+| CCI_partitioned_store
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: null
+: null
+: null
+: string
+| at
+: int64 0
+: bool true
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1861581670
+: int64 1
+: string
+| IX_partitioned_view
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1861581670
+: int64 1
+: string
+| IX_partitioned_view
+: string
+| CLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| tenant
+: int64 2
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
+| partitioned_view
+: int64 1861581670
+: int64 2
+: string
+| IX_partitioned_view_tenant
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| tenant
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| dump
+: string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 2
 : string
 | IX_stated_options
@@ -17456,7 +19617,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 2
 : string
 | IX_stated_options
@@ -17477,7 +19638,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 3
 : string
 | IX_stated_disabled
@@ -17497,7 +19658,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 256000
 : string
 | XML_stated
@@ -17517,7 +19678,7 @@
 | dump
 : string
 | stated
-: int64 66099276
+: int64 194099732
 : int64 256001
 : string
 | XML_stated_path
@@ -17539,7 +19700,7 @@
 | dump
 : string
 | stated_columns
-: int64 130099504
+: int64 258099960
 : int64 2
 : string
 | IX_stated_columns_n
@@ -17559,7 +19720,7 @@
 | dump
 : string
 | stated_columns
-: int64 130099504
+: int64 258099960
 : int64 3
 : string
 | NCCI_stated_columns
@@ -17578,8 +19739,8 @@
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
-: int64 34099162
+| TT_distinct_ids_09A971A2
+: int64 162099618
 : int64 2
 : string
 | ix_n
@@ -17598,8 +19759,8 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
-: int64 1941581955
+| TT_lines_7B5B524B
+: int64 2069582411
 : int64 2
 : string
 | IX_lines_phone
@@ -17619,7 +19780,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : int64 1
 : string
 | UX_customer_totals
@@ -17639,7 +19800,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : int64 2
 : string
 | IX_customer_totals_count
@@ -17659,7 +19820,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : int64 2
 : string
 | IX_customer_totals_count
@@ -17679,7 +19840,7 @@
 | fid_tmp
 : string
 | facts
-: int64 706101556
+: int64 834102012
 : int64 1
 : string
 | CCI_facts
@@ -17699,7 +19860,7 @@
 | fid_tmp
 : string
 | facts
-: int64 706101556
+: int64 834102012
 : int64 1
 : string
 | CCI_facts
@@ -17719,7 +19880,7 @@
 | fid_tmp
 : string
 | prices
-: int64 578101100
+: int64 706101556
 : int64 2
 : string
 | IX_prices_amount
@@ -17739,7 +19900,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 642101328
+: int64 770101784
 : int64 1
 : string
 | ix_prices
@@ -17759,7 +19920,7 @@
 | fid_tmp_hist
 : string
 | prices
-: int64 642101328
+: int64 770101784
 : int64 1
 : string
 | ix_prices
@@ -17779,7 +19940,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 384000
 : string
 | idx_location_point
@@ -17799,7 +19960,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 384001
 : string
 | idx_geo_location
@@ -17855,7 +20016,7 @@
 < column "" "NVARCHAR"
 < column "" "INT"
 < row
-: int64 802101898
+: int64 930102354
 : int64 384000
 : float64 -180
 : float64 -90
@@ -17871,7 +20032,7 @@
 | LOW
 : int64 32
 < row
-: int64 802101898
+: int64 930102354
 : int64 384001
 : float64 0
 : float64 0
@@ -17936,7 +20097,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 384001
 : string
 | idx_geo_location
@@ -17959,7 +20120,7 @@
 | geo
 : string
 | locations
-: int64 802101898
+: int64 930102354
 : int64 384000
 : string
 | idx_location_point
@@ -18036,7 +20197,7 @@
 : string
 | accounts
 : string
-| PK__accounts__standin52
+| PK__accounts__standin53
 : string
 | NONE
 : string
@@ -18069,7 +20230,7 @@
 : string
 | contacts
 : string
-| PK__contacts__standin53
+| PK__contacts__standin54
 : string
 | NONE
 : string
@@ -18124,7 +20285,7 @@
 : string
 | orders
 : string
-| PK__orders__standin54
+| PK__orders__standin55
 : string
 | NONE
 : string
@@ -18254,9 +20415,42 @@
 : string
 | dump
 : string
+| documents
+: string
+| PK__document__standin57
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
 | events
 : string
 | IX_events_id
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| events
+: string
+| IX_events_aligned
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| events
+: string
+| IX_events_primary
 : string
 | NONE
 : string
@@ -18278,7 +20472,7 @@
 : string
 | graph_a_people
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000059
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000061
 : string
 | NONE
 : string
@@ -18344,7 +20538,7 @@
 : string
 | graph_c_likes
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000060
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000062
 : string
 | NONE
 : string
@@ -18378,6 +20572,72 @@
 | parents
 : string
 | UQ_parents_name
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| PK_partitioned_keys
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| UQ_partitioned_keys
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| IX_partitioned_keys
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_store
+: string
+| CCI_partitioned_store
+: string
+| COLUMNSTORE
+: string
+| COLUMNSTORE
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view_tenant
 : string
 | NONE
 : string
@@ -18601,6 +20861,24 @@
 : string
 | dump
 : string
+| contacts
+: string
+| PK_contacts
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
 | stated
 : string
 | PK_stated
@@ -18765,7 +21043,7 @@
 : string
 | graph_a_people
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000059
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000061
 : string
 | NONCLUSTERED
 : bool false
@@ -18837,7 +21115,7 @@
 : string
 | graph_c_likes
 : string
-| GRAPH_UNIQUE_INDEX_00000000000000000000000000000060
+| GRAPH_UNIQUE_INDEX_00000000000000000000000000000062
 : string
 | NONCLUSTERED
 : bool false
@@ -19085,65 +21363,11 @@
 : null
 < row
 : string
-| geo
-: string
-| locations
-: string
-| PK_locations
-: string
-| CLUSTERED
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| geo
-: string
-| locations
-: string
-| idx_location_point
-: string
-| SPATIAL
-: bool false
-: int64 90
-: bool true
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
-| geo
-: string
-| locations
-: string
-| idx_geo_location
-: string
-| SPATIAL
-: bool false
-: int64 0
-: bool false
-: bool false
-: bool false
-: bool true
-: bool true
-: bool false
-: null
-< row
-: string
 | app
 : string
 | accounts
 : string
-| PK__accounts__standin52
+| PK__accounts__standin53
 : string
 | CLUSTERED
 : bool false
@@ -19211,11 +21435,65 @@
 : null
 < row
 : string
+| geo
+: string
+| locations
+: string
+| PK_locations
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| geo
+: string
+| locations
+: string
+| idx_location_point
+: string
+| SPATIAL
+: bool false
+: int64 90
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| geo
+: string
+| locations
+: string
+| idx_geo_location
+: string
+| SPATIAL
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
 | app
 : string
 | orders
 : string
-| PK__orders__standin54
+| PK__orders__standin55
 : string
 | CLUSTERED
 : bool false
@@ -19323,7 +21601,7 @@
 : string
 | contacts
 : string
-| PK__contacts__standin53
+| PK__contacts__standin54
 : string
 | CLUSTERED
 : bool false
@@ -19501,9 +21779,45 @@
 : string
 | dump
 : string
-| contacts
+| events
 : string
-| PK_contacts
+| IX_events_aligned
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| events
+: string
+| IX_events_primary
+: string
+| NONCLUSTERED
+: bool false
+: int64 80
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| PK_partitioned_keys
 : string
 | CLUSTERED
 : bool false
@@ -19519,9 +21833,153 @@
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
+| partitioned_keys
 : string
-| PK__TT_disti__standin56
+| UQ_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| IX_partitioned_keys
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_view
+: string
+| IX_partitioned_view_tenant
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| partitioned_store
+: string
+| CCI_partitioned_store
+: string
+| CLUSTERED COLUMNSTORE
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool false
+: bool false
+: bool false
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| PK__document__standin57
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: string
+| XML
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents_text
+: string
+| XML
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| dump
+: string
+| TT_distinct_ids_09A971A2
+: string
+| PK__TT_disti__standin58
 : string
 | CLUSTERED
 : bool false
@@ -19537,7 +21995,7 @@
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
+| TT_distinct_ids_09A971A2
 : string
 | ix_n
 : string
@@ -19575,7 +22033,7 @@
 : string
 | TT_line_items_5441852A
 : string
-| PK__TT_line___standin55
+| PK__TT_line___standin56
 : string
 | NONCLUSTERED
 : bool false
@@ -19591,9 +22049,9 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
+| TT_lines_7B5B524B
 : string
-| PK__TT_lines__standin57
+| PK__TT_lines__standin59
 : string
 | CLUSTERED
 : bool false
@@ -19609,7 +22067,7 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
+| TT_lines_7B5B524B
 : string
 | IX_lines_phone
 : string
@@ -19627,9 +22085,9 @@
 : string
 | dump
 : string
-| TT_lines_73BA3083
+| TT_lines_7B5B524B
 : string
-| UQ__TT_lines__standin58
+| UQ__TT_lines__standin60
 : string
 | NONCLUSTERED
 : bool false
@@ -19641,6 +22099,542 @@
 : bool true
 : bool false
 : null
+> query
+|
+| 		SELECT s.name, o.name, i.name, x.is_path, x.text, x.type_name, x.max_length, x.precision, x.scale, x.is_singleton
+| 		FROM (
+| 			SELECT object_id, index_id, 0 AS is_path, CASE WHEN is_default_uri = 1 THEN 0 ELSE 1 END AS position, prefix AS name,
+| 				CASE WHEN is_default_uri = 1 THEN 'DEFAULT ' ELSE '' END + '''' + REPLACE(uri COLLATE DATABASE_DEFAULT, '''', '''''') + '''' + ISNULL(' AS ' + QUOTENAME(prefix), '') AS text,
+| 				NULL AS type_name, NULL AS max_length, NULL AS precision, NULL AS scale, 0 AS is_singleton
+| 			FROM sys.selective_xml_index_namespaces
+| 			UNION ALL
+| 			SELECT p.object_id, p.index_id, 1, p.path_id, p.name,
+| 				QUOTENAME(p.name) + ' = ''' + REPLACE(p.path COLLATE DATABASE_DEFAULT, '''', '''''') + '''' + CASE
+| 					WHEN p.path_type_desc = 'SQL' THEN ' AS SQL '
+| 					WHEN p.is_node = 1 THEN ' AS XQUERY ''node()'''
+| 					WHEN p.is_singleton = 1 OR q.type <> '' OR q.length <> '' THEN ' AS XQUERY' + q.type + q.length
+| 					ELSE ''
+| 				END,
+| 				t.name, p.max_length, p.precision, p.scale, p.is_singleton
+| 			FROM sys.selective_xml_index_paths p
+| 			LEFT JOIN sys.types t ON t.user_type_id = p.user_type_id
+| 			CROSS APPLY (SELECT
+| 				CASE WHEN p.is_xquery_type_inferred = 0 THEN ISNULL(' ''' + p.xquery_type_description COLLATE DATABASE_DEFAULT + '''', '') ELSE '' END AS type,
+| 				CASE WHEN p.is_xquery_max_length_inferred = 0 AND p.xquery_max_length > 0 THEN ' MAXLENGTH(' + CONVERT(nvarchar(10), p.xquery_max_length) + ')' ELSE '' END AS length
+| 			) q
+| 		) x
+| 		INNER JOIN sys.indexes i ON i.object_id = x.object_id AND i.index_id = x.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'app',N'dbo',N'dump',N'fid_a',N'fid_b',N'fid_iv',N'fid_sb_fn',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'geo')
+| 		ORDER BY s.name, o.name, i.index_id, x.is_path, x.position, x.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_path" "INT"
+< column "text" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_singleton" "INT"
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 0
+: string
+| DEFAULT 'urn:d'
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 0
+: string
+| 'urn:a''q' AS [ns]
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [text] = '/a/b' AS XQUERY 'xs:string' MAXLENGTH(20)
+: null
+: null
+: null
+: null
+: int64 1
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [number] = '/a/c' AS XQUERY 'xs:double'
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [node] = '/a/d' AS XQUERY 'node()'
+: null
+: null
+: null
+: null
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [sql] = '/a/ns:e' AS SQL 
+: string
+| nvarchar
+: int64 60
+: int64 0
+: int64 0
+: int64 1
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [amount] = '/a/f' AS SQL 
+: string
+| decimal
+: int64 9
+: int64 10
+: int64 2
+: int64 0
+< row
+: string
+| dump
+: string
+| documents
+: string
+| SXI_documents
+: int64 1
+: string
+| [plain path] = '/a/@g'
+: null
+: null
+: null
+: null
+: int64 0
+> query
+|
+| 		SELECT f.name, f.boundary_value_on_right, t.name, p.max_length, p.precision, p.scale, p.collation_name,
+| 			CASE
+| 				WHEN v.boundary_id IS NULL THEN NULL
+| 				WHEN v.value IS NULL THEN 'NULL'
+| 				WHEN b.type IN ('binary', 'varbinary') THEN CONVERT(nvarchar(max), CONVERT(varbinary(8000), v.value), 1)
+| 				WHEN b.type IN ('float', 'real') THEN CONVERT(nvarchar(max), v.value, 3)
+| 				WHEN b.type IN ('money', 'smallmoney') THEN CONVERT(nvarchar(max), v.value, 2)
+| 				WHEN b.type IN ('bigint', 'int', 'smallint', 'tinyint', 'bit', 'decimal', 'numeric') THEN CONVERT(nvarchar(max), v.value)
+| 				ELSE 'N''' + REPLACE(CONVERT(nvarchar(max), v.value, 126), '''', '''''') + ''''
+| 			END
+| 		FROM sys.partition_functions f
+| 		INNER JOIN sys.partition_parameters p ON p.function_id = f.function_id
+| 		INNER JOIN sys.types t ON t.user_type_id = p.user_type_id
+| 		LEFT JOIN sys.partition_range_values v ON v.function_id = f.function_id
+| 		OUTER APPLY (SELECT CONVERT(nvarchar(128), SQL_VARIANT_PROPERTY(v.value, 'BaseType')) AS type) b
+| 		WHERE f.is_system = 0
+| 		ORDER BY f.name, v.boundary_id
+< result
+< column "name" "NVARCHAR"
+< column "boundary_value_on_right" "BIT"
+< column "name" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dump_pf
+: bool true
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: null
+: string
+| 100
+< row
+: string
+| dump_pf
+: bool true
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: null
+: string
+| 200
+< row
+: string
+| dump_pf_binary
+: bool true
+: string
+| binary
+: int64 4
+: int64 0
+: int64 0
+: null
+: string
+| 0x01020000
+< row
+: string
+| dump_pf_collated
+: bool true
+: string
+| varchar
+: int64 20
+: int64 0
+: int64 0
+: string
+| Latin1_General_BIN2
+: string
+| N'a'
+< row
+: string
+| dump_pf_date
+: bool true
+: string
+| date
+: int64 3
+: int64 10
+: int64 0
+: null
+: string
+| N'2020-01-02'
+< row
+: string
+| dump_pf_decimal
+: bool true
+: string
+| decimal
+: int64 13
+: int64 20
+: int64 5
+: null
+: string
+| -1234567.89123
+< row
+: string
+| dump_pf_empty
+: bool false
+: string
+| int
+: int64 4
+: int64 10
+: int64 0
+: null
+: null
+< row
+: string
+| dump_pf_float
+: bool true
+: string
+| float
+: int64 8
+: int64 53
+: int64 0
+: null
+: string
+| 1.0000000000000001e-001
+< row
+: string
+| dump_pf_float
+: bool true
+: string
+| float
+: int64 8
+: int64 53
+: int64 0
+: null
+: string
+| 1.0000000000000001e+300
+< row
+: string
+| dump_pf_guid
+: bool true
+: string
+| uniqueidentifier
+: int64 16
+: int64 0
+: int64 0
+: null
+: string
+| N'6F9619FF-8B86-D011-B42D-00C04FC964FF'
+< row
+: string
+| dump_pf_money
+: bool true
+: string
+| money
+: int64 8
+: int64 19
+: int64 4
+: null
+: string
+| 1234567.8912
+< row
+: string
+| dump_pf_null
+: bool false
+: string
+| datetime
+: int64 8
+: int64 23
+: int64 3
+: null
+: string
+| NULL
+< row
+: string
+| dump_pf_null
+: bool false
+: string
+| datetime
+: int64 8
+: int64 23
+: int64 3
+: null
+: string
+| N'2020-01-02T03:04:05.007'
+< row
+: string
+| dump_pf_offset
+: bool true
+: string
+| datetimeoffset
+: int64 10
+: int64 34
+: int64 7
+: null
+: string
+| N'2020-01-02T03:04:05.1234567+08:00'
+< row
+: string
+| dump_pf_text
+: bool true
+: string
+| nvarchar
+: int64 40
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: string
+| N'a''b'
+< row
+: string
+| dump_pf_text
+: bool true
+: string
+| nvarchar
+: int64 40
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: string
+| N'é'
+> query
+|
+| 		SELECT s.name, f.name
+| 		FROM sys.partition_schemes s
+| 		INNER JOIN sys.partition_functions f ON f.function_id = s.function_id
+| 		WHERE s.is_system = 0
+| 		ORDER BY s.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dump_ps
+: string
+| dump_pf
+< row
+: string
+| dump_ps_date
+: string
+| dump_pf_date
+> query
+|
+| 		SELECT s.name, o.name, CONVERT(bit, CASE WHEN o.type = 'V' THEN 1 ELSE 0 END), i.index_id, ISNULL(i.name, ''), ps.name, c.name
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		LEFT JOIN sys.partition_schemes ps ON ps.data_space_id = i.data_space_id
+| 		LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.partition_ordinal = 1
+| 		LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 		-- Heaps and rowstore and columnstore indexes: no other index states it.
+| 		WHERE s.name IN (N'app',N'dbo',N'dump',N'fid_a',N'fid_b',N'fid_iv',N'fid_sb_fn',N'fid_tmp',N'fid_tmp_hist',N'fid_trans_fn',N'geo') AND o.type IN ('U', 'V') AND i.type IN (0, 1, 2, 5, 6)
+| 			AND EXISTS (SELECT 1 FROM sys.indexes pi INNER JOIN sys.partition_schemes pps ON pps.data_space_id = pi.data_space_id WHERE pi.object_id = i.object_id)
+| 		ORDER BY s.name, o.name, i.index_id
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "BIT"
+< column "index_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< row
+: string
+| dump
+: string
+| events
+: bool false
+: int64 1
+: string
+| IX_events_id
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| events
+: bool false
+: int64 2
+: string
+| IX_events_aligned
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| events
+: bool false
+: int64 3
+: string
+| IX_events_primary
+: null
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: bool false
+: int64 1
+: string
+| PK_partitioned_keys
+: null
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: bool false
+: int64 2
+: string
+| UQ_partitioned_keys
+: null
+: null
+< row
+: string
+| dump
+: string
+| partitioned_keys
+: bool false
+: int64 3
+: string
+| IX_partitioned_keys
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| partitioned_store
+: bool false
+: int64 1
+: string
+| CCI_partitioned_store
+: string
+| dump_ps_date
+: string
+| at
+< row
+: string
+| dump
+: string
+| partitioned_view
+: bool true
+: int64 1
+: string
+| IX_partitioned_view
+: string
+| dump_ps
+: string
+| tenant
+< row
+: string
+| dump
+: string
+| partitioned_view
+: bool true
+: int64 2
+: string
+| IX_partitioned_view_tenant
+: string
+| dump_ps
+: string
+| tenant
 > query
 |
 | 	SELECT 
@@ -19673,113 +22667,125 @@
 < column "schema_name" "NVARCHAR"
 < column "table_name" "NVARCHAR"
 < row
-: int64 34099162
+: int64 2099048
 : string
 | dump
 : string
-| TT_distinct_ids_02084FDA
+| contacts
 < row
 : int64 66099276
 : string
 | dump
 : string
-| stated
-< row
-: int64 130099504
-: string
-| dump
-: string
-| stated_columns
+| new_table
 < row
 : int64 162099618
 : string
 | dump
 : string
-| graph_a_people
+| TT_distinct_ids_09A971A2
 < row
 : int64 194099732
 : string
 | dump
 : string
+| stated
+< row
+: int64 258099960
+: string
+| dump
+: string
+| stated_columns
+< row
+: int64 290100074
+: string
+| dump
+: string
+| graph_a_people
+< row
+: int64 322100188
+: string
+| dump
+: string
 | graph_b_knows
 < row
-: int64 242099903
+: int64 370100359
 : string
 | dump
 : string
 | graph_c_likes
 < row
-: int64 386100416
+: int64 514100872
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 434100587
+: int64 562101043
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 482100758
+: int64 610101214
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 530100929
+: int64 658101385
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 578101100
+: int64 706101556
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 642101328
+: int64 770101784
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 674101442
+: int64 802101898
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 706101556
+: int64 834102012
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 722101613
+: int64 850102069
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 754101727
+: int64 882102183
 : string
 | fid_b
 : string
 | children
-< row
-: int64 802101898
-: string
-| geo
-: string
-| locations
 < row
 : int64 901578250
 : string
 | app
 : string
 | accounts
+< row
+: int64 930102354
+: string
+| geo
+: string
+| locations
 < row
 : int64 1029578706
 : string
@@ -19853,23 +22859,29 @@
 : string
 | events
 < row
-: int64 1941581955
+: int64 1813581499
 : string
 | dump
 : string
-| TT_lines_73BA3083
+| partitioned_keys
 < row
-: int64 2021582240
+: int64 1877581727
 : string
 | dump
 : string
-| contacts
+| partitioned_store
 < row
-: int64 2085582468
+: int64 1893581784
 : string
 | dump
 : string
-| new_table
+| documents
+< row
+: int64 2069582411
+: string
+| dump
+: string
+| TT_lines_7B5B524B
 > query
 |
 | 	SELECT
@@ -19923,7 +22935,7 @@
 < row
 : int64 1413580074
 : string
-| CK__TT_line_ite__qty__standin61
+| CK__TT_line_ite__qty__standin63
 : int64 1461580245
 : string
 | ([qty]>=(0))
@@ -19971,10 +22983,10 @@
 : bool true
 : bool false
 < row
-: int64 1941581955
+: int64 2069582411
 : string
-| CK__TT_lines_73__qty__standin62
-: int64 2005582183
+| CK__TT_lines_7B__qty__standin64
+: int64 2133582639
 : string
 | ([qty]>=(0))
 : bool false
@@ -20127,7 +23139,7 @@
 | fid_b
 : string
 | children
-: int64 786101841
+: int64 914102297
 : string
 | FK_children_parents
 : string
@@ -20166,107 +23178,119 @@
 : string
 | trace_xe_event_map
 < row
+: int64 2099048
+: string
+| dump
+: string
+| contacts
+< row
 : int64 66099276
 : string
 | dump
 : string
-| stated
-< row
-: int64 130099504
-: string
-| dump
-: string
-| stated_columns
-< row
-: int64 162099618
-: string
-| dump
-: string
-| graph_a_people
+| new_table
 < row
 : int64 194099732
 : string
 | dump
 : string
+| stated
+< row
+: int64 258099960
+: string
+| dump
+: string
+| stated_columns
+< row
+: int64 290100074
+: string
+| dump
+: string
+| graph_a_people
+< row
+: int64 322100188
+: string
+| dump
+: string
 | graph_b_knows
 < row
-: int64 242099903
+: int64 370100359
 : string
 | dump
 : string
 | graph_c_likes
 < row
-: int64 386100416
+: int64 514100872
 : string
 | fid_trans_fn
 : string
 | items
 < row
-: int64 434100587
+: int64 562101043
 : string
 | fid_sb_fn
 : string
 | lookup
 < row
-: int64 482100758
+: int64 610101214
 : string
 | fid_sb_fn
 : string
 | items
 < row
-: int64 530100929
+: int64 658101385
 : string
 | fid_iv
 : string
 | orders
 < row
-: int64 578101100
+: int64 706101556
 : string
 | fid_tmp
 : string
 | prices
 < row
-: int64 642101328
+: int64 770101784
 : string
 | fid_tmp_hist
 : string
 | prices
 < row
-: int64 674101442
+: int64 802101898
 : string
 | fid_tmp
 : string
 | slots
 < row
-: int64 706101556
+: int64 834102012
 : string
 | fid_tmp
 : string
 | facts
 < row
-: int64 722101613
+: int64 850102069
 : string
 | fid_a
 : string
 | parents
 < row
-: int64 754101727
+: int64 882102183
 : string
 | fid_b
 : string
 | children
-< row
-: int64 802101898
-: string
-| geo
-: string
-| locations
 < row
 : int64 901578250
 : string
 | app
 : string
 | accounts
+< row
+: int64 930102354
+: string
+| geo
+: string
+| locations
 < row
 : int64 1029578706
 : string
@@ -20334,17 +23358,23 @@
 : string
 | events
 < row
-: int64 2021582240
+: int64 1813581499
 : string
 | dump
 : string
-| contacts
+| partitioned_keys
 < row
-: int64 2085582468
+: int64 1877581727
 : string
 | dump
 : string
-| new_table
+| partitioned_store
+< row
+: int64 1893581784
+: string
+| dump
+: string
+| documents
 > query
 |
 | 		SELECT major_id, value
@@ -20394,23 +23424,23 @@
 : string
 | owned by a parent
 < row
-: int64 1813581499
+: int64 1941581955
 : string
 | view note
 < row
-: int64 1845581613
+: int64 1973582069
 : string
 | function note
 < row
-: int64 1861581670
+: int64 1989582126
 : string
 | procedure note
 < row
-: int64 1877581727
+: int64 2005582183
 : string
 | insert hook
 < row
-: int64 1893581784
+: int64 2021582240
 : string
 | sequence note
 > query
@@ -20425,56 +23455,62 @@
 < column "object_id" "INT"
 < column "total_rows" "BIGINT"
 < row
+: int64 2099048
+: int64 0
+< row
 : int64 66099276
-: int64 0
-< row
-: int64 130099504
-: int64 0
-< row
-: int64 162099618
 : int64 0
 < row
 : int64 194099732
 : int64 0
 < row
-: int64 242099903
+: int64 258099960
 : int64 0
 < row
-: int64 386100416
+: int64 290100074
 : int64 0
 < row
-: int64 434100587
+: int64 322100188
 : int64 0
 < row
-: int64 482100758
+: int64 370100359
 : int64 0
 < row
-: int64 530100929
+: int64 514100872
 : int64 0
 < row
-: int64 578101100
+: int64 562101043
 : int64 0
 < row
-: int64 642101328
+: int64 610101214
 : int64 0
 < row
-: int64 674101442
+: int64 658101385
 : int64 0
 < row
 : int64 706101556
 : int64 0
 < row
-: int64 722101613
-: int64 2
-< row
-: int64 754101727
-: int64 2
+: int64 770101784
+: int64 0
 < row
 : int64 802101898
 : int64 0
 < row
+: int64 834102012
+: int64 0
+< row
+: int64 850102069
+: int64 2
+< row
+: int64 882102183
+: int64 2
+< row
 : int64 901578250
 : int64 3
+< row
+: int64 930102354
+: int64 0
 < row
 : int64 1029578706
 : int64 3
@@ -20509,10 +23545,13 @@
 : int64 1797581442
 : int64 0
 < row
-: int64 2021582240
+: int64 1813581499
 : int64 0
 < row
-: int64 2085582468
+: int64 1877581727
+: int64 0
+< row
+: int64 1893581784
 : int64 0
 > query
 |
@@ -20536,7 +23575,7 @@
 < column "history_retention_period" "INT"
 < column "history_retention_period_unit_desc" "NVARCHAR"
 < row
-: int64 578101100
+: int64 706101556
 : string
 | valid_from
 : string
@@ -20550,7 +23589,7 @@
 : string
 | MONTH
 < row
-: int64 674101442
+: int64 802101898
 : string
 | s
 : string
@@ -20594,7 +23633,7 @@
 < column "delete_referential_action_desc" "NVARCHAR"
 < column "" "NVARCHAR"
 < row
-: int64 194099732
+: int64 322100188
 : string
 | [EC_knows]
 : bool false
@@ -20604,7 +23643,7 @@
 : string
 | [dump].[graph_a_people] TO [dump].[graph_a_people]
 < row
-: int64 242099903
+: int64 370100359
 : string
 | [EC_likes]
 : bool true
@@ -20730,11 +23769,21 @@
 : string
 |
 < row
-: int64 2021582240
+: int64 2099048
 : string
 | dump
 : string
 | contacts
+: string
+| TABLE
+: string
+|
+< row
+: int64 1893581784
+: string
+| dump
+: string
+| documents
 : string
 | TABLE
 : string
@@ -20750,7 +23799,7 @@
 : string
 |
 < row
-: int64 162099618
+: int64 290100074
 : string
 | dump
 : string
@@ -20760,7 +23809,7 @@
 : string
 | AS NODE
 < row
-: int64 194099732
+: int64 322100188
 : string
 | dump
 : string
@@ -20770,7 +23819,7 @@
 : string
 | AS EDGE
 < row
-: int64 242099903
+: int64 370100359
 : string
 | dump
 : string
@@ -20780,7 +23829,7 @@
 : string
 | AS EDGE
 < row
-: int64 2085582468
+: int64 66099276
 : string
 | dump
 : string
@@ -20800,7 +23849,27 @@
 : string
 |
 < row
-: int64 66099276
+: int64 1813581499
+: string
+| dump
+: string
+| partitioned_keys
+: string
+| TABLE
+: string
+|
+< row
+: int64 1877581727
+: string
+| dump
+: string
+| partitioned_store
+: string
+| TABLE
+: string
+|
+< row
+: int64 194099732
 : string
 | dump
 : string
@@ -20810,7 +23879,7 @@
 : string
 |
 < row
-: int64 130099504
+: int64 258099960
 : string
 | dump
 : string
@@ -20820,7 +23889,7 @@
 : string
 |
 < row
-: int64 722101613
+: int64 850102069
 : string
 | fid_a
 : string
@@ -20830,7 +23899,7 @@
 : string
 |
 < row
-: int64 754101727
+: int64 882102183
 : string
 | fid_b
 : string
@@ -20840,7 +23909,7 @@
 : string
 |
 < row
-: int64 530100929
+: int64 658101385
 : string
 | fid_iv
 : string
@@ -20850,7 +23919,7 @@
 : string
 |
 < row
-: int64 482100758
+: int64 610101214
 : string
 | fid_sb_fn
 : string
@@ -20860,7 +23929,7 @@
 : string
 |
 < row
-: int64 434100587
+: int64 562101043
 : string
 | fid_sb_fn
 : string
@@ -20870,7 +23939,7 @@
 : string
 |
 < row
-: int64 706101556
+: int64 834102012
 : string
 | fid_tmp
 : string
@@ -20880,7 +23949,7 @@
 : string
 |
 < row
-: int64 578101100
+: int64 706101556
 : string
 | fid_tmp
 : string
@@ -20890,7 +23959,7 @@
 : string
 |
 < row
-: int64 674101442
+: int64 802101898
 : string
 | fid_tmp
 : string
@@ -20900,7 +23969,7 @@
 : string
 |
 < row
-: int64 642101328
+: int64 770101784
 : string
 | fid_tmp_hist
 : string
@@ -20910,7 +23979,7 @@
 : string
 |
 < row
-: int64 386100416
+: int64 514100872
 : string
 | fid_trans_fn
 : string
@@ -20920,7 +23989,7 @@
 : string
 |
 < row
-: int64 802101898
+: int64 930102354
 : string
 | geo
 : string
@@ -21009,7 +24078,7 @@
 : int64 0
 : bool false
 : string
-| TT_distinct_ids_02084FDA
+| TT_distinct_ids_09A971A2
 < row
 : string
 | dump
@@ -21023,7 +24092,7 @@
 : int64 0
 : bool false
 : string
-| TT_lines_73BA3083
+| TT_lines_7B5B524B
 < row
 : string
 | dump
@@ -21075,7 +24144,7 @@
 < column "object_id" "INT"
 < column "comment" "NVARCHAR"
 < row
-: int64 1813581499
+: int64 1941581955
 : string
 | view note
 > query
@@ -21122,7 +24191,7 @@
 | dump
 : string
 | new_view
-: int64 2101582525
+: int64 82099333
 : string
 | CREATE VIEW [dump].[old_view] AS SELECT [id] FROM [dump].[parents]
 : bool false
@@ -21134,8 +24203,21 @@
 : string
 | dump
 : string
+| partitioned_view
+: int64 1861581670
+: string
+| CREATE VIEW [dump].[partitioned_view] WITH SCHEMABINDING AS SELECT [id], [tenant] FROM [dump].[partitioned_keys];
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+< row
+: string
+| dump
+: string
 | quoted_view
-: int64 274100017
+: int64 402100473
 : string
 | CREATE VIEW [dump].[quoted_view] AS SELECT "a b" AS [x];
 : bool false
@@ -21148,7 +24230,7 @@
 | dump
 : string
 | v_clauses
-: int64 1829581556
+: int64 1957582012
 : string
 | CREATE VIEW [dump].[v_clauses] ([parent id], [as]) WITH SCHEMABINDING, VIEW_METADATA AS
 | -- only the named
@@ -21163,7 +24245,7 @@
 | dump
 : string
 | v_parents
-: int64 1813581499
+: int64 1941581955
 : string
 | CREATE VIEW [dump].[v_parents] AS
 | 	SELECT [id], [name] FROM [dump].[parents];
@@ -21177,7 +24259,7 @@
 | fid_iv
 : string
 | customer_totals
-: int64 562101043
+: int64 690101499
 : string
 | CREATE VIEW [fid_iv].[customer_totals] WITH SCHEMABINDING AS
 | SELECT [customer_id], COUNT_BIG(*) AS [order_count], SUM([total]) AS [total]
@@ -21193,7 +24275,7 @@
 | fid_tmp
 : string
 | prices_all
-: int64 658101385
+: int64 786101841
 : string
 | CREATE VIEW [fid_tmp].[prices_all] AS SELECT [id], [amount] FROM [fid_tmp].[prices] FOR SYSTEM_TIME ALL;
 : bool false
@@ -21622,7 +24704,7 @@
 : string
 | kept while disabled
 < row
-: int64 1877581727
+: int64 2005582183
 : string
 | insert hook
 > query
@@ -21672,7 +24754,7 @@
 < column "uses_quoted_identifier" "BIT"
 < column "firing_order" "NVARCHAR"
 < row
-: int64 18099105
+: int64 146099561
 : string
 | new view trigger
 : string
@@ -21692,7 +24774,7 @@
 : bool true
 : null
 < row
-: int64 2099048
+: int64 130099504
 : string
 | new_trigger
 : string
@@ -21712,7 +24794,7 @@
 : bool true
 : null
 < row
-: int64 322100188
+: int64 450100644
 : string
 | quoted_trigger
 : string
@@ -21733,7 +24815,7 @@
 : string
 | FIRST UPDATE
 < row
-: int64 338100245
+: int64 466100701
 : string
 | stated_last
 : string
@@ -21823,7 +24905,7 @@
 : bool true
 : null
 < row
-: int64 1877581727
+: int64 2005582183
 : string
 | trg_parents
 : string
@@ -21846,7 +24928,7 @@
 : bool true
 : null
 < row
-: int64 1925581898
+: int64 2053582354
 : string
 | trg_parents_off
 : string
@@ -23873,7 +26955,7 @@
 : float64 1
 < row
 : string
-|                  |--Clustered Index Scan(OBJECT:([pt_source].[app].[orders].[PK__orders__standin54] AS [o]))
+|                  |--Clustered Index Scan(OBJECT:([pt_source].[app].[orders].[PK__orders__standin55] AS [o]))
 : int64 1
 : int64 6
 : int64 4
@@ -23882,7 +26964,7 @@
 : string
 | Clustered Index Scan
 : string
-| OBJECT:([pt_source].[app].[orders].[PK__orders__standin54] AS [o])
+| OBJECT:([pt_source].[app].[orders].[PK__orders__standin55] AS [o])
 : string
 | [o].[account_id]
 : float64 3
@@ -24375,7 +27457,7 @@
 < column "Microsoft SQL Server 2005 XML Showplan" "NVARCHAR"
 < row
 : string
-| <ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4305.5"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT a.id, COUNT(*) AS n FROM app.accounts AS a JOIN app.orders AS o ON o.account_id = a.id GROUP BY a.id" StatementId="1" StatementCompId="1" StatementType="SELECT" RetrievedFromCache="false" StatementSubTreeCost="0.00677659" StatementEstRows="1.33333" SecurityPolicyApplied="false" StatementOptmLevel="FULL" QueryHash="0x3C1F56B569096F9E" QueryPlanHash="0xF85815A156C77AED" StatementOptmEarlyAbortReason="GoodEnoughPlanFound" CardinalityEstimationModelVersion="160"><StatementSetOptions QUOTED_IDENTIFIER="true" ARITHABORT="false" CONCAT_NULL_YIELDS_NULL="true" ANSI_NULLS="true" ANSI_PADDING="true" ANSI_WARNINGS="true" NUMERIC_ROUNDABORT="false"></StatementSetOptions><QueryPlan CachedPlanSize="24" CompileTime="0" CompileCPU="0" CompileMemory="0"><MemoryGrantInfo SerialRequiredMemory="0" SerialDesiredMemory="0" GrantedMemory="0" MaxUsedMemory="0"></MemoryGrantInfo><OptimizerHardwareDependentProperties EstimatedAvailableMemoryGrant="0" EstimatedPagesCached="0" EstimatedAvailableDegreeOfParallelism="0" MaxCompileMemory="0"></OptimizerHardwareDependentProperties><OptimizerStatsUsage><StatisticsInfo LastUpdate="2026-01-01T00:00:00" ModificationCount="0" SamplingPercent="100" Statistics="[PK__accounts__standin52]" Table="[accounts]" Schema="[app]" Database="[pt_source]"></StatisticsInfo><StatisticsInfo LastUpdate="2026-01-01T00:00:00" ModificationCount="0" SamplingPercent="100" Statistics="[_WA_Sys_00000002_3D5E1FD2]" Table="[orders]" Schema="[app]" Database="[pt_source]"></StatisticsInfo></OptimizerStatsUsage><RelOp NodeId="0" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="1.33333" EstimateIO="0" EstimateCPU="0" AvgRowSize="19" EstimatedTotalSubtreeCost="0.00677659" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference><ColumnReference Column="Expr1002"></ColumnReference></OutputList><ComputeScalar><DefinedValues><DefinedValue><ColumnReference Column="Expr1002"></ColumnReference><ScalarOperator ScalarString="CONVERT_IMPLICIT(int,[Expr1005],0)"><Convert DataType="int" Style="0" Implicit="1"><ScalarOperator><Identifier><ColumnReference Column="Expr1005"></ColumnReference></Identifier></ScalarOperator></Convert></ScalarOperator></DefinedValue></DefinedValues><RelOp NodeId="1" PhysicalOp="Stream Aggregate" LogicalOp="Aggregate" EstimateRows="1.33333" EstimateIO="0" EstimateCPU="2.06667e-06" AvgRowSize="19" EstimatedTotalSubtreeCost="0.00677659" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference><ColumnReference Column="Expr1005"></ColumnReference></OutputList><StreamAggregate><DefinedValues><DefinedValue><ColumnReference Column="Expr1005"></ColumnReference><ScalarOperator ScalarString="Count(*)"><Aggregate AggType="countstar" Distinct="0"></Aggregate></ScalarOperator></DefinedValue></DefinedValues><GroupBy><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></GroupBy><RelOp NodeId="2" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="2.33333" EstimateIO="0" EstimateCPU="3.762e-05" AvgRowSize="15" EstimatedTotalSubtreeCost="0.00677452" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></OutputList><NestedLoops Optimized="0"><Predicate><ScalarOperator ScalarString="[pt_source].[app].[accounts].[id] as [a].[id]=[pt_source].[app].[orders].[account_id] as [o].[account_id]"><Compare CompareOp="EQ"><ScalarOperator><Identifier><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></Identifier></ScalarOperator><ScalarOperator><Identifier><ColumnReference Database="[pt_source]" Schema="[app]" Table="[orders]" Alias="[o]" Column="account_id"></ColumnReference></Identifier></ScalarOperator></Compare></ScalarOperator></Predicate><RelOp NodeId="3" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="3" EstimatedRowsRead="3" EstimateIO="0.003125" EstimateCPU="0.0001603" AvgRowSize="15" EstimatedTotalSubtreeCost="0.0032853" TableCardinality="3" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></OutputList><IndexScan Ordered="0" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></DefinedValue></DefinedValues><Object Database="[pt_source]" Schema="[app]" Table="[accounts]" Index="[uk_accounts_email]" Alias="[a]" IndexKind="NonClustered" Storage="RowStore"></Object></IndexScan></RelOp><RelOp NodeId="4" PhysicalOp="Clustered Index Scan" LogicalOp="Clustered Index Scan" EstimateRows="3" EstimatedRowsRead="3" EstimateIO="0.0032035" EstimateCPU="8.18e-05" AvgRowSize="15" EstimatedTotalSubtreeCost="0.0034489" TableCardinality="3" Parallel="0" EstimateRebinds="0" EstimateRewinds="2" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[orders]" Alias="[o]" Column="account_id"></ColumnReference></OutputList><IndexScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[pt_source]" Schema="[app]" Table="[orders]" Alias="[o]" Column="account_id"></ColumnReference></DefinedValue></DefinedValues><Object Database="[pt_source]" Schema="[app]" Table="[orders]" Index="[PK__orders__standin54]" Alias="[o]" IndexKind="Clustered" Storage="RowStore"></Object></IndexScan></RelOp></NestedLoops></RelOp></StreamAggregate></RelOp></ComputeScalar></RelOp></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>
+| <ShowPlanXML xmlns="http://schemas.microsoft.com/sqlserver/2004/07/showplan" Version="1.564" Build="16.0.4305.5"><BatchSequence><Batch><Statements><StmtSimple StatementText="SELECT a.id, COUNT(*) AS n FROM app.accounts AS a JOIN app.orders AS o ON o.account_id = a.id GROUP BY a.id" StatementId="1" StatementCompId="1" StatementType="SELECT" RetrievedFromCache="false" StatementSubTreeCost="0.00677659" StatementEstRows="1.33333" SecurityPolicyApplied="false" StatementOptmLevel="FULL" QueryHash="0x3C1F56B569096F9E" QueryPlanHash="0xF85815A156C77AED" StatementOptmEarlyAbortReason="GoodEnoughPlanFound" CardinalityEstimationModelVersion="160"><StatementSetOptions QUOTED_IDENTIFIER="true" ARITHABORT="false" CONCAT_NULL_YIELDS_NULL="true" ANSI_NULLS="true" ANSI_PADDING="true" ANSI_WARNINGS="true" NUMERIC_ROUNDABORT="false"></StatementSetOptions><QueryPlan CachedPlanSize="24" CompileTime="0" CompileCPU="0" CompileMemory="0"><MemoryGrantInfo SerialRequiredMemory="0" SerialDesiredMemory="0" GrantedMemory="0" MaxUsedMemory="0"></MemoryGrantInfo><OptimizerHardwareDependentProperties EstimatedAvailableMemoryGrant="0" EstimatedPagesCached="0" EstimatedAvailableDegreeOfParallelism="0" MaxCompileMemory="0"></OptimizerHardwareDependentProperties><OptimizerStatsUsage><StatisticsInfo LastUpdate="2026-01-01T00:00:00" ModificationCount="0" SamplingPercent="100" Statistics="[PK__accounts__standin53]" Table="[accounts]" Schema="[app]" Database="[pt_source]"></StatisticsInfo><StatisticsInfo LastUpdate="2026-01-01T00:00:00" ModificationCount="0" SamplingPercent="100" Statistics="[_WA_Sys_00000002_3D5E1FD2]" Table="[orders]" Schema="[app]" Database="[pt_source]"></StatisticsInfo></OptimizerStatsUsage><RelOp NodeId="0" PhysicalOp="Compute Scalar" LogicalOp="Compute Scalar" EstimateRows="1.33333" EstimateIO="0" EstimateCPU="0" AvgRowSize="19" EstimatedTotalSubtreeCost="0.00677659" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference><ColumnReference Column="Expr1002"></ColumnReference></OutputList><ComputeScalar><DefinedValues><DefinedValue><ColumnReference Column="Expr1002"></ColumnReference><ScalarOperator ScalarString="CONVERT_IMPLICIT(int,[Expr1005],0)"><Convert DataType="int" Style="0" Implicit="1"><ScalarOperator><Identifier><ColumnReference Column="Expr1005"></ColumnReference></Identifier></ScalarOperator></Convert></ScalarOperator></DefinedValue></DefinedValues><RelOp NodeId="1" PhysicalOp="Stream Aggregate" LogicalOp="Aggregate" EstimateRows="1.33333" EstimateIO="0" EstimateCPU="2.06667e-06" AvgRowSize="19" EstimatedTotalSubtreeCost="0.00677659" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference><ColumnReference Column="Expr1005"></ColumnReference></OutputList><StreamAggregate><DefinedValues><DefinedValue><ColumnReference Column="Expr1005"></ColumnReference><ScalarOperator ScalarString="Count(*)"><Aggregate AggType="countstar" Distinct="0"></Aggregate></ScalarOperator></DefinedValue></DefinedValues><GroupBy><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></GroupBy><RelOp NodeId="2" PhysicalOp="Nested Loops" LogicalOp="Inner Join" EstimateRows="2.33333" EstimateIO="0" EstimateCPU="3.762e-05" AvgRowSize="15" EstimatedTotalSubtreeCost="0.00677452" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></OutputList><NestedLoops Optimized="0"><Predicate><ScalarOperator ScalarString="[pt_source].[app].[accounts].[id] as [a].[id]=[pt_source].[app].[orders].[account_id] as [o].[account_id]"><Compare CompareOp="EQ"><ScalarOperator><Identifier><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></Identifier></ScalarOperator><ScalarOperator><Identifier><ColumnReference Database="[pt_source]" Schema="[app]" Table="[orders]" Alias="[o]" Column="account_id"></ColumnReference></Identifier></ScalarOperator></Compare></ScalarOperator></Predicate><RelOp NodeId="3" PhysicalOp="Index Scan" LogicalOp="Index Scan" EstimateRows="3" EstimatedRowsRead="3" EstimateIO="0.003125" EstimateCPU="0.0001603" AvgRowSize="15" EstimatedTotalSubtreeCost="0.0032853" TableCardinality="3" Parallel="0" EstimateRebinds="0" EstimateRewinds="0" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></OutputList><IndexScan Ordered="0" ForcedIndex="0" ForceSeek="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[pt_source]" Schema="[app]" Table="[accounts]" Alias="[a]" Column="id"></ColumnReference></DefinedValue></DefinedValues><Object Database="[pt_source]" Schema="[app]" Table="[accounts]" Index="[uk_accounts_email]" Alias="[a]" IndexKind="NonClustered" Storage="RowStore"></Object></IndexScan></RelOp><RelOp NodeId="4" PhysicalOp="Clustered Index Scan" LogicalOp="Clustered Index Scan" EstimateRows="3" EstimatedRowsRead="3" EstimateIO="0.0032035" EstimateCPU="8.18e-05" AvgRowSize="15" EstimatedTotalSubtreeCost="0.0034489" TableCardinality="3" Parallel="0" EstimateRebinds="0" EstimateRewinds="2" EstimatedExecutionMode="Row"><OutputList><ColumnReference Database="[pt_source]" Schema="[app]" Table="[orders]" Alias="[o]" Column="account_id"></ColumnReference></OutputList><IndexScan Ordered="0" ForcedIndex="0" ForceScan="0" NoExpandHint="0" Storage="RowStore"><DefinedValues><DefinedValue><ColumnReference Database="[pt_source]" Schema="[app]" Table="[orders]" Alias="[o]" Column="account_id"></ColumnReference></DefinedValue></DefinedValues><Object Database="[pt_source]" Schema="[app]" Table="[orders]" Index="[PK__orders__standin55]" Alias="[o]" IndexKind="Clustered" Storage="RowStore"></Object></IndexScan></RelOp></NestedLoops></RelOp></StreamAggregate></RelOp></ComputeScalar></RelOp></QueryPlan></StmtSimple></Statements></Batch></BatchSequence></ShowPlanXML>
 > exec
 | SET SHOWPLAN_XML OFF
 < ok 0 -

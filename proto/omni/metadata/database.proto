@@ -88,7 +88,8 @@ message DatabaseSchemaMetadata {
   repeated string alters = 26;
 
   // The objects of the database, not of a schema, that no other list holds: a
-  // PLACEMENT, LOCALITY GROUP or ROLE of Spanner.
+  // PLACEMENT, LOCALITY GROUP or ROLE of Spanner, or a PARTITION FUNCTION or
+  // PARTITION SCHEME of SQL Server.
   repeated ObjectMetadata other_objects = 27;
 
   // What the database grants to its roles, each a whole statement, such as GRANT
@@ -813,7 +814,7 @@ message TableMetadata {
   // Hive, Snowflake and StarRocks), without the partitions, which are in
   // partitions. CockroachDB's PARTITION ALL BY holds them. Oracle has it where the
   // partitions cannot say it: PARTITION BY REFERENCE ("FK"), PARTITION BY SYSTEM or
-  // PARTITION BY LIST (A) AUTOMATIC.
+  // PARTITION BY LIST (A) AUTOMATIC. ON [ps]([d]), a partition scheme, of SQL Server.
   string partition_by = 67;
 
   // The tags and policies set on it, each as the ALTER that sets it writes it after
@@ -1594,7 +1595,8 @@ message IndexMetadata {
   repeated bool nulls_first = 41;
 
   // Such as NULLS NOT DISTINCT of PostgreSQL, LOCAL or COMPRESS 1 of Oracle, USING HASH
-  // of CockroachDB, FOR VALUE of a SQL Server XML index, NULL_FILTERED and INTERLEAVE
+  // of CockroachDB, FOR VALUE of a SQL Server XML index, ON [ps]([d]) of a SQL Server
+  // index that is not partitioned as its table is, NULL_FILTERED and INTERLEAVE
   // IN t of Spanner, or AS and the query of a synchronous materialized view of Doris.
   // WITHOUT INDEX of CockroachDB is a unique constraint that no index backs.
   repeated string clauses = 42;

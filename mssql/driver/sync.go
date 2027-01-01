@@ -99,6 +99,17 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	if err := setIndexOptions(txn, schemaNames, indexMap, since); err != nil {
 		return nil, fmt.Errorf("failed to get index options from database %q: %w", databaseName, err)
 	}
+	if err := setSelectiveXMLPaths(txn, schemaNames, indexMap); err != nil {
+		return nil, fmt.Errorf("failed to get selective XML indexes from database %q: %w", databaseName, err)
+	}
+	partitionObjects, err := getPartitionObjects(txn)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get partition functions and schemes from database %q: %w", databaseName, err)
+	}
+	partitionBy, err := getPartitionBy(txn, schemaNames, indexMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get partitioned tables from database %q: %w", databaseName, err)
+	}
 	checkMap, err := getChecks(txn, schemaNames)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get checks from database %q: %w", databaseName, err)
@@ -114,6 +125,7 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 	for schemaName, tables := range tableMap {
 		for _, table := range tables {
 			table.DataCompression = compression[tableKey{Schema: schemaName, Table: table.Name}][""]
+			table.PartitionBy = partitionBy[tableKey{Schema: schemaName, Table: table.Name}]
 		}
 	}
 	viewMap, err := getViews(txn, columnMap, indexMap)
@@ -181,6 +193,7 @@ func SyncDatabase(ctx context.Context, db *sql.DB, databaseName string) (*metada
 		DefaultSchema:      defaultSchema,
 		Collation:          collation.String,
 		CaseSensitiveNames: caseInsensitiveNames.Valid && caseInsensitiveNames.Int32 == 0,
+		OtherObjects:       partitionObjects,
 	}
 	for _, schemaName := range schemaNames {
 		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{
@@ -380,6 +393,216 @@ func setIndexOptions(txn *sql.Tx, schemas []string, indexMap map[tableKey][]*met
 		}
 	}
 	return nil
+}
+
+// getPartitionObjects reads the partition functions, then the partition
+// schemes. Each scheme is written as on the PRIMARY filegroup, since a dump
+// makes no filegroups.
+func getPartitionObjects(txn *sql.Tx) ([]*metadatapb.ObjectMetadata, error) {
+	rows, err := txn.Query(`
+		SELECT f.name, f.boundary_value_on_right, t.name, p.max_length, p.precision, p.scale, p.collation_name,
+			CASE
+				WHEN v.boundary_id IS NULL THEN NULL
+				WHEN v.value IS NULL THEN 'NULL'
+				WHEN b.type IN ('binary', 'varbinary') THEN CONVERT(nvarchar(max), CONVERT(varbinary(8000), v.value), 1)
+				WHEN b.type IN ('float', 'real') THEN CONVERT(nvarchar(max), v.value, 3)
+				WHEN b.type IN ('money', 'smallmoney') THEN CONVERT(nvarchar(max), v.value, 2)
+				WHEN b.type IN ('bigint', 'int', 'smallint', 'tinyint', 'bit', 'decimal', 'numeric') THEN CONVERT(nvarchar(max), v.value)
+				ELSE 'N''' + REPLACE(CONVERT(nvarchar(max), v.value, 126), '''', '''''') + ''''
+			END
+		FROM sys.partition_functions f
+		INNER JOIN sys.partition_parameters p ON p.function_id = f.function_id
+		INNER JOIN sys.types t ON t.user_type_id = p.user_type_id
+		LEFT JOIN sys.partition_range_values v ON v.function_id = f.function_id
+		OUTER APPLY (SELECT CONVERT(nvarchar(128), SQL_VARIANT_PROPERTY(v.value, 'BaseType')) AS type) b
+		WHERE f.is_system = 0
+		ORDER BY f.name, v.boundary_id`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var objects []*metadatapb.ObjectMetadata
+	var heads []string
+	var values [][]string
+	for rows.Next() {
+		var name string
+		var right bool
+		var typeName, collation, value sql.NullString
+		var maxLength, precision, scale sql.NullInt64
+		if err := rows.Scan(&name, &right, &typeName, &maxLength, &precision, &scale, &collation, &value); err != nil {
+			return nil, err
+		}
+		if len(objects) == 0 || objects[len(objects)-1].Name != name {
+			parameter, err := getColumnType(sql.NullString{}, typeName, sql.NullBool{}, sql.NullBool{}, precision, scale, maxLength)
+			if err != nil {
+				return nil, err
+			}
+			if collation.String != "" {
+				parameter += " COLLATE " + collation.String
+			}
+			side := "LEFT"
+			if right {
+				side = "RIGHT"
+			}
+			objects = append(objects, &metadatapb.ObjectMetadata{Type: "PARTITION FUNCTION", Name: name})
+			heads = append(heads, fmt.Sprintf("(%s) AS RANGE %s", parameter, side))
+			values = append(values, nil)
+		}
+		if value.Valid {
+			values[len(values)-1] = append(values[len(values)-1], value.String)
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	for i, object := range objects {
+		object.Clauses = []string{heads[i], "FOR VALUES (" + strings.Join(values[i], ", ") + ")"}
+	}
+
+	schemes, err := txn.Query(`
+		SELECT s.name, f.name
+		FROM sys.partition_schemes s
+		INNER JOIN sys.partition_functions f ON f.function_id = s.function_id
+		WHERE s.is_system = 0
+		ORDER BY s.name`)
+	if err != nil {
+		return nil, err
+	}
+	defer schemes.Close()
+	for schemes.Next() {
+		var name, function string
+		if err := schemes.Scan(&name, &function); err != nil {
+			return nil, err
+		}
+		objects = append(objects, &metadatapb.ObjectMetadata{Type: "PARTITION SCHEME", Name: name, Clauses: []string{"AS PARTITION " + bracket(function), "ALL TO ([PRIMARY])"}})
+	}
+	return objects, schemes.Err()
+}
+
+// getPartitionBy reads the ON clause of each partitioned table, and sets that
+// of each index that is not where its table is, which an index without the
+// clause is.
+func getPartitionBy(txn *sql.Tx, schemas []string, indexMap map[tableKey][]*metadatapb.IndexMetadata) (map[tableKey]string, error) {
+	rows, err := txn.Query(fmt.Sprintf(`
+		SELECT s.name, o.name, CONVERT(bit, CASE WHEN o.type = 'V' THEN 1 ELSE 0 END), i.index_id, ISNULL(i.name, ''), ps.name, c.name
+		FROM sys.indexes i
+		INNER JOIN sys.objects o ON o.object_id = i.object_id
+		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+		LEFT JOIN sys.partition_schemes ps ON ps.data_space_id = i.data_space_id
+		LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id AND ic.partition_ordinal = 1
+		LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+		-- Heaps and rowstore and columnstore indexes: no other index states it.
+		WHERE s.name IN (%s) AND o.type IN ('U', 'V') AND i.type IN (0, 1, 2, 5, 6)
+			AND EXISTS (SELECT 1 FROM sys.indexes pi INNER JOIN sys.partition_schemes pps ON pps.data_space_id = pi.data_space_id WHERE pi.object_id = i.object_id)
+		ORDER BY s.name, o.name, i.index_id`, quoteList(schemas)))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	partitionBy := make(map[tableKey]string)
+	for rows.Next() {
+		var key tableKey
+		var view bool
+		var indexID int
+		var indexName string
+		var scheme, column sql.NullString
+		if err := rows.Scan(&key.Schema, &key.Table, &view, &indexID, &indexName, &scheme, &column); err != nil {
+			return nil, err
+		}
+		on := ""
+		if scheme.Valid {
+			on = fmt.Sprintf("ON %s(%s)", bracket(scheme.String), bracket(column.String))
+		}
+		inherited := partitionBy[key]
+		if indexID < 2 {
+			partitionBy[key] = on
+		}
+		// The clustered index of a table has the table's, and a view has none.
+		if indexID < 2 && !view || on == inherited {
+			continue
+		}
+		if on == "" {
+			on = "ON [PRIMARY]"
+		}
+		for _, index := range indexMap[key] {
+			if index.Name == indexName {
+				index.Clauses = []string{on}
+			}
+		}
+	}
+	return partitionBy, rows.Err()
+}
+
+// setSelectiveXMLPaths sets the namespaces and the paths of each selective XML
+// index.
+func setSelectiveXMLPaths(txn *sql.Tx, schemas []string, indexMap map[tableKey][]*metadatapb.IndexMetadata) error {
+	rows, err := txn.Query(fmt.Sprintf(`
+		SELECT s.name, o.name, i.name, x.is_path, x.text, x.type_name, x.max_length, x.precision, x.scale, x.is_singleton
+		FROM (
+			SELECT object_id, index_id, 0 AS is_path, CASE WHEN is_default_uri = 1 THEN 0 ELSE 1 END AS position, prefix AS name,
+				CASE WHEN is_default_uri = 1 THEN 'DEFAULT ' ELSE '' END + '''' + REPLACE(uri COLLATE DATABASE_DEFAULT, '''', '''''') + '''' + ISNULL(' AS ' + QUOTENAME(prefix), '') AS text,
+				NULL AS type_name, NULL AS max_length, NULL AS precision, NULL AS scale, 0 AS is_singleton
+			FROM sys.selective_xml_index_namespaces
+			UNION ALL
+			SELECT p.object_id, p.index_id, 1, p.path_id, p.name,
+				QUOTENAME(p.name) + ' = ''' + REPLACE(p.path COLLATE DATABASE_DEFAULT, '''', '''''') + '''' + CASE
+					WHEN p.path_type_desc = 'SQL' THEN ' AS SQL '
+					WHEN p.is_node = 1 THEN ' AS XQUERY ''node()'''
+					WHEN p.is_singleton = 1 OR q.type <> '' OR q.length <> '' THEN ' AS XQUERY' + q.type + q.length
+					ELSE ''
+				END,
+				t.name, p.max_length, p.precision, p.scale, p.is_singleton
+			FROM sys.selective_xml_index_paths p
+			LEFT JOIN sys.types t ON t.user_type_id = p.user_type_id
+			CROSS APPLY (SELECT
+				CASE WHEN p.is_xquery_type_inferred = 0 THEN ISNULL(' ''' + p.xquery_type_description COLLATE DATABASE_DEFAULT + '''', '') ELSE '' END AS type,
+				CASE WHEN p.is_xquery_max_length_inferred = 0 AND p.xquery_max_length > 0 THEN ' MAXLENGTH(' + CONVERT(nvarchar(10), p.xquery_max_length) + ')' ELSE '' END AS length
+			) q
+		) x
+		INNER JOIN sys.indexes i ON i.object_id = x.object_id AND i.index_id = x.index_id
+		INNER JOIN sys.objects o ON o.object_id = i.object_id
+		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+		WHERE s.name IN (%s)
+		ORDER BY s.name, o.name, i.index_id, x.is_path, x.position, x.name`, quoteList(schemas)))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+	for rows.Next() {
+		var key tableKey
+		var name, text string
+		var isPath, singleton bool
+		var typeName sql.NullString
+		var maxLength, precision, scale sql.NullInt64
+		if err := rows.Scan(&key.Schema, &key.Table, &name, &isPath, &text, &typeName, &maxLength, &precision, &scale, &singleton); err != nil {
+			return err
+		}
+		if typeName.Valid {
+			sqlType, err := getColumnType(sql.NullString{}, typeName, sql.NullBool{}, sql.NullBool{}, precision, scale, maxLength)
+			if err != nil {
+				return err
+			}
+			text += sqlType
+		}
+		if singleton {
+			text += " SINGLETON"
+		}
+		head := "WITH XMLNAMESPACES ("
+		if isPath {
+			head = "FOR ("
+		}
+		for _, index := range indexMap[key] {
+			if index.Name != name {
+				continue
+			}
+			if last := len(index.Clauses) - 1; last >= 0 && strings.HasPrefix(index.Clauses[last], head) {
+				index.Clauses[last] = strings.TrimSuffix(index.Clauses[last], ")") + ", " + text + ")"
+			} else {
+				index.Clauses = append(index.Clauses, head+text+")")
+			}
+		}
+	}
+	return rows.Err()
 }
 
 // indexColumnName is how an index states the column col. The server indexes
@@ -1277,7 +1500,8 @@ func getIndexes(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableK
 		i.type_desc,
 		i.is_unique,
 		i.filter_definition,
-		xi.secondary_type_desc,
+		-- A secondary index on a selective one is for one of its paths.
+		COALESCE(xi.secondary_type_desc, '(' + xp.name COLLATE DATABASE_DEFAULT + ')') AS secondary_type_desc,
 		pi.name AS using_index_name,
 		%s AS column_name,
 		ic.key_ordinal,
@@ -1296,6 +1520,7 @@ func getIndexes(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableK
 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+	LEFT JOIN sys.selective_xml_index_paths xp ON xp.object_id = xi.object_id AND xp.index_id = xi.using_xml_index_id AND xp.path_id = xi.path_id
 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0

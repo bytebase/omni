@@ -823,12 +823,32 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		}
 	}
 
-	text := buf.String()
+	text := missingPartitionObjects(from, to, buf.String()) + buf.String()
 	var ops []MigrationOp
 	if text != "" {
 		ops = append(ops, MigrationOp{Type: OpScript, SQL: text})
 	}
 	return &MigrationPlan{Ops: ops}
+}
+
+// missingPartitionObjects creates the partition functions and schemes that from
+// lacks, where script puts a table or an index on a scheme that it lacks.
+func missingPartitionObjects(from, to *Catalog, script string) string {
+	var creates string
+	used := false
+	for _, object := range to.otherObjects {
+		if slices.ContainsFunc(from.otherObjects, func(o *metadata.ObjectMetadata) bool {
+			return o.Type == object.Type && strings.EqualFold(o.Name, object.Name)
+		}) {
+			continue
+		}
+		creates += createObjectSQL(object)
+		used = used || strings.Contains(script, "ON "+quote(object.Name)+"(")
+	}
+	if !used {
+		return ""
+	}
+	return creates
 }
 
 func appendMigrationDirection(buf *strings.Builder, descending []bool, index int) {

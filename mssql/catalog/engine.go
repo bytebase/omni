@@ -57,9 +57,9 @@ func (engine) MetadataMigration(ctx context.Context, request omnianalysis.Metada
 	return GenerateMigration(from, to, diff).SQL(), nil
 }
 
-// rejectCaseOnlyIdentities refuses two schema, object, column, index or check
-// constraint names that differ only by case, in one snapshot or as a rename
-// between the snapshots.
+// rejectCaseOnlyIdentities refuses two schema, object, column, index, check
+// constraint, partition function or partition scheme names that differ only by
+// case, in one snapshot or as a rename between the snapshots.
 func rejectCaseOnlyIdentities(oldMeta, newMeta *metadata.DatabaseSchemaMetadata) error {
 	folded := make([]map[string]string, 2)
 	for i, meta := range []*metadata.DatabaseSchemaMetadata{oldMeta, newMeta} {
@@ -93,6 +93,9 @@ func identities(meta *metadata.DatabaseSchemaMetadata) []identity {
 	var ids []identity
 	add := func(kind string, path ...string) {
 		ids = append(ids, identity{key: kind + "\x00" + strings.Join(path, "\x00"), name: strings.Join(path, ".")})
+	}
+	for _, object := range meta.GetOtherObjects() {
+		add(object.GetType(), object.GetName())
 	}
 	for _, schema := range meta.GetSchemas() {
 		s := schema.GetName()

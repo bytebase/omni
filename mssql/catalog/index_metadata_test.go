@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -69,4 +70,30 @@ func TestIncludedColumnNamedLikeAClause(t *testing.T) {
 	got, err := GetTableDefinition("dbo", c.GetTable("dbo", "t"), nil)
 	require.NoError(t, err)
 	require.Contains(t, got, "INCLUDE ([last WHERE seen]);")
+}
+
+// TestPartitionedTableMigration holds a migration that adds a partitioned table
+// to where the table and its index are, and to the partition scheme when the
+// database has none.
+func TestPartitionedTableMigration(t *testing.T) {
+	objects := []*metadata.ObjectMetadata{
+		{Type: "PARTITION FUNCTION", Name: "pf", Clauses: []string{"(int) AS RANGE RIGHT", "FOR VALUES (1)"}},
+		{Type: "PARTITION SCHEME", Name: "ps", Clauses: []string{"AS PARTITION [pf]", "ALL TO ([PRIMARY])"}},
+	}
+	target := &metadata.DatabaseSchemaMetadata{OtherObjects: objects, Schemas: []*metadata.SchemaMetadata{{Name: "dbo", Tables: []*metadata.TableMetadata{{
+		Name:        "t",
+		Columns:     []*metadata.ColumnMetadata{{Name: "a", Type: "int"}},
+		Indexes:     []*metadata.IndexMetadata{{Name: "i", Type: "NONCLUSTERED", Expressions: []string{"a"}, Clauses: []string{"ON [PRIMARY]"}}},
+		PartitionBy: "ON [ps]([a])",
+	}}}}}
+	const creates = "CREATE PARTITION FUNCTION [pf] (int) AS RANGE RIGHT FOR VALUES (1);\nGO\n\nCREATE PARTITION SCHEME [ps] AS PARTITION [pf] ALL TO ([PRIMARY]);\nGO\n\n"
+	for _, existing := range [][]*metadata.ObjectMetadata{nil, objects} {
+		from, to := New(), New()
+		require.NoError(t, from.LoadMetadata(t.Context(), &metadata.DatabaseSchemaMetadata{OtherObjects: existing, Schemas: []*metadata.SchemaMetadata{{Name: "dbo"}}}))
+		require.NoError(t, to.LoadMetadata(t.Context(), target))
+		got := GenerateMigration(from, to, Diff(from, to)).SQL()
+		require.Contains(t, got, ") ON [ps]([a]);")
+		require.Contains(t, got, "([a]) ON [PRIMARY];")
+		require.Equal(t, existing == nil, strings.HasPrefix(got, creates), got)
+	}
 }

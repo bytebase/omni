@@ -66,6 +66,8 @@ type Catalog struct {
 	// created. A synced snapshot records none, so a catalog loaded from
 	// one does not read it.
 	partitionFunctions map[string]bool
+	// otherObjects holds the partition functions and schemes of the metadata.
+	otherObjects []*metadata.ObjectMetadata
 }
 
 type tableKey struct {
@@ -238,6 +240,7 @@ func (c *Catalog) Metadata() *metadata.DatabaseSchemaMetadata {
 		Name:          c.database,
 		DefaultSchema: c.metadataDefaultSchema,
 		Collation:     c.collation,
+		OtherObjects:  c.otherObjects,
 		Schemas:       make([]*metadata.SchemaMetadata, 0, len(c.schemas)),
 	}
 	for _, schema := range c.schemas {
@@ -264,6 +267,7 @@ func (c *Catalog) loadPrimaryMetadata(meta *metadata.DatabaseSchemaMetadata, dat
 	c.defaultSchema = defaultSchema
 	c.metadataDefaultSchema = meta.GetDefaultSchema()
 	c.collation = meta.GetCollation()
+	c.otherObjects = meta.GetOtherObjects()
 	if meta.GetDefaultSchema() != "" {
 		c.defaultSchema = meta.GetDefaultSchema()
 	}

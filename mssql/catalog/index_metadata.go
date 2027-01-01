@@ -1,6 +1,7 @@
 package catalog
 
 import (
+	"cmp"
 	"strings"
 
 	"github.com/bytebase/omni/metadata"
@@ -47,12 +48,16 @@ func indexPredicate(index *metadata.IndexMetadata) string {
 }
 
 // XMLIndexClause returns the clause of a secondary XML index on primary, of
-// kind PATH when it states none.
+// kind PATH when it states none. The kind of one on a selective index is the
+// name of its path, as (p).
 func XMLIndexClause(primary, kind string) string {
-	if kind == "" {
-		kind = "PATH"
+	kind = cmp.Or(kind, "PATH")
+	if path, ok := strings.CutPrefix(kind, "("); ok {
+		kind = "(" + quote(strings.TrimSuffix(path, ")")) + ")"
+	} else {
+		kind = strings.ToUpper(kind)
 	}
-	return "USING XML INDEX " + quote(primary) + " FOR " + strings.ToUpper(kind)
+	return "USING XML INDEX " + quote(primary) + " FOR " + kind
 }
 
 // xmlIndexClauses returns the clauses of an XML index: none of a primary one,
