@@ -55,6 +55,6 @@ func TestIndexStatement(t *testing.T) {
 		require.Equal(t, tt.statement, indexStatement("s", "t", index))
 		old := &metadatapb.IndexMetadata{Name: "I x", Unique: index.Unique, Expressions: index.Expressions, Descending: index.Descending, Definition: tt.statement}
 		require.Equal(t, tt.statement, indexStatement("s", "t", old))
-		require.Equal(t, indexKey("s", "t", index), indexKey("s", "t", old))
+		require.Equal(t, indexKey("s", "t", index, nil), indexKey("s", "t", old, nil))
 	}
 }

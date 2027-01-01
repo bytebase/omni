@@ -97,6 +97,25 @@ func TestSDLMigrationDetachesForeignKey(t *testing.T) {
 	}
 }
 
+// TestSDLKeepsUniqueKey keeps a key whose predicate CockroachDB stores
+// with its literal annotated.
+func TestSDLKeepsUniqueKey(t *testing.T) {
+	for _, unique := range []string{
+		"ALTER TABLE t ADD CONSTRAINT u UNIQUE WITHOUT INDEX (a) WHERE d > '2020-01-01'",
+		"CREATE UNIQUE INDEX u ON t (a) WHERE d > '2020-01-01'",
+	} {
+		const table = "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8, d DATE); "
+		plan, err := catalog.BuildSDLMigrationPlan(table+unique+":::DATE", table+unique, catalog.SDLMigrationOptions{})
+		require.NoError(t, err)
+		require.Nil(t, plan, "%v", plan)
+	}
+	// Nor does whether it is validated make it another key.
+	const unique = "CREATE TABLE t (id INT8 PRIMARY KEY, a INT8); ALTER TABLE t ADD CONSTRAINT u UNIQUE WITHOUT INDEX (a)"
+	plan, err := catalog.BuildSDLMigrationPlan(unique+" NOT VALID", unique, catalog.SDLMigrationOptions{})
+	require.NoError(t, err)
+	require.Nil(t, plan, "%v", plan)
+}
+
 // TestLoadSDLReadsDump reads the DDL cockroachdb/driver dumps, which Bytebase
 // hands the SDL diff as a raw schema, and requires the SDL rendered from it to
 // hold the same schema. LoadSDL refuses a table with partitions.

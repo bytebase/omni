@@ -818,7 +818,7 @@ func (d *differ) cascadedForeignKeys() map[string]bool {
 						newIndex = candidate
 					}
 				}
-				if newIndex == nil || newIndex.Primary || !sameIndex(schema.Name, table.Name, newIndex, index) || indexReads(index, retypedColumns(table, target)) {
+				if newIndex == nil || newIndex.Primary || !sameIndex(schema.Name, table.Name, newIndex, index, columnTypes(target.Columns)) || indexReads(index, retypedColumns(table, target)) {
 					dropped[getObjectID(schema.Name, table.Name)+objectIDSeparator+columnSet(index.Expressions)] = true
 				}
 			}
@@ -958,7 +958,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			alter(phaseDropIndexes, OpDropConstraint, check.Name, "DROP CONSTRAINT "+quoteIdent(check.Name))
 		}
 	}
-	d.diffIndexes(schema, new.Name, old.Indexes, new.Indexes, retyped)
+	d.diffIndexes(schema, new.Name, old.Indexes, new.Indexes, retyped, columnTypes(new.Columns))
 
 	oldKey, newKey := "", ""
 	if oldPrimary != nil {
@@ -1567,15 +1567,16 @@ func textReads(text string, columns map[string]bool) bool {
 	return false
 }
 
-// sameIndex reports whether two indexes of schema.table are the same index.
-func sameIndex(schema, table string, a, b *metadatapb.IndexMetadata) bool {
-	return withoutIndex(a) == withoutIndex(b) && indexKey(schema, table, a) == indexKey(schema, table, b)
+// sameIndex reports whether two indexes of schema.table, whose columns have the
+// types columns states, are the same index.
+func sameIndex(schema, table string, a, b *metadatapb.IndexMetadata, columns map[string]string) bool {
+	return withoutIndex(a) == withoutIndex(b) && indexKey(schema, table, a, columns) == indexKey(schema, table, b, columns)
 }
 
 // diffIndexes drops the secondary indexes of a kept table or materialized view
 // that go or change, creates those that come or change, and sets index
 // comments. A primary key changes through ALTER TABLE.
-func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*metadatapb.IndexMetadata, retyped map[string]bool) {
+func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*metadatapb.IndexMetadata, retyped map[string]bool, columns map[string]string) {
 	find := func(indexes []*metadatapb.IndexMetadata, name string) *metadatapb.IndexMetadata {
 		for _, index := range indexes {
 			if index.Name == name {
@@ -1589,7 +1590,7 @@ func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*met
 			continue
 		}
 		newIndex := find(newIndexes, index.Name)
-		if newIndex == nil || newIndex.Primary || !sameIndex(schema, table, newIndex, index) || indexReads(index, retyped) {
+		if newIndex == nil || newIndex.Primary || !sameIndex(schema, table, newIndex, index, columns) || indexReads(index, retyped) {
 			sql := fmt.Sprintf("DROP INDEX %s.%s@%s", quoteIdent(schema), quoteIdent(table), quoteIdent(index.Name))
 			if index.Unique {
 				// A unique index may back a UNIQUE constraint, which
@@ -1606,7 +1607,7 @@ func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*met
 	}
 	for _, index := range newIndexes {
 		oldIndex := find(oldIndexes, index.Name)
-		if !index.Primary && (oldIndex == nil || oldIndex.Primary || !sameIndex(schema, table, oldIndex, index) || indexReads(oldIndex, retyped)) {
+		if !index.Primary && (oldIndex == nil || oldIndex.Primary || !sameIndex(schema, table, oldIndex, index, columns) || indexReads(oldIndex, retyped)) {
 			if implicitlyPartitioned(index) {
 				d.settings[implicitPartitioningSetting] = true
 			}
@@ -1681,7 +1682,7 @@ func (d *differ) diffViews() {
 					SQL: fmt.Sprintf("DROP MATERIALIZED VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(sequenceCalls(view.Definition))...))
 				continue
 			}
-			d.diffIndexes(schema.Name, target.Name, materializedViewIndexes(view), materializedViewIndexes(target), nil)
+			d.diffIndexes(schema.Name, target.Name, materializedViewIndexes(view), materializedViewIndexes(target), nil, columnTypes(target.Columns))
 		}
 	}
 }

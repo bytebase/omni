@@ -486,15 +486,16 @@ func queryKey(query, database string) string {
 }
 
 // indexKey is an index's statement with its predicate as exprKey states it.
-// It leaves out the index's partitions, which SDL does not declare, so an index
-// that differs from its SDL only by them is kept.
-func indexKey(schema, table string, index *metadataIndex) string {
+// columns maps the table's columns to their types. It leaves out the index's
+// partitions, which SDL does not declare, and whether a unique constraint is
+// validated, so an index that differs from its SDL only by them is kept.
+func indexKey(schema, table string, index *metadataIndex, columns map[string]string) string {
 	index = unpartitioned(index)
 	parsed, ok := parseIndex(schema, table, index)
 	if !ok || parsed.Predicate == nil {
-		return indexStatement(schema, table, index)
+		return strings.TrimSuffix(indexStatement(schema, table, index), " NOT VALID")
 	}
-	parsed.Predicate, _ = tree.WalkExpr(literalCastStripper{}, parsed.Predicate)
+	parsed.Predicate, _ = tree.WalkExpr(literalCastStripper{columns}, parsed.Predicate)
 	return groupedKey(parsed)
 }
 
