@@ -15,9 +15,10 @@ import (
 //
 // SELECT, set operations, SHOW, DESCRIBE, LIST, EXPLAIN, SET and UNSET are
 // read-only, unless they call a procedure, which may write; SET and UNSET
-// return no data. EXPLAIN is accepted whatever it plans. USE is rejected although QueryTypeOf calls it Select. A result pipe
-// is read-only when all its statements are, and returns its last one's data.
-// Statements that parse to nothing are skipped.
+// return no data. EXPLAIN is accepted whatever it plans. USE is rejected
+// although QueryTypeOf calls it Select. A result pipe is read-only when all its
+// statements are, and returns its last one's data. Statements that parse to
+// nothing are skipped.
 func (engine) ValidateQuery(script string) (readOnly bool, returnsData bool, err error) {
 	returnsData = true
 	for _, stmt := range splitScript(script) {
