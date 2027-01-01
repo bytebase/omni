@@ -1,0 +1,39 @@
+package deparse
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	metadatapb "github.com/bytebase/omni/metadata"
+)
+
+// TestDependencyOrder holds the order of views: each comes after the ones it
+// reads, and a column with the name of a view is no such one.
+func TestDependencyOrder(t *testing.T) {
+	for _, tc := range []struct {
+		name                string
+		a, z, first, second string
+	}{
+		{name: "a dataset", a: "SELECT * FROM d.z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
+		{name: "one pair of backquotes", a: "SELECT * FROM `p.d.z_view`", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
+		{name: "no dataset", a: "SELECT 1 FROM base, z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
+		{name: "a subquery", a: "SELECT (SELECT MAX(x) FROM z_view) AS m", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
+		{name: "a column after a comma", a: "SELECT 1 AS x, z_view FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
+		{name: "a column after FROM", a: "SELECT EXTRACT(YEAR FROM z_view) AS y FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			definitions := map[string]string{"a_view": tc.a, "z_view": tc.z}
+			var want string
+			for _, name := range []string{tc.first, tc.second} {
+				want += "CREATE VIEW " + name + "\nAS " + definitions[name] + ";\n\n"
+			}
+			require.Equal(t, want, DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
+				Name: "d",
+				Schemas: []*metadatapb.SchemaMetadata{{Views: []*metadatapb.ViewMetadata{
+					{Name: "a_view", Definition: tc.a}, {Name: "z_view", Definition: tc.z},
+				}}},
+			}))
+		})
+	}
+}

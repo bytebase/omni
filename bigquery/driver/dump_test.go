@@ -114,6 +114,11 @@ func TestDumpOfStatedDefinitions(t *testing.T) {
 	}
 }
 
+func TestSearchIndexOfAllColumns(t *testing.T) {
+	index := searchIndex("CREATE SEARCH INDEX `i` ON `p.d.t`(ALL COLUMNS WITH COLUMN OPTIONS(`a` OPTIONS(index_granularity = 'COLUMN'))) OPTIONS (data_types = ['STRING'])")
+	require.Equal(t, []string{"ALL COLUMNS WITH COLUMN OPTIONS (`a` OPTIONS(index_granularity = 'COLUMN'))"}, index.Expressions)
+}
+
 // deniedClient is an account that may not list routines.
 type deniedClient struct{ client }
 

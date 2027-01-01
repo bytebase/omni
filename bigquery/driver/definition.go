@@ -273,15 +273,19 @@ func searchIndex(ddl string) *metadatapb.IndexMetadata {
 		return nil
 	}
 	index := &metadatapb.IndexMetadata{Name: stmt.Name.Parts[0], Type: "SEARCH", Visible: true}
-	if stmt.AllColumns {
-		index.Expressions = []string{"ALL COLUMNS"}
-	}
 	for _, key := range stmt.Keys {
 		expression := textOf(ddl, key)
 		if key.Name != "" && len(key.Options) == 0 {
 			expression = deparse.QuoteIdentifier(key.Name)
 		}
 		index.Expressions = append(index.Expressions, expression)
+	}
+	if stmt.AllColumns {
+		all := "ALL COLUMNS"
+		if len(index.Expressions) > 0 {
+			all += " WITH COLUMN OPTIONS (" + strings.Join(index.Expressions, ", ") + ")"
+		}
+		index.Expressions = []string{all}
 	}
 	_, index.Options = splitOptions(ddl, stmt.Options)
 	return index

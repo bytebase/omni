@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/bytebase/omni/bigquery/ast"
 	"github.com/bytebase/omni/bigquery/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -105,8 +106,7 @@ func writeInOrder(dataset string, objects []*object, write func(string)) {
 }
 
 // references returns the names a statement reads from the dataset: the ones
-// after the dataset's, and the ones without a dataset after FROM, JOIN or a
-// comma.
+// after the dataset's, and the tables named without one.
 func references(dataset, stmt string) []string {
 	tokens, _ := parser.Tokenize(stmt)
 	var words []string
@@ -125,14 +125,21 @@ func references(dataset, stmt string) []string {
 		}
 	}
 	var names []string
-	for i := 1; i < len(words); i++ {
-		switch previous := strings.ToUpper(words[i-1]); {
-		case previous == "." && i > 1 && words[i-2] == dataset,
-			previous == "FROM", previous == "JOIN", previous == ",":
+	for i := 2; i < len(words); i++ {
+		if words[i-1] == "." && words[i-2] == dataset {
 			names = append(names, words[i])
-		default:
 		}
 	}
+	file, err := parser.Parse(stmt)
+	if err != nil {
+		return names // the order is then the best the names give
+	}
+	ast.Inspect(file, func(node ast.Node) bool {
+		if table, ok := node.(*ast.TableExpr); ok && table.Path != nil && len(table.Path.Parts) == 1 {
+			names = append(names, table.Path.Parts[0])
+		}
+		return true
+	})
 	return names
 }
 
