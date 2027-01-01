@@ -275,7 +275,6 @@ message DomainMetadata {
 
   bool not_null = 5;
 
-  // An expression ends with NOT VALID when existing values were not checked.
   repeated CheckConstraintMetadata check_constraints = 6;
 
   string comment = 7;
@@ -451,8 +450,8 @@ message EventMetadata {
 
 // SequenceMetadata is a sequence.
 message SequenceMetadata {
-  reserved 23;
-  reserved "options";
+  reserved 21, 22, 23;
+  reserved "node_cache_size", "virtual", "options";
 
   string name = 1;
 
@@ -493,13 +492,8 @@ message SequenceMetadata {
   // Whether it is UNLOGGED (PostgreSQL 15 and later).
   bool unlogged = 20;
 
-  // How many values each node caches (PER NODE CACHE of CockroachDB), or empty.
-  string node_cache_size = 21;
-
-  // Whether it is VIRTUAL (CockroachDB).
-  bool virtual = 22;
-
-  // Such as OPTIONS (sequence_kind='bit_reversed_positive') (Spanner).
+  // Such as OPTIONS (sequence_kind='bit_reversed_positive') (Spanner), or PER NODE
+  // CACHE 16 or VIRTUAL (CockroachDB).
   repeated string clauses = 24;
 }
 
@@ -668,8 +662,8 @@ message StreamMetadata {
 // TableMetadata is a table, and what ClickHouse lists as one: a dictionary, a
 // materialized view and a window view, which engine tells apart.
 message TableMetadata {
-  reserved 13, 14, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61;
-  reserved "partition_all_by", "clickhouse", "hive", "location", "layout", "databricks", "snowflake", "interleave", "row_deletion_policy", "options";
+  reserved 13, 14, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61;
+  reserved "partition_all_by", "locality", "unique_constraints", "clickhouse", "hive", "location", "layout", "databricks", "snowflake", "interleave", "row_deletion_policy", "options";
 
   string name = 1;
 
@@ -788,13 +782,6 @@ message TableMetadata {
   // its parent.
   repeated DependencyTable inherits = 49;
 
-  // LOCALITY without the word, such as REGIONAL BY ROW (CockroachDB). Empty for
-  // the default.
-  string locality = 50;
-
-  // The constraints of UNIQUE WITHOUT INDEX (CockroachDB).
-  repeated UniqueConstraintMetadata unique_constraints = 51;
-
   // The words between CREATE and the name, when they are not TABLE: EXTERNAL TABLE
   // of StarRocks and Doris; DICTIONARY, MATERIALIZED VIEW and WINDOW VIEW of
   // ClickHouse; TRANSIENT TABLE, HYBRID TABLE or DYNAMIC ICEBERG TABLE of Snowflake.
@@ -806,6 +793,7 @@ message TableMetadata {
 
   // What the CREATE says beyond the other fields, such as:
   //   ClickHouse       ENGINE = CollapsingMergeTree(sign), TTL d, SETTINGS n = 1
+  //   CockroachDB      LOCALITY REGIONAL BY ROW, but not the default locality
   //   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
   //   Hive             CLUSTERED BY (`a`) INTO 8 BUCKETS, STORED BY 'c'
   //   Oracle           ORGANIZATION INDEX, ENABLE ROW MOVEMENT
@@ -831,27 +819,13 @@ message TableMetadata {
   // The tags and policies set on it, each as the ALTER that sets it writes it after
   // the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
   // SET MASKING POLICY S.M (Snowflake), or READ ONLY (Oracle). Also SET
-  // (LOCK_ESCALATION = AUTO) and the edge constraints of SQL Server.
+  // (LOCK_ESCALATION = AUTO) and the edge constraints of SQL Server, and what only
+  // ALTER TABLE sets, such as ALTER COLUMN "a" SET STORAGE EXTERNAL (PostgreSQL).
   repeated string alters = 65;
 
   // Whether the CREATE lists no columns, as they are those of an external catalog
   // (Snowflake).
   bool columns_omitted = 68;
-}
-
-// UniqueConstraintMetadata is a UNIQUE WITHOUT INDEX of CockroachDB.
-message UniqueConstraintMetadata {
-  string name = 1;
-
-  repeated string columns = 2;
-
-  // The condition of the rows it covers, or empty for all.
-  string predicate = 3;
-
-  // Whether the rows from before it have not been checked (NOT VALID).
-  bool not_validated = 4;
-
-  string comment = 5;
 }
 
 // ColumnFamilyMetadata is a CockroachDB column family. The first one takes the
@@ -911,6 +885,8 @@ message PolicyMetadata {
 message CheckConstraintMetadata {
   string name = 1;
 
+  // PostgreSQL's ends with NO INHERIT where the constraint has it. An older sync of
+  // PostgreSQL stored NOT VALID and NOT ENFORCED there too.
   string expression = 2;
 
   // PostgreSQL, CockroachDB and SQL Server (its MS_Description).
@@ -1045,12 +1021,13 @@ message TablePartitionMetadata {
 
   // What the table is partitioned by, which every partition repeats: the
   // expression or column list, such as year(d) or a, b. For PostgreSQL it is the
-  // partition's own FOR VALUES clause. For SYSTEM_TIME it is what follows the
-  // word, such as INTERVAL 1 MONTH.
+  // whole key, such as RANGE (d). For SYSTEM_TIME it is what follows the word, such
+  // as INTERVAL 1 MONTH.
   string expression = 3;
 
   // The partition's bound: what VALUES LESS THAN or VALUES IN states, such as
-  // 100, MAXVALUE or 1,2, and in StarRocks and Doris what follows VALUES. HISTORY
+  // 100, MAXVALUE or 1,2, and in StarRocks and Doris what follows VALUES. For
+  // PostgreSQL it is the whole bound, such as FOR VALUES IN (1) or DEFAULT. HISTORY
   // or CURRENT for SYSTEM_TIME. Empty for a hash or a key.
   string value = 4;
 
@@ -1103,14 +1080,14 @@ message TablePartitionMetadata {
   repeated string clauses = 23;
 
   // How its files differ from its table's, such as SET SERDEPROPERTIES ('k'='v')
-  // (Hive).
+  // (Hive), or as TableMetadata.alters (PostgreSQL).
   repeated string alters = 24;
 }
 
 // ColumnMetadata is a column.
 message ColumnMetadata {
-  reserved 4, 5, 11, 12, 39, 40, 41, 42, 43, 45;
-  reserved "clickhouse", "aggregation", "databricks", "snowflake", "identity_order", "identity_sequence";
+  reserved 4, 5, 11, 12, 39, 40, 41, 42, 43, 45, 48;
+  reserved "clickhouse", "aggregation", "databricks", "snowflake", "identity_order", "identity_sequence", "identity_options";
 
   string name = 1;
 
@@ -1158,7 +1135,8 @@ message ColumnMetadata {
   int64 identity_increment = 19;
 
   // Each name=value: the options of a foreign table's column, with the value
-  // unquoted (PostgreSQL), and OPTIONS of Spanner, with the value as SQL.
+  // unquoted (PostgreSQL), OPTIONS of Spanner, with the value as SQL, and the
+  // sequence of an identity column (Oracle).
   repeated string options = 24;
 
   // The name of the DEFAULT constraint, which ALTER TABLE ... DROP CONSTRAINT
@@ -1215,7 +1193,9 @@ message ColumnMetadata {
   // Such as CODEC(ZSTD(1)) or SETTINGS (n = 1) of ClickHouse, SUM of an aggregate
   // table of StarRocks and Doris, MASK `s`.`f` of Databricks, MASKED WITH
   // (FUNCTION = 'default()') of SQL Server, or CONSTRAINT `c` NOT NULL ENABLE RELY of
-  // Hive.
+  // Hive. What an identity column states beside its seed and increment too: ORDER or
+  // NOORDER of Snowflake, NOT FOR REPLICATION of SQL Server, or BIT_REVERSED_POSITIVE
+  // and START COUNTER WITH 50 of Spanner.
   repeated string clauses = 46;
 
   // The type as the CREATE states it, with what type leaves out: the collation of
@@ -1223,11 +1203,6 @@ message ColumnMetadata {
   // that an Iceberg column is an INT (Snowflake). Empty for a column of a table the
   // sync could not read, and for one that has the type the table's query gives it.
   string declared_type = 47;
-
-  // What an identity column states beside its seed and increment: ORDER or NOORDER
-  // (Snowflake), NOT FOR REPLICATION (SQL Server), or BIT_REVERSED_POSITIVE START
-  // COUNTER WITH 50 (Spanner).
-  string identity_options = 48;
 }
 
 // NotNullConstraintMetadata is a NOT NULL constraint of a PostgreSQL partition.
@@ -1261,8 +1236,8 @@ message GenerationMetadata {
 
 // ViewMetadata is a view.
 message ViewMetadata {
-  reserved 13, 14, 15, 16, 17, 22;
-  reserved "hive", "options", "definer", "layout", "databricks", "snowflake";
+  reserved 13, 14, 15, 16, 17, 20, 22;
+  reserved "hive", "options", "definer", "layout", "databricks", "security_barrier", "snowflake";
 
   string name = 1;
 
@@ -1305,10 +1280,8 @@ message ViewMetadata {
   // What a MongoDB view runs. Its definition is empty.
   MongoDBViewMetadata mongodb = 19;
 
-  // Whether its own conditions run before a query's (PostgreSQL).
-  bool security_barrier = 20;
-
-  // Such as WITH SCHEMABINDING of SQL Server, TBLPROPERTIES ('k'='v') of Hive
+  // Such as WITH SCHEMABINDING of SQL Server, WITH (security_barrier=true) of
+  // PostgreSQL, TBLPROPERTIES ('k'='v') of Hive
   // and Databricks, DEFINER = u of ClickHouse, or CHANGE_TRACKING=TRUE of Snowflake.
   repeated string clauses = 21;
 
@@ -1520,7 +1493,8 @@ message IndexMetadata {
 
   bool primary = 5;
 
-  // Whether the optimizer may use it.
+  // Whether the optimizer may use it. An older sync set it only for Oracle, Redis
+  // and the MySQL family.
   bool visible = 6;
 
   string comment = 7;
@@ -1620,9 +1594,9 @@ message IndexMetadata {
   repeated bool nulls_first = 41;
 
   // Such as NULLS NOT DISTINCT of PostgreSQL, LOCAL or COMPRESS 1 of Oracle, USING HASH
-  // of CockroachDB, FOR VALUE
-  // of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN t of Spanner, or AS and
-  // the query of a synchronous materialized view of Doris.
+  // of CockroachDB, FOR VALUE of a SQL Server XML index, NULL_FILTERED and INTERLEAVE
+  // IN t of Spanner, or AS and the query of a synchronous materialized view of Doris.
+  // WITHOUT INDEX of CockroachDB is a unique constraint that no index backs.
   repeated string clauses = 42;
 
   // Whether ALTER INDEX DISABLE turned it off (SQL Server).

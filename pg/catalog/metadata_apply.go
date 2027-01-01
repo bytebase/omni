@@ -2271,11 +2271,7 @@ func addConstraintToTable(tbl *metadatapb.TableMetadata, cat *Catalog, rel Relat
 	case ConstraintFK:
 		tbl.ForeignKeys = append(tbl.ForeignKeys, constraintToFKProto(cat, rel.To, con))
 	case ConstraintCheck:
-		tbl.CheckConstraints = append(tbl.CheckConstraints, &metadatapb.CheckConstraintMetadata{
-			Name:        con.Name,
-			Expression:  checkConstraintProtoExpr(con),
-			NotEnforced: con.NotEnforced,
-		})
+		tbl.CheckConstraints = append(tbl.CheckConstraints, checkToProto(con))
 	case ConstraintExclude:
 		tbl.ExcludeConstraints = append(tbl.ExcludeConstraints, &metadatapb.ExcludeConstraintMetadata{
 			Name:       con.Name,
@@ -2369,6 +2365,7 @@ func columnToProto(cat *Catalog, col *Column) *metadatapb.ColumnMetadata {
 
 func indexToProto(cat *Catalog, rel *Relation, idx *Index) *metadatapb.IndexMetadata {
 	im := &metadatapb.IndexMetadata{
+		Visible:      true,
 		Name:         idx.Name,
 		Type:         idx.AccessMethod,
 		Unique:       idx.IsUnique,
@@ -3185,10 +3182,7 @@ func relationToTableProto(c *Catalog, rel *Relation) *metadatapb.TableMetadata {
 		case 'f':
 			table.ForeignKeys = append(table.ForeignKeys, constraintToFKProto(c, rel, con))
 		case 'c':
-			table.CheckConstraints = append(table.CheckConstraints, &metadatapb.CheckConstraintMetadata{
-				Name:       con.Name,
-				Expression: checkConstraintProtoExpr(con),
-			})
+			table.CheckConstraints = append(table.CheckConstraints, checkToProto(con))
 		case 'x':
 			table.ExcludeConstraints = append(table.ExcludeConstraints, &metadatapb.ExcludeConstraintMetadata{
 				Name:       con.Name,
@@ -3463,11 +3457,7 @@ func domainToProto(cat *Catalog, name string, d *DomainType) *metadatapb.DomainM
 	constraints := slices.Clone(d.Constraints)
 	slices.SortFunc(constraints, func(a, b *DomainConstraint) int { return strings.Compare(a.Name, b.Name) })
 	for _, con := range constraints {
-		expression := "(" + con.CheckExpr + ")"
-		if !con.ConValidated {
-			expression += " NOT VALID"
-		}
-		domain.CheckConstraints = append(domain.CheckConstraints, &metadatapb.CheckConstraintMetadata{Name: con.Name, Expression: expression})
+		domain.CheckConstraints = append(domain.CheckConstraints, &metadatapb.CheckConstraintMetadata{Name: con.Name, Expression: "(" + con.CheckExpr + ")", NotValidated: !con.ConValidated})
 	}
 	return domain
 }
@@ -3533,7 +3523,9 @@ func relationToViewProto(c *Catalog, rel *Relation) *metadatapb.ViewMetadata {
 	view := &metadatapb.ViewMetadata{
 		Name:              rel.Name,
 		DependencyColumns: relationDependencyColumns(c, rel),
-		SecurityBarrier:   rel.SecurityBarrier,
+	}
+	if rel.SecurityBarrier {
+		view.Clauses = []string{securityBarrierClause}
 	}
 	if rel.SecurityInvoker {
 		view.SqlSecurity = "INVOKER"
@@ -5383,15 +5375,13 @@ func isRecreatedConstraint(catBefore, catAfter *Catalog, schemaName, tableName, 
 	return fromOID != 0 && toOID != 0 && fromOID != toOID
 }
 
-// checkConstraintProtoExpr writes a check as sync stores it, pg_get_constraintdef
-// without its CHECK keyword: the expression, then NO INHERIT, and NOT
-// ENFORCED or NOT VALID.
-func checkConstraintProtoExpr(con *Constraint) string {
+// checkToProto states a check as sync stores it.
+func checkToProto(con *Constraint) *metadatapb.CheckConstraintMetadata {
 	expr := con.CheckExpr
 	if con.ConNoInherit {
 		expr += " NO INHERIT"
 	}
-	return expr + constraintValidityClause(con)
+	return &metadatapb.CheckConstraintMetadata{Name: con.Name, Expression: expr, NotEnforced: con.NotEnforced, NotValidated: !con.NotEnforced && !con.Validated}
 }
 
 // qualifyNextvalDefault schema-qualifies the sequence a nextval('seq'::regclass)

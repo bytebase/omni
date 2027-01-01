@@ -1282,7 +1282,7 @@ func (c *Catalog) addNotValidDomainChecks(o *metadataObject) error {
 			continue
 		}
 		stmt, err := parseStatement[*nodes.AlterDomainStmt](fmt.Sprintf("ALTER DOMAIN %s.%s ADD CONSTRAINT %s CHECK %s",
-			quoteIdent(o.schema), quoteIdent(o.name), quoteIdent(check.GetName()), check.GetExpression()))
+			quoteIdent(o.schema), quoteIdent(o.name), quoteIdent(check.GetName()), checkText(check)))
 		if err != nil {
 			return err
 		}
@@ -1413,7 +1413,7 @@ func (c *Catalog) restoreDomainExpressions(meta *metadata.DatabaseSchemaMetadata
 				if i >= 0 {
 					dt.Constraints = slices.Delete(dt.Constraints, i, i+1)
 				}
-				cmds = append(cmds, fmt.Sprintf("ADD CONSTRAINT %s CHECK %s", quoteIdent(check.GetName()), check.GetExpression()))
+				cmds = append(cmds, fmt.Sprintf("ADD CONSTRAINT %s CHECK %s", quoteIdent(check.GetName()), checkText(check)))
 			}
 			for _, cmd := range cmds {
 				if stmt, err := parseStatement[*nodes.AlterDomainStmt]("ALTER DOMAIN " + name + " " + cmd); err == nil {
@@ -1920,7 +1920,7 @@ func metadataForeignKey(schema string, fk *metadata.ForeignKeyMetadata) Constrai
 func metadataConstraintStmt(o *metadataObject) (*nodes.AlterTableStmt, error) {
 	def := o.exclude.GetExpression()
 	if o.check != nil {
-		def = "CHECK " + o.check.GetExpression()
+		def = "CHECK " + checkText(o.check)
 	}
 	return parseStatement[*nodes.AlterTableStmt](fmt.Sprintf("ALTER TABLE %s.%s ADD CONSTRAINT %s %s",
 		quoteIdent(o.schema), quoteIdent(o.parent), quoteIdent(o.name), def))

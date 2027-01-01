@@ -89,6 +89,7 @@ func setClauses(index *metadatapb.IndexMetadata, n *tree.CreateIndex) {
 	if n.PartitionByIndex.ContainsPartitions() {
 		index.Clauses = append(index.Clauses, strings.TrimSpace(tree.AsString(n.PartitionByIndex)))
 	}
+	index.Visible = n.Invisibility.Value < 1
 	switch {
 	case n.Invisibility.Value == 1:
 		index.Clauses = append(index.Clauses, "NOT VISIBLE")
@@ -102,9 +103,12 @@ func setClauses(index *metadatapb.IndexMetadata, n *tree.CreateIndex) {
 func clausesText(index *metadatapb.IndexMetadata) string {
 	var clauses, visibility []string
 	for _, clause := range index.Clauses {
-		if clause == "NOT VISIBLE" || strings.HasPrefix(clause, "VISIBILITY ") {
+		switch {
+		case clause == withoutIndexClause:
+			// It stands in the constraint, not in a CREATE INDEX.
+		case clause == "NOT VISIBLE" || strings.HasPrefix(clause, "VISIBILITY "):
 			visibility = append(visibility, clause)
-		} else {
+		default:
 			clauses = append(clauses, clause)
 		}
 	}

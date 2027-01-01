@@ -1123,7 +1123,7 @@ func getTableColumns(txn *sql.Tx, schemas []string, since serverFeatures) (map[t
 			column.IdentitySeed = seedValue.Int64
 			column.IdentityIncrement = incrementValue.Int64
 			if notForReplication.Bool {
-				column.IdentityOptions = "NOT FOR REPLICATION"
+				column.Clauses = append(column.Clauses, "NOT FOR REPLICATION")
 			}
 		}
 		if collationName.Valid {
@@ -1334,6 +1334,7 @@ func getIndexes(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableK
 			// reported separately, so is_unique here means a CREATE UNIQUE INDEX.
 			index := &metadatapb.IndexMetadata{
 				Name:         indexName.String,
+				Visible:      true,
 				Unique:       isUnique.Valid && isUnique.Bool,
 				Primary:      false,
 				IsConstraint: false,
@@ -1586,6 +1587,7 @@ func getSpatialIndexes(txn *sql.Tx, schemas []string) (map[tableKey][]*metadatap
 			// Create new spatial index metadata
 			index := &metadatapb.IndexMetadata{
 				Name:    indexName.String,
+				Visible: true,
 				Type:    "SPATIAL",
 				Unique:  false,
 				Primary: false,
@@ -1851,6 +1853,7 @@ func getKeys(txn *sql.Tx, schemas []string, since serverFeatures) (map[tableKey]
 		if _, ok := indexMap[key][indexName.String]; !ok {
 			index := &metadatapb.IndexMetadata{
 				Name:         indexName.String,
+				Visible:      true,
 				Unique:       false,
 				Primary:      false,
 				IsConstraint: true,

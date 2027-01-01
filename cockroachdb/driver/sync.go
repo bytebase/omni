@@ -277,9 +277,13 @@ func (d *Driver) syncDatabase(ctx context.Context, version string) (*metadatapb.
 		for _, table := range tables {
 			key := tableKey{Schema: schemaName, Table: table.Name}
 			table.ColumnFamilies = clauses.families[key]
-			table.Locality = clauses.localities[key]
+			if locality := clauses.localities[key]; locality != "" {
+				table.Clauses = []string{locality}
+			}
 			table.PartitionBy = clauses.partitionAllBy[key]
-			table.UniqueConstraints = uniqueMap[key]
+			for _, unique := range uniqueMap[key] {
+				table.Indexes = append(table.Indexes, unique.IndexMetadata)
+			}
 			table.Policies = policyMap[key]
 			table.Triggers = triggerMap[key]
 			if isAtLeastPG10 {
@@ -840,6 +844,7 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, ma
 		// the identity, with its owned sequence, stands for it.
 		switch identity.String {
 		case "a", "d":
+			column.IsIdentity = true
 			column.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
 			if identity.String == "a" {
 				column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
@@ -955,7 +960,7 @@ type sequenceOptions struct {
 // ON UPDATE expression and the modifiers of its type, and each index's storage
 // parameters and partitions, from its table's CREATE TABLE, and returns the
 // rest. uniques holds the unique constraints no index backs.
-func getCreateClauses(txn *sql.Tx, blocked bool, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, uniques map[tableKey][]*metadatapb.UniqueConstraintMetadata) (*createClauses, error) {
+func getCreateClauses(txn *sql.Tx, blocked bool, columnMap map[tableKey][]*metadatapb.ColumnMetadata, indexMap map[tableKey][]*metadatapb.IndexMetadata, uniques map[tableKey][]*uniqueConstraint) (*createClauses, error) {
 	getRelations := getCreatedRelations
 	if blocked {
 		getRelations = getShownRelations
@@ -1000,7 +1005,7 @@ func getCreateClauses(txn *sql.Tx, blocked bool, columnMap map[tableKey][]*metad
 			}
 			if locality := create.Locality; locality != nil {
 				if text := tree.AsString(locality); text != defaultLocality {
-					clauses.localities[key] = strings.TrimPrefix(text, "LOCALITY ")
+					clauses.localities[key] = text
 				}
 			}
 			if create.PartitionByTable.ContainsPartitions() && create.PartitionByTable.All {
@@ -1508,7 +1513,13 @@ func getSequences(txn *sql.Tx, statesIdentityOwner bool, stated map[tableKey]seq
 			return nil, err
 		}
 		options := stated[tableKey{Schema: schemaName, Table: sequence.Name}]
-		sequence.CacheSize, sequence.NodeCacheSize, sequence.Virtual = options.cache, options.nodeCache, options.virtual
+		sequence.CacheSize = options.cache
+		if options.nodeCache != "" {
+			sequence.Clauses = append(sequence.Clauses, "PER NODE CACHE "+options.nodeCache)
+		}
+		if options.virtual {
+			sequence.Clauses = append(sequence.Clauses, "VIRTUAL")
+		}
 		sequence.OwnerTable, sequence.OwnerColumn = ownerTable.String, ownerColumn.String
 		sequence.Cycle = strings.EqualFold(cycleOption, "YES")
 		sequenceMap[schemaName] = append(sequenceMap[schemaName], sequence)

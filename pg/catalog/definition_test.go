@@ -1522,7 +1522,7 @@ func TestViewSecurityOptions(t *testing.T) {
 		Name:   "public",
 		Tables: []*metadatapb.TableMetadata{{Name: "t", Columns: []*metadatapb.ColumnMetadata{{Name: "id", Type: "integer"}}}},
 		Views: []*metadatapb.ViewMetadata{{
-			Name: "v", Definition: " SELECT id\n   FROM t;", SqlSecurity: "INVOKER", SecurityBarrier: true, CheckOption: "LOCAL",
+			Name: "v", Definition: " SELECT id\n   FROM t;", SqlSecurity: "INVOKER", Clauses: []string{securityBarrierClause}, CheckOption: "LOCAL",
 		}},
 	}}}
 	for _, sdl := range []bool{false, true} {
@@ -1536,7 +1536,7 @@ func TestViewSecurityOptions(t *testing.T) {
 	require.NoError(t, err)
 	view := relationToViewProto(c, c.GetRelation("public", "v"))
 	assert.Equal(t, "INVOKER", view.GetSqlSecurity())
-	assert.True(t, view.GetSecurityBarrier())
+	assert.Equal(t, []string{securityBarrierClause}, view.GetClauses())
 	assert.Equal(t, "LOCAL", view.GetCheckOption())
 }
 

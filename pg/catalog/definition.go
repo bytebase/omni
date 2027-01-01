@@ -1424,10 +1424,10 @@ func writeDomain(out, deferred io.Writer, schema string, domain *metadatapb.Doma
 	var notValid strings.Builder
 	for _, check := range domain.CheckConstraints {
 		switch {
-		case referencesUserObject(strings.TrimSuffix(check.Expression, " NOT VALID"), late):
-			fmt.Fprintf(&later, "ALTER DOMAIN %s ADD CONSTRAINT \"%s\" CHECK %s;\n\n", name, escapeIdentifier(check.Name), check.Expression)
+		case referencesUserObject(checkExpressionForDependencies(check.Expression), late):
+			fmt.Fprintf(&later, "ALTER DOMAIN %s ADD CONSTRAINT \"%s\" CHECK %s;\n\n", name, escapeIdentifier(check.Name), checkText(check))
 		case isNotValidCheck(check):
-			fmt.Fprintf(&notValid, "ALTER DOMAIN %s ADD CONSTRAINT \"%s\" CHECK %s;\n\n", name, escapeIdentifier(check.Name), check.Expression)
+			fmt.Fprintf(&notValid, "ALTER DOMAIN %s ADD CONSTRAINT \"%s\" CHECK %s;\n\n", name, escapeIdentifier(check.Name), checkText(check))
 		default:
 			created.CheckConstraints = append(created.CheckConstraints, check)
 		}
@@ -1496,14 +1496,10 @@ func writeCreateDomain(b *strings.Builder, name string, domain *metadatapb.Domai
 		b.WriteString(" NOT NULL")
 	}
 	for _, check := range domain.CheckConstraints {
-		expression := check.Expression
-		if isNotValidCheck(check) {
-			if !inlineNotValid {
-				continue
-			}
-			expression = strings.TrimSpace(expression)
-			expression = strings.TrimSpace(expression[:len(expression)-len(" NOT VALID")])
+		if isNotValidCheck(check) && !inlineNotValid {
+			continue
 		}
+		expression := strings.TrimSuffix(checkText(check), " NOT VALID")
 		fmt.Fprintf(b, "\n    CONSTRAINT \"%s\" CHECK %s", escapeIdentifier(check.Name), expression)
 	}
 }
@@ -1848,7 +1844,7 @@ func writeForeignTable(out io.Writer, schema string, table *metadatapb.ExternalT
 		if err := writeSeparator(); err != nil {
 			return err
 		}
-		if _, err := fmt.Fprintf(out, "CONSTRAINT \"%s\" CHECK %s", escapeIdentifier(check.Name), check.Expression); err != nil {
+		if _, err := fmt.Fprintf(out, "CONSTRAINT \"%s\" CHECK %s", escapeIdentifier(check.Name), checkText(check)); err != nil {
 			return err
 		}
 	}
@@ -2119,10 +2115,12 @@ func writeMaterializedViewComment(out io.Writer, schema string, view *metadatapb
 	return err
 }
 
+const securityBarrierClause = "WITH (security_barrier=true)"
+
 // viewSecurity returns the options of a view that say how it guards what it reads.
 func viewSecurity(view *metadatapb.ViewMetadata) []string {
 	var options []string
-	if view.GetSecurityBarrier() {
+	if slices.Contains(view.GetClauses(), securityBarrierClause) {
 		options = append(options, "security_barrier=true")
 	}
 	if strings.EqualFold(view.GetSqlSecurity(), "INVOKER") {
@@ -3457,7 +3455,7 @@ func writeCreateTable(out io.Writer, schema string, tableName string, unlogged b
 		_, _ = io.WriteString(out, `CONSTRAINT "`)
 		_, _ = io.WriteString(out, escapeIdentifier(check.Name))
 		_, _ = io.WriteString(out, `" CHECK `)
-		_, _ = io.WriteString(out, check.Expression)
+		_, _ = io.WriteString(out, checkText(check))
 	}
 
 	for _, exclude := range excludes {
@@ -3627,18 +3625,31 @@ func inheritedColumnProperties(parents []*metadatapb.DependencyTable, name strin
 	return defaultExpr, notNull, true
 }
 
+// checkText writes a CHECK as it follows the keyword. An older sync stored its
+// NOT VALID or NOT ENFORCED in the expression.
+func checkText(check *metadatapb.CheckConstraintMetadata) string {
+	text := strings.TrimSpace(check.GetExpression())
+	switch {
+	case strings.HasSuffix(text, " NOT VALID"), strings.HasSuffix(text, " NOT ENFORCED"):
+		return text
+	case check.GetNotEnforced():
+		return text + " NOT ENFORCED"
+	case check.GetNotValidated():
+		return text + " NOT VALID"
+	}
+	return text
+}
+
 // isNotValidCheck reports whether a CHECK was added NOT VALID. CREATE TABLE
 // validates every constraint it declares, so such a CHECK is added after it.
 func isNotValidCheck(check *metadatapb.CheckConstraintMetadata) bool {
-	return strings.HasSuffix(strings.ToUpper(strings.TrimSpace(check.Expression)), " NOT VALID")
+	return strings.HasSuffix(checkText(check), " NOT VALID")
 }
 
-// isNotEnforcedCheck reports whether a CHECK is NOT ENFORCED (PostgreSQL
-// 18), which sync records both in its flag and at the end of its expression,
-// as pg_get_constraintdef writes it. Such a CHECK is not valid either, and
-// CREATE TABLE keeps it so.
+// isNotEnforcedCheck reports whether a CHECK is NOT ENFORCED (PostgreSQL 18).
+// Such a CHECK is not valid either, and CREATE TABLE keeps it so.
 func isNotEnforcedCheck(check *metadatapb.CheckConstraintMetadata) bool {
-	return check.GetNotEnforced() || strings.HasSuffix(strings.ToUpper(strings.TrimSpace(check.GetExpression())), " NOT ENFORCED")
+	return strings.HasSuffix(checkText(check), " NOT ENFORCED")
 }
 
 func writeNotValidChecks(out io.Writer, schema, table string, checks []*metadatapb.CheckConstraintMetadata) error {
@@ -3647,7 +3658,7 @@ func writeNotValidChecks(out io.Writer, schema, table string, checks []*metadata
 			continue
 		}
 		if _, err := fmt.Fprintf(out, "ALTER TABLE \"%s\".\"%s\" ADD CONSTRAINT \"%s\" CHECK %s;\n\n",
-			escapeIdentifier(schema), escapeIdentifier(table), escapeIdentifier(check.Name), check.Expression); err != nil {
+			escapeIdentifier(schema), escapeIdentifier(table), escapeIdentifier(check.Name), checkText(check)); err != nil {
 			return err
 		}
 	}

@@ -72,6 +72,7 @@ func setTableParts(table *metadatapb.TableMetadata, text string) error {
 	for _, index := range stmt.Indexes {
 		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{
 			Name:        index.Name,
+			Visible:     true,
 			Type:        strings.ToUpper(index.IndexType),
 			Expressions: index.Columns,
 			Comment:     index.Comment,

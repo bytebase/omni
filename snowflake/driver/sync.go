@@ -380,9 +380,9 @@ func (s *databaseSync) readColumns(ctx context.Context) error {
 		if identity.String == "YES" {
 			column.IsIdentity = true
 			column.IdentitySeed, column.IdentityIncrement = start.Int64, increment.Int64
-			column.IdentityOptions = "NOORDER"
+			column.Clauses = []string{"NOORDER"}
 			if ordered.String == "YES" {
-				column.IdentityOptions = "ORDER"
+				column.Clauses = []string{"ORDER"}
 			}
 		}
 		if kind.String == "VIRTUAL_COLUMN" || kind.String == "PARTITION_COLUMN" {

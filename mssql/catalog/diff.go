@@ -861,9 +861,6 @@ func indexesEqual(a, b *metadata.IndexMetadata) bool {
 	if !descendingArraysEqual(a.Descending, b.Descending) {
 		return false
 	}
-	if a.Visible != b.Visible {
-		return false
-	}
 	if isXMLIndex(a) && strings.Join(xmlIndexClauses(a), " ") != strings.Join(xmlIndexClauses(b), " ") {
 		return false
 	}

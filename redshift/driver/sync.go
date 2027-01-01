@@ -604,6 +604,7 @@ func getIndexes(txn *sql.Tx) (map[tableKey][]*metadatapb.IndexMetadata, error) {
 		if _, exists := indexData[key]; !exists {
 			indexData[key] = &metadatapb.IndexMetadata{
 				Name:    indexName,
+				Visible: true,
 				Type:    getIndexMethodType(indexDef),
 				Unique:  isUnique,
 				Primary: isPrimary,

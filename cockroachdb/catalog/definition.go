@@ -306,15 +306,12 @@ func identityOptions(column *metadatapb.ColumnMetadata, sequence *metadatapb.Seq
 		{"MINVALUE", sequence.MinValue, derived.MinValue},
 		{"MAXVALUE", sequence.MaxValue, derived.MaxValue},
 		{"CACHE", cacheSize(sequence.CacheSize), "1"},
-		{"PER NODE CACHE", cacheSize(sequence.NodeCacheSize), "1"},
 	} {
 		if option[1] != option[2] {
 			options = append(options, option[0]+" "+option[1])
 		}
 	}
-	if sequence.Virtual {
-		options = append(options, "VIRTUAL")
-	}
+	options = append(options, sequence.Clauses...)
 	if sequence.Cycle {
 		options = append(options, "CYCLE")
 	}
@@ -742,7 +739,9 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 	buf.WriteString(tablePartitions(table))
 	unlocked, locked := withoutSchemaLock(table)
 	writeStorageParams(buf, unlocked)
-	writeLocality(buf, table)
+	for _, clause := range table.Clauses {
+		buf.WriteString(" " + clause)
+	}
 	buf.WriteString(";\n\n")
 	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Owner != "" {
@@ -757,14 +756,6 @@ func (r renderer) writeTable(buf *strings.Builder, schema string, table *metadat
 		}
 	}
 	writeHiddenKeyComment(buf, schema, table, columns)
-	for _, unique := range table.UniqueConstraints {
-		if unique.NotValidated {
-			fmt.Fprintf(buf, "ALTER TABLE %s.%s ADD %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), addUniqueClause(unique))
-		}
-		if unique.Comment != "" {
-			writeConstraintComment(buf, schema, table.Name, unique.Name, unique.Comment)
-		}
-	}
 	for _, check := range checks {
 		if check.NotValidated {
 			fmt.Fprintf(buf, "ALTER TABLE %s.%s ADD %s;\n\n", quoteIdent(schema), quoteIdent(table.Name), checkClause(check))
@@ -993,12 +984,6 @@ func (r renderer) writeCreateTable(buf *strings.Builder, schema string, table *m
 		sep()
 		buf.WriteString(checkClause(check))
 	}
-	for _, unique := range table.UniqueConstraints {
-		if !unique.NotValidated {
-			sep()
-			buf.WriteString(uniqueClause(unique))
-		}
-	}
 	for _, family := range familyClauses(table, columns) {
 		sep()
 		buf.WriteString(family)
@@ -1183,11 +1168,8 @@ func writeCreateSequence(buf *strings.Builder, schema string, sequence *metadata
 	if sequence.CacheSize != "" {
 		fmt.Fprintf(buf, "\n\tCACHE %s", sequence.CacheSize)
 	}
-	if sequence.NodeCacheSize != "" {
-		fmt.Fprintf(buf, "\n\tPER NODE CACHE %s", sequence.NodeCacheSize)
-	}
-	if sequence.Virtual {
-		buf.WriteString("\n\tVIRTUAL")
+	for _, clause := range sequence.Clauses {
+		buf.WriteString("\n\t" + clause)
 	}
 	if sequence.Cycle {
 		buf.WriteString("\n\tCYCLE")

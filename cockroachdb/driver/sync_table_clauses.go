@@ -40,16 +40,23 @@ FROM information_schema.key_column_usage
 WHERE table_schema NOT IN (%s)
 ORDER BY table_schema, table_name, constraint_name, ordinal_position;`, crrawanalysis.SystemSchemaWhereClause)
 
+// uniqueConstraint is a unique constraint that no index backs, with its columns
+// unquoted and its definition.
+type uniqueConstraint struct {
+	*metadatapb.IndexMetadata
+	columns    []string
+	definition string
+}
+
 // getUniqueConstraints sets the comment of the constraint each index backs, and
 // returns each table's unique constraints that no index backs.
-func getUniqueConstraints(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.IndexMetadata) (map[tableKey][]*metadatapb.UniqueConstraintMetadata, error) {
+func getUniqueConstraints(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.IndexMetadata) (map[tableKey][]*uniqueConstraint, error) {
 	rows, err := txn.Query(listUniqueConstraintQuery)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	uniques := make(map[tableKey][]*metadatapb.UniqueConstraintMetadata)
-	definitions := make(map[*metadatapb.UniqueConstraintMetadata]string)
+	uniques := make(map[tableKey][]*uniqueConstraint)
 	for rows.Next() {
 		var key tableKey
 		var name, definition string
@@ -66,9 +73,8 @@ func getUniqueConstraints(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.Index
 			}
 			continue
 		}
-		unique := &metadatapb.UniqueConstraintMetadata{Name: name, NotValidated: !validated, Comment: comment.String}
-		uniques[key] = append(uniques[key], unique)
-		definitions[unique] = definition
+		index := &metadatapb.IndexMetadata{Name: name, Unique: true, IsConstraint: true, NotValidated: !validated, ConstraintComment: comment.String, Clauses: []string{"WITHOUT INDEX"}}
+		uniques[key] = append(uniques[key], &uniqueConstraint{IndexMetadata: index, definition: definition})
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -90,7 +96,8 @@ func getUniqueConstraints(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.Index
 		}
 		for _, unique := range uniques[key] {
 			if unique.Name == name {
-				unique.Columns = append(unique.Columns, column)
+				unique.columns = append(unique.columns, column)
+				unique.Expressions = append(unique.Expressions, tree.NameString(column))
 			}
 		}
 	}
@@ -99,9 +106,9 @@ func getUniqueConstraints(txn *sql.Tx, indexMap map[tableKey][]*metadatapb.Index
 	}
 	for key, constraints := range uniques {
 		for _, unique := range constraints {
-			rest, ok := strings.CutPrefix(definitions[unique], uniqueWithoutIndex(unique.Columns))
-			if !ok || len(unique.Columns) == 0 {
-				return nil, fmt.Errorf("table %s.%s: unique constraint %q is stated as %q", key.Schema, key.Table, unique.Name, definitions[unique])
+			rest, ok := strings.CutPrefix(unique.definition, uniqueWithoutIndex(unique.columns))
+			if !ok || len(unique.columns) == 0 {
+				return nil, fmt.Errorf("table %s.%s: unique constraint %q is stated as %q", key.Schema, key.Table, unique.Name, unique.definition)
 			}
 			rest = strings.TrimSuffix(rest, " NOT VALID")
 			if predicate, ok := strings.CutPrefix(rest, " WHERE "); ok {
@@ -120,14 +127,10 @@ func uniqueWithoutIndex(columns []string) string {
 
 // quoteUniqueColumns quotes the columns of the unique constraints no index
 // backs in a SHOW CREATE TABLE answer, which does not parse without.
-func quoteUniqueColumns(statement string, uniques []*metadatapb.UniqueConstraintMetadata) string {
+func quoteUniqueColumns(statement string, uniques []*uniqueConstraint) string {
 	for _, unique := range uniques {
-		quoted := make([]string, len(unique.Columns))
-		for i, column := range unique.Columns {
-			quoted[i] = tree.NameString(column)
-		}
 		constraint := ",\n\tCONSTRAINT " + tree.NameString(unique.Name) + " "
-		stated, fixed := constraint+uniqueWithoutIndex(unique.Columns), constraint+uniqueWithoutIndex(quoted)
+		stated, fixed := constraint+uniqueWithoutIndex(unique.columns), constraint+uniqueWithoutIndex(unique.Expressions)
 		if i := strings.Index(statement, stated); i >= 0 && stated != fixed && unquoted(statement, i) {
 			statement = statement[:i] + fixed + statement[i+len(stated):]
 		}

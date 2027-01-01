@@ -390,6 +390,9 @@ func isProcedure(definition string) bool {
 // CockroachDB's own formatter, or from its key list alone when its parts do not
 // parse.
 func indexStatement(schema, table string, index *metadataIndex) string {
+	if withoutIndex(index) {
+		return addUniqueStatement(schema, table, index)
+	}
 	if parsed, ok := parseIndex(schema, table, index); ok {
 		return tree.AsString(parsed)
 	}

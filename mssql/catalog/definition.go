@@ -300,11 +300,7 @@ func identityClause(column *metadata.ColumnMetadata) string {
 	if !column.IsIdentity {
 		return ""
 	}
-	clause := fmt.Sprintf(" IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
-	if column.IdentityOptions != "" {
-		clause += " " + column.IdentityOptions
-	}
-	return clause
+	return fmt.Sprintf(" IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
 }
 
 // inSession puts module, the batches that create one, between those that set

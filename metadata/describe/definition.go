@@ -78,8 +78,8 @@ func (d *describer) table(schemaName string, table *metadata.TableMetadata, owne
 	parts := []extra[*tablepb]{
 		{strip: clearField[*tablepb]("indexes"), text: plainIndexes(table.GetIndexes(), table.GetColumns())},
 		{strip: clearField[*tablepb]("foreign_keys"), text: plainForeignKeys(table.GetForeignKeys())},
-		{strip: clearField[*tablepb]("check_constraints"), text: plainConstraints("CHECK", table.GetCheckConstraints())},
-		{strip: clearField[*tablepb]("exclude_constraints"), text: plainConstraints("EXCLUDE", table.GetExcludeConstraints())},
+		{strip: clearField[*tablepb]("check_constraints"), text: plainChecks(table.GetCheckConstraints())},
+		{strip: clearField[*tablepb]("exclude_constraints"), text: plainExcludes(table.GetExcludeConstraints())},
 		{strip: clearField[*tablepb]("partitions"), text: plainPartitions(table.GetPartitions())},
 		{strip: clearField[*tablepb]("rules"), text: plainRules(table.GetRules())},
 		{strip: func(table *tablepb) { each(table.GetRules(), enableRule) }, text: ruleStates(table.GetRules())},
@@ -188,8 +188,8 @@ func partitionParts(partitions []*metadata.TablePartitionMetadata, columns []*me
 	return []extra[*metadata.TableMetadata]{
 		part(clearField[*partitionpb]("indexes"), func(p *partitionpb) string { return plainIndexes(p.GetIndexes(), columns) }),
 		part(func(p *partitionpb) { each(p.GetIndexes(), clearIndexComment) }, func(p *partitionpb) string { return indexComments(p.GetIndexes()) }),
-		part(clearField[*partitionpb]("check_constraints"), func(p *partitionpb) string { return plainConstraints("CHECK", p.GetCheckConstraints()) }),
-		part(clearField[*partitionpb]("exclude_constraints"), func(p *partitionpb) string { return plainConstraints("EXCLUDE", p.GetExcludeConstraints()) }),
+		part(clearField[*partitionpb]("check_constraints"), func(p *partitionpb) string { return plainChecks(p.GetCheckConstraints()) }),
+		part(clearField[*partitionpb]("exclude_constraints"), func(p *partitionpb) string { return plainExcludes(p.GetExcludeConstraints()) }),
 		part(func(p *partitionpb) {
 			each(p.GetNotNullConstraints(), clearField[*metadata.NotNullConstraintMetadata]("comment"))
 		}, func(p *partitionpb) string {
@@ -456,12 +456,22 @@ func keyColumns(names []string, period bool) string {
 	return idents(names[:len(names)-1]) + ", PERIOD " + ident(names[len(names)-1])
 }
 
-func plainConstraints[T interface {
-	GetName() string
-	GetExpression() string
-}](keyword string, constraints []T) string {
-	return list(constraints, "\n", func(constraint T) string {
-		return fmt.Sprintf("%s %s %s", keyword, ident(constraint.GetName()), constraint.GetExpression())
+func plainExcludes(excludes []*metadata.ExcludeConstraintMetadata) string {
+	return list(excludes, "\n", func(exclude *metadata.ExcludeConstraintMetadata) string {
+		return fmt.Sprintf("EXCLUDE %s %s", ident(exclude.GetName()), exclude.GetExpression())
+	})
+}
+
+func plainChecks(checks []*metadata.CheckConstraintMetadata) string {
+	return list(checks, "\n", func(check *metadata.CheckConstraintMetadata) string {
+		text := fmt.Sprintf("CHECK %s %s", ident(check.GetName()), check.GetExpression())
+		switch {
+		case check.GetNotEnforced():
+			text += " NOT ENFORCED"
+		case check.GetNotValidated():
+			text += " NOT VALID"
+		}
+		return text
 	})
 }
 
@@ -817,7 +827,7 @@ func plainClauses(partitionBy string, clauses []string) string {
 // object, each under its own name, so that an engine without a renderer shows
 // all its sync reads.
 func engineFacts(object proto.Message, separator string) string {
-	return fieldFacts(object, separator, "location", "refresh", "sql_security", "security_barrier")
+	return fieldFacts(object, separator, "location", "refresh", "sql_security")
 }
 
 func fieldFacts(object proto.Message, separator string, names ...protoreflect.Name) string {

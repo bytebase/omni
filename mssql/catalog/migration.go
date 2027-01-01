@@ -3701,10 +3701,10 @@ func generateColumnDefinitionFiltered(period *metadata.SystemTimeMetadata, colum
 	if column.IsRowguidcol {
 		buf.WriteString(" ROWGUIDCOL")
 	}
+	buf.WriteString(identityClause(column))
 	for _, clause := range column.Clauses {
 		buf.WriteString(" " + clause)
 	}
-	buf.WriteString(identityClause(column))
 	if column.Nullable {
 		buf.WriteString(" NULL")
 	} else {
@@ -3752,8 +3752,8 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 			buf.WriteString(" SPARSE")
 		}
 		// It drops the column's mask too.
-		for _, clause := range colDiff.NewColumn.Clauses {
-			buf.WriteString(" " + clause)
+		if mask := columnMask(colDiff.NewColumn); mask != "" {
+			buf.WriteString(" " + mask)
 		}
 		if colDiff.NewColumn.Nullable {
 			buf.WriteString(" NULL")

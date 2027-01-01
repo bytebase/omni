@@ -107,10 +107,6 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 		sep()
 		fmt.Fprintf(buf, "CONSTRAINT %s CHECK %s", quoteIdent(check.Name), check.Expression)
 	}
-	for _, unique := range table.UniqueConstraints {
-		sep()
-		buf.WriteString(uniqueClause(unique))
-	}
 	for _, fk := range table.ForeignKeys {
 		sep()
 		fmt.Fprintf(buf, "CONSTRAINT %s FOREIGN KEY (%s) REFERENCES %s.%s (%s)",
@@ -131,7 +127,9 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 	}
 	buf.WriteString("\n)")
 	writeStorageParams(buf, table)
-	writeLocality(buf, table)
+	for _, clause := range table.Clauses {
+		buf.WriteString(" " + clause)
+	}
 	buf.WriteString(";\n\n")
 	r.writeIdentityRenames(buf, schema, table.Name, columns)
 	if table.Comment != "" {
@@ -143,11 +141,6 @@ func (r renderer) writeTableSDL(buf *strings.Builder, schema string, table *meta
 		}
 	}
 	writeHiddenKeyComment(buf, schema, table, columns)
-	for _, unique := range table.UniqueConstraints {
-		if unique.Comment != "" {
-			writeConstraintComment(buf, schema, table.Name, unique.Name, unique.Comment)
-		}
-	}
 	for _, check := range checks {
 		if check.Comment != "" {
 			writeConstraintComment(buf, schema, table.Name, check.Name, check.Comment)
@@ -193,11 +186,8 @@ func writeSequenceSDL(buf *strings.Builder, schema string, sequence *metadatapb.
 	if sequence.CacheSize != "" {
 		fmt.Fprintf(buf, " CACHE %s", sequence.CacheSize)
 	}
-	if sequence.NodeCacheSize != "" {
-		fmt.Fprintf(buf, " PER NODE CACHE %s", sequence.NodeCacheSize)
-	}
-	if sequence.Virtual {
-		buf.WriteString(" VIRTUAL")
+	for _, clause := range sequence.Clauses {
+		buf.WriteString(" " + clause)
 	}
 	buf.WriteString(";\n\n")
 }
