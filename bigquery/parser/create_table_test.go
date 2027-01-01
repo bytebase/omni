@@ -197,3 +197,54 @@ func TestCreateTable_Rejects(t *testing.T) {
 		assertReject(t, sql)
 	}
 }
+
+// An element of a column's type states NOT NULL and OPTIONS, in that order, and
+// of no other type: BigQuery answered each of these on 2027-01-01.
+func TestCreateTable_NestedFieldAttributes(t *testing.T) {
+	for _, sql := range []string{
+		`CREATE TABLE t (a STRUCT<s STRING COLLATE 'und:ci' NOT NULL OPTIONS(description="x"), b STRUCT<c INT64>> NOT NULL)`,
+		`CREATE TABLE t (a ARRAY<STRUCT<s STRING OPTIONS(description="x")> NOT NULL>)`,
+		`CREATE TABLE t (a STRUCT<s RANGE<DATE NOT NULL>>)`,
+		`ALTER TABLE t ADD COLUMN a STRUCT<s STRING OPTIONS(description="x")>`,
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%s): %v", sql, err)
+		}
+	}
+	for _, sql := range []string{
+		`CREATE TABLE t (a STRUCT<s STRING OPTIONS(description="x") NOT NULL>)`,
+		`CREATE TABLE t (a STRUCT<s STRING NOT NULL NOT NULL>)`,
+		`CREATE TABLE t (a STRUCT<s STRING DEFAULT 'x'>)`,
+		`CREATE TABLE t (a STRUCT<s STRING OPTIONS(max_length=CAST(NULL AS STRUCT<a INT64 NOT NULL>))>)`,
+		`CREATE FUNCTION f(x STRUCT<s STRING NOT NULL>) AS (x)`,
+		`SELECT CAST(NULL AS STRUCT<s STRING NOT NULL>)`,
+	} {
+		if _, err := Parse(sql); err == nil {
+			t.Errorf("Parse(%s) passed", sql)
+		}
+	}
+}
+
+// The words that start a constraint name columns too. BigQuery answered each of these
+// on 2027-01-01.
+func TestCreateTable_ColumnNamedAsConstraintWord(t *testing.T) {
+	for _, columns := range []string{
+		`constraint STRING(3), check INT64, primary INT64, foreign ARRAY<INT64>`,
+		`constraint STRUCT<a INT64> NOT NULL, id INT64`,
+		`id INT64, CONSTRAINT f FOREIGN KEY (id) REFERENCES r (id) NOT ENFORCED`,
+		`id INT64, PRIMARY KEY (id) NOT ENFORCED`,
+	} {
+		if _, err := Parse("CREATE TABLE t (" + columns + ")"); err != nil {
+			t.Errorf("%s: %v", columns, err)
+		}
+	}
+	for _, columns := range []string{
+		`id INT64, CONSTRAINT p PRIMARY KEY (id) NOT ENFORCED`,
+		`id INT64, check`,
+		`primary, id INT64`,
+	} {
+		if _, err := Parse("CREATE TABLE t (" + columns + ")"); err == nil {
+			t.Errorf("%s passed", columns)
+		}
+	}
+}

@@ -10,34 +10,39 @@
               "name": "id",
               "position": 1,
               "default": "NULL",
-              "type": "INT64"
+              "type": "INT64",
+              "declaredType": "INT64"
             },
             {
               "name": "city",
               "position": 2,
               "default": "NULL",
               "nullable": true,
-              "type": "STRING"
+              "type": "STRING",
+              "declaredType": "STRING"
             },
             {
               "name": "signed_up",
               "position": 3,
               "default": "NULL",
               "nullable": true,
-              "type": "TIMESTAMP"
+              "type": "TIMESTAMP",
+              "declaredType": "TIMESTAMP"
             },
             {
               "name": "score",
               "position": 4,
               "default": "NULL",
               "nullable": true,
-              "type": "NUMERIC"
+              "type": "NUMERIC",
+              "declaredType": "NUMERIC"
             },
             {
               "name": "tags",
               "position": 5,
               "default": "NULL",
-              "type": "ARRAY<STRING>"
+              "type": "ARRAY<STRING>",
+              "declaredType": "ARRAY<STRING>"
             }
           ],
           "rowCount": "3",
@@ -52,9 +57,11 @@
               "position": 1,
               "default": "NULL",
               "nullable": true,
-              "type": "INT64"
+              "type": "INT64",
+              "declaredType": "INT64"
             }
-          ]
+          ],
+          "partitionBy": "PARTITION BY DATE(_PARTITIONTIME)"
         }
       ],
       "views": [

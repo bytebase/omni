@@ -388,3 +388,26 @@ func TestCreateTable_Rejects(t *testing.T) {
 		t.Errorf("Parse(CREATE TABLE T (x)): want error, got nil")
 	}
 }
+
+// The words that start a constraint name columns too. The emulator answered each
+// of these on 2027-01-01.
+func TestCreateTable_ColumnNamedAsConstraintWord(t *testing.T) {
+	for _, sql := range []string{
+		`CREATE TABLE t (id INT64, constraint STRING(3) NOT NULL, check INT64, primary INT64, foreign ARRAY<INT64>) PRIMARY KEY (id)`,
+		`CREATE TABLE t (id INT64, CONSTRAINT f FOREIGN KEY (id) REFERENCES r (id), CONSTRAINT c CHECK (id > 0)) PRIMARY KEY (id)`,
+		`CREATE TABLE t (id INT64, PRIMARY KEY (id))`,
+	} {
+		if _, err := Parse(sql); err != nil {
+			t.Errorf("Parse(%s): %v", sql, err)
+		}
+	}
+	for _, sql := range []string{
+		`CREATE TABLE t (id INT64, CONSTRAINT p PRIMARY KEY (id))`,
+		`CREATE TABLE t (id INT64, check) PRIMARY KEY (id)`,
+		`CREATE TABLE t (id INT64, primary) PRIMARY KEY (id)`,
+	} {
+		if _, err := Parse(sql); err == nil {
+			t.Errorf("Parse(%s) passed", sql)
+		}
+	}
+}

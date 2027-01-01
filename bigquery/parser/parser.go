@@ -72,6 +72,10 @@ type Parser struct {
 	// rejects). It is never set for a CAST target or any general `type` position.
 	inArrayColumnSchema bool
 
+	// inColumnSchema is set while parsing a table column's type, at any depth, so
+	// an element of it can state NOT NULL and OPTIONS (parseFieldAttributes).
+	inColumnSchema bool
+
 	// inFromFirstQuery is set while parsing the FROM clause of a BigQuery-only
 	// FROM-first pipe query (`FROM ...`), where Spanner does not accept the
 	// statement and BigQuery reserves QUALIFY (so bare QUALIFY is never a table

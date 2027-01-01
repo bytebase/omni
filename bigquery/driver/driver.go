@@ -33,11 +33,8 @@
 //
 // # What it implements
 //
-// It implements Driver and Executor, with a no-op Dump.
-// Dump writes nothing: bigquery has no catalog that turns a synced schema back
-// into DDL, and Bytebase's BigQuery Dump wrote nothing either, so a caller that
-// dumps a BigQuery database writes an empty dump, which is what the product does
-// today. VERIFY.md says what a metadata-rendered dump would need.
+// It implements Driver and Executor. Dump renders the synced metadata through
+// bigquery/deparse, which says what a dump leaves out.
 //
 // There is no row-estimate capability. BigQuery has no EXPLAIN to read an
 // estimate from, and Bytebase's driver answered no affected-row estimate ahead
