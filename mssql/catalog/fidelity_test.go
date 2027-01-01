@@ -556,6 +556,10 @@ func cloneMetadata(in *metadata.DatabaseSchemaMetadata) *metadata.DatabaseSchema
 // execScript sends a GO-separated script as batches.
 func execScript(t *testing.T, db *sql.DB, script string) {
 	t.Helper()
+	// On one connection, since a SET holds for the batches after it.
+	conn, err := db.Conn(context.Background())
+	require.NoError(t, err)
+	defer conn.Close()
 	var batch strings.Builder
 	flush := func() {
 		text := strings.TrimSpace(batch.String())
@@ -563,7 +567,7 @@ func execScript(t *testing.T, db *sql.DB, script string) {
 		if text == "" {
 			return
 		}
-		if _, err := db.ExecContext(context.Background(), text); err != nil {
+		if _, err := conn.ExecContext(context.Background(), text); err != nil {
 			t.Fatalf("%s:\n%v", text, err)
 		}
 	}
@@ -1003,23 +1007,38 @@ GO
 }
 
 // TestIndexedViewMigrationFidelity changes an indexed view's indexes: the
-// migration drops and recreates the view, then builds the target's indexes.
+// migration drops and recreates the view, then builds the target's indexes. The
+// disabled ones it recreates there, and for a column whose type changes, stay
+// disabled.
 func TestIndexedViewMigrationFidelity(t *testing.T) {
 	db := testcontainer.Open(t)
 	ctx := context.Background()
 	execScript(t, db, `CREATE SCHEMA [fid_ivm];
 GO
 CREATE TABLE [fid_ivm].[t] ([id] INT NOT NULL, [v] INT NOT NULL, CONSTRAINT [PK_t] PRIMARY KEY ([id]));
+CREATE TABLE [fid_ivm].[u] ([id] INT NOT NULL, [v] INT NOT NULL);
 GO
 CREATE VIEW [fid_ivm].[v] WITH SCHEMABINDING AS SELECT [id], [v] FROM [fid_ivm].[t];
 GO
 CREATE UNIQUE CLUSTERED INDEX [UX_v] ON [fid_ivm].[v] ([id]);
+CREATE INDEX [IX_v_off] ON [fid_ivm].[v] ([v]);
+CREATE INDEX [IX_u_off] ON [fid_ivm].[u] ([v]);
+CREATE INDEX [IX_u_kept] ON [fid_ivm].[u] ([id]);
+GO
+ALTER INDEX [IX_v_off] ON [fid_ivm].[v] DISABLE;
+ALTER INDEX [IX_u_off] ON [fid_ivm].[u] DISABLE;
+ALTER INDEX [IX_u_kept] ON [fid_ivm].[u] DISABLE;
 GO
 `)
 	stored, err := driver.SyncDatabase(ctx, db, testcontainer.Database(t))
 	require.NoError(t, err)
 	target := cloneMetadata(stored)
 	for _, schema := range target.Schemas {
+		for _, table := range schema.Tables {
+			if schema.Name == "fid_ivm" && table.Name == "u" {
+				table.Columns[1].Type = "bigint"
+			}
+		}
 		for _, view := range schema.Views {
 			if schema.Name == "fid_ivm" && view.Name == "v" {
 				view.Indexes = append(view.Indexes, &metadata.IndexMetadata{Name: "IX_v_v", Type: "NONCLUSTERED", Expressions: []string{"v"}, Descending: []bool{true}})
@@ -1216,6 +1235,73 @@ GO
 CREATE CLUSTERED INDEX [CX_recluster_n] ON [fid_sc].[recluster] ([n]);
 GO
 `)
+}
+
+// TestStatedOptionMigrationFidelity masks columns, one of them indexed,
+// changes a mask, the options of indexes and only the session a function is
+// created in, disables an index with and without another change, and swaps which
+// of two triggers fires first.
+func TestStatedOptionMigrationFidelity(t *testing.T) {
+	stored := columnChangeFidelity(t, `CREATE SCHEMA [fid_mask];
+GO
+CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
+CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
+CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
+CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
+GO
+CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+GO
+CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+GO
+CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+GO
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
+GO
+`, `CREATE SCHEMA [fid_mask];
+GO
+CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
+CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
+CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
+CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+GO
+ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
+ALTER INDEX [IX_w] ON [fid_mask].[w] DISABLE;
+GO
+SET ANSI_NULLS OFF;
+GO
+CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+GO
+SET ANSI_NULLS ON;
+GO
+CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+GO
+CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+GO
+CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+GO
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
+GO
+`)
+	for _, schema := range stored.Schemas {
+		if schema.Name == "fid_mask" {
+			require.Equal(t, "ANSI_NULLS OFF", schema.Functions[0].SqlMode)
+			for _, table := range schema.Tables {
+				for _, trigger := range table.Triggers {
+					require.Equal(t, map[string][]string{"one": {"LAST INSERT"}, "two": {"FIRST INSERT"}}[trigger.Name], trigger.FiringOrder)
+				}
+			}
+		}
+	}
 }
 
 // TestTemporalAddListFidelity runs ADD lists that name PERIOD before and after

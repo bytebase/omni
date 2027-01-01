@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/google/go-cmp/cmp"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/testing/protocmp"
 
 	metadatapb "github.com/bytebase/omni/metadata"
@@ -164,9 +165,36 @@ func assertRendering(t *testing.T, dump string) {
 	if !strings.Contains(dump, view) {
 		t.Errorf("the view does not render its query once, with its comment in the next batch. Want:\n%s", view)
 	}
+	// What a resync reads the same whether or not the dump states it, were the
+	// sync to miss it too.
+	for _, stated := range []string{
+		"CREATE TYPE [dump].[ratio] FROM real NULL;",
+		"PRIMARY KEY CLUSTERED ([id] ASC) WITH (IGNORE_DUP_KEY = ON)",
+		"[id] int IDENTITY(5,2) NOT FOR REPLICATION NOT NULL",
+		"[single] real,",
+		`MASKED WITH (FUNCTION = 'partial(1, "x''x", 0)')`,
+		"[rares] xml COLUMN_SET FOR ALL_SPARSE_COLUMNS",
+		"PRIMARY KEY CLUSTERED ([id] ASC) WITH (PAD_INDEX = ON, FILLFACTOR = 70, IGNORE_DUP_KEY = ON, ALLOW_ROW_LOCKS = OFF)",
+		"WITH (FILLFACTOR = 50, STATISTICS_NORECOMPUTE = ON, ALLOW_PAGE_LOCKS = OFF, OPTIMIZE_FOR_SEQUENTIAL_KEY = ON);",
+		"ALTER INDEX [IX_stated_disabled] ON [dump].[stated] DISABLE;",
+		"WITH (COMPRESSION_DELAY = 10);",
+		"ALTER TABLE [dump].[stated] SET (LOCK_ESCALATION = DISABLE);",
+		") INCLUDE ($node_id);",
+		"CREATE TABLE [dump].[graph_c_likes] AS EDGE;",
+		"ADD CONSTRAINT [EC_knows] CONNECTION ([dump].[graph_a_people] TO [dump].[graph_a_people]) ON DELETE CASCADE;",
+		"SET ANSI_NULLS OFF;\nSET QUOTED_IDENTIFIER OFF;\nGO\n\nCREATE PROCEDURE [dump].[quoted_procedure]",
+		"EXEC sp_settriggerorder @triggername = N'[dump].[stated_last]', @order = 'LAST', @stmttype = 'UPDATE';",
+	} {
+		if !strings.Contains(dump, stated) {
+			t.Errorf("the dump does not state %s", stated)
+		}
+	}
 }
 
 func restoreDiff(source, restored *metadatapb.DatabaseSchemaMetadata) string {
+	source, restored = proto.CloneOf(source), proto.CloneOf(restored)
+	replaceStrings(source.ProtoReflect(), graphColumnName)
+	replaceStrings(restored.ProtoReflect(), graphColumnName)
 	return cmp.Diff(source, restored, protocmp.Transform(),
 		protocmp.IgnoreFields(&metadatapb.TableMetadata{}, "data_size", "index_size", "data_free", "row_count"),
 	)
@@ -215,7 +243,16 @@ func dropScript(snapshot *metadatapb.DatabaseSchemaMetadata) string {
 	}
 	for _, schema := range schemas {
 		tables := slices.Clone(schema.Tables)
-		slices.SortFunc(tables, func(a, b *metadatapb.TableMetadata) int { return strings.Compare(a.Name, b.Name) })
+		// An edge table goes before the node tables its constraints name.
+		slices.SortFunc(tables, func(a, b *metadatapb.TableMetadata) int {
+			if a, b := slices.Contains(a.Clauses, "AS EDGE"), slices.Contains(b.Clauses, "AS EDGE"); a != b {
+				if a {
+					return -1
+				}
+				return 1
+			}
+			return strings.Compare(a.Name, b.Name)
+		})
 		for _, table := range tables {
 			lines = append(lines, fmt.Sprintf("DROP TABLE IF EXISTS [%s].[%s];", schema.Name, table.Name))
 		}

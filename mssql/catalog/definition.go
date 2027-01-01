@@ -80,6 +80,20 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 		}
 	}
 
+	if start := buf.Len(); hasTables(to.Schemas) {
+		for _, schema := range to.Schemas {
+			for _, table := range schema.Tables {
+				if !table.GetSkipDump() {
+					writeTableAlters(&buf, schema.Name, table)
+				}
+			}
+		}
+		if buf.Len() > start {
+			buf.WriteString("\n")
+			lastWasFunction = false
+		}
+	}
+
 	// A view or function may read a table FOR SYSTEM_TIME. Like a function,
 	// the statements end their batch.
 	if writeSystemVersioning(&buf, to.Schemas, versioned, nil) {
@@ -121,6 +135,27 @@ func DatabaseDefinition(to *metadata.DatabaseSchemaMetadata, opts DefinitionOpti
 	}
 	for _, schema := range to.Schemas {
 		writeFunctionsAndProcedures(&buf, schema, remaining, opts.StoredModuleText)
+	}
+
+	// Nothing can be made on a table whose clustered index is disabled.
+	var disabled strings.Builder
+	for _, schema := range to.Schemas {
+		for _, table := range schema.Tables {
+			if !table.GetSkipDump() {
+				writeDisabledIndexes(&disabled, schema.Name, table.Name, table.Indexes)
+			}
+		}
+		for _, view := range schema.Views {
+			if !view.GetSkipDump() {
+				writeDisabledViewIndexes(&disabled, schema.Name, view)
+			}
+		}
+	}
+	if disabled.Len() > 0 {
+		if !strings.HasSuffix(buf.String(), "GO\n\n") {
+			buf.WriteString("GO\n\n")
+		}
+		buf.WriteString(disabled.String())
 	}
 
 	return buf.String(), nil
@@ -197,6 +232,126 @@ func periodColumnClause(period *metadata.SystemTimeMetadata, column *metadata.Co
 		clause += " HIDDEN"
 	}
 	return clause
+}
+
+// indexWithClause is the WITH clause of an index or a key, or "".
+func indexWithClause(index *metadata.IndexMetadata) string {
+	var options []string
+	for _, option := range index.GetOptions() {
+		options = append(options, strings.Replace(option, "=", " = ", 1))
+	}
+	if index.GetDataCompression() != "" {
+		options = append(options, "DATA_COMPRESSION = "+index.GetDataCompression())
+	}
+	if len(options) == 0 {
+		return ""
+	}
+	return " WITH (" + strings.Join(options, ", ") + ")"
+}
+
+// quoteIndexColumn quotes a column of an index or a key, except the
+// pseudo-column of a graph table, which SQL Server takes only bare.
+func quoteIndexColumn(name string) string {
+	switch name {
+	case "$node_id", "$edge_id", "$from_id", "$to_id":
+		return name
+	}
+	return quote(name)
+}
+
+// graphColumn matches the name of a column SQL Server adds to a graph table.
+var graphColumn = regexp.MustCompile(`^(graph_id|\$node_id|\$edge_id|\$?from_id|\$?to_id|from_obj_id|to_obj_id)_[0-9A-F]{32}$`)
+
+// statedColumns returns the columns CREATE TABLE states: all but those SQL
+// Server adds to a table made AS NODE or AS EDGE.
+func statedColumns(table *metadata.TableMetadata) []*metadata.ColumnMetadata {
+	if !slices.Contains(table.GetClauses(), "AS NODE") && !slices.Contains(table.GetClauses(), "AS EDGE") {
+		return table.GetColumns()
+	}
+	var columns []*metadata.ColumnMetadata
+	for _, column := range table.GetColumns() {
+		if !graphColumn.MatchString(column.Name) {
+			columns = append(columns, column)
+		}
+	}
+	return columns
+}
+
+// tableClauses is what follows the columns of a CREATE TABLE.
+func tableClauses(table *metadata.TableMetadata) string {
+	clauses := ""
+	for _, clause := range table.GetClauses() {
+		clauses += " " + clause
+	}
+	return clauses + compressionClause(table.GetDataCompression())
+}
+
+// columnTypeSQL is a type as a statement states it. An older sync stored real
+// as real(24), which SQL Server refuses (2716).
+func columnTypeSQL(columnType string) string {
+	if columnType == "real(24)" {
+		return "real"
+	}
+	return columnType
+}
+
+// identityClause is the IDENTITY of a column, or "".
+func identityClause(column *metadata.ColumnMetadata) string {
+	if !column.IsIdentity {
+		return ""
+	}
+	clause := fmt.Sprintf(" IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
+	if column.IdentityOptions != "" {
+		clause += " " + column.IdentityOptions
+	}
+	return clause
+}
+
+// inSession puts module, the batches that create one, between those that set
+// the session it was created in and set it back.
+func inSession(sqlMode, module, gap string) string {
+	if sqlMode == "" || !hasRestorableDefinition(module) {
+		return module
+	}
+	var off, on strings.Builder
+	for _, setting := range strings.Split(sqlMode, ", ") {
+		off.WriteString("SET " + setting + ";\n")
+		on.WriteString("SET " + strings.TrimSuffix(setting, " OFF") + " ON;\n")
+	}
+	return off.String() + "GO\n" + gap + module + on.String() + "GO\n" + gap
+}
+
+// writeTableAlters writes what is stated after all tables exist: the settings
+// and edge constraints of each.
+func writeTableAlters(out *strings.Builder, schemaName string, table *metadata.TableMetadata) {
+	for _, alter := range table.GetAlters() {
+		fmt.Fprintf(out, "ALTER TABLE %s.%s %s;\n", quote(schemaName), quote(table.Name), alter)
+	}
+}
+
+// writeDisabledIndexes disables the indexes the server holds disabled, the
+// clustered one last, since it takes the others with it.
+func writeDisabledIndexes(out *strings.Builder, schemaName, tableName string, indexes []*metadata.IndexMetadata) {
+	var clustered string
+	for _, index := range indexes {
+		if !index.Disabled {
+			continue
+		}
+		statement := fmt.Sprintf("ALTER INDEX %s ON %s.%s DISABLE;\n", quote(index.Name), quote(schemaName), quote(tableName))
+		if strings.HasPrefix(index.Type, "CLUSTERED") {
+			clustered = statement
+			continue
+		}
+		out.WriteString(statement)
+	}
+	out.WriteString(clustered)
+}
+
+func writeDisabledViewIndexes(out *strings.Builder, schemaName string, view *metadata.ViewMetadata) {
+	// The placeholder of an encrypted view creates no view to have indexes.
+	if hasRestorableDefinition(view.Definition) {
+		writeDisabledIndexes(out, schemaName, view.Name, view.Indexes)
+	}
 }
 
 // compressionClause is the WITH clause for a DATA_COMPRESSION, or "".
@@ -834,7 +989,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 				if trigger.Body == "" || trigger.SkipDump {
 					continue
 				}
-				writeModuleBatch(out, triggerStatement(schema.Name, table.Name, trigger))
+				writeModuleBatch(out, triggerStatement(schema.Name, table.Name, trigger), trigger.SqlMode)
 				writeTriggerState(out, schema.Name, "TABLE", table.Name, trigger, "\n")
 			}
 		}
@@ -846,7 +1001,7 @@ func writeTriggers(out *strings.Builder, schemas []*metadata.SchemaMetadata) {
 				if trigger.Body == "" || trigger.SkipDump {
 					continue
 				}
-				writeModuleBatch(out, triggerStatement(schema.Name, view.Name, trigger))
+				writeModuleBatch(out, triggerStatement(schema.Name, view.Name, trigger), trigger.SqlMode)
 				writeTriggerState(out, schema.Name, "VIEW", view.Name, trigger, "\n")
 			}
 		}
@@ -1039,18 +1194,22 @@ func writeTableBody(out *strings.Builder, schemaName string, table *metadata.Tab
 }
 
 func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *metadata.TableMetadata, includeForeignKeys bool, omitDefaultCols, omitCheckNames map[string]bool) {
-	fmt.Fprintf(out, "CREATE TABLE %s.%s (\n", quote(schemaName), quote(table.Name))
-	for i, column := range table.Columns {
-		if i != 0 {
-			out.WriteString(",\n")
-		}
+	fmt.Fprintf(out, "CREATE TABLE %s.%s", quote(schemaName), quote(table.Name))
+	// An edge table can have nothing of its own, and then takes no parentheses.
+	separator := " (\n"
+	next := func() {
+		out.WriteString(separator)
+		separator = ",\n"
+	}
+	for _, column := range statedColumns(table) {
+		next()
 		writeColumnFiltered(out, table.GetSystemTime(), column, !omitDefaultCols[column.Name])
 	}
 	for _, key := range table.Indexes {
 		if !key.IsConstraint {
 			continue
 		}
-		out.WriteString(",\n")
+		next()
 		writeKey(out, key)
 	}
 	var addedLater []string
@@ -1060,7 +1219,7 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 				addedLater = append(addedLater, addForeignKeySQL(schemaName, table.Name, fk))
 				continue
 			}
-			out.WriteString(",\n")
+			next()
 			writeForeignKey(out, fk)
 		}
 	}
@@ -1072,13 +1231,20 @@ func writeTableBodyFiltered(out *strings.Builder, schemaName string, table *meta
 			addedLater = append(addedLater, addCheckSQL(schemaName, table.Name, check))
 			continue
 		}
-		out.WriteString(",\n")
+		next()
 		writeCheck(out, check)
 	}
 	if period := table.GetSystemTime(); period != nil {
-		fmt.Fprintf(out, ",\n    PERIOD FOR SYSTEM_TIME (%s, %s)", quote(period.StartColumn), quote(period.EndColumn))
+		next()
+		fmt.Fprintf(out, "    PERIOD FOR SYSTEM_TIME (%s, %s)", quote(period.StartColumn), quote(period.EndColumn))
 	}
-	fmt.Fprintf(out, "\n)%s;\n\n", compressionClause(table.DataCompression))
+	if len(table.Clauses) == 0 && separator != ",\n" {
+		next()
+	}
+	if separator == ",\n" {
+		out.WriteString("\n)")
+	}
+	fmt.Fprintf(out, "%s;\n\n", tableClauses(table))
 	for _, statements := range addedLater {
 		out.WriteString(statements)
 		out.WriteString("\n")
@@ -1145,7 +1311,7 @@ func orderedIndexes(indexes []*metadata.IndexMetadata) []*metadata.IndexMetadata
 }
 
 func writeClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
-	fmt.Fprintf(out, "CREATE CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s;\n\n", quote(index.Name), quote(schemaName), quote(tableName), compressionClause(index.DataCompression))
+	fmt.Fprintf(out, "CREATE CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s;\n\n", quote(index.Name), quote(schemaName), quote(tableName), indexWithClause(index))
 }
 
 func writeNonClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1154,13 +1320,13 @@ func writeNonClusteredColumnStoreIndex(out *strings.Builder, schemaName, tableNa
 		if i != 0 {
 			out.WriteString(",\n")
 		}
-		fmt.Fprintf(out, "    %s", quote(column))
+		fmt.Fprintf(out, "    %s", quoteIndexColumn(column))
 	}
 	out.WriteString("\n)")
 	if where := indexPredicate(index); where != "" {
 		fmt.Fprintf(out, "\nWHERE %s", where)
 	}
-	fmt.Fprintf(out, "%s;\n\n", compressionClause(index.DataCompression))
+	fmt.Fprintf(out, "%s;\n\n", indexWithClause(index))
 }
 
 func writeSpatialIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1181,7 +1347,7 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 		if i != 0 {
 			out.WriteString(",\n")
 		}
-		fmt.Fprintf(out, "    %s", quote(column))
+		fmt.Fprintf(out, "    %s", quoteIndexColumn(column))
 		if i < len(index.Descending) && index.Descending[i] {
 			out.WriteString(" DESC")
 		} else {
@@ -1195,14 +1361,14 @@ func writeNormalIndex(out *strings.Builder, schemaName, tableName string, index 
 			if i != 0 {
 				out.WriteString(", ")
 			}
-			out.WriteString(quote(column))
+			out.WriteString(quoteIndexColumn(column))
 		}
 		out.WriteString(")")
 	}
 	if where := indexPredicate(index); where != "" {
 		fmt.Fprintf(out, "\nWHERE %s", where)
 	}
-	fmt.Fprintf(out, "%s;\n\n", compressionClause(index.DataCompression))
+	fmt.Fprintf(out, "%s;\n\n", indexWithClause(index))
 }
 
 func writeIndex(out *strings.Builder, schemaName, tableName string, index *metadata.IndexMetadata) {
@@ -1404,7 +1570,7 @@ func writeKey(out *strings.Builder, key *metadata.IndexMetadata) {
 	out.WriteString(" (")
 	writeKeyColumns(out, key)
 	out.WriteString(")")
-	out.WriteString(compressionClause(key.DataCompression))
+	out.WriteString(indexWithClause(key))
 }
 
 func writeKeyColumns(out *strings.Builder, key *metadata.IndexMetadata) {
@@ -1412,7 +1578,7 @@ func writeKeyColumns(out *strings.Builder, key *metadata.IndexMetadata) {
 		if i != 0 {
 			out.WriteString(", ")
 		}
-		out.WriteString(quote(column))
+		out.WriteString(quoteIndexColumn(column))
 		if i < len(key.Descending) && key.Descending[i] {
 			out.WriteString(" DESC")
 		} else {
@@ -1422,22 +1588,23 @@ func writeKeyColumns(out *strings.Builder, key *metadata.IndexMetadata) {
 }
 
 func writeColumnFiltered(out *strings.Builder, period *metadata.SystemTimeMetadata, column *metadata.ColumnMetadata, includeDefault bool) {
-	fmt.Fprintf(out, "    %s %s", quote(column.Name), column.Type)
+	fmt.Fprintf(out, "    %s %s", quote(column.Name), columnTypeSQL(column.Type))
 	if isComputedColumnType(column.Type) {
 		if !column.Nullable && strings.Contains(strings.ToUpper(column.Type), "PERSISTED") {
 			out.WriteString(" NOT NULL")
 		}
 		return
 	}
-	if column.IsIdentity {
-		fmt.Fprintf(out, " IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
-	}
+	out.WriteString(identityClause(column))
 	out.WriteString(periodColumnClause(period, column))
 	if column.Collation != "" && !isAliasType(column.Type) {
 		fmt.Fprintf(out, " COLLATE %s", column.Collation)
 	}
 	if column.IsSparse {
 		out.WriteString(" SPARSE")
+	}
+	for _, clause := range column.Clauses {
+		out.WriteString(" " + clause)
 	}
 	if column.IsRowguidcol {
 		out.WriteString(" ROWGUIDCOL")
@@ -1498,25 +1665,25 @@ func hasRestorableDefinition(definition string) bool {
 // writeModuleBatch writes a module's stored text as a batch of its own,
 // trimmed: SQL Server keeps the blank lines around a batch in the module text,
 // so an untrimmed restore grows the text on every dump and restore.
-func writeModuleBatch(out *strings.Builder, definition string) {
-	fmt.Fprintf(out, "%s\n\nGO\n\n", strings.TrimSpace(definition))
+func writeModuleBatch(out *strings.Builder, definition, sqlMode string) {
+	out.WriteString(inSession(sqlMode, strings.TrimSpace(definition)+"\n\nGO\n\n", "\n"))
 }
 
 // writeRoutine writes a function or procedure in CREATE form, or with stored set
 // as the text stored (see DefinitionOptions.StoredModuleText).
-func writeRoutine(out *strings.Builder, definition, schemaName string, stored bool) {
+func writeRoutine(out *strings.Builder, definition, schemaName, sqlMode string, stored bool) {
 	created := creationDefinition(definition)
 	qualified := qualifyModuleDefinition(created, schemaName, false)
 	if stored && qualified == created {
-		fmt.Fprintf(out, "%s\n\nGO\n\n", definition)
+		out.WriteString(inSession(sqlMode, definition+"\n\nGO\n\n", "\n"))
 		return
 	}
-	writeModuleBatch(out, qualified)
+	writeModuleBatch(out, qualified, sqlMode)
 }
 
 func writeView(out *strings.Builder, schemaName string, view *metadata.ViewMetadata) {
 	statement := analysis.ViewStatement(schemaName, view)
-	writeModuleBatch(out, statement)
+	writeModuleBatch(out, statement, view.SqlMode)
 	if schemaName == "" || !hasRestorableDefinition(statement) {
 		return
 	}
@@ -1553,14 +1720,14 @@ func viewIndexes(view *metadata.ViewMetadata) []*metadata.IndexMetadata {
 }
 
 func writeFunction(out *strings.Builder, schemaName string, function *metadata.FunctionMetadata, stored bool) {
-	writeRoutine(out, function.Definition, schemaName, stored)
+	writeRoutine(out, function.Definition, schemaName, function.SqlMode, stored)
 	if schemaName != "" && function.Comment != "" && hasRestorableDefinition(function.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateFunctionCommentSQL("ADD", schemaName, function.Name, function.Comment))
 	}
 }
 
 func writeProcedure(out *strings.Builder, schemaName string, procedure *metadata.ProcedureMetadata, stored bool) {
-	writeRoutine(out, procedure.Definition, schemaName, stored)
+	writeRoutine(out, procedure.Definition, schemaName, procedure.SqlMode, stored)
 	if schemaName != "" && procedure.Comment != "" && hasRestorableDefinition(procedure.Definition) {
 		fmt.Fprintf(out, "%s;\nGO\n\n", generateExtendedPropertySQL("ADD", "PROCEDURE", schemaName, procedure.Name, procedure.Comment))
 	}
@@ -1576,9 +1743,11 @@ func GetTableDefinition(schemaName string, table *metadata.TableMetadata, _ []*m
 	}
 	var buf strings.Builder
 	writeTable(&buf, schemaName, table)
+	writeTableAlters(&buf, schemaName, table)
 	if table.GetSystemTime().GetSystemVersioning() {
 		fmt.Fprintf(&buf, "%s;\n", systemVersioningOn(schemaName, table))
 	}
+	writeDisabledIndexes(&buf, schemaName, table.Name, table.Indexes)
 	return buf.String(), nil
 }
 
@@ -1694,16 +1863,16 @@ func (engine) Definitions() omnianalysis.Definitions {
 }
 
 // viewDefinition writes the view's statement, functionDefinition and
-// procedureDefinition the module's stored text as the sync read it, and each
-// ends it with a GO batch separator.
+// procedureDefinition the module's stored text as the sync read it, each in
+// the session it was created in and ending with a GO batch separator.
 func viewDefinition(schemaName string, view *metadata.ViewMetadata) (string, error) {
-	return analysis.ViewStatement(schemaName, view) + "\n\nGO\n\n", nil
+	return inSession(view.GetSqlMode(), analysis.ViewStatement(schemaName, view)+"\n\nGO\n\n", "\n"), nil
 }
 
 func functionDefinition(_ string, function *metadata.FunctionMetadata) (string, error) {
-	return function.GetDefinition() + "\n\nGO\n\n", nil
+	return inSession(function.GetSqlMode(), function.GetDefinition()+"\n\nGO\n\n", "\n"), nil
 }
 
 func procedureDefinition(_ string, procedure *metadata.ProcedureMetadata) (string, error) {
-	return procedure.GetDefinition() + "\n\nGO\n\n", nil
+	return inSession(procedure.GetSqlMode(), procedure.GetDefinition()+"\n\nGO\n\n", "\n"), nil
 }

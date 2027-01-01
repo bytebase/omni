@@ -2898,6 +2898,24 @@ func TestDefinitionLeavesEncryptedTriggerStateOut(t *testing.T) {
 	require.NotContains(t, def, "'TRIGGER', 'tr'")
 }
 
+// TestMigrationKeepsEncryptedModules: nothing can create one again, so another
+// firing order or session does not drop it.
+func TestMigrationKeepsEncryptedModules(t *testing.T) {
+	load := func(order, session string) *Catalog {
+		return loadMetadata(t, &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
+			Name: "dbo",
+			Tables: []*metadata.TableMetadata{{
+				Name:     "t",
+				Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int"}},
+				Triggers: []*metadata.TriggerMetadata{{Name: "tr", Body: "/* Definition of trigger dbo.t.tr is encrypted. */", FiringOrder: []string{order}}},
+			}},
+			Functions: []*metadata.FunctionMetadata{{Name: "f", Definition: "/* Definition of function dbo.f is encrypted. */", SqlMode: session}},
+		}}})
+	}
+	from, to := load("FIRST INSERT", ""), load("LAST INSERT", "QUOTED_IDENTIFIER OFF")
+	require.True(t, GenerateMigration(from, to, Diff(from, to)).IsEmpty())
+}
+
 func TestMigrationKeepsCommentsOfChangedConstraints(t *testing.T) {
 	load := func(check, fk string) *Catalog {
 		c, err := LoadSQL(`CREATE TABLE [dbo].[p] ([id] INT NOT NULL CONSTRAINT [PK_p] PRIMARY KEY);

@@ -394,7 +394,7 @@ func createTypeSQL(schemaName string, userType *metadata.UserDefinedTypeMetadata
 		if userType.Nullable {
 			nullability = " NULL"
 		}
-		return fmt.Sprintf("CREATE TYPE %s.%s FROM %s%s", quote(schemaName), quote(userType.Name), userType.BaseType, nullability)
+		return fmt.Sprintf("CREATE TYPE %s.%s FROM %s%s", quote(schemaName), quote(userType.Name), columnTypeSQL(userType.BaseType), nullability)
 	}
 	var out strings.Builder
 	fmt.Fprintf(&out, "CREATE TYPE %s.%s AS TABLE (\n", quote(schemaName), quote(userType.Name))
@@ -438,6 +438,7 @@ func createTypeSQL(schemaName string, userType *metadata.UserDefinedTypeMetadata
 			}
 			out.WriteString(")")
 		}
+		out.WriteString(indexWithClause(index))
 	}
 	out.WriteString("\n)")
 	return out.String()
@@ -620,7 +621,7 @@ func planUserDefinedTypes(from, to *Catalog, diff *SchemaDiff) (*SchemaDiff, *ty
 				if reader := columnReader(from, schema.Name, table, column.Name); reader != "" && plan.blocking == "" {
 					plan.blocking = fmt.Sprintf("column %s.%s.%s is of a type the migration drops or replaces, and %s reads it; drop it and recreate it after, manually.", quote(schema.Name), quote(table.Name), quote(column.Name), reader)
 				}
-				plan.earlyAlters = append(plan.earlyAlters, fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s %s%s%s;\n", quote(schema.Name), quote(table.Name), quote(column.Name), oldType.BaseType, collate, nullability))
+				plan.earlyAlters = append(plan.earlyAlters, fmt.Sprintf("ALTER TABLE %s.%s ALTER COLUMN %s %s%s%s;\n", quote(schema.Name), quote(table.Name), quote(column.Name), columnTypeSQL(oldType.BaseType), collate, nullability))
 				moved := proto.CloneOf(column)
 				moved.Type = oldType.BaseType
 				out.Tables = withColumnChange(out.Tables, schema.Name, table, target, moved, newColumn, collation)

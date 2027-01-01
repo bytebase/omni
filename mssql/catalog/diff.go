@@ -544,12 +544,12 @@ func versioningEqual(a, b *metadata.SystemTimeMetadata) bool {
 
 func compareColumns(oldTable, newTable *metadata.TableMetadata, collation string) []*ColumnDiffEntry {
 	var changes []*ColumnDiffEntry
-	for _, oldColumn := range oldTable.GetColumns() {
+	for _, oldColumn := range statedColumns(oldTable) {
 		if columnByName(newTable, oldColumn.Name) == nil {
 			changes = append(changes, &ColumnDiffEntry{Action: DiffDrop, OldColumn: oldColumn})
 		}
 	}
-	for _, newColumn := range newTable.GetColumns() {
+	for _, newColumn := range statedColumns(newTable) {
 		oldColumn := columnByName(oldTable, newColumn.Name)
 		if oldColumn == nil {
 			changes = append(changes, &ColumnDiffEntry{Action: DiffCreate, NewColumn: newColumn})
@@ -641,7 +641,24 @@ func columnsEqual(a, b *metadata.ColumnMetadata, collation string) bool {
 	if (a.Srid == nil) != (b.Srid == nil) || a.GetSrid() != b.GetSrid() {
 		return false
 	}
-	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse && a.IsRowguidcol == b.IsRowguidcol
+	return a.IsInvisible == b.IsInvisible && a.IsSparse == b.IsSparse && a.IsRowguidcol == b.IsRowguidcol && !maskChanged(a, b)
+}
+
+// columnMask is the MASKED clause of a column, or "".
+func columnMask(column *metadata.ColumnMetadata) string {
+	for _, clause := range column.GetClauses() {
+		if strings.HasPrefix(clause, "MASKED ") {
+			return clause
+		}
+	}
+	return ""
+}
+
+// maskChanged reports whether to states another mask than from. A column that
+// states none can come from SQL or an older sync, where its mask is unknown, so
+// it never drops one.
+func maskChanged(from, to *metadata.ColumnMetadata) bool {
+	return columnMask(to) != "" && columnMask(from) != columnMask(to)
 }
 
 func typesEqual(a, b string) bool {
@@ -782,9 +799,10 @@ func compareIndexes(oldTable, newTable *metadata.TableMetadata) []*IndexDiffEntr
 				&IndexDiffEntry{Action: DiffDrop, OldIndex: oldIndex},
 				&IndexDiffEntry{Action: DiffCreate, NewIndex: newIndex},
 			)
-		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) || oldIndex.Comment != newIndex.Comment {
-			// A rebuild changes the compression in place, and a comment changes
-			// by itself.
+		} else if !strings.EqualFold(oldIndex.DataCompression, newIndex.DataCompression) || oldIndex.Comment != newIndex.Comment || newIndex.Disabled && !oldIndex.Disabled {
+			// A rebuild changes the compression in place, and a comment and
+			// disabling the index change by themselves. One the target does not
+			// disable may come from an older sync, which does not say.
 			changes = append(changes, &IndexDiffEntry{Action: DiffAlter, OldIndex: oldIndex, NewIndex: newIndex})
 		}
 	}
@@ -802,14 +820,21 @@ func viewIndexListsEqual(a, b []*metadata.IndexMetadata) bool {
 	}
 	for _, index := range b {
 		old, ok := byName[strings.ToLower(index.Name)]
-		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) || old.Comment != index.Comment {
+		if !ok || !indexesEqual(old, index) || !strings.EqualFold(old.DataCompression, index.DataCompression) || old.Comment != index.Comment || index.Disabled && !old.Disabled {
 			return false
 		}
 	}
 	return true
 }
 
+// indexesEqual reports whether an index, from a to b, needs no recreation.
 func indexesEqual(a, b *metadata.IndexMetadata) bool {
+	// SQL and an older sync state no options, which says nothing of them. Those
+	// of a key or an XML index are not worth recreating it, since other indexes
+	// can depend on it.
+	if len(b.Options) > 0 && !b.IsConstraint && !isXMLIndex(b) && !slices.Equal(a.Options, b.Options) {
+		return false
+	}
 	if !indexTypesEqual(a, b) || a.Unique != b.Unique || a.Primary != b.Primary || a.IsConstraint != b.IsConstraint {
 		return false
 	}
@@ -1061,6 +1086,9 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			changes = append(changes, &TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger})
 		}
 	}
+	// SQL and an older sync state no firing order, so it is compared only where
+	// the target states one. One event has one first trigger, so all are.
+	statesOrder := slices.ContainsFunc(newTriggers, func(trigger *metadata.TriggerMetadata) bool { return len(trigger.FiringOrder) > 0 })
 	for name, newTrigger := range newMap {
 		oldTrigger, ok := oldMap[name]
 		if !ok {
@@ -1068,7 +1096,8 @@ func compareTriggers(oldTriggers, newTriggers []*metadata.TriggerMetadata) []*Tr
 			continue
 		}
 		switch {
-		case !triggersEqual(oldTrigger, newTrigger):
+		case !triggersEqual(oldTrigger, newTrigger),
+			statesOrder && !slices.Equal(oldTrigger.FiringOrder, newTrigger.FiringOrder) && hasRestorableDefinition(newTrigger.Body):
 			changes = append(changes,
 				&TriggerDiffEntry{Action: DiffDrop, OldTrigger: oldTrigger},
 				&TriggerDiffEntry{Action: DiffCreate, NewTrigger: newTrigger},
@@ -1219,7 +1248,9 @@ func functionsEqual(a, b *metadata.FunctionMetadata) bool {
 	return a.CharacterSetClient == b.CharacterSetClient &&
 		a.CollationConnection == b.CollationConnection &&
 		a.DatabaseCollation == b.DatabaseCollation &&
-		a.SqlMode == b.SqlMode &&
+		// SQL and an older sync state no session, which says nothing of it, and
+		// nothing can create an encrypted function again.
+		(b.SqlMode == "" || a.SqlMode == b.SqlMode || !hasRestorableDefinition(b.Definition)) &&
 		a.Comment == b.Comment
 }
 

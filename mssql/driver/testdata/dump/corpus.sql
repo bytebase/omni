@@ -226,3 +226,107 @@ GO
 
 EXEC sp_rename 'dump.old_function', 'new_function';
 GO
+
+-- What a table, its columns and its indexes state beside their names and types.
+CREATE TYPE [dump].[ratio] FROM REAL NULL;
+GO
+
+CREATE TYPE [dump].[distinct_ids] AS TABLE ([id] INT NOT NULL PRIMARY KEY WITH (IGNORE_DUP_KEY = ON), [n] INT NOT NULL, INDEX [ix_n] ([n]));
+GO
+
+CREATE TABLE [dump].[stated] (
+    [id] INT IDENTITY(5, 2) NOT FOR REPLICATION NOT NULL,
+    [single] FLOAT(24) NULL,
+    [ratio] [dump].[ratio],
+    [email] NVARCHAR(50) COLLATE Latin1_General_BIN MASKED WITH (FUNCTION = 'partial(1,"x''x",0)') NOT NULL CONSTRAINT [DF_stated_email] DEFAULT N'',
+    [rare] INT SPARSE NULL,
+    [rares] XML COLUMN_SET FOR ALL_SPARSE_COLUMNS,
+    [body] XML NULL,
+    CONSTRAINT [PK_stated] PRIMARY KEY CLUSTERED ([id]) WITH (FILLFACTOR = 70, PAD_INDEX = ON, IGNORE_DUP_KEY = ON, ALLOW_ROW_LOCKS = OFF)
+);
+GO
+
+CREATE UNIQUE INDEX [IX_stated_options] ON [dump].[stated] ([single] DESC) INCLUDE ([ratio]) WHERE [single] IS NOT NULL
+WITH (FILLFACTOR = 50, STATISTICS_NORECOMPUTE = ON, ALLOW_PAGE_LOCKS = OFF, OPTIMIZE_FOR_SEQUENTIAL_KEY = ON);
+GO
+
+CREATE INDEX [IX_stated_disabled] ON [dump].[stated] ([ratio]);
+GO
+
+ALTER INDEX [IX_stated_disabled] ON [dump].[stated] DISABLE;
+GO
+
+CREATE PRIMARY XML INDEX [XML_stated] ON [dump].[stated] ([body]) WITH (FILLFACTOR = 60);
+GO
+
+CREATE XML INDEX [XML_stated_path] ON [dump].[stated] ([body]) USING XML INDEX [XML_stated] FOR PATH WITH (ALLOW_ROW_LOCKS = OFF);
+GO
+
+ALTER TABLE [dump].[stated] SET (LOCK_ESCALATION = DISABLE);
+GO
+
+CREATE TABLE [dump].[stated_columns] ([id] INT NOT NULL CONSTRAINT [PK_stated_columns] PRIMARY KEY, [n] INT NULL, INDEX [IX_stated_columns_n] ([n]));
+GO
+
+CREATE NONCLUSTERED COLUMNSTORE INDEX [NCCI_stated_columns] ON [dump].[stated_columns] ([n]) WITH (COMPRESSION_DELAY = 10);
+GO
+
+-- Takes the table's other indexes with it.
+ALTER INDEX [PK_stated_columns] ON [dump].[stated_columns] DISABLE;
+GO
+
+-- Graph tables: the server adds columns and an index to each.
+CREATE TABLE [dump].[graph_a_people] ([id] INT NOT NULL CONSTRAINT [PK_graph_a_people] PRIMARY KEY, [name] NVARCHAR(20) NULL, INDEX [IX_people_node] ([id]) INCLUDE ($node_id)) AS NODE;
+GO
+
+CREATE TABLE [dump].[graph_b_knows] (
+    [since] DATE NULL,
+    CONSTRAINT [UQ_knows] UNIQUE ($edge_id),
+    INDEX [IX_knows] ($to_id, $from_id, [since]),
+    CONSTRAINT [EC_knows] CONNECTION ([dump].[graph_a_people] TO [dump].[graph_a_people]) ON DELETE CASCADE
+) AS EDGE;
+GO
+
+CREATE TABLE [dump].[graph_c_likes] AS EDGE;
+GO
+
+ALTER TABLE [dump].[graph_c_likes] ADD CONSTRAINT [EC_likes] CONNECTION ([dump].[graph_a_people] TO [dump].[graph_a_people]);
+GO
+
+ALTER TABLE [dump].[graph_c_likes] NOCHECK CONSTRAINT [EC_likes];
+GO
+
+-- Modules made with ANSI_NULLS and QUOTED_IDENTIFIER off, which the server
+-- keeps with them: "a b" is a string there.
+SET ANSI_NULLS OFF;
+GO
+
+SET QUOTED_IDENTIFIER OFF;
+GO
+
+CREATE VIEW [dump].[quoted_view] AS SELECT "a b" AS [x];
+GO
+
+CREATE FUNCTION [dump].[quoted_function] () RETURNS VARCHAR(10) AS BEGIN RETURN "it's"; END;
+GO
+
+CREATE PROCEDURE [dump].[quoted_procedure] @x INT AS IF @x = NULL SELECT "a;b" AS [x];
+GO
+
+CREATE TRIGGER [dump].[quoted_trigger] ON [dump].[stated] AFTER INSERT, UPDATE AS PRINT "x";
+GO
+
+SET ANSI_NULLS ON;
+GO
+
+SET QUOTED_IDENTIFIER ON;
+GO
+
+CREATE TRIGGER [dump].[stated_last] ON [dump].[stated] AFTER UPDATE AS SET NOCOUNT ON;
+GO
+
+EXEC sp_settriggerorder @triggername = 'dump.quoted_trigger', @order = 'First', @stmttype = 'UPDATE';
+GO
+
+EXEC sp_settriggerorder @triggername = 'dump.stated_last', @order = 'Last', @stmttype = 'UPDATE';
+GO

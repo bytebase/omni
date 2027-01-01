@@ -53,6 +53,7 @@ func TestMadeUpNames(t *testing.T) {
 		"CK__nokey__a__4F7CD00D",
 		"FK__x__a__6383C8BA",
 		"UQ__a b__3BD019E4E299938C",
+		"node_id_431EF12F56144CDD80B542C127146A89",
 		"UQ__#A860A35B__3BD019E4E299938C",
 	} {
 		if got := madeUp.FindString("x " + name + " y"); got != name {
@@ -64,6 +65,9 @@ func TestMadeUpNames(t *testing.T) {
 		}
 	}
 	if got := (Codec{}).StandIn("DF__t__a__5AEE82B9", 3); got != "DF__t__a__standin3" {
+		t.Errorf("StandIn = %q", got)
+	}
+	if got := (Codec{}).StandIn("GRAPH_UNIQUE_INDEX_9DCE8D753B3E4E3B939CA1040871F079", 12); got != "GRAPH_UNIQUE_INDEX_00000000000000000000000000000012" {
 		t.Errorf("StandIn = %q", got)
 	}
 	for _, name := range []string{"UQ__#A860A35B__3BD019E4E299938C", "UQ__#A860A35B__standin6", "UQ__#__standin6"} {

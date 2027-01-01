@@ -347,7 +347,7 @@ func (Codec) DecodeError(text string) error {
 	return e
 }
 
-// SQL Server makes up two kinds of name, each different on every run, so
+// SQL Server makes up three kinds of name, each different on every run, so
 // Codec is a tape.Renamer and gives each a stand-in:
 //
 //   - An object's id, negative for a temporary table, which a test reads
@@ -359,12 +359,15 @@ func (Codec) DecodeError(text string) error {
 //     space and all), and hex digits of its object's id. Its stand-in keeps all but the digits,
 //     which become standin and a number. A table variable's name there,
 //     UQ__#A860A35B__3BD019E4E299938C, is made up too, and only its # is kept.
+//   - The name of a column or an index of a graph table's own, such as
+//     $node_id_ and 32 hex digits. Its stand-in has the number as the digits,
+//     so that it still reads as such a name.
 //
 // A showplan also states figures that differ on every run or host: when a
 // statistic was last read (LastUpdate), the time and memory compiling took,
 // and the memory, buffer pool and processors the host offered. Each stands
 // in as a fixed value.
-var madeUp = regexp.MustCompile(`\boid:-?[0-9]+\b|\b(?:PK|UQ|DF|CK|FK)__[^'"\[\]\n]{1,40}?__(?:[0-9A-F]{8}(?:[0-9A-F]{8})?|standin[0-9]+)\b|LastUpdate="[^"]*"|\b(?:MaxCompileMemory|CompileTime|CompileCPU|CompileMemory|EstimatedAvailableMemoryGrant|EstimatedPagesCached|EstimatedAvailableDegreeOfParallelism)="[0-9]+"`)
+var madeUp = regexp.MustCompile(`\boid:-?[0-9]+\b|\b(?:PK|UQ|DF|CK|FK)__[^'"\[\]\n]{1,40}?__(?:[0-9A-F]{8}(?:[0-9A-F]{8})?|standin[0-9]+)\b|\b(?:graph_id|node_id|edge_id|from_id|to_id|from_obj_id|to_obj_id|GRAPH_UNIQUE_INDEX)_[0-9A-F]{32}\b|LastUpdate="[^"]*"|\b(?:MaxCompileMemory|CompileTime|CompileCPU|CompileMemory|EstimatedAvailableMemoryGrant|EstimatedPagesCached|EstimatedAvailableDegreeOfParallelism)="[0-9]+"`)
 
 // tableVariable is what a table variable is called in a made-up name.
 var tableVariable = regexp.MustCompile(`__#[0-9A-F]{8}\b`)
@@ -388,5 +391,8 @@ func (Codec) StandIn(name string, n int) string {
 		return attr + `="0"`
 	}
 	i := strings.LastIndex(name, "__")
+	if i < 0 {
+		return fmt.Sprintf("%s_%032d", name[:strings.LastIndex(name, "_")], n)
+	}
 	return fmt.Sprintf("%s__standin%d", tableVariable.ReplaceAllString(name[:i], "__#"), n)
 }

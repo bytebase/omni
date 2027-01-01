@@ -39,6 +39,12 @@ func openTestDriver(t *testing.T) *Driver {
 // execCorpus applies a script of GO-separated batches.
 func execCorpus(t *testing.T, db *sql.DB, script string) {
 	t.Helper()
+	// One session, for what a batch SETs to hold for the next.
+	conn, err := db.Conn(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer conn.Close()
 	var batch strings.Builder
 	flush := func() {
 		text := strings.TrimSpace(batch.String())
@@ -46,7 +52,7 @@ func execCorpus(t *testing.T, db *sql.DB, script string) {
 		if text == "" {
 			return
 		}
-		if _, err := db.ExecContext(context.Background(), text); err != nil {
+		if _, err := conn.ExecContext(context.Background(), text); err != nil {
 			t.Fatalf("%s:\n%v", text, err)
 		}
 	}

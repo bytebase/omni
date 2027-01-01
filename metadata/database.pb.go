@@ -2434,7 +2434,7 @@ type TriggerMetadata struct {
 	// CockroachDB, Oracle and SQL Server stored the whole CREATE TRIGGER here, and
 	// none of the fields from level on.
 	Body string `protobuf:"bytes,5,opt,name=body,proto3" json:"body,omitempty"`
-	// The session it was created in (MySQL family).
+	// As those of FunctionMetadata.
 	SqlMode             string `protobuf:"bytes,6,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	CharacterSetClient  string `protobuf:"bytes,7,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,8,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
@@ -2454,7 +2454,9 @@ type TriggerMetadata struct {
 	// ALWAYS or REPLICA: whether it also, or only, fires for replicated changes
 	// (PostgreSQL). Empty for any other trigger. It means the same on a rule and on
 	// an event trigger.
-	EnableMode    string `protobuf:"bytes,17,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
+	EnableMode string `protobuf:"bytes,17,opt,name=enable_mode,json=enableMode,proto3" json:"enable_mode,omitempty"`
+	// The events it fires first or last for, such as FIRST INSERT (SQL Server).
+	FiringOrder   []string `protobuf:"bytes,18,rep,name=firing_order,json=firingOrder,proto3" json:"firing_order,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2592,6 +2594,13 @@ func (x *TriggerMetadata) GetEnableMode() string {
 		return x.EnableMode
 	}
 	return ""
+}
+
+func (x *TriggerMetadata) GetFiringOrder() []string {
+	if x != nil {
+		return x.FiringOrder
+	}
+	return nil
 }
 
 // RuleMetadata is a PostgreSQL rule.
@@ -3078,6 +3087,7 @@ type TableMetadata struct {
 	//   Oracle           ORGANIZATION INDEX, ENABLE ROW MOVEMENT
 	//   Snowflake        CLUSTER BY (A), CHANGE_TRACKING=TRUE
 	//   Spanner          INTERLEAVE IN PARENT p ON DELETE CASCADE, OPTIONS (...)
+	//   SQL Server       AS NODE or AS EDGE
 	//   StarRocks, Doris DUPLICATE KEY(`a`), DISTRIBUTED BY HASH(`a`) BUCKETS 8
 	Clauses []string `protobuf:"bytes,64,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// What follows AS: the query of a materialized view, or a table function, such as
@@ -3093,7 +3103,8 @@ type TableMetadata struct {
 	PartitionBy string `protobuf:"bytes,67,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
 	// The tags and policies set on it, each as the ALTER that sets it writes it after
 	// the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
-	// SET MASKING POLICY S.M (Snowflake), or READ ONLY (Oracle).
+	// SET MASKING POLICY S.M (Snowflake), or READ ONLY (Oracle). Also SET
+	// (LOCK_ESCALATION = AUTO) and the edge constraints of SQL Server.
 	Alters []string `protobuf:"bytes,65,rep,name=alters,proto3" json:"alters,omitempty"`
 	// Whether the CREATE lists no columns, as they are those of an external catalog
 	// (Snowflake).
@@ -4631,8 +4642,9 @@ type ColumnMetadata struct {
 	NotNullInherited         bool   `protobuf:"varint,37,opt,name=not_null_inherited,json=notNullInherited,proto3" json:"not_null_inherited,omitempty"`
 	NotNullConstraintComment string `protobuf:"bytes,38,opt,name=not_null_constraint_comment,json=notNullConstraintComment,proto3" json:"not_null_constraint_comment,omitempty"`
 	// Such as CODEC(ZSTD(1)) or SETTINGS (n = 1) of ClickHouse, SUM of an aggregate
-	// table of StarRocks and Doris, MASK `s`.`f` of Databricks, or CONSTRAINT `c` NOT
-	// NULL ENABLE RELY of Hive.
+	// table of StarRocks and Doris, MASK `s`.`f` of Databricks, MASKED WITH
+	// (FUNCTION = 'default()') of SQL Server, or CONSTRAINT `c` NOT NULL ENABLE RELY of
+	// Hive.
 	Clauses []string `protobuf:"bytes,46,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// The type as the CREATE states it, with what type leaves out: the collation of
 	// every string, and the comments and NOT NULL of nested fields (Databricks), or
@@ -4640,7 +4652,8 @@ type ColumnMetadata struct {
 	// sync could not read, and for one that has the type the table's query gives it.
 	DeclaredType string `protobuf:"bytes,47,opt,name=declared_type,json=declaredType,proto3" json:"declared_type,omitempty"`
 	// What an identity column states beside its seed and increment: ORDER or NOORDER
-	// (Snowflake), or BIT_REVERSED_POSITIVE START COUNTER WITH 50 (Spanner).
+	// (Snowflake), NOT FOR REPLICATION (SQL Server), or BIT_REVERSED_POSITIVE START
+	// COUNTER WITH 50 (Spanner).
 	IdentityOptions string `protobuf:"bytes,48,opt,name=identity_options,json=identityOptions,proto3" json:"identity_options,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
@@ -5104,7 +5117,9 @@ type ViewMetadata struct {
 	// Such as SECURE VIEW or RECURSIVE VIEW (Snowflake), or empty.
 	Kind string `protobuf:"bytes,23,opt,name=kind,proto3" json:"kind,omitempty"`
 	// As TableMetadata.alters (Snowflake).
-	Alters        []string `protobuf:"bytes,24,rep,name=alters,proto3" json:"alters,omitempty"`
+	Alters []string `protobuf:"bytes,24,rep,name=alters,proto3" json:"alters,omitempty"`
+	// As FunctionMetadata.sql_mode (SQL Server).
+	SqlMode       string `protobuf:"bytes,25,opt,name=sql_mode,json=sqlMode,proto3" json:"sql_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -5263,6 +5278,13 @@ func (x *ViewMetadata) GetAlters() []string {
 		return x.Alters
 	}
 	return nil
+}
+
+func (x *ViewMetadata) GetSqlMode() string {
+	if x != nil {
+		return x.SqlMode
+	}
+	return ""
 }
 
 // MongoDBViewMetadata is what a MongoDB view runs, which masking reads.
@@ -5659,7 +5681,8 @@ type FunctionMetadata struct {
 	// The name with the types of the arguments, such as f(integer), for an engine
 	// that lets functions share a name.
 	Signature string `protobuf:"bytes,3,opt,name=signature,proto3" json:"signature,omitempty"`
-	// The session it was created in (MySQL family).
+	// The session it was created in (MySQL family). The sql_mode of SQL Server is
+	// what SET turns off before it, such as QUOTED_IDENTIFIER OFF.
 	CharacterSetClient  string `protobuf:"bytes,4,opt,name=character_set_client,json=characterSetClient,proto3" json:"character_set_client,omitempty"`
 	CollationConnection string `protobuf:"bytes,5,opt,name=collation_connection,json=collationConnection,proto3" json:"collation_connection,omitempty"`
 	DatabaseCollation   string `protobuf:"bytes,6,opt,name=database_collation,json=databaseCollation,proto3" json:"database_collation,omitempty"`
@@ -6144,9 +6167,9 @@ type IndexMetadata struct {
 	// The condition of the rows it holds, or empty for all (CockroachDB, PostgreSQL,
 	// Spanner and SQL Server).
 	Predicate string `protobuf:"bytes,32,opt,name=predicate,proto3" json:"predicate,omitempty"`
-	// Its settings, each name=value. The value is SQL for CockroachDB and Spanner,
-	// Extended JSON for MongoDB, and unquoted text for Cassandra, Doris, PostgreSQL
-	// and StarRocks.
+	// Its settings, each name=value. The value is SQL for CockroachDB, Spanner and
+	// SQL Server, Extended JSON for MongoDB, and unquoted text for Cassandra, Doris,
+	// PostgreSQL and StarRocks.
 	Options []string `protobuf:"bytes,35,rep,name=options,proto3" json:"options,omitempty"`
 	// Whether the optimizer relies on the key it backs (Databricks, Hive, Oracle and
 	// Snowflake).
@@ -6161,7 +6184,9 @@ type IndexMetadata struct {
 	// of CockroachDB, FOR VALUE
 	// of a SQL Server XML index, NULL_FILTERED and INTERLEAVE IN t of Spanner, or AS and
 	// the query of a synchronous materialized view of Doris.
-	Clauses       []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	Clauses []string `protobuf:"bytes,42,rep,name=clauses,proto3" json:"clauses,omitempty"`
+	// Whether ALTER INDEX DISABLE turned it off (SQL Server).
+	Disabled      bool `protobuf:"varint,43,opt,name=disabled,proto3" json:"disabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -6468,6 +6493,13 @@ func (x *IndexMetadata) GetClauses() []string {
 		return x.Clauses
 	}
 	return nil
+}
+
+func (x *IndexMetadata) GetDisabled() bool {
+	if x != nil {
+		return x.Disabled
+	}
+	return false
 }
 
 // IndexConstraintMetadata is a constraint an index enforces.
@@ -7536,7 +7568,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\bunlogged\x18\x14 \x01(\bR\bunlogged\x12&\n" +
 	"\x0fnode_cache_size\x18\x15 \x01(\tR\rnodeCacheSize\x12\x18\n" +
 	"\avirtual\x18\x16 \x01(\bR\avirtual\x12\x18\n" +
-	"\aclauses\x18\x18 \x03(\tR\aclausesJ\x04\b\x17\x10\x18R\aoptions\"\xe0\x03\n" +
+	"\aclauses\x18\x18 \x03(\tR\aclausesJ\x04\b\x17\x10\x18R\aoptions\"\x83\x04\n" +
 	"\x0fTriggerMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x03 \x01(\tR\x05event\x12\x16\n" +
@@ -7554,7 +7586,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\vreferencing\x18\x0e \x01(\tR\vreferencing\x12\x18\n" +
 	"\aclauses\x18\x10 \x03(\tR\aclauses\x12\x1f\n" +
 	"\venable_mode\x18\x11 \x01(\tR\n" +
-	"enableModeJ\x04\b\x02\x10\x03J\x04\b\x0f\x10\x10R\aoptions\"\xf1\x01\n" +
+	"enableMode\x12!\n" +
+	"\ffiring_order\x18\x12 \x03(\tR\vfiringOrderJ\x04\b\x02\x10\x03J\x04\b\x0f\x10\x10R\aoptions\"\xf1\x01\n" +
 	"\fRuleMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x14\n" +
 	"\x05event\x18\x02 \x01(\tR\x05event\x12\x1c\n" +
@@ -7874,7 +7907,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x04Type\x12\x14\n" +
 	"\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n" +
 	"\fTYPE_VIRTUAL\x10\x01\x12\x0f\n" +
-	"\vTYPE_STORED\x10\x02\"\xbc\x06\n" +
+	"\vTYPE_STORED\x10\x02\"\xd7\x06\n" +
 	"\fViewMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1e\n" +
 	"\n" +
@@ -7896,7 +7929,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"\x10security_barrier\x18\x14 \x01(\bR\x0fsecurityBarrier\x12\x18\n" +
 	"\aclauses\x18\x15 \x03(\tR\aclauses\x12\x12\n" +
 	"\x04kind\x18\x17 \x01(\tR\x04kind\x12\x16\n" +
-	"\x06alters\x18\x18 \x03(\tR\x06altersJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x16\x10\x17R\x04hiveR\aoptionsR\adefinerR\x06layoutR\n" +
+	"\x06alters\x18\x18 \x03(\tR\x06alters\x12\x19\n" +
+	"\bsql_mode\x18\x19 \x01(\tR\asqlModeJ\x04\b\r\x10\x0eJ\x04\b\x0e\x10\x0fJ\x04\b\x0f\x10\x10J\x04\b\x10\x10\x11J\x04\b\x11\x10\x12J\x04\b\x16\x10\x17R\x04hiveR\aoptionsR\adefinerR\x06layoutR\n" +
 	"databricksR\tsnowflake\"d\n" +
 	"\x13MongoDBViewMetadata\x12\x17\n" +
 	"\aview_on\x18\x01 \x01(\tR\x06viewOn\x12\x1a\n" +
@@ -7982,7 +8016,7 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"definition\x120\n" +
 	"\x14character_set_client\x18\x02 \x01(\tR\x12characterSetClient\x121\n" +
 	"\x14collation_connection\x18\x03 \x01(\tR\x13collationConnection\x12\x19\n" +
-	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xdc\f\n" +
+	"\bsql_mode\x18\x04 \x01(\tR\asqlMode\"\xf8\f\n" +
 	"\rIndexMetadata\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vexpressions\x18\x02 \x03(\tR\vexpressions\x12\x1d\n" +
@@ -8033,7 +8067,8 @@ const file_omni_metadata_database_proto_rawDesc = "" +
 	"collations\x12\x1f\n" +
 	"\vnulls_first\x18) \x03(\bR\n" +
 	"nullsFirst\x12\x18\n" +
-	"\aclauses\x18* \x03(\tR\aclauses\x1aC\n" +
+	"\aclauses\x18* \x03(\tR\aclauses\x12\x1a\n" +
+	"\bdisabled\x18+ \x01(\bR\bdisabled\x1aC\n" +
 	"\x15ParserPropertiesEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01J\x04\b!\x10\"J\x04\b\"\x10#J\x04\b$\x10%J\x04\b%\x10&J\x04\b'\x10(R\x13search_partition_byR\x0fsearch_order_byR\n" +

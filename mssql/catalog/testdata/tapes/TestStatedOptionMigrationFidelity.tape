@@ -1,0 +1,4482 @@
+-- pin: default mcr.microsoft.com/mssql/server:2022-CU27-GDR1-ubuntu-22.04 sha256:cf8f0ab2ebe61feec2eed2629061a07d247f791c2a8ddda74a4ac9f06a291718 16.0.4305.5
+
+== TestStatedOptionMigrationFidelity default#1
+> exec
+| CREATE SCHEMA [fid_mask];
+< ok 0 -
+> exec
+| CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
+| CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+| CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+| CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
+| CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
+| CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+< ok 0 -
+> exec
+| CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> begin
+< ok
+> query
+|
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+< result
+< column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: null
+< row
+: string
+| fid_mask
+: null
+> query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.indexes', 'optimize_for_sequential_key') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+: int64 1
+> query
+|
+| 	SELECT
+| 		p.major_id AS object_id,
+| 		p.minor_id AS column_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.class = 1 AND p.name = 'MS_Description' AND p.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		so.object_id,
+| 		dc.definition,
+| 		so.name AS default_name
+| 	FROM sys.objects so
+| 	INNER JOIN sys.default_constraints dc ON dc.object_id = so.object_id
+| 	WHERE so.type = 'D'
+< result
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "default_name" "NVARCHAR"
+< row
+: int64 933578364
+: string
+| ('b')
+: string
+| DF_t_b
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		OBJECT_NAME(c.object_id) AS table_name,
+| 		c.object_id,
+| 		c.column_id,
+| 		c.name AS column_name,
+| 		CASE WHEN t.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(t.schema_id)) + '.' + QUOTENAME(t.name) ELSE t.name END AS type_name,
+| 		c.is_computed,
+| 		cc.definition,
+| 		cc.is_persisted,
+| 		c.max_length,
+| 		c.precision AS precision,
+| 		c.scale,
+| 		c.collation_name,
+| 		c.is_nullable,
+| 		c.is_identity,
+| 		c.default_object_id,
+| 		id.seed_value AS seed_value,
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_rowguidcol,
+| 		c.is_hidden AS is_hidden,
+| 		id.is_not_for_replication,
+| 		c.is_column_set,
+| 		mc.masking_function AS masking_function
+| 	FROM sys.columns c
+| 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
+| 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 		LEFT JOIN sys.masked_columns mc ON mc.object_id = c.object_id AND mc.column_id = c.column_id AND mc.is_masked = 1
+| 	WHERE s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "column_name" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "is_computed" "BIT"
+< column "definition" "NVARCHAR"
+< column "is_persisted" "BIT"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "is_nullable" "BIT"
+< column "is_identity" "BIT"
+< column "default_object_id" "INT"
+< column "seed_value" "SQL_VARIANT"
+< column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
+< column "is_hidden" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "is_column_set" "BIT"
+< column "masking_function" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 2
+: string
+| a
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 3
+: string
+| b
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 933578364
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 4
+: string
+| c
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| default()
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 949578421
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| w
+: int64 981578535
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| v
+: int64 1013578649
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 	    o.name AS table_name,
+| 	    i.name,
+| 	    CASE c.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = c.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE c.name END AS column_name,
+| 	    ic.is_descending_key,
+| 	    i.is_primary_key,
+| 	    i.is_unique_constraint,
+| 	    i.type_desc,
+| 	    CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM
+| 	    sys.indexes i
+| 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "is_descending_key" "BIT"
+< column "is_primary_key" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		i.object_id,
+| 		i.index_id,
+| 		i.name,
+| 		i.type_desc,
+| 		i.is_unique,
+| 		i.filter_definition,
+| 		xi.secondary_type_desc,
+| 		pi.name AS using_index_name,
+| 		CASE col.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE col.name END AS column_name,
+| 		ic.key_ordinal,
+| 		ic.is_included_column,
+| 		ic.is_descending_key
+| 	FROM sys.indexes i
+| 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
+| 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
+| 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
+| 		AND s.name in (N'dbo',N'fid_mask') AND o.type IN ('U', 'S', 'V', 'TT')
+| 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_unique" "BIT"
+< column "filter_definition" "NVARCHAR"
+< column "secondary_type_desc" "NVARCHAR"
+< column "using_index_name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "is_included_column" "BIT"
+< column "is_descending_key" "BIT"
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 2
+: string
+| IX_t_a
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| a
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 901578250
+: int64 3
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| b
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 949578421
+: int64 2
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| w
+: int64 981578535
+: int64 2
+: string
+| IX_w
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+| 		AND ep.major_id IN (SELECT object_id FROM sys.spatial_indexes)
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		object_id,
+| 		index_id,
+| 		COALESCE(bounding_box_xmin, 0),
+| 		COALESCE(bounding_box_ymin, 0),
+| 		COALESCE(bounding_box_xmax, 0),
+| 		COALESCE(bounding_box_ymax, 0),
+| 		COALESCE(level_1_grid_desc, ''),
+| 		COALESCE(level_2_grid_desc, ''),
+| 		COALESCE(level_3_grid_desc, ''),
+| 		COALESCE(level_4_grid_desc, ''),
+| 		COALESCE(cells_per_object, 0)
+| 	FROM sys.spatial_index_tessellations
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		si.object_id,
+| 		si.index_id,
+| 		i.name AS index_name,
+| 		ic.key_ordinal,
+| 		col.name AS column_name,
+| 		si.spatial_index_type,
+| 		si.spatial_index_type_desc,
+| 		si.tessellation_scheme,
+| 		col.system_type_id,
+| 		i.filter_definition,
+| 		i.fill_factor,
+| 		CASE WHEN i.is_padded = 1 THEN 1 ELSE 0 END AS is_padded,
+| 		CASE WHEN i.allow_row_locks = 1 THEN 1 ELSE 0 END AS allow_row_locks,
+| 		CASE WHEN i.allow_page_locks = 1 THEN 1 ELSE 0 END AS allow_page_locks
+| 	FROM sys.spatial_indexes si
+| 	INNER JOIN sys.indexes i ON si.object_id = i.object_id AND si.index_id = i.index_id
+| 	INNER JOIN sys.objects o ON i.object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
+| 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+| 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
+| 	WHERE s.name IN (N'dbo',N'fid_mask') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "index_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "column_name" "NVARCHAR"
+< column "spatial_index_type" "INT"
+< column "spatial_index_type_desc" "NVARCHAR"
+< column "tessellation_scheme" "NVARCHAR"
+< column "system_type_id" "TINYINT"
+< column "filter_definition" "NVARCHAR"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "INT"
+< column "allow_row_locks" "INT"
+< column "allow_page_locks" "INT"
+> query
+|
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'fid_mask') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_a
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+|
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+| IX_w
+: string
+| NONE
+: string
+| NONE
+> query
+|
+| 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
+| 			ISNULL(st.no_recompute, 0), i.allow_row_locks, i.allow_page_locks, i.optimize_for_sequential_key, i.compression_delay
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN (
+| 			SELECT object_id, schema_id FROM sys.objects WHERE type IN ('U', 'V')
+| 			UNION ALL
+| 			SELECT type_table_object_id, schema_id FROM sys.table_types
+| 		) os ON os.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 		LEFT JOIN sys.stats st ON st.object_id = i.object_id AND st.stats_id = i.index_id
+| 		WHERE i.index_id > 0 AND s.name IN (N'dbo',N'fid_mask')
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "BIT"
+< column "ignore_dup_key" "BIT"
+< column "" "BIT"
+< column "allow_row_locks" "BIT"
+< column "allow_page_locks" "BIT"
+< column "optimize_for_sequential_key" "BIT"
+< column "compression_delay" "INT"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_a
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+| IX_w
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'fid_mask') AND o.type IN ('U', 'TT')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 901578250
+: string
+| fid_mask
+: string
+| t
+< row
+: int64 949578421
+: string
+| fid_mask
+: string
+| u
+< row
+: int64 981578535
+: string
+| fid_mask
+: string
+| w
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+> query
+|
+| 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 		FROM sys.all_objects o
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE o.type = 'U'
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 -463397375
+: string
+| sys
+: string
+| trace_xe_action_map
+< row
+: int64 -319884821
+: string
+| sys
+: string
+| trace_xe_event_map
+< row
+: int64 901578250
+: string
+| fid_mask
+: string
+| t
+< row
+: int64 949578421
+: string
+| fid_mask
+: string
+| u
+< row
+: int64 981578535
+: string
+| fid_mask
+: string
+| w
+> query
+|
+| 		SELECT major_id, value
+| 		FROM sys.extended_properties
+| 		WHERE name = 'MS_Description' AND minor_id = 0 AND class = 1
+< result
+< column "major_id" "INT"
+< column "value" "SQL_VARIANT"
+> query
+|
+| 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
+| 		FROM sys.dm_db_partition_stats ps
+| 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_mask')
+| 		GROUP BY ps.object_id
+< result
+< column "object_id" "INT"
+< column "total_rows" "BIGINT"
+< row
+: int64 901578250
+: int64 0
+< row
+: int64 949578421
+: int64 0
+< row
+: int64 981578535
+: int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
+> query
+|
+| 		SELECT ec.parent_object_id, QUOTENAME(ec.name), ec.is_disabled, ec.is_not_trusted, ec.delete_referential_action_desc,
+| 			STUFF((
+| 				SELECT ', ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.from_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.from_object_id))
+| 					+ ' TO ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.to_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.to_object_id))
+| 				FROM sys.edge_constraint_clauses c
+| 				WHERE c.object_id = ec.object_id
+| 				ORDER BY c.clause_number
+| 				FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '')
+| 		FROM sys.edge_constraints ec
+| 		ORDER BY ec.parent_object_id, ec.name
+< result
+< column "parent_object_id" "INT"
+< column "" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "delete_referential_action_desc" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			SCHEMA_NAME(t.schema_id),
+| 			t.name,
+| 			t.lock_escalation_desc,
+| 			CASE WHEN t.is_node = 1 THEN 'AS NODE' WHEN t.is_edge = 1 THEN 'AS EDGE' ELSE '' END
+| 		FROM sys.tables t
+| 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "lock_escalation_desc" "NVARCHAR"
+< column "" "VARCHAR"
+< row
+: int64 901578250
+: string
+| fid_mask
+: string
+| t
+: string
+| TABLE
+: string
+|
+< row
+: int64 949578421
+: string
+| fid_mask
+: string
+| u
+: string
+| TABLE
+: string
+|
+< row
+: int64 981578535
+: string
+| fid_mask
+: string
+| w
+: string
+| TABLE
+: string
+|
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_mask')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.views)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(v.schema_id) AS schema_name,
+| 			v.name AS view_name,
+| 			v.object_id,
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option,
+| 			m.uses_ansi_nulls,
+| 			m.uses_quoted_identifier
+| 		FROM sys.views v
+| 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
+| 		ORDER BY schema_name, view_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "view_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< row
+: string
+| fid_mask
+: string
+| v
+: int64 1013578649
+: string
+| CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		seq.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
+| 		seq.precision,
+| 		seq.scale,
+| 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
+| 		CAST(seq.increment AS NVARCHAR(MAX)) AS increment,
+| 		CAST(seq.minimum_value AS NVARCHAR(MAX)) AS minimum_value,
+| 		CAST(seq.maximum_value AS NVARCHAR(MAX)) AS maximum_value,
+| 		seq.is_cycling,
+| 		CASE WHEN seq.is_cached = 0 THEN N'NO CACHE' ELSE CAST(seq.cache_size AS NVARCHAR(MAX)) END AS cache_size,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM
+| 		sys.sequences seq
+| 	INNER JOIN
+| 		sys.schemas s ON s.schema_id = seq.schema_id
+| 	INNER JOIN
+| 		sys.types tp ON tp.user_type_id = seq.user_type_id
+| 	LEFT JOIN sys.extended_properties ep ON ep.major_id = seq.object_id 
+| 		AND ep.minor_id = 0 
+| 		AND ep.class = 1 
+| 		AND ep.name = 'MS_Description'
+| 	ORDER BY s.name, seq.name;
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "start_value" "NVARCHAR"
+< column "increment" "NVARCHAR"
+< column "minimum_value" "NVARCHAR"
+< column "maximum_value" "NVARCHAR"
+< column "is_cycling" "BIT"
+< column "cache_size" "NVARCHAR"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS func_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
+| 			AND ep.minor_id = 0 
+| 			AND ep.class = 1 
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('FN', 'IF', 'TF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, func_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "func_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< row
+: string
+| fid_mask
+: string
+| f
+: string
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+: null
+: bool true
+: bool true
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS procedure_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
+| 			AND ep.minor_id = 0
+| 			AND ep.class = 1
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('P', 'RF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, procedure_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "procedure_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| SELECT
+|     st.object_id,
+|     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
+| so.name AS parentName,
+| ss.name AS schemaName,
+| so.type AS objectType,
+| st.is_disabled,
+| ssm.uses_ansi_nulls,
+| ssm.uses_quoted_identifier,
+| STUFF((
+|     SELECT CASE WHEN te.is_first = 1 THEN ',FIRST ' + te.type_desc ELSE '' END + CASE WHEN te.is_last = 1 THEN ',LAST ' + te.type_desc ELSE '' END
+|     FROM sys.trigger_events AS te
+|     WHERE te.object_id = st.object_id
+|     ORDER BY te.type
+|     FOR XML PATH('')
+| ), 1, 1, '') AS firing_order
+| FROM sys.triggers AS st
+| JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
+| JOIN sys.objects AS so ON st.parent_id = so.object_id
+| JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| ORDER BY st.name;
+|
+< result
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
+< column "body" "NVARCHAR"
+< column "parentName" "NVARCHAR"
+< column "schemaName" "NVARCHAR"
+< column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< column "firing_order" "NVARCHAR"
+< row
+: int64 1029578706
+: string
+| one
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| FIRST INSERT
+< row
+: int64 1045578763
+: string
+| two
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| LAST INSERT
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(schema_id),
+| 			name,
+| 			PARSENAME(base_object_name, 4),
+| 			PARSENAME(base_object_name, 3),
+| 			PARSENAME(base_object_name, 2),
+| 			PARSENAME(base_object_name, 1)
+| 		FROM sys.synonyms
+| 		ORDER BY SCHEMA_NAME(schema_id), name
+< result
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+< row
+: string
+| dbo
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: int64 1
+> commit
+< ok
+> exec
+| ALTER TABLE [fid_mask].[t] DROP CONSTRAINT IF EXISTS [DF_t_b];
+| DROP VIEW IF EXISTS [fid_mask].[v];
+| DROP FUNCTION IF EXISTS [fid_mask].[f];
+| DROP TABLE IF EXISTS [fid_mask].[t];
+| DROP TABLE IF EXISTS [fid_mask].[u];
+| DROP TABLE IF EXISTS [fid_mask].[w];
+| DROP SCHEMA IF EXISTS [fid_mask];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_mask];
+< ok 0 -
+> exec
+| CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NULL, [b] VARCHAR(20) MASKED WITH (FUNCTION = 'email()') NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'partial(1, "x", 0)') NOT NULL);
+| CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+| CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+| CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
+| CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
+| CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+< ok 0 -
+> exec
+| ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
+| ALTER INDEX [IX_w] ON [fid_mask].[w] DISABLE;
+< ok 0 -
+> exec
+| SET ANSI_NULLS OFF;
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+< ok 0 -
+> exec
+| SET ANSI_NULLS ON;
+< ok 0 -
+> exec
+| CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
+< ok 0 -
+> begin
+< ok
+> query
+|
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+< result
+< column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: null
+< row
+: string
+| fid_mask
+: null
+> query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.indexes', 'optimize_for_sequential_key') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+: int64 1
+> query
+|
+| 	SELECT
+| 		p.major_id AS object_id,
+| 		p.minor_id AS column_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.class = 1 AND p.name = 'MS_Description' AND p.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		so.object_id,
+| 		dc.definition,
+| 		so.name AS default_name
+| 	FROM sys.objects so
+| 	INNER JOIN sys.default_constraints dc ON dc.object_id = so.object_id
+| 	WHERE so.type = 'D'
+< result
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "default_name" "NVARCHAR"
+< row
+: int64 1093578934
+: string
+| ('b')
+: string
+| DF_t_b
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		OBJECT_NAME(c.object_id) AS table_name,
+| 		c.object_id,
+| 		c.column_id,
+| 		c.name AS column_name,
+| 		CASE WHEN t.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(t.schema_id)) + '.' + QUOTENAME(t.name) ELSE t.name END AS type_name,
+| 		c.is_computed,
+| 		cc.definition,
+| 		cc.is_persisted,
+| 		c.max_length,
+| 		c.precision AS precision,
+| 		c.scale,
+| 		c.collation_name,
+| 		c.is_nullable,
+| 		c.is_identity,
+| 		c.default_object_id,
+| 		id.seed_value AS seed_value,
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_rowguidcol,
+| 		c.is_hidden AS is_hidden,
+| 		id.is_not_for_replication,
+| 		c.is_column_set,
+| 		mc.masking_function AS masking_function
+| 	FROM sys.columns c
+| 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
+| 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 		LEFT JOIN sys.masked_columns mc ON mc.object_id = c.object_id AND mc.column_id = c.column_id AND mc.is_masked = 1
+| 	WHERE s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "column_name" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "is_computed" "BIT"
+< column "definition" "NVARCHAR"
+< column "is_persisted" "BIT"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "is_nullable" "BIT"
+< column "is_identity" "BIT"
+< column "default_object_id" "INT"
+< column "seed_value" "SQL_VARIANT"
+< column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
+< column "is_hidden" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "is_column_set" "BIT"
+< column "masking_function" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1061578820
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1061578820
+: int64 2
+: string
+| a
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| default()
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1061578820
+: int64 3
+: string
+| b
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 1093578934
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| email()
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1061578820
+: int64 4
+: string
+| c
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| partial(1, "x", 0)
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1109578991
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| w
+: int64 1141579105
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| v
+: int64 1173579219
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 	    o.name AS table_name,
+| 	    i.name,
+| 	    CASE c.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = c.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE c.name END AS column_name,
+| 	    ic.is_descending_key,
+| 	    i.is_primary_key,
+| 	    i.is_unique_constraint,
+| 	    i.type_desc,
+| 	    CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM
+| 	    sys.indexes i
+| 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "is_descending_key" "BIT"
+< column "is_primary_key" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		i.object_id,
+| 		i.index_id,
+| 		i.name,
+| 		i.type_desc,
+| 		i.is_unique,
+| 		i.filter_definition,
+| 		xi.secondary_type_desc,
+| 		pi.name AS using_index_name,
+| 		CASE col.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE col.name END AS column_name,
+| 		ic.key_ordinal,
+| 		ic.is_included_column,
+| 		ic.is_descending_key
+| 	FROM sys.indexes i
+| 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
+| 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
+| 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
+| 		AND s.name in (N'dbo',N'fid_mask') AND o.type IN ('U', 'S', 'V', 'TT')
+| 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_unique" "BIT"
+< column "filter_definition" "NVARCHAR"
+< column "secondary_type_desc" "NVARCHAR"
+< column "using_index_name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "is_included_column" "BIT"
+< column "is_descending_key" "BIT"
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1061578820
+: int64 2
+: string
+| IX_t_a
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| a
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1061578820
+: int64 3
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| b
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1109578991
+: int64 2
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| w
+: int64 1141579105
+: int64 2
+: string
+| IX_w
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+| 		AND ep.major_id IN (SELECT object_id FROM sys.spatial_indexes)
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		object_id,
+| 		index_id,
+| 		COALESCE(bounding_box_xmin, 0),
+| 		COALESCE(bounding_box_ymin, 0),
+| 		COALESCE(bounding_box_xmax, 0),
+| 		COALESCE(bounding_box_ymax, 0),
+| 		COALESCE(level_1_grid_desc, ''),
+| 		COALESCE(level_2_grid_desc, ''),
+| 		COALESCE(level_3_grid_desc, ''),
+| 		COALESCE(level_4_grid_desc, ''),
+| 		COALESCE(cells_per_object, 0)
+| 	FROM sys.spatial_index_tessellations
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		si.object_id,
+| 		si.index_id,
+| 		i.name AS index_name,
+| 		ic.key_ordinal,
+| 		col.name AS column_name,
+| 		si.spatial_index_type,
+| 		si.spatial_index_type_desc,
+| 		si.tessellation_scheme,
+| 		col.system_type_id,
+| 		i.filter_definition,
+| 		i.fill_factor,
+| 		CASE WHEN i.is_padded = 1 THEN 1 ELSE 0 END AS is_padded,
+| 		CASE WHEN i.allow_row_locks = 1 THEN 1 ELSE 0 END AS allow_row_locks,
+| 		CASE WHEN i.allow_page_locks = 1 THEN 1 ELSE 0 END AS allow_page_locks
+| 	FROM sys.spatial_indexes si
+| 	INNER JOIN sys.indexes i ON si.object_id = i.object_id AND si.index_id = i.index_id
+| 	INNER JOIN sys.objects o ON i.object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
+| 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+| 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
+| 	WHERE s.name IN (N'dbo',N'fid_mask') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "index_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "column_name" "NVARCHAR"
+< column "spatial_index_type" "INT"
+< column "spatial_index_type_desc" "NVARCHAR"
+< column "tessellation_scheme" "NVARCHAR"
+< column "system_type_id" "TINYINT"
+< column "filter_definition" "NVARCHAR"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "INT"
+< column "allow_row_locks" "INT"
+< column "allow_page_locks" "INT"
+> query
+|
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'fid_mask') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_a
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+|
+: string
+| NONE
+: string
+| NONE
+> query
+|
+| 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
+| 			ISNULL(st.no_recompute, 0), i.allow_row_locks, i.allow_page_locks, i.optimize_for_sequential_key, i.compression_delay
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN (
+| 			SELECT object_id, schema_id FROM sys.objects WHERE type IN ('U', 'V')
+| 			UNION ALL
+| 			SELECT type_table_object_id, schema_id FROM sys.table_types
+| 		) os ON os.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 		LEFT JOIN sys.stats st ON st.object_id = i.object_id AND st.stats_id = i.index_id
+| 		WHERE i.index_id > 0 AND s.name IN (N'dbo',N'fid_mask')
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "BIT"
+< column "ignore_dup_key" "BIT"
+< column "" "BIT"
+< column "allow_row_locks" "BIT"
+< column "allow_page_locks" "BIT"
+< column "optimize_for_sequential_key" "BIT"
+< column "compression_delay" "INT"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_a
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool true
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+| IX_w
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'fid_mask') AND o.type IN ('U', 'TT')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 1061578820
+: string
+| fid_mask
+: string
+| t
+< row
+: int64 1109578991
+: string
+| fid_mask
+: string
+| u
+< row
+: int64 1141579105
+: string
+| fid_mask
+: string
+| w
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+> query
+|
+| 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 		FROM sys.all_objects o
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE o.type = 'U'
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 -463397375
+: string
+| sys
+: string
+| trace_xe_action_map
+< row
+: int64 -319884821
+: string
+| sys
+: string
+| trace_xe_event_map
+< row
+: int64 1061578820
+: string
+| fid_mask
+: string
+| t
+< row
+: int64 1109578991
+: string
+| fid_mask
+: string
+| u
+< row
+: int64 1141579105
+: string
+| fid_mask
+: string
+| w
+> query
+|
+| 		SELECT major_id, value
+| 		FROM sys.extended_properties
+| 		WHERE name = 'MS_Description' AND minor_id = 0 AND class = 1
+< result
+< column "major_id" "INT"
+< column "value" "SQL_VARIANT"
+> query
+|
+| 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
+| 		FROM sys.dm_db_partition_stats ps
+| 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_mask')
+| 		GROUP BY ps.object_id
+< result
+< column "object_id" "INT"
+< column "total_rows" "BIGINT"
+< row
+: int64 1061578820
+: int64 0
+< row
+: int64 1109578991
+: int64 0
+< row
+: int64 1141579105
+: int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
+> query
+|
+| 		SELECT ec.parent_object_id, QUOTENAME(ec.name), ec.is_disabled, ec.is_not_trusted, ec.delete_referential_action_desc,
+| 			STUFF((
+| 				SELECT ', ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.from_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.from_object_id))
+| 					+ ' TO ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.to_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.to_object_id))
+| 				FROM sys.edge_constraint_clauses c
+| 				WHERE c.object_id = ec.object_id
+| 				ORDER BY c.clause_number
+| 				FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '')
+| 		FROM sys.edge_constraints ec
+| 		ORDER BY ec.parent_object_id, ec.name
+< result
+< column "parent_object_id" "INT"
+< column "" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "delete_referential_action_desc" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			SCHEMA_NAME(t.schema_id),
+| 			t.name,
+| 			t.lock_escalation_desc,
+| 			CASE WHEN t.is_node = 1 THEN 'AS NODE' WHEN t.is_edge = 1 THEN 'AS EDGE' ELSE '' END
+| 		FROM sys.tables t
+| 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "lock_escalation_desc" "NVARCHAR"
+< column "" "VARCHAR"
+< row
+: int64 1061578820
+: string
+| fid_mask
+: string
+| t
+: string
+| TABLE
+: string
+|
+< row
+: int64 1109578991
+: string
+| fid_mask
+: string
+| u
+: string
+| TABLE
+: string
+|
+< row
+: int64 1141579105
+: string
+| fid_mask
+: string
+| w
+: string
+| TABLE
+: string
+|
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_mask')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.views)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(v.schema_id) AS schema_name,
+| 			v.name AS view_name,
+| 			v.object_id,
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option,
+| 			m.uses_ansi_nulls,
+| 			m.uses_quoted_identifier
+| 		FROM sys.views v
+| 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
+| 		ORDER BY schema_name, view_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "view_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< row
+: string
+| fid_mask
+: string
+| v
+: int64 1173579219
+: string
+| CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		seq.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
+| 		seq.precision,
+| 		seq.scale,
+| 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
+| 		CAST(seq.increment AS NVARCHAR(MAX)) AS increment,
+| 		CAST(seq.minimum_value AS NVARCHAR(MAX)) AS minimum_value,
+| 		CAST(seq.maximum_value AS NVARCHAR(MAX)) AS maximum_value,
+| 		seq.is_cycling,
+| 		CASE WHEN seq.is_cached = 0 THEN N'NO CACHE' ELSE CAST(seq.cache_size AS NVARCHAR(MAX)) END AS cache_size,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM
+| 		sys.sequences seq
+| 	INNER JOIN
+| 		sys.schemas s ON s.schema_id = seq.schema_id
+| 	INNER JOIN
+| 		sys.types tp ON tp.user_type_id = seq.user_type_id
+| 	LEFT JOIN sys.extended_properties ep ON ep.major_id = seq.object_id 
+| 		AND ep.minor_id = 0 
+| 		AND ep.class = 1 
+| 		AND ep.name = 'MS_Description'
+| 	ORDER BY s.name, seq.name;
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "start_value" "NVARCHAR"
+< column "increment" "NVARCHAR"
+< column "minimum_value" "NVARCHAR"
+< column "maximum_value" "NVARCHAR"
+< column "is_cycling" "BIT"
+< column "cache_size" "NVARCHAR"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS func_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
+| 			AND ep.minor_id = 0 
+| 			AND ep.class = 1 
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('FN', 'IF', 'TF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, func_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "func_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< row
+: string
+| fid_mask
+: string
+| f
+: string
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+: null
+: bool false
+: bool true
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS procedure_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
+| 			AND ep.minor_id = 0
+| 			AND ep.class = 1
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('P', 'RF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, procedure_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "procedure_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| SELECT
+|     st.object_id,
+|     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
+| so.name AS parentName,
+| ss.name AS schemaName,
+| so.type AS objectType,
+| st.is_disabled,
+| ssm.uses_ansi_nulls,
+| ssm.uses_quoted_identifier,
+| STUFF((
+|     SELECT CASE WHEN te.is_first = 1 THEN ',FIRST ' + te.type_desc ELSE '' END + CASE WHEN te.is_last = 1 THEN ',LAST ' + te.type_desc ELSE '' END
+|     FROM sys.trigger_events AS te
+|     WHERE te.object_id = st.object_id
+|     ORDER BY te.type
+|     FOR XML PATH('')
+| ), 1, 1, '') AS firing_order
+| FROM sys.triggers AS st
+| JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
+| JOIN sys.objects AS so ON st.parent_id = so.object_id
+| JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| ORDER BY st.name;
+|
+< result
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
+< column "body" "NVARCHAR"
+< column "parentName" "NVARCHAR"
+< column "schemaName" "NVARCHAR"
+< column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< column "firing_order" "NVARCHAR"
+< row
+: int64 1189579276
+: string
+| one
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| LAST INSERT
+< row
+: int64 1205579333
+: string
+| two
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| FIRST INSERT
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(schema_id),
+| 			name,
+| 			PARSENAME(base_object_name, 4),
+| 			PARSENAME(base_object_name, 3),
+| 			PARSENAME(base_object_name, 2),
+| 			PARSENAME(base_object_name, 1)
+| 		FROM sys.synonyms
+| 		ORDER BY SCHEMA_NAME(schema_id), name
+< result
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+< row
+: string
+| dbo
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: int64 1
+> commit
+< ok
+> exec
+| ALTER TABLE [fid_mask].[t] DROP CONSTRAINT IF EXISTS [DF_t_b];
+| DROP VIEW IF EXISTS [fid_mask].[v];
+| DROP FUNCTION IF EXISTS [fid_mask].[f];
+| DROP TABLE IF EXISTS [fid_mask].[t];
+| DROP TABLE IF EXISTS [fid_mask].[u];
+| DROP TABLE IF EXISTS [fid_mask].[w];
+| DROP SCHEMA IF EXISTS [fid_mask];
+< ok 0 -
+> exec
+| CREATE SCHEMA [fid_mask];
+< ok 0 -
+> exec
+| CREATE TABLE [fid_mask].[t] ([id] INT NOT NULL CONSTRAINT [PK_t] PRIMARY KEY, [a] VARCHAR(20) NULL, [b] VARCHAR(20) NULL CONSTRAINT [DF_t_b] DEFAULT ('b'), [c] VARCHAR(20) MASKED WITH (FUNCTION = 'default()') NOT NULL);
+| CREATE INDEX [IX_t_a] ON [fid_mask].[t] ([a]);
+| CREATE INDEX [IX_t_b] ON [fid_mask].[t] ([b]);
+| CREATE TABLE [fid_mask].[u] ([id] INT NOT NULL CONSTRAINT [PK_u] PRIMARY KEY);
+| CREATE TABLE [fid_mask].[w] ([id] INT NOT NULL);
+| CREATE INDEX [IX_w] ON [fid_mask].[w] ([id]);
+| CREATE UNIQUE INDEX [IX_u] ON [fid_mask].[u] ([id]);
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+< ok 0 -
+> exec
+| CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u] AFTER INSERT AS SELECT 1;
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u] AFTER INSERT AS SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'FIRST', @stmttype = 'INSERT';
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| DROP TRIGGER [fid_mask].[one];
+< ok 0 -
+> exec
+| DROP TRIGGER [fid_mask].[two];
+< ok 0 -
+> exec
+| DROP INDEX [IX_u] ON [fid_mask].[u];
+| DROP FUNCTION [fid_mask].[f];
+< ok 0 -
+> exec
+| ALTER TABLE [fid_mask].[t] ALTER COLUMN [a] ADD MASKED WITH (FUNCTION = 'default()');
+| ALTER TABLE [fid_mask].[t] ALTER COLUMN [b] ADD MASKED WITH (FUNCTION = 'email()');
+| ALTER TABLE [fid_mask].[t] ALTER COLUMN [c] ADD MASKED WITH (FUNCTION = 'partial(1, "x", 0)');
+|
+| CREATE UNIQUE NONCLUSTERED INDEX [IX_u] ON [fid_mask].[u] ([id]) WITH (IGNORE_DUP_KEY = ON);
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 1;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[one]', @order = 'LAST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 2;
+< ok 0 -
+> exec
+| EXEC sp_settriggerorder @triggername = N'[fid_mask].[two]', @order = 'FIRST', @stmttype = 'INSERT';
+< ok 0 -
+> exec
+| SET ANSI_NULLS OFF;
+< ok 0 -
+> exec
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+< ok 0 -
+> exec
+| SET ANSI_NULLS ON;
+< ok 0 -
+> exec
+| ALTER INDEX [IX_t_b] ON [fid_mask].[t] DISABLE;
+| ALTER INDEX [IX_w] ON [fid_mask].[w] DISABLE;
+< ok 0 -
+> begin
+< ok
+> query
+|
+| 		SELECT s.schema_name, CAST(ep.value AS NVARCHAR(MAX)) FROM INFORMATION_SCHEMA.SCHEMATA s
+| 		LEFT JOIN sys.extended_properties ep ON ep.class = 3 AND ep.major_id = SCHEMA_ID(s.schema_name) AND ep.minor_id = 0 AND ep.name = 'MS_Description'
+| 		WHERE s.schema_name NOT IN ('db_owner', 'db_accessadmin', 'db_backupoperator', 'db_datareader', 'db_datawriter', 'db_ddladmin', 'db_denydatareader', 'db_denydatawriter', 'db_securityadmin', 'guest', 'INFORMATION_SCHEMA', 'sys');
+< result
+< column "schema_name" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| dbo
+: null
+< row
+: string
+| fid_mask
+: null
+> query
+| SELECT
+| 		CASE WHEN OBJECT_ID('sys.periods') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.tables', 'history_retention_period') IS NULL THEN 0 ELSE 1 END,
+| 		CASE WHEN COL_LENGTH('sys.indexes', 'optimize_for_sequential_key') IS NULL THEN 0 ELSE 1 END
+< result
+< column "" "INT"
+< column "" "INT"
+< column "" "INT"
+< row
+: int64 1
+: int64 1
+: int64 1
+> query
+|
+| 	SELECT
+| 		p.major_id AS object_id,
+| 		p.minor_id AS column_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.class = 1 AND p.name = 'MS_Description' AND p.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		so.object_id,
+| 		dc.definition,
+| 		so.name AS default_name
+| 	FROM sys.objects so
+| 	INNER JOIN sys.default_constraints dc ON dc.object_id = so.object_id
+| 	WHERE so.type = 'D'
+< result
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "default_name" "NVARCHAR"
+< row
+: int64 1253579504
+: string
+| ('b')
+: string
+| DF_t_b
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		OBJECT_NAME(c.object_id) AS table_name,
+| 		c.object_id,
+| 		c.column_id,
+| 		c.name AS column_name,
+| 		CASE WHEN t.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(t.schema_id)) + '.' + QUOTENAME(t.name) ELSE t.name END AS type_name,
+| 		c.is_computed,
+| 		cc.definition,
+| 		cc.is_persisted,
+| 		c.max_length,
+| 		c.precision AS precision,
+| 		c.scale,
+| 		c.collation_name,
+| 		c.is_nullable,
+| 		c.is_identity,
+| 		c.default_object_id,
+| 		id.seed_value AS seed_value,
+| 		id.increment_value AS increment_value,
+| 		c.is_sparse,
+| 		c.is_rowguidcol,
+| 		c.is_hidden AS is_hidden,
+| 		id.is_not_for_replication,
+| 		c.is_column_set,
+| 		mc.masking_function AS masking_function
+| 	FROM sys.columns c
+| 		LEFT JOIN sys.computed_columns cc ON cc.object_id = c.object_id AND cc.column_id = c.column_id
+| 		LEFT JOIN sys.types t ON c.user_type_id = t.user_type_id
+| 		LEFT JOIN sys.objects o ON o.object_id = c.object_id
+| 		LEFT JOIN sys.table_types tt ON tt.type_table_object_id = c.object_id
+| 		LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 		LEFT JOIN sys.identity_columns id ON c.object_id = id.object_id AND c.column_id = id.column_id
+| 		LEFT JOIN sys.masked_columns mc ON mc.object_id = c.object_id AND mc.column_id = c.column_id AND mc.is_masked = 1
+| 	WHERE s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, c.object_id ASC, c.column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "column_id" "INT"
+< column "column_name" "NVARCHAR"
+< column "type_name" "NVARCHAR"
+< column "is_computed" "BIT"
+< column "definition" "NVARCHAR"
+< column "is_persisted" "BIT"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "collation_name" "NVARCHAR"
+< column "is_nullable" "BIT"
+< column "is_identity" "BIT"
+< column "default_object_id" "INT"
+< column "seed_value" "SQL_VARIANT"
+< column "increment_value" "SQL_VARIANT"
+< column "is_sparse" "BIT"
+< column "is_rowguidcol" "BIT"
+< column "is_hidden" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "is_column_set" "BIT"
+< column "masking_function" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1221579390
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1221579390
+: int64 2
+: string
+| a
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| default()
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1221579390
+: int64 3
+: string
+| b
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool true
+: bool false
+: int64 1253579504
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| email()
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1221579390
+: int64 4
+: string
+| c
+: string
+| varchar
+: bool false
+: null
+: null
+: int64 20
+: int64 0
+: int64 0
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: string
+| partial(1, "x", 0)
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1269579561
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| w
+: int64 1301579675
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| v
+: int64 1333579789
+: int64 1
+: string
+| id
+: string
+| int
+: bool false
+: null
+: null
+: int64 4
+: int64 10
+: int64 0
+: null
+: bool false
+: bool false
+: int64 0
+: null
+: null
+: bool false
+: bool false
+: bool false
+: null
+: bool false
+: null
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 	    o.name AS table_name,
+| 	    i.name,
+| 	    CASE c.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = c.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE c.name END AS column_name,
+| 	    ic.is_descending_key,
+| 	    i.is_primary_key,
+| 	    i.is_unique_constraint,
+| 	    i.type_desc,
+| 	    CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM
+| 	    sys.indexes i
+| 	        LEFT JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	        LEFT JOIN sys.columns c ON c.object_id = ic.object_id AND c.column_id = ic.column_id
+| 	        LEFT JOIN sys.objects co ON co.parent_object_id = i.object_id AND co.name = i.name LEFT JOIN sys.objects o ON o.object_id = i.object_id
+| 	        LEFT JOIN sys.table_types tt ON tt.type_table_object_id = i.object_id
+| 	        LEFT JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	        LEFT JOIN sys.extended_properties p ON p.major_id = co.object_id AND p.class = 1 AND p.name = 'MS_Description'
+| 	WHERE i.index_id > 0 AND (i.is_primary_key = 1 OR i.is_unique_constraint = 1) AND o.type IN ('U', 'V', 'TT') AND s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, o.name ASC, i.name ASC, ic.key_ordinal ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "is_descending_key" "BIT"
+< column "is_primary_key" "BIT"
+< column "is_unique_constraint" "BIT"
+< column "type_desc" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| id
+: bool false
+: bool true
+: bool false
+: string
+| CLUSTERED
+: null
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		i.object_id,
+| 		i.index_id,
+| 		i.name,
+| 		i.type_desc,
+| 		i.is_unique,
+| 		i.filter_definition,
+| 		xi.secondary_type_desc,
+| 		pi.name AS using_index_name,
+| 		CASE col.graph_type
+| 			WHEN 1 THEN (SELECT CASE WHEN g.is_edge = 1 THEN N'$edge_id' ELSE N'$node_id' END FROM sys.tables g WHERE g.object_id = col.object_id)
+| 			WHEN 3 THEN N'$from_id'
+| 			WHEN 4 THEN NULL
+| 			WHEN 6 THEN N'$to_id'
+| 			WHEN 7 THEN NULL
+| 			ELSE col.name END AS column_name,
+| 		ic.key_ordinal,
+| 		ic.is_included_column,
+| 		ic.is_descending_key
+| 	FROM sys.indexes i
+| 	INNER JOIN sys.all_objects o ON o.object_id = i.object_id
+| 	-- A table type's object is in sys and its type in a schema. Naming the schema
+| 	-- with COALESCE over an outer join takes the server's optimizer from
+| 	-- milliseconds to 20 seconds in a database of 300 schemas.
+| 	INNER JOIN (
+| 		SELECT object_id, schema_id FROM sys.all_objects WHERE type <> 'TT'
+| 		UNION ALL
+| 		SELECT type_table_object_id, schema_id FROM sys.table_types
+| 	) os ON os.object_id = i.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 	LEFT JOIN sys.xml_indexes xi ON xi.object_id = i.object_id AND xi.index_id = i.index_id
+| 	LEFT JOIN sys.indexes pi ON pi.object_id = xi.object_id AND pi.index_id = xi.using_xml_index_id
+| 	INNER JOIN sys.index_columns ic ON ic.object_id = i.object_id AND ic.index_id = i.index_id
+| 	INNER JOIN sys.all_columns col ON ic.column_id = col.column_id AND ic.object_id = col.object_id
+| 	WHERE i.index_id > 0 AND i.is_primary_key = 0 AND i.is_unique_constraint = 0
+| 		AND s.name in (N'dbo',N'fid_mask') AND o.type IN ('U', 'S', 'V', 'TT')
+| 	ORDER BY s.name, o.name, i.index_id, ic.key_ordinal, ic.index_column_id
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_unique" "BIT"
+< column "filter_definition" "NVARCHAR"
+< column "secondary_type_desc" "NVARCHAR"
+< column "using_index_name" "NVARCHAR"
+< column "column_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "is_included_column" "BIT"
+< column "is_descending_key" "BIT"
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1221579390
+: int64 2
+: string
+| IX_t_a
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| a
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| t
+: int64 1221579390
+: int64 3
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| b
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| u
+: int64 1269579561
+: int64 2
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool true
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+< row
+: string
+| fid_mask
+: string
+| w
+: int64 1301579675
+: int64 2
+: string
+| IX_w
+: string
+| NONCLUSTERED
+: bool false
+: null
+: null
+: null
+: string
+| id
+: int64 1
+: bool false
+: bool false
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		ep.minor_id AS index_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.class = 7 AND ep.name = 'MS_Description' AND ep.minor_id > 0
+| 		AND ep.major_id IN (SELECT object_id FROM sys.spatial_indexes)
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		object_id,
+| 		index_id,
+| 		COALESCE(bounding_box_xmin, 0),
+| 		COALESCE(bounding_box_ymin, 0),
+| 		COALESCE(bounding_box_xmax, 0),
+| 		COALESCE(bounding_box_ymax, 0),
+| 		COALESCE(level_1_grid_desc, ''),
+| 		COALESCE(level_2_grid_desc, ''),
+| 		COALESCE(level_3_grid_desc, ''),
+| 		COALESCE(level_4_grid_desc, ''),
+| 		COALESCE(cells_per_object, 0)
+| 	FROM sys.spatial_index_tessellations
+< result
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "FLOAT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		si.object_id,
+| 		si.index_id,
+| 		i.name AS index_name,
+| 		ic.key_ordinal,
+| 		col.name AS column_name,
+| 		si.spatial_index_type,
+| 		si.spatial_index_type_desc,
+| 		si.tessellation_scheme,
+| 		col.system_type_id,
+| 		i.filter_definition,
+| 		i.fill_factor,
+| 		CASE WHEN i.is_padded = 1 THEN 1 ELSE 0 END AS is_padded,
+| 		CASE WHEN i.allow_row_locks = 1 THEN 1 ELSE 0 END AS allow_row_locks,
+| 		CASE WHEN i.allow_page_locks = 1 THEN 1 ELSE 0 END AS allow_page_locks
+| 	FROM sys.spatial_indexes si
+| 	INNER JOIN sys.indexes i ON si.object_id = i.object_id AND si.index_id = i.index_id
+| 	INNER JOIN sys.objects o ON i.object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON o.schema_id = s.schema_id
+| 	INNER JOIN sys.index_columns ic ON i.object_id = ic.object_id AND i.index_id = ic.index_id
+| 	INNER JOIN sys.columns col ON ic.object_id = col.object_id AND ic.column_id = col.column_id
+| 	WHERE s.name IN (N'dbo',N'fid_mask') AND o.type IN ('U', 'S', 'V')
+| 	ORDER BY s.name, o.name, i.name, ic.key_ordinal
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "index_id" "INT"
+< column "index_name" "NVARCHAR"
+< column "key_ordinal" "TINYINT"
+< column "column_name" "NVARCHAR"
+< column "spatial_index_type" "INT"
+< column "spatial_index_type_desc" "NVARCHAR"
+< column "tessellation_scheme" "NVARCHAR"
+< column "system_type_id" "TINYINT"
+< column "filter_definition" "NVARCHAR"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "INT"
+< column "allow_row_locks" "INT"
+< column "allow_page_locks" "INT"
+> query
+|
+| 		SELECT s.name, o.name, ISNULL(i.name, ''), MIN(p.data_compression_desc), MAX(p.data_compression_desc)
+| 		FROM sys.partitions p
+| 		INNER JOIN sys.indexes i ON i.object_id = p.object_id AND i.index_id = p.index_id
+| 		INNER JOIN sys.objects o ON o.object_id = p.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE s.name IN (N'dbo',N'fid_mask') AND o.type IN ('U', 'V')
+| 		GROUP BY s.name, o.name, i.index_id, i.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_a
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONE
+: string
+| NONE
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+|
+: string
+| NONE
+: string
+| NONE
+> query
+|
+| 		SELECT s.name, o.name, i.name, i.type_desc, i.is_disabled, i.fill_factor, i.is_padded, i.ignore_dup_key,
+| 			ISNULL(st.no_recompute, 0), i.allow_row_locks, i.allow_page_locks, i.optimize_for_sequential_key, i.compression_delay
+| 		FROM sys.indexes i
+| 		INNER JOIN sys.objects o ON o.object_id = i.object_id
+| 		INNER JOIN (
+| 			SELECT object_id, schema_id FROM sys.objects WHERE type IN ('U', 'V')
+| 			UNION ALL
+| 			SELECT type_table_object_id, schema_id FROM sys.table_types
+| 		) os ON os.object_id = i.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = os.schema_id
+| 		LEFT JOIN sys.stats st ON st.object_id = i.object_id AND st.stats_id = i.index_id
+| 		WHERE i.index_id > 0 AND s.name IN (N'dbo',N'fid_mask')
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "type_desc" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "fill_factor" "TINYINT"
+< column "is_padded" "BIT"
+< column "ignore_dup_key" "BIT"
+< column "" "BIT"
+< column "allow_row_locks" "BIT"
+< column "allow_page_locks" "BIT"
+< column "optimize_for_sequential_key" "BIT"
+< column "compression_delay" "INT"
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| PK_t
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_a
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| t
+: string
+| IX_t_b
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| PK_u
+: string
+| CLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| u
+: string
+| IX_u
+: string
+| NONCLUSTERED
+: bool false
+: int64 0
+: bool false
+: bool true
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+< row
+: string
+| fid_mask
+: string
+| w
+: string
+| IX_w
+: string
+| NONCLUSTERED
+: bool true
+: int64 0
+: bool false
+: bool false
+: bool false
+: bool true
+: bool true
+: bool false
+: null
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.check_constraints)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 	FROM sys.objects o
+| 	LEFT JOIN sys.table_types tt ON tt.type_table_object_id = o.object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = COALESCE(tt.schema_id, o.schema_id)
+| 	WHERE s.name in (N'dbo',N'fid_mask') AND o.type IN ('U', 'TT')
+| 	
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 1221579390
+: string
+| fid_mask
+: string
+| t
+< row
+: int64 1269579561
+: string
+| fid_mask
+: string
+| u
+< row
+: int64 1301579675
+: string
+| fid_mask
+: string
+| w
+> query
+|
+| 	SELECT
+| 		ch.parent_object_id,
+| 		ch.name,
+| 		ch.object_id,
+| 		ch.definition,
+| 		ch.is_disabled,
+| 		ch.is_not_trusted,
+| 		ch.is_not_for_replication
+| 	FROM sys.check_constraints ch
+| 	ORDER BY ch.parent_object_id, ch.name
+< result
+< column "parent_object_id" "INT"
+< column "name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+> query
+|
+| 	SELECT 
+| 		p.major_id AS object_id,
+| 		CAST(p.[value] AS nvarchar(4000)) AS comment
+| 	FROM sys.extended_properties p
+| 	WHERE p.minor_id = 0 AND p.name = 'MS_Description'
+| 		AND p.major_id IN (SELECT object_id FROM sys.foreign_keys)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		s.name AS schema_name,
+| 		o.name AS table_name,
+| 		fk.object_id,
+| 		fk.name,
+| 		OBJECT_SCHEMA_NAME(fk.referenced_object_id) AS referenced_schema,
+| 		OBJECT_NAME(fk.referenced_object_id) AS referenced_table,
+| 		fk.delete_referential_action,
+| 		fk.update_referential_action,
+| 		fk.is_disabled,
+| 		fk.is_not_trusted,
+| 		fk.is_not_for_replication,
+| 		pc.name AS parent_column,
+| 		rc.name AS referenced_column
+| 	FROM sys.foreign_keys fk
+| 	INNER JOIN sys.foreign_key_columns fkc ON fkc.constraint_object_id = fk.object_id
+| 	INNER JOIN sys.objects o ON o.object_id = fk.parent_object_id
+| 	INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 	INNER JOIN sys.all_columns pc ON pc.object_id = fkc.parent_object_id AND pc.column_id = fkc.parent_column_id
+| 	INNER JOIN sys.all_columns rc ON rc.object_id = fkc.referenced_object_id AND rc.column_id = fkc.referenced_column_id
+| 	WHERE s.name in (N'dbo',N'fid_mask')
+| 	ORDER BY s.name ASC, o.object_id ASC, fk.object_id ASC, fkc.constraint_column_id ASC
+| 	
+< result
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "referenced_schema" "NVARCHAR"
+< column "referenced_table" "NVARCHAR"
+< column "delete_referential_action" "TINYINT"
+< column "update_referential_action" "TINYINT"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "is_not_for_replication" "BIT"
+< column "parent_column" "NVARCHAR"
+< column "referenced_column" "NVARCHAR"
+> query
+|
+| 		SELECT o.object_id, s.name AS schema_name, o.name AS table_name
+| 		FROM sys.all_objects o
+| 		INNER JOIN sys.schemas s ON s.schema_id = o.schema_id
+| 		WHERE o.type = 'U'
+< result
+< column "object_id" "INT"
+< column "schema_name" "NVARCHAR"
+< column "table_name" "NVARCHAR"
+< row
+: int64 -463397375
+: string
+| sys
+: string
+| trace_xe_action_map
+< row
+: int64 -319884821
+: string
+| sys
+: string
+| trace_xe_event_map
+< row
+: int64 1221579390
+: string
+| fid_mask
+: string
+| t
+< row
+: int64 1269579561
+: string
+| fid_mask
+: string
+| u
+< row
+: int64 1301579675
+: string
+| fid_mask
+: string
+| w
+> query
+|
+| 		SELECT major_id, value
+| 		FROM sys.extended_properties
+| 		WHERE name = 'MS_Description' AND minor_id = 0 AND class = 1
+< result
+< column "major_id" "INT"
+< column "value" "SQL_VARIANT"
+> query
+|
+| 		SELECT ps.object_id, SUM(ps.row_count) AS total_rows
+| 		FROM sys.dm_db_partition_stats ps
+| 		INNER JOIN sys.tables t ON t.object_id = ps.object_id
+| 		INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 		WHERE ps.index_id < 2 AND s.name IN (N'dbo',N'fid_mask')
+| 		GROUP BY ps.object_id
+< result
+< column "object_id" "INT"
+< column "total_rows" "BIGINT"
+< row
+: int64 1221579390
+: int64 0
+< row
+: int64 1269579561
+: int64 0
+< row
+: int64 1301579675
+: int64 0
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			COL_NAME(p.object_id, p.start_column_id),
+| 			COL_NAME(p.object_id, p.end_column_id),
+| 			t.temporal_type,
+| 			OBJECT_SCHEMA_NAME(t.history_table_id),
+| 			OBJECT_NAME(t.history_table_id),
+| 			t.history_retention_period, t.history_retention_period_unit_desc
+| 		FROM sys.periods p
+| 		INNER JOIN sys.tables t ON t.object_id = p.object_id
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "temporal_type" "TINYINT"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "history_retention_period" "INT"
+< column "history_retention_period_unit_desc" "NVARCHAR"
+> query
+|
+| 		SELECT ec.parent_object_id, QUOTENAME(ec.name), ec.is_disabled, ec.is_not_trusted, ec.delete_referential_action_desc,
+| 			STUFF((
+| 				SELECT ', ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.from_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.from_object_id))
+| 					+ ' TO ' + QUOTENAME(OBJECT_SCHEMA_NAME(c.to_object_id)) + '.' + QUOTENAME(OBJECT_NAME(c.to_object_id))
+| 				FROM sys.edge_constraint_clauses c
+| 				WHERE c.object_id = ec.object_id
+| 				ORDER BY c.clause_number
+| 				FOR XML PATH(''), TYPE).value('.', 'nvarchar(max)'), 1, 2, '')
+| 		FROM sys.edge_constraints ec
+| 		ORDER BY ec.parent_object_id, ec.name
+< result
+< column "parent_object_id" "INT"
+< column "" "NVARCHAR"
+< column "is_disabled" "BIT"
+< column "is_not_trusted" "BIT"
+< column "delete_referential_action_desc" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			t.object_id,
+| 			SCHEMA_NAME(t.schema_id),
+| 			t.name,
+| 			t.lock_escalation_desc,
+| 			CASE WHEN t.is_node = 1 THEN 'AS NODE' WHEN t.is_edge = 1 THEN 'AS EDGE' ELSE '' END
+| 		FROM sys.tables t
+| 		ORDER BY SCHEMA_NAME(t.schema_id), t.name ASC
+< result
+< column "object_id" "INT"
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "lock_escalation_desc" "NVARCHAR"
+< column "" "VARCHAR"
+< row
+: int64 1221579390
+: string
+| fid_mask
+: string
+| t
+: string
+| TABLE
+: string
+|
+< row
+: int64 1269579561
+: string
+| fid_mask
+: string
+| u
+: string
+| TABLE
+: string
+|
+< row
+: int64 1301579675
+: string
+| fid_mask
+: string
+| w
+: string
+| TABLE
+: string
+|
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		t.name,
+| 		t.is_table_type,
+| 		TYPE_NAME(t.system_type_id),
+| 		t.max_length,
+| 		t.precision,
+| 		t.scale,
+| 		t.is_nullable,
+| 		OBJECT_NAME(tt.type_table_object_id)
+| 	FROM sys.types t
+| 	INNER JOIN sys.schemas s ON s.schema_id = t.schema_id
+| 	LEFT JOIN sys.table_types tt ON tt.user_type_id = t.user_type_id
+| 	WHERE t.is_user_defined = 1 AND t.is_assembly_type = 0 AND s.name IN (N'dbo',N'fid_mask')
+| 	ORDER BY s.name, t.name
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "is_table_type" "BIT"
+< column "" "NVARCHAR"
+< column "max_length" "SMALLINT"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "is_nullable" "BIT"
+< column "" "NVARCHAR"
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.views)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(v.schema_id) AS schema_name,
+| 			v.name AS view_name,
+| 			v.object_id,
+| 			m.definition,
+| 			m.is_schema_bound,
+| 			v.has_opaque_metadata,
+| 			v.with_check_option,
+| 			m.uses_ansi_nulls,
+| 			m.uses_quoted_identifier
+| 		FROM sys.views v
+| 		INNER JOIN sys.sql_modules m ON v.object_id = m.object_id
+| 		ORDER BY schema_name, view_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "view_name" "NVARCHAR"
+< column "object_id" "INT"
+< column "definition" "NVARCHAR"
+< column "is_schema_bound" "BIT"
+< column "has_opaque_metadata" "BIT"
+< column "with_check_option" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< row
+: string
+| fid_mask
+: string
+| v
+: int64 1333579789
+: string
+| CREATE VIEW [fid_mask].[v] WITH SCHEMABINDING AS SELECT [id] FROM [fid_mask].[t];
+: bool true
+: bool false
+: bool false
+: bool true
+: bool true
+> query
+|
+| 	SELECT
+| 		s.name,
+| 		seq.name,
+| 		CASE WHEN tp.is_user_defined = 1 THEN QUOTENAME(SCHEMA_NAME(tp.schema_id)) + '.' + QUOTENAME(tp.name) ELSE tp.name END,
+| 		seq.precision,
+| 		seq.scale,
+| 		CAST(seq.start_value AS NVARCHAR(MAX)) AS start_value,
+| 		CAST(seq.increment AS NVARCHAR(MAX)) AS increment,
+| 		CAST(seq.minimum_value AS NVARCHAR(MAX)) AS minimum_value,
+| 		CAST(seq.maximum_value AS NVARCHAR(MAX)) AS maximum_value,
+| 		seq.is_cycling,
+| 		CASE WHEN seq.is_cached = 0 THEN N'NO CACHE' ELSE CAST(seq.cache_size AS NVARCHAR(MAX)) END AS cache_size,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM
+| 		sys.sequences seq
+| 	INNER JOIN
+| 		sys.schemas s ON s.schema_id = seq.schema_id
+| 	INNER JOIN
+| 		sys.types tp ON tp.user_type_id = seq.user_type_id
+| 	LEFT JOIN sys.extended_properties ep ON ep.major_id = seq.object_id 
+| 		AND ep.minor_id = 0 
+| 		AND ep.class = 1 
+| 		AND ep.name = 'MS_Description'
+| 	ORDER BY s.name, seq.name;
+< result
+< column "name" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "precision" "TINYINT"
+< column "scale" "TINYINT"
+< column "start_value" "NVARCHAR"
+< column "increment" "NVARCHAR"
+< column "minimum_value" "NVARCHAR"
+< column "maximum_value" "NVARCHAR"
+< column "is_cycling" "BIT"
+< column "cache_size" "NVARCHAR"
+< column "comment" "NVARCHAR"
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS func_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id 
+| 			AND ep.minor_id = 0 
+| 			AND ep.class = 1 
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('FN', 'IF', 'TF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, func_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "func_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< row
+: string
+| fid_mask
+: string
+| f
+: string
+| CREATE FUNCTION [fid_mask].[f] () RETURNS INT AS BEGIN RETURN 1; END;
+: null
+: bool false
+: bool true
+> query
+|
+| 	SELECT
+| 		SCHEMA_NAME(ao.schema_id) AS schema_name,
+| 		ao.name AS procedure_name,
+| 		asm.definition,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment,
+| 		asm.uses_ansi_nulls,
+| 		asm.uses_quoted_identifier
+| 	FROM sys.all_objects ao
+|         INNER JOIN sys.all_sql_modules asm ON asm.object_id = ao.object_id
+| 		LEFT JOIN sys.extended_properties ep ON ep.major_id = ao.object_id
+| 			AND ep.minor_id = 0
+| 			AND ep.class = 1
+| 			AND ep.name = 'MS_Description'
+| 	WHERE ao.type IN ('P', 'RF')
+| 		AND ao.is_ms_shipped = 0 AND
+| 		(
+| 			SELECT major_id
+| 			FROM sys.extended_properties
+| 			WHERE major_id = ao.object_id
+| 				AND minor_id = 0
+| 				AND class = 1
+| 				AND name = 'microsoft_database_tools_support'
+| 		) IS NULL
+| 	ORDER BY schema_name, procedure_name;
+< result
+< column "schema_name" "NVARCHAR"
+< column "procedure_name" "NVARCHAR"
+< column "definition" "NVARCHAR"
+< column "comment" "NVARCHAR"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+> query
+|
+| 	SELECT 
+| 		ep.major_id AS object_id,
+| 		CAST(ep.value AS NVARCHAR(MAX)) AS comment
+| 	FROM sys.extended_properties ep
+| 	WHERE ep.minor_id = 0 AND ep.class = 1 AND ep.name = 'MS_Description'
+| 		AND ep.major_id IN (SELECT object_id FROM sys.triggers WHERE is_ms_shipped = 0)
+< result
+< column "object_id" "INT"
+< column "comment" "NVARCHAR"
+> query
+|
+| SELECT
+|     st.object_id,
+|     st.name,
+|     STUFF((
+|         SELECT ',' + te.type_desc
+|         FROM sys.trigger_events AS te
+|         WHERE te.object_id = st.object_id
+|         FOR XML PATH('')
+|     ), 1, 1, '') AS events,
+|     CASE WHEN st.is_instead_of_trigger = 1 THEN 'INSTEAD OF' ELSE 'AFTER' END AS timing,
+|     ssm.definition AS body,
+| so.name AS parentName,
+| ss.name AS schemaName,
+| so.type AS objectType,
+| st.is_disabled,
+| ssm.uses_ansi_nulls,
+| ssm.uses_quoted_identifier,
+| STUFF((
+|     SELECT CASE WHEN te.is_first = 1 THEN ',FIRST ' + te.type_desc ELSE '' END + CASE WHEN te.is_last = 1 THEN ',LAST ' + te.type_desc ELSE '' END
+|     FROM sys.trigger_events AS te
+|     WHERE te.object_id = st.object_id
+|     ORDER BY te.type
+|     FOR XML PATH('')
+| ), 1, 1, '') AS firing_order
+| FROM sys.triggers AS st
+| JOIN sys.sql_modules AS ssm ON st.object_id = ssm.object_id
+| JOIN sys.objects AS so ON st.parent_id = so.object_id
+| JOIN sys.schemas AS ss ON so.schema_id = ss.schema_id
+| WHERE st.is_ms_shipped = 0 AND st.parent_id <> 0 AND so.type IN ('U', 'V')
+| ORDER BY st.name;
+|
+< result
+< column "object_id" "INT"
+< column "name" "NVARCHAR"
+< column "events" "NVARCHAR"
+< column "timing" "VARCHAR"
+< column "body" "NVARCHAR"
+< column "parentName" "NVARCHAR"
+< column "schemaName" "NVARCHAR"
+< column "objectType" "CHAR"
+< column "is_disabled" "BIT"
+< column "uses_ansi_nulls" "BIT"
+< column "uses_quoted_identifier" "BIT"
+< column "firing_order" "NVARCHAR"
+< row
+: int64 1381579960
+: string
+| one
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[one] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 1;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| LAST INSERT
+< row
+: int64 1397580017
+: string
+| two
+: string
+| INSERT
+: string
+| AFTER
+: string
+| CREATE TRIGGER [fid_mask].[two] ON [fid_mask].[u]
+| AFTER INSERT
+| AS
+| SELECT 2;
+: string
+| u
+: string
+| fid_mask
+: string
+| U 
+: bool false
+: bool true
+: bool true
+: string
+| FIRST INSERT
+> query
+|
+| 		SELECT
+| 			SCHEMA_NAME(schema_id),
+| 			name,
+| 			PARSENAME(base_object_name, 4),
+| 			PARSENAME(base_object_name, 3),
+| 			PARSENAME(base_object_name, 2),
+| 			PARSENAME(base_object_name, 1)
+| 		FROM sys.synonyms
+| 		ORDER BY SCHEMA_NAME(schema_id), name
+< result
+< column "" "NVARCHAR"
+< column "name" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+> query
+| SELECT SCHEMA_NAME(), CONVERT(nvarchar(128), DATABASEPROPERTYEX(DB_NAME(), 'Collation')),
+| 	CONVERT(int, COLLATIONPROPERTY((SELECT collation_name FROM sys.system_columns WHERE object_id = OBJECT_ID('sys.objects') AND name = 'name'), 'ComparisonStyle')) & 1
+< result
+< column "" "NVARCHAR"
+< column "" "NVARCHAR"
+< column "" "INT"
+< row
+: string
+| dbo
+: string
+| SQL_Latin1_General_CP1_CI_AS
+: int64 1
+> commit
+< ok

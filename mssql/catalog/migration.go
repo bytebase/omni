@@ -55,8 +55,8 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		text := "-- UNSUPPORTED: " + blocking + "\n"
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
 	}
-	if view := blockingSchemaBoundView(from, to, diff); view != "" {
-		text := fmt.Sprintf("-- UNSUPPORTED: column change under schema-bound view %s; drop and recreate the view manually.\n", view)
+	if reader := blockingSchemaBoundReader(from, to, diff); reader != "" {
+		text := fmt.Sprintf("-- UNSUPPORTED: column change under schema-bound view or function %s; drop and recreate it manually.\n", reader)
 		return &MigrationPlan{Ops: []MigrationOp{{Type: OpScript, SQL: text}}}
 	}
 	if view := blockingSchemaBoundDependentView(from, to, diff); view != "" {
@@ -793,6 +793,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 		buf.WriteString("GO\n")
 	}
 	writeConstraintAndIndexComments(&buf, diff, rebuilt)
+	writeCreatedTableState(&buf, diff)
 
 	for _, procDiff := range diff.Procedures {
 		if procDiff.Action != DiffCreate && procDiff.Action != DiffAlter {
@@ -815,8 +816,7 @@ func GenerateMigration(from, to *Catalog, diff *SchemaDiff) *MigrationPlan {
 			}
 			fmt.Fprintf(&buf, "DROP PROCEDURE %s.%s;\nGO\n", quote(procDiff.SchemaName), quote(procDiff.ProcedureName))
 		}
-		buf.WriteString(qualifyModuleDefinition(creationDefinition(procDiff.NewProcedure.Definition), procDiff.SchemaName, false))
-		buf.WriteString("\nGO\n")
+		buf.WriteString(inSession(procDiff.NewProcedure.SqlMode, qualifyModuleDefinition(creationDefinition(procDiff.NewProcedure.Definition), procDiff.SchemaName, false)+"\nGO\n", ""))
 		if procDiff.NewProcedure.Comment != "" && hasRestorableDefinition(procDiff.NewProcedure.Definition) {
 			buf.WriteString(generateExtendedPropertySQL("ADD", "PROCEDURE", procDiff.SchemaName, procDiff.ProcedureName, procDiff.NewProcedure.Comment))
 			buf.WriteString(";\nGO\n")
@@ -1024,11 +1024,13 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 		}
 		activeChecks = append(activeChecks, check)
 	}
-	fmt.Fprintf(&buf, "CREATE TABLE %s.%s (\n", quote(schemaName), quote(tableName))
-	for i, column := range table.Columns {
+	head := fmt.Sprintf("CREATE TABLE %s.%s", quote(schemaName), quote(tableName))
+	buf.WriteString(head + " (\n")
+	columns := statedColumns(table)
+	for i, column := range columns {
 		buf.WriteString("  ")
 		buf.WriteString(generateColumnDefinitionFiltered(table.SystemTime, column, !deferredDefaultCols[checkKey(schemaName, tableName, column.Name)]))
-		if i < len(table.Columns)-1 || hasConstraintsInTable(table) || len(activeChecks) > 0 || table.SystemTime != nil {
+		if i < len(columns)-1 || hasConstraintsInTable(table) || len(activeChecks) > 0 || table.SystemTime != nil {
 			buf.WriteString(",")
 		}
 		buf.WriteString("\n")
@@ -1060,10 +1062,10 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 			if j > 0 {
 				buf.WriteString(", ")
 			}
-			fmt.Fprintf(&buf, "%s", quote(expr))
+			fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 			appendMigrationDirection(&buf, idx.Descending, j)
 		}
-		fmt.Fprintf(&buf, ")%s", compressionClause(idx.DataCompression))
+		fmt.Fprintf(&buf, ")%s", indexWithClause(idx))
 		constraintAdded = true
 	}
 
@@ -1082,7 +1084,14 @@ func generateCreateTable(schemaName, tableName string, table *metadata.TableMeta
 	if period := table.SystemTime; period != nil {
 		fmt.Fprintf(&buf, "  PERIOD FOR SYSTEM_TIME (%s, %s)\n", quote(period.StartColumn), quote(period.EndColumn))
 	}
-	fmt.Fprintf(&buf, ")%s;", compressionClause(table.DataCompression))
+	if len(table.Clauses) > 0 && buf.Len() == len(head+" (\n") {
+		// An edge table with nothing of its own takes no parentheses.
+		buf.Reset()
+		buf.WriteString(head)
+	} else {
+		buf.WriteString(")")
+	}
+	buf.WriteString(tableClauses(table) + ";")
 
 	for _, idx := range orderedIndexes(table.Indexes) {
 		if idx.IsConstraint {
@@ -1270,10 +1279,10 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 					if j > 0 {
 						buf.WriteString(", ")
 					}
-					buf.WriteString(quote(expr))
+					buf.WriteString(quoteIndexColumn(expr))
 					appendMigrationDirection(&buf, index.Descending, j)
 				}
-				fmt.Fprintf(&buf, ")%s;\n", compressionClause(index.DataCompression))
+				fmt.Fprintf(&buf, ")%s;\n", indexWithClause(index))
 			} else {
 				buf.WriteString(generateCreateIndex(tableDiff.SchemaName, tableDiff.TableName, index))
 				buf.WriteString(";\n")
@@ -1309,10 +1318,10 @@ func generateAlterTable(tableDiff *TableDiffEntry, droppedDefaults, droppedCheck
 				if j > 0 {
 					buf.WriteString(", ")
 				}
-				fmt.Fprintf(&buf, "%s", quote(expr))
+				fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 				appendMigrationDirection(&buf, indexDiff.NewIndex.Descending, j)
 			}
-			fmt.Fprintf(&buf, ")%s;\n", compressionClause(indexDiff.NewIndex.DataCompression))
+			fmt.Fprintf(&buf, ")%s;\n", indexWithClause(indexDiff.NewIndex))
 		} else {
 			buf.WriteString(generateCreateIndex(tableDiff.SchemaName, tableDiff.TableName, indexDiff.NewIndex))
 			buf.WriteString(";\n")
@@ -1451,27 +1460,20 @@ func blockingSchemaBoundDependentView(from, to *Catalog, diff *SchemaDiff) strin
 	return ""
 }
 
-func blockingSchemaBoundView(from, to *Catalog, diff *SchemaDiff) string {
+// blockingSchemaBoundReader names a schema-bound view or function that reads a
+// column whose type or mask changes, which SQL Server refuses.
+func blockingSchemaBoundReader(from, to *Catalog, diff *SchemaDiff) string {
 	for _, tableDiff := range diff.Tables {
-		changed := false
 		for _, colDiff := range tableDiff.Columns {
-			if colDiff.Action == DiffAlter && !typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) {
-				changed = true
-			}
-		}
-		if !changed {
-			continue
-		}
-		for _, catalog := range []*Catalog{from, to} {
-			if catalog == nil {
+			if colDiff.Action != DiffAlter || typesEqual(colDiff.OldColumn.Type, colDiff.NewColumn.Type) && !maskChanged(colDiff.OldColumn, colDiff.NewColumn) {
 				continue
 			}
-			for _, schema := range catalog.Metadata().Schemas {
-				for _, view := range schema.Views {
-					if strings.Contains(strings.ToUpper(analysis.ViewStatement(schema.Name, view)), "SCHEMABINDING") &&
-						strings.Contains(strings.ToLower(analysis.ViewStatement(schema.Name, view)), strings.ToLower(tableDiff.TableName)) {
-						return quote(schema.Name) + "." + quote(view.Name)
-					}
+			for _, catalog := range []*Catalog{from, to} {
+				if catalog == nil {
+					continue
+				}
+				if name, ok := schemaBoundColumnConsumer(catalog, tableDiff.SchemaName, tableDiff.TableName, colDiff.NewColumn.Name); ok {
+					return quote(name)
 				}
 			}
 		}
@@ -3218,8 +3220,7 @@ func writeFunctionMigration(buf *strings.Builder, funcDiff *FunctionDiffEntry) {
 	if funcDiff.NewFunction == nil {
 		return
 	}
-	buf.WriteString(qualifyModuleDefinition(creationDefinition(funcDiff.NewFunction.Definition), funcDiff.SchemaName, false))
-	buf.WriteString("\nGO\n")
+	buf.WriteString(inSession(funcDiff.NewFunction.SqlMode, qualifyModuleDefinition(creationDefinition(funcDiff.NewFunction.Definition), funcDiff.SchemaName, false)+"\nGO\n", ""))
 	if funcDiff.NewFunction.Comment != "" {
 		buf.WriteString(generateFunctionCommentSQL("ADD", funcDiff.SchemaName, funcDiff.FunctionName, funcDiff.NewFunction.Comment))
 		buf.WriteString(";\nGO\n")
@@ -3324,10 +3325,25 @@ func writeConstraintAndIndexComments(buf *strings.Builder, diff *SchemaDiff, reb
 	}
 }
 
+// writeCreatedTableState writes the ALTER TABLEs of the tables the migration
+// creates and disables the indexes that are to be disabled of those it creates
+// and those it changes, since rebuilding an index enables it.
+func writeCreatedTableState(buf *strings.Builder, diff *SchemaDiff) {
+	start := buf.Len()
+	for _, tableDiff := range diff.Tables {
+		if tableDiff.Action == DiffCreate {
+			writeTableAlters(buf, tableDiff.SchemaName, tableDiff.NewTable)
+		}
+		writeDisabledIndexes(buf, tableDiff.SchemaName, tableDiff.TableName, tableDiff.NewTable.GetIndexes())
+	}
+	if buf.Len() > start {
+		buf.WriteString("GO\n")
+	}
+}
+
 // writeViewMigration creates a view with its indexes, comments and triggers.
 func writeViewMigration(buf *strings.Builder, viewDiff *ViewDiffEntry) {
-	buf.WriteString(analysis.ViewStatement(viewDiff.SchemaName, viewDiff.NewView))
-	buf.WriteString("\nGO\n")
+	buf.WriteString(inSession(viewDiff.NewView.SqlMode, analysis.ViewStatement(viewDiff.SchemaName, viewDiff.NewView)+"\nGO\n", ""))
 	for _, index := range viewIndexes(viewDiff.NewView) {
 		buf.WriteString(generateCreateIndex(viewDiff.SchemaName, viewDiff.ViewName, index))
 		buf.WriteString(";\nGO\n")
@@ -3345,14 +3361,18 @@ func writeViewMigration(buf *strings.Builder, viewDiff *ViewDiffEntry) {
 	for _, trigger := range viewDiff.NewView.Triggers {
 		writeTriggerMigration(buf, viewDiff.SchemaName, "VIEW", viewDiff.ViewName, trigger)
 	}
+	start := buf.Len()
+	writeDisabledViewIndexes(buf, viewDiff.SchemaName, viewDiff.NewView)
+	if buf.Len() > start {
+		buf.WriteString("GO\n")
+	}
 }
 
 func writeTriggerMigration(buf *strings.Builder, schemaName, parentType, targetName string, trigger *metadata.TriggerMetadata) {
 	if trigger == nil || trigger.Body == "" {
 		return
 	}
-	buf.WriteString(triggerStatement(schemaName, targetName, trigger))
-	buf.WriteString("\nGO\n")
+	buf.WriteString(inSession(trigger.SqlMode, triggerStatement(schemaName, targetName, trigger)+"\nGO\n", ""))
 	writeTriggerState(buf, schemaName, parentType, targetName, trigger, "")
 }
 
@@ -3670,7 +3690,7 @@ func generateColumnDefinitionFiltered(period *metadata.SystemTimeMetadata, colum
 		}
 		return buf.String()
 	}
-	buf.WriteString(column.Type)
+	buf.WriteString(columnTypeSQL(column.Type))
 	buf.WriteString(periodColumnClause(period, column))
 	if column.Collation != "" && !isAliasType(column.Type) {
 		fmt.Fprintf(&buf, " COLLATE %s", column.Collation)
@@ -3681,9 +3701,10 @@ func generateColumnDefinitionFiltered(period *metadata.SystemTimeMetadata, colum
 	if column.IsRowguidcol {
 		buf.WriteString(" ROWGUIDCOL")
 	}
-	if column.IsIdentity {
-		fmt.Fprintf(&buf, " IDENTITY(%d,%d)", column.IdentitySeed, column.IdentityIncrement)
+	for _, clause := range column.Clauses {
+		buf.WriteString(" " + clause)
 	}
+	buf.WriteString(identityClause(column))
 	if column.Nullable {
 		buf.WriteString(" NULL")
 	} else {
@@ -3722,13 +3743,17 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 		}
 	}
 	if alterColumn {
-		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), colDiff.NewColumn.Type)
+		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), columnTypeSQL(colDiff.NewColumn.Type))
 		if colDiff.NewColumn.Collation != "" && !isAliasType(colDiff.NewColumn.Type) {
 			fmt.Fprintf(&buf, " COLLATE %s", colDiff.NewColumn.Collation)
 		}
 		// ALTER COLUMN drops SPARSE unless it states it again.
 		if colDiff.NewColumn.IsSparse {
 			buf.WriteString(" SPARSE")
+		}
+		// It drops the column's mask too.
+		for _, clause := range colDiff.NewColumn.Clauses {
+			buf.WriteString(" " + clause)
 		}
 		if colDiff.NewColumn.Nullable {
 			buf.WriteString(" NULL")
@@ -3738,6 +3763,9 @@ func generateAlterColumn(schemaName, tableName string, colDiff *ColumnDiffEntry,
 		buf.WriteString(";\n")
 	} else if colDiff.OldColumn.IsSparse != colDiff.NewColumn.IsSparse {
 		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s %s SPARSE;\n", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), addOrDrop(colDiff.NewColumn.IsSparse))
+	}
+	if !alterColumn && maskChanged(colDiff.OldColumn, colDiff.NewColumn) {
+		fmt.Fprintf(&buf, "ALTER TABLE %s.%s ALTER COLUMN %s ADD %s;\n", quote(schemaName), quote(tableName), quote(colDiff.NewColumn.Name), columnMask(colDiff.NewColumn))
 	}
 	if colDiff.OldColumn.IsIdentity != colDiff.NewColumn.IsIdentity ||
 		colDiff.OldColumn.IdentitySeed != colDiff.NewColumn.IdentitySeed ||
@@ -3775,7 +3803,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 	case "XML":
 		return xmlIndexStatement(schemaName, tableName, index, " ")
 	case "CLUSTERED COLUMNSTORE":
-		fmt.Fprintf(&buf, " CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s", quote(index.Name), quote(schemaName), quote(tableName), compressionClause(index.DataCompression))
+		fmt.Fprintf(&buf, " CLUSTERED COLUMNSTORE INDEX %s ON %s.%s%s", quote(index.Name), quote(schemaName), quote(tableName), indexWithClause(index))
 		return buf.String()
 	case "NONCLUSTERED COLUMNSTORE":
 		fmt.Fprintf(&buf, " NONCLUSTERED COLUMNSTORE INDEX %s ON %s.%s", quote(index.Name), quote(schemaName), quote(tableName))
@@ -3785,14 +3813,14 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 				if i > 0 {
 					buf.WriteString(", ")
 				}
-				fmt.Fprintf(&buf, "%s", quote(expr))
+				fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 			}
 			buf.WriteString(")")
 		}
 		if where := indexPredicate(index); where != "" {
 			fmt.Fprintf(&buf, " WHERE %s", where)
 		}
-		buf.WriteString(compressionClause(index.DataCompression))
+		buf.WriteString(indexWithClause(index))
 		return buf.String()
 	case "SPATIAL":
 		return generateSpatialIndexDDL(index, schemaName, tableName)
@@ -3811,7 +3839,7 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 			if i > 0 {
 				buf.WriteString(", ")
 			}
-			fmt.Fprintf(&buf, "%s", quote(expr))
+			fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 			appendMigrationDirection(&buf, index.Descending, i)
 		}
 		buf.WriteString(")")
@@ -3821,14 +3849,14 @@ func generateCreateIndex(schemaName, tableName string, index *metadata.IndexMeta
 				if i > 0 {
 					buf.WriteString(", ")
 				}
-				buf.WriteString(quote(column))
+				buf.WriteString(quoteIndexColumn(column))
 			}
 			buf.WriteString(")")
 		}
 		if where := indexPredicate(index); where != "" {
 			fmt.Fprintf(&buf, " WHERE %s", where)
 		}
-		buf.WriteString(compressionClause(index.DataCompression))
+		buf.WriteString(indexWithClause(index))
 		return buf.String()
 	}
 }
@@ -3929,8 +3957,8 @@ func indexCommentType(index *metadata.IndexMetadata) string {
 	return "INDEX"
 }
 
-// writeTriggerState disables a trigger just created and adds its comment,
-// each in a batch of its own that gap follows.
+// writeTriggerState disables a trigger just created, sets the events it fires
+// first or last for and adds its comment, each in a batch of its own that gap follows.
 func writeTriggerState(out *strings.Builder, schemaName, parentType, parentName string, trigger *metadata.TriggerMetadata, gap string) {
 	// An encrypted trigger's placeholder body creates nothing to change.
 	if !hasRestorableDefinition(trigger.Body) {
@@ -3938,6 +3966,10 @@ func writeTriggerState(out *strings.Builder, schemaName, parentType, parentName 
 	}
 	if trigger.Disabled {
 		fmt.Fprintf(out, "%s;\nGO\n%s", enableTriggerSQL(schemaName, parentName, trigger.Name, false), gap)
+	}
+	for _, order := range trigger.FiringOrder {
+		position, event, _ := strings.Cut(order, " ")
+		fmt.Fprintf(out, "EXEC sp_settriggerorder @triggername = N'%s', @order = '%s', @stmttype = '%s';\nGO\n%s", literal(quote(schemaName)+"."+quote(trigger.Name)), position, event, gap)
 	}
 	if trigger.Comment != "" {
 		fmt.Fprintf(out, "%s;\nGO\n%s", generateChildCommentSQL("ADD", schemaName, parentType, parentName, "TRIGGER", trigger.Name, trigger.Comment), gap)
@@ -4148,7 +4180,7 @@ func generateSpatialIndexDDL(index *metadata.IndexMetadata, schemaName, tableNam
 		if i > 0 {
 			buf.WriteString(", ")
 		}
-		fmt.Fprintf(&buf, "%s", quote(expr))
+		fmt.Fprintf(&buf, "%s", quoteIndexColumn(expr))
 	}
 	buf.WriteString(")")
 	if index.SpatialConfig == nil || index.SpatialConfig.Tessellation == nil {

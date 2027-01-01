@@ -89,7 +89,11 @@ func xmlIndexStatement(schemaName, tableName string, index *metadata.IndexMetada
 		kind = ""
 	}
 	statement := "CREATE " + kind + "XML INDEX " + quote(index.Name) + " ON " + quote(schemaName) + "." + quote(tableName) + " (" + column + ")"
-	return strings.Join(append([]string{statement}, clauses...), separator)
+	parts := append([]string{statement}, clauses...)
+	if with := indexWithClause(index); with != "" {
+		parts = append(parts, strings.TrimSpace(with))
+	}
+	return strings.Join(parts, separator)
 }
 
 func isXMLIndex(index *metadata.IndexMetadata) bool {
