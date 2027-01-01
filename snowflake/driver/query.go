@@ -151,16 +151,16 @@ func classify(statement string, maskingEnabled bool) (bool, error) {
 		}
 		return true, nil
 	}
-	if isProcedureCall(statement) {
-		return !maskingEnabled, nil
+	if returns || maskingEnabled {
+		return returns, nil
 	}
-	return returns, nil
+	return returnsFromProcedure(statement), nil
 }
 
-// isProcedureCall reports whether statement is a CALL, which a WITH can precede,
-// or a query that holds one. A result pipe returns what its last statement does,
-// and a CALL anywhere in it counts.
-func isProcedureCall(statement string) bool {
+// returnsFromProcedure reports whether statement calls a procedure and returns
+// data: a CALL, which a WITH can precede, a query that holds one, or a result
+// pipe with one anywhere in it, which returns what its last statement does.
+func returnsFromProcedure(statement string) bool {
 	file, err := parser.Parse(statement)
 	if err != nil || len(file.Stmts) != 1 {
 		return false
@@ -170,7 +170,8 @@ func isProcedureCall(statement string) bool {
 		last = pipe.Query
 	}
 	switch last.(type) {
-	case *ast.CallStmt, *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr:
+	case *ast.CallStmt, *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr,
+		*ast.ShowStmt, *ast.DescribeStmt, *ast.ListStmt, *ast.ExplainStmt:
 	default:
 		return false
 	}
