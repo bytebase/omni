@@ -30,7 +30,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "clauses": [
@@ -71,7 +72,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "clauses": [
@@ -110,6 +112,7 @@
                 false
               ],
               "type": "INDEX",
+              "visible": true,
               "clauses": [
                 "INTERLEAVE IN Root"
               ]
@@ -126,7 +129,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "clauses": [
@@ -177,6 +181,7 @@
               ],
               "type": "INDEX",
               "unique": true,
+              "visible": true,
               "storingColumns": [
                 "Embedding"
               ],
@@ -192,7 +197,8 @@
               "descending": [
                 false
               ],
-              "type": "SEARCH"
+              "type": "SEARCH",
+              "visible": true
             },
             {
               "name": "DocumentsVector",
@@ -203,6 +209,7 @@
                 false
               ],
               "type": "VECTOR",
+              "visible": true,
               "predicate": "Embedding IS NOT NULL"
             },
             {
@@ -215,7 +222,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ]
         },
@@ -252,7 +260,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -317,7 +326,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -371,7 +381,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ]
         },
@@ -384,7 +395,11 @@
               "type": "INT64",
               "isIdentity": true,
               "identityGeneration": "BY_DEFAULT",
-              "identityOptions": "BIT_REVERSED_POSITIVE SKIP RANGE 1, 1000 START COUNTER WITH 50"
+              "clauses": [
+                "BIT_REVERSED_POSITIVE",
+                "SKIP RANGE 1, 1000",
+                "START COUNTER WITH 50"
+              ]
             },
             {
               "name": "Other",
@@ -411,7 +426,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             },
             {
               "name": "Select",
@@ -421,7 +437,8 @@
               "descending": [
                 false
               ],
-              "type": "INDEX"
+              "type": "INDEX",
+              "visible": true
             }
           ]
         },
@@ -458,7 +475,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -582,7 +600,8 @@
               "name": "PRIMARY_KEY",
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ]
         },
@@ -642,7 +661,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "checkConstraints": [
@@ -673,7 +693,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -830,6 +851,7 @@
                 false
               ],
               "type": "INDEX",
+              "visible": true,
               "clauses": [
                 "INTERLEAVE IN sales.Orders"
               ]
@@ -846,7 +868,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "clauses": [
@@ -878,7 +901,8 @@
               "descending": [
                 false
               ],
-              "type": "INDEX"
+              "type": "INDEX",
+              "visible": true
             },
             {
               "name": "PRIMARY_KEY",
@@ -890,7 +914,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -944,7 +969,8 @@
               ],
               "type": "PRIMARY_KEY",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ]
         }

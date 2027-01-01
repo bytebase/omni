@@ -7740,7 +7740,7 @@ func TestRound37Fixes(t *testing.T) {
 	nvExprs := map[string]string{}
 	for _, tbl := range nvUpdated.Schemas[0].Tables {
 		for _, ck := range tbl.CheckConstraints {
-			nvExprs[ck.Name] = ck.Expression
+			nvExprs[ck.Name] = checkText(ck)
 		}
 	}
 	require.True(t, strings.HasSuffix(nvExprs["nv_pos"], " NOT VALID"), nvExprs["nv_pos"])

@@ -1071,7 +1071,9 @@
               "isIdentity": true,
               "identitySeed": "5",
               "identityIncrement": "2",
-              "identityOptions": "NOORDER"
+              "clauses": [
+                "NOORDER"
+              ]
             }
           ]
         },
@@ -2078,7 +2080,9 @@
               "isIdentity": true,
               "identitySeed": "1",
               "identityIncrement": "1",
-              "identityOptions": "ORDER"
+              "clauses": [
+                "ORDER"
+              ]
             },
             {
               "name": "BORN",

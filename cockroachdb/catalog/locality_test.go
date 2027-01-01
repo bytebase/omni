@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -134,7 +135,7 @@ func schemaTables(snapshot *metadata.DatabaseSchemaMetadata) []string {
 	var tables []string
 	for _, schema := range caseSchemas(snapshot).Schemas {
 		for _, table := range schema.Tables {
-			tables = append(tables, table.Name+": "+table.Locality)
+			tables = append(tables, table.Name+": "+strings.Join(table.Clauses, " "))
 		}
 	}
 	return tables

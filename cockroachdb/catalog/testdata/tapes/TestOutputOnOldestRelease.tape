@@ -34999,20 +34999,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -36395,10 +36401,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -36873,14 +36879,20 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -36910,10 +36922,10 @@
 | COMMENT ON CONSTRAINT "keyless_pkey" ON "fid_uniq"."keyless" IS 'its key';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member'
+| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team'
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -38305,10 +38317,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -38790,18 +38802,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active"),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -39961,8 +39981,8 @@
 | one_active
 : bool true
 : string
-| UNIQUE WITHOUT INDEX (active)
-: bool true
+| UNIQUE WITHOUT INDEX (active) NOT VALID
+: bool false
 : null
 < row
 : string
@@ -40211,7 +40231,7 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
 | 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
@@ -40710,20 +40730,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -42120,10 +42146,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -42613,20 +42639,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -44023,10 +44055,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -44508,18 +44540,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active"),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -45672,8 +45712,8 @@
 | one_active
 : bool true
 : string
-| UNIQUE WITHOUT INDEX (active)
-: bool true
+| UNIQUE WITHOUT INDEX (active) NOT VALID
+: bool false
 : null
 < row
 : string
@@ -45922,7 +45962,7 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
 | 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
@@ -46400,12 +46440,20 @@
 |     "email" STRING,
 |     "Team Id" INT8,
 |     "active" BOOL,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active"),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -46435,10 +46483,10 @@
 | COMMENT ON CONSTRAINT "keyless_pkey" ON "fid_uniq"."keyless" IS 'its key';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member'
+| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team'
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -47587,8 +47635,8 @@
 | one_active
 : bool true
 : string
-| UNIQUE WITHOUT INDEX (active)
-: bool true
+| UNIQUE WITHOUT INDEX (active) NOT VALID
+: bool false
 : null
 < row
 : string
@@ -47837,7 +47885,7 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
 | 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
@@ -48331,20 +48379,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -49762,10 +49816,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -50241,14 +50295,20 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -50278,10 +50338,10 @@
 | COMMENT ON CONSTRAINT "keyless_pkey" ON "fid_uniq"."keyless" IS 'its key';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member'
+| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team'
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -51708,10 +51768,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -52193,18 +52253,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active"),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -53399,8 +53467,8 @@
 | one_active
 : bool true
 : string
-| UNIQUE WITHOUT INDEX (active)
-: bool true
+| UNIQUE WITHOUT INDEX (active) NOT VALID
+: bool false
 : null
 < row
 : string
@@ -53649,7 +53717,7 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
 | 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
@@ -54149,20 +54217,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -55594,10 +55668,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -56088,20 +56162,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
 < ok 0 -
 > exec
-| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active") NOT VALID;
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -57533,10 +57613,10 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
-| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID
+| 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
 | );
 | COMMENT ON CONSTRAINT members_pkey ON fid_uniq.members IS 'the member';
 | COMMENT ON CONSTRAINT one_team ON fid_uniq.members IS 'one member a team'
@@ -58018,18 +58098,26 @@
 |     "email" text,
 |     "Team Id" bigint,
 |     "active" boolean,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active"),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -59217,8 +59305,8 @@
 | one_active
 : bool true
 : string
-| UNIQUE WITHOUT INDEX (active)
-: bool true
+| UNIQUE WITHOUT INDEX (active) NOT VALID
+: bool false
 : null
 < row
 : string
@@ -59467,7 +59555,7 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
 | 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
@@ -59946,12 +60034,20 @@
 |     "email" STRING,
 |     "Team Id" INT8,
 |     "active" BOOL,
-|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "one_active" UNIQUE WITHOUT INDEX ("active"),
-|     CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", "email") WHERE active,
-|     CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id"),
-|     CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX ("email")
+|     CONSTRAINT "members_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_active" UNIQUE WITHOUT INDEX (active) NOT VALID;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "one_team" UNIQUE WITHOUT INDEX ("Team Id", email) WHERE active;
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX ("Team Id");
+< ok 0 -
+> exec
+| ALTER TABLE "fid_uniq"."members" ADD CONSTRAINT "unique_email" UNIQUE WITHOUT INDEX (email);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_uniq"."numbered" (
@@ -59981,10 +60077,10 @@
 | COMMENT ON CONSTRAINT "keyless_pkey" ON "fid_uniq"."keyless" IS 'its key';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team';
+| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "members_pkey" ON "fid_uniq"."members" IS 'the member'
+| COMMENT ON CONSTRAINT "one_team" ON "fid_uniq"."members" IS 'one member a team'
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -61168,8 +61264,8 @@
 | one_active
 : bool true
 : string
-| UNIQUE WITHOUT INDEX (active)
-: bool true
+| UNIQUE WITHOUT INDEX (active) NOT VALID
+: bool false
 : null
 < row
 : string
@@ -61418,7 +61514,7 @@
 | 	"Team Id" INT8 NULL,
 | 	active BOOL NULL,
 | 	CONSTRAINT members_pkey PRIMARY KEY (id ASC),
-| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active),
+| 	CONSTRAINT one_active UNIQUE WITHOUT INDEX (active) NOT VALID,
 | 	CONSTRAINT one_team UNIQUE WITHOUT INDEX (email, Team Id) WHERE active,
 | 	CONSTRAINT "unique_Team Id" UNIQUE WITHOUT INDEX (Team Id),
 | 	CONSTRAINT unique_email UNIQUE WITHOUT INDEX (email)
@@ -210958,6 +211054,9 @@
 | ALTER TABLE "fid_c"."child" DROP CONSTRAINT "child_b_fkey";
 < ok 0 -
 > exec
+| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "changed";
 < ok 0 -
 > exec
@@ -210968,9 +211067,6 @@
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "with_column";
-< ok 0 -
-> exec
-| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP COLUMN "gone";
@@ -211003,21 +211099,23 @@
 | CREATE TABLE "fid_c"."created" (
 |     "id" INT8 NOT NULL,
 |     "a" INT8,
-|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX ("a")
+|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."created" ADD CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX (a);
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX (b) WHERE a > 0;
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX indexed ON fid_c.t (c ASC);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX ("b") WHERE a > 0;
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX (c, a);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX ("c", "a");
-< ok 0 -
-> exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX ("d");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX (d);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."child"
@@ -211028,10 +211126,10 @@
 | COMMENT ON CONSTRAINT "t_pkey" ON "fid_c"."t" IS NULL;
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "indexed" ON "fid_c"."t" IS 'after';
+| COMMENT ON CONSTRAINT "kept" ON "fid_c"."t" IS 'after';
 < ok 0 -
 > exec
-| COMMENT ON CONSTRAINT "kept" ON "fid_c"."t" IS 'after';
+| COMMENT ON CONSTRAINT "indexed" ON "fid_c"."t" IS 'after';
 < ok 0 -
 > exec
 | COMMENT ON CONSTRAINT "added" ON "fid_c"."t" IS 'after';
@@ -213759,6 +213857,9 @@
 | ALTER TABLE "fid_c"."child" DROP CONSTRAINT "child_b_fkey";
 < ok 0 -
 > exec
+| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "changed";
 < ok 0 -
 > exec
@@ -213769,9 +213870,6 @@
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "with_column";
-< ok 0 -
-> exec
-| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP COLUMN "gone";
@@ -213801,21 +213899,23 @@
 | CREATE TABLE "fid_c"."created" (
 |     "id" bigint NOT NULL,
 |     "a" bigint,
-|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX ("a")
+|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."created" ADD CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX (a);
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX indexed ON fid_c.t (c ASC);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX ("d");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX (d);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX ("b") WHERE a > 0;
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX (b) WHERE a > 0;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX ("c", "a");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX (c, a);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."child"
@@ -216529,6 +216629,9 @@
 | ALTER TABLE "fid_c"."child" DROP CONSTRAINT "child_b_fkey";
 < ok 0 -
 > exec
+| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "changed";
 < ok 0 -
 > exec
@@ -216539,9 +216642,6 @@
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "with_column";
-< ok 0 -
-> exec
-| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP COLUMN "gone";
@@ -216571,21 +216671,23 @@
 | CREATE TABLE "fid_c"."created" (
 |     "id" INT8 NOT NULL,
 |     "a" INT8,
-|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX ("a")
+|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."created" ADD CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX (a);
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX indexed ON fid_c.t (c ASC);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX ("d");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX (d);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX ("b") WHERE a > 0;
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX (b) WHERE a > 0;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX ("c", "a");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX (c, a);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."child"
@@ -219306,6 +219408,9 @@
 | ALTER TABLE "fid_c"."child" DROP CONSTRAINT "child_b_fkey";
 < ok 0 -
 > exec
+| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "changed";
 < ok 0 -
 > exec
@@ -219316,9 +219421,6 @@
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "with_column";
-< ok 0 -
-> exec
-| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP COLUMN "gone";
@@ -219351,21 +219453,23 @@
 | CREATE TABLE "fid_c"."created" (
 |     "id" bigint NOT NULL,
 |     "a" bigint,
-|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX ("a")
+|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."created" ADD CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX (a);
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX indexed ON fid_c.t (c ASC);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX ("d");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX (d);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX ("b") WHERE a > 0;
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX (b) WHERE a > 0;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX ("c", "a");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX (c, a);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."child"
@@ -222093,6 +222197,9 @@
 | ALTER TABLE "fid_c"."child" DROP CONSTRAINT "child_b_fkey";
 < ok 0 -
 > exec
+| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
+< ok 0 -
+> exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "changed";
 < ok 0 -
 > exec
@@ -222103,9 +222210,6 @@
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP CONSTRAINT "with_column";
-< ok 0 -
-> exec
-| DROP INDEX "fid_c"."t"@"unindexed" CASCADE;
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."t" DROP COLUMN "gone";
@@ -222138,21 +222242,23 @@
 | CREATE TABLE "fid_c"."created" (
 |     "id" INT8 NOT NULL,
 |     "a" INT8,
-|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC),
-|     CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX ("a")
+|     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
 | );
+< ok 0 -
+> exec
+| ALTER TABLE "fid_c"."created" ADD CONSTRAINT "unique_a" UNIQUE WITHOUT INDEX (a);
 < ok 0 -
 > exec
 | CREATE UNIQUE INDEX indexed ON fid_c.t (c ASC);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX ("d");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "added" UNIQUE WITHOUT INDEX (d);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX ("b") WHERE a > 0;
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "changed" UNIQUE WITHOUT INDEX (b) WHERE a > 0;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX ("c", "a");
+| ALTER TABLE "fid_c"."t" ADD CONSTRAINT "unindexed" UNIQUE WITHOUT INDEX (c, a);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_c"."child"

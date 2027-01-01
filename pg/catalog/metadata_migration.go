@@ -4772,10 +4772,10 @@ func materializedViewByName(schema *metadatapb.SchemaMetadata, name string) *met
 	return nil
 }
 
-// withIdentityColumns sets the identity flag a CockroachDB snapshot leaves off.
-// Its sync records identityGeneration but not isIdentity, while the catalog only
-// installs an identity column when isIdentity is set; without this, a migration
-// creates an ordinary NOT NULL column and loses generation.
+// withIdentityColumns sets the identity flag an older sync left off. It recorded
+// identityGeneration but not isIdentity, while the catalog only installs an
+// identity column when isIdentity is set; without this, a migration creates an
+// ordinary NOT NULL column and loses generation.
 func withIdentityColumns(meta *metadatapb.DatabaseSchemaMetadata) *metadatapb.DatabaseSchemaMetadata {
 	out := proto.CloneOf(meta)
 	for _, schema := range out.GetSchemas() {

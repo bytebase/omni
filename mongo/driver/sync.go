@@ -242,6 +242,7 @@ func indexMetadata(indexInfos []bson.M) ([]*metadatapb.IndexMetadata, error) {
 		if _, ok := indexMap[indexName]; !ok {
 			indexMap[indexName] = &metadatapb.IndexMetadata{
 				Name:    indexName,
+				Visible: indexInfo["hidden"] != true,
 				Unique:  unique,
 				Options: options,
 			}

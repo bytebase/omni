@@ -53,7 +53,8 @@
                 false,
                 false
               ],
-              "primary":  true
+              "primary":  true,
+              "visible":  true
             },
             {
               "name":  "readings_beta",
@@ -61,6 +62,7 @@
                 "beta"
               ],
               "type":  "CUSTOM",
+              "visible":  true,
               "options":  [
                 "case_sensitive=false",
                 "class_name=StorageAttachedIndex"
@@ -71,7 +73,8 @@
               "expressions":  [
                 "entries(tags)"
               ],
-              "type":  "COMPOSITES"
+              "type":  "COMPOSITES",
+              "visible":  true
             }
           ]
         }

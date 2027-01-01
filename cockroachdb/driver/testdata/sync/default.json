@@ -102,6 +102,7 @@
                 false
               ],
               "type": "btree",
+              "visible": true,
               "storingColumns": [
                 "ratio"
               ],
@@ -121,7 +122,8 @@
                 false
               ],
               "type": "btree",
-              "unique": true
+              "unique": true,
+              "visible": true
             },
             {
               "name": "customer_name_idx",
@@ -132,6 +134,7 @@
                 true
               ],
               "type": "btree",
+              "visible": true,
               "comment": "names",
               "storingColumns": [
                 "balance"
@@ -147,7 +150,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "comment": "a customer",
@@ -192,7 +196,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "columnFamilies": [
@@ -263,6 +268,7 @@
                 false
               ],
               "type": "btree",
+              "visible": true,
               "comment": "when placed"
             },
             {
@@ -273,7 +279,8 @@
               "descending": [
                 false
               ],
-              "type": "btree"
+              "type": "btree",
+              "visible": true
             },
             {
               "name": "orders_pkey",
@@ -285,7 +292,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "comment": "an order",
@@ -413,7 +421,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "columns": [
@@ -519,7 +528,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ]
         },
@@ -559,7 +569,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "createOptions": "ttl='on', ttl_expire_after='30 days':::INTERVAL, ttl_job_cron='@daily'"
@@ -590,7 +601,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ]
         }

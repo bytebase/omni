@@ -116,6 +116,7 @@ func (d *Driver) syncTable(ctx context.Context, tableName string) (*metadatapb.T
 		}
 		tableMetadata.Indexes = append(tableMetadata.Indexes, &metadatapb.IndexMetadata{
 			Name:        strings.Join(hashKeyAttributes, ","),
+			Visible:     true,
 			Expressions: append([]string{}, hashKeyAttributes...),
 			Type:        keyTypeHash,
 		})
@@ -124,6 +125,7 @@ func (d *Driver) syncTable(ctx context.Context, tableName string) (*metadatapb.T
 		if len(rangeKeyAttributes) > 0 {
 			tableMetadata.Indexes = append(tableMetadata.Indexes, &metadatapb.IndexMetadata{
 				Name:        strings.Join(rangeKeyAttributes, ","),
+				Visible:     true,
 				Expressions: append([]string{}, rangeKeyAttributes...),
 				Type:        keyTypeRange,
 			})
@@ -141,6 +143,7 @@ func (d *Driver) syncTable(ctx context.Context, tableName string) (*metadatapb.T
 		}
 		tableMetadata.Indexes = append(tableMetadata.Indexes, &metadatapb.IndexMetadata{
 			Name:        index.Name,
+			Visible:     true,
 			Expressions: expressions,
 			Type:        indexType,
 		})

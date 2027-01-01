@@ -51,7 +51,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "foreignKeys": [
@@ -240,7 +241,8 @@
               ],
               "type": "btree",
               "unique": true,
-              "primary": true
+              "primary": true,
+              "visible": true
             }
           ],
           "comment": "a synced comment"

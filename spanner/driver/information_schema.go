@@ -382,7 +382,7 @@ func (b *builder) readColumns(ctx context.Context) (map[string][]*metadatapb.Col
 			if row[12] == "ALWAYS" {
 				column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
 			}
-			column.IdentityOptions = identitySequence(row[13], row[14], row[15], row[16])
+			column.Clauses = identitySequence(row[13], row[14], row[15], row[16])
 		}
 		name := key(row[0], row[1])
 		columns[name] = append(columns[name], column)
@@ -392,7 +392,7 @@ func (b *builder) readColumns(ctx context.Context) (map[string][]*metadatapb.Col
 
 // identitySequence renders the sequence of an identity column. Spanner has one
 // kind.
-func identitySequence(kind, skipMin, skipMax, start string) string {
+func identitySequence(kind, skipMin, skipMax, start string) []string {
 	var clauses []string
 	if kind != "" {
 		clauses = append(clauses, "BIT_REVERSED_POSITIVE")
@@ -403,7 +403,7 @@ func identitySequence(kind, skipMin, skipMax, start string) string {
 	if start != "" {
 		clauses = append(clauses, "START COUNTER WITH "+start)
 	}
-	return strings.Join(clauses, " ")
+	return clauses
 }
 
 func (b *builder) readCheckConstraints(ctx context.Context) error {
@@ -464,6 +464,7 @@ func (b *builder) readIndexes(ctx context.Context) error {
 		indexOptions := slices.DeleteFunc(options[name], func(option string) bool { return strings.HasPrefix(option, "system_optimized_") })
 		index := &metadatapb.IndexMetadata{
 			Name:      row[2],
+			Visible:   true,
 			Type:      row[3],
 			Unique:    isTrue(row[4]),
 			Primary:   row[3] == "PRIMARY_KEY",

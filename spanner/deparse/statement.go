@@ -60,8 +60,8 @@ func columnDefinition(column *metadatapb.ColumnMetadata) string {
 			b.WriteString("BY DEFAULT")
 		}
 		b.WriteString(" AS IDENTITY")
-		if sequence := column.GetIdentityOptions(); sequence != "" {
-			b.WriteString(" (" + sequence + ")")
+		if len(column.GetClauses()) > 0 {
+			b.WriteString(" (" + strings.Join(column.GetClauses(), " ") + ")")
 		}
 	}
 	if column.GetIsInvisible() {

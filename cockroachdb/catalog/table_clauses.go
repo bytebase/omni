@@ -29,7 +29,7 @@ func sessionSettings(schemas []*metadatapb.SchemaMetadata) []string {
 			if table.SkipDump {
 				continue
 			}
-			unique = unique || len(table.UniqueConstraints) > 0
+			unique = unique || slices.ContainsFunc(table.Indexes, withoutIndex)
 			partitioned = partitioned || table.PartitionBy != "" || slices.ContainsFunc(table.Indexes, implicitlyPartitioned)
 		}
 		for _, view := range schema.MaterializedViews {
@@ -87,34 +87,24 @@ func tablePartitions(table *metadatapb.TableMetadata) string {
 
 // defaultLocality is the locality of a table of a multi-region database that
 // states none.
-const defaultLocality = "REGIONAL BY TABLE IN PRIMARY REGION"
+const defaultLocality = "LOCALITY REGIONAL BY TABLE IN PRIMARY REGION"
 
 // regionColumn is the hidden column CockroachDB gives a table REGIONAL BY ROW
 // that has none of the name.
 const regionColumn = "crdb_region"
 
-func writeLocality(buf *strings.Builder, table *metadatapb.TableMetadata) {
-	if table.Locality != "" {
-		buf.WriteString(" LOCALITY " + table.Locality)
+// tableLocality returns the LOCALITY of a table, its one clause, or the default.
+func tableLocality(table *metadatapb.TableMetadata) string {
+	if len(table.Clauses) == 0 {
+		return defaultLocality
 	}
-}
-
-// localityText is a locality as TableMetadata holds it.
-func localityText(locality *tree.Locality) string {
-	if locality == nil {
-		return ""
-	}
-	text := strings.TrimPrefix(tree.AsString(locality), "LOCALITY ")
-	if text == defaultLocality {
-		return ""
-	}
-	return text
+	return table.Clauses[0]
 }
 
 // rowRegionColumn returns the column that holds each row's region in a locality
 // REGIONAL BY ROW, or "" in any other.
 func rowRegionColumn(locality string) string {
-	stmt, err := parseOne("CREATE TABLE t () LOCALITY " + locality)
+	stmt, err := parseOne("CREATE TABLE t () " + locality)
 	if err != nil {
 		return ""
 	}
@@ -128,37 +118,24 @@ func rowRegionColumn(locality string) string {
 	return string(create.Locality.RegionalByRowColumn)
 }
 
-// uniqueClause renders a unique constraint no index backs as the constraint
-// CREATE TABLE declares.
-func uniqueClause(unique *metadatapb.UniqueConstraintMetadata) string {
-	clause := fmt.Sprintf("CONSTRAINT %s UNIQUE WITHOUT INDEX (%s)", quoteIdent(unique.Name), quoteList(unique.Columns))
+// withoutIndex reports whether an index is a unique constraint that no index
+// backs.
+func withoutIndex(index *metadataIndex) bool {
+	return slices.Contains(index.Clauses, withoutIndexClause)
+}
+
+const withoutIndexClause = "WITHOUT INDEX"
+
+// addUniqueStatement adds a unique constraint no index backs.
+func addUniqueStatement(schema, table string, unique *metadataIndex) string {
+	sql := fmt.Sprintf("ALTER TABLE %s.%s ADD CONSTRAINT %s UNIQUE WITHOUT INDEX (%s)", quoteIdent(schema), quoteIdent(table), quoteIdent(unique.Name), keyList(unique))
 	if unique.Predicate != "" {
-		clause += " WHERE " + unique.Predicate
+		sql += " WHERE " + unique.Predicate
 	}
-	return clause
-}
-
-// addUniqueClause is uniqueClause as ALTER TABLE adds it.
-func addUniqueClause(unique *metadatapb.UniqueConstraintMetadata) string {
 	if unique.NotValidated {
-		return uniqueClause(unique) + " NOT VALID"
+		sql += " NOT VALID"
 	}
-	return uniqueClause(unique)
-}
-
-// uniqueKey is a unique constraint for comparison, without whether it is
-// validated, which SDL does not declare.
-func uniqueKey(unique *metadatapb.UniqueConstraintMetadata, columns map[string]string) string {
-	return quoteList(unique.Columns) + objectIDSeparator + exprKey(unique.Predicate, columns)
-}
-
-func findUnique(table *metadatapb.TableMetadata, name string) *metadatapb.UniqueConstraintMetadata {
-	for _, unique := range table.GetUniqueConstraints() {
-		if unique.Name == name {
-			return unique
-		}
-	}
-	return nil
+	return sql
 }
 
 // hiddenKey returns the hidden rowid column of a table created without a

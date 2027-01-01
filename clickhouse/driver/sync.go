@@ -305,6 +305,7 @@ func (d *Driver) syncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 			// index, so they are recorded as one to fit the metadata design.
 			table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{
 				Primary:     true,
+				Visible:     true,
 				Expressions: primaryKeys,
 			})
 		}
@@ -438,7 +439,7 @@ func (d *Driver) getDataSkippingIndices(ctx context.Context, database string) (m
 	indexMap := make(map[string][]*metadatapb.IndexMetadata)
 	for rows.Next() {
 		var table, expr string
-		index := &metadatapb.IndexMetadata{}
+		index := &metadatapb.IndexMetadata{Visible: true}
 		if err := rows.Scan(
 			&table,
 			&index.Name,

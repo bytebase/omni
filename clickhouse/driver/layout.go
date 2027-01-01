@@ -481,7 +481,7 @@ func (o *objectLayout) setTable(table *metadatapb.TableMetadata) {
 	}
 	if len(o.primaryKey) > 0 {
 		table.Indexes = slices.DeleteFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.Primary })
-		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{Primary: true, IsConstraint: true, Expressions: o.primaryKey})
+		table.Indexes = append(table.Indexes, &metadatapb.IndexMetadata{Primary: true, Visible: true, IsConstraint: true, Expressions: o.primaryKey})
 	}
 	for _, column := range table.Columns {
 		column.Clauses = o.columns[column.Name]

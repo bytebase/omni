@@ -351,8 +351,8 @@ func (d *definition) column(column *metadatapb.ColumnMetadata) string {
 	}
 	if column.GetIsIdentity() {
 		s += fmt.Sprintf(" autoincrement start %d increment %d", column.GetIdentitySeed(), column.GetIdentityIncrement())
-		if column.GetIdentityOptions() != "" {
-			s += " " + strings.ToLower(column.GetIdentityOptions())
+		for _, clause := range column.GetClauses() {
+			s += " " + strings.ToLower(clause)
 		}
 	} else if column.GetDefault() != "" {
 		s += " default " + d.defaultOf(column.GetDefault())

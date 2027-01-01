@@ -125,7 +125,7 @@ func TestMigrationStatesWhatADumpDoes(t *testing.T) {
 		},
 		&metadata.TableMetadata{
 			Name: "people", Clauses: []string{"AS NODE"},
-			Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int", IsIdentity: true, IdentitySeed: 1, IdentityIncrement: 1, IdentityOptions: "NOT FOR REPLICATION"}},
+			Columns:  []*metadata.ColumnMetadata{{Name: "id", Type: "int", IsIdentity: true, IdentitySeed: 1, IdentityIncrement: 1, Clauses: []string{"NOT FOR REPLICATION"}}},
 			Triggers: []*metadata.TriggerMetadata{{Name: "tr", Level: "STATEMENT", Timing: "AFTER", Event: "INSERT", Body: `PRINT "x"`, SqlMode: "QUOTED_IDENTIFIER OFF", FiringOrder: []string{"FIRST INSERT"}}},
 		})
 	got, err := Engine.MetadataMigration(t.Context(), omnianalysis.MetadataMigrationRequest{

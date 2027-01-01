@@ -16,7 +16,8 @@
               "expressions":  [
                 "pk"
               ],
-              "type":  "HASH"
+              "type":  "HASH",
+              "visible":  true
             }
           ],
           "rowCount":  "2"
@@ -40,21 +41,24 @@
               "expressions":  [
                 "owner"
               ],
-              "type":  "HASH"
+              "type":  "HASH",
+              "visible":  true
             },
             {
               "name":  "seq",
               "expressions":  [
                 "seq"
               ],
-              "type":  "RANGE"
+              "type":  "RANGE",
+              "visible":  true
             },
             {
               "name":  "by-label",
               "expressions":  [
                 "label"
               ],
-              "type":  "GLOBAL SECONDARY"
+              "type":  "GLOBAL SECONDARY",
+              "visible":  true
             },
             {
               "name":  "by-owner-label",
@@ -62,7 +66,8 @@
                 "owner",
                 "label"
               ],
-              "type":  "LOCAL SECONDARY"
+              "type":  "LOCAL SECONDARY",
+              "visible":  true
             }
           ],
           "rowCount":  "5"
@@ -83,14 +88,16 @@
               "expressions":  [
                 "id"
               ],
-              "type":  "HASH"
+              "type":  "HASH",
+              "visible":  true
             },
             {
               "name":  "email",
               "expressions":  [
                 "email"
               ],
-              "type":  "RANGE"
+              "type":  "RANGE",
+              "visible":  true
             }
           ],
           "rowCount":  "3"
@@ -108,7 +115,8 @@
               "expressions":  [
                 "id"
               ],
-              "type":  "HASH"
+              "type":  "HASH",
+              "visible":  true
             }
           ]
         }

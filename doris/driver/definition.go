@@ -149,7 +149,7 @@ func (d *Driver) syncSyncMaterializedViews(ctx context.Context, tables []*metada
 				query:  "SHOW CREATE MATERIALIZED VIEW " + quoteBacktick(name) + " ON " + quoteBacktick(d.databaseName) + "." + quoteBacktick(table.Name),
 				column: 2,
 				set: func(stmt string) error {
-					index := &metadatapb.IndexMetadata{Name: name, Type: deparse.SyncMaterializedViewType}
+					index := &metadatapb.IndexMetadata{Name: name, Visible: true, Type: deparse.SyncMaterializedViewType}
 					table.Indexes = append(table.Indexes, index)
 					return setSyncMaterializedViewParts(index, stmt)
 				},

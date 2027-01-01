@@ -45,14 +45,16 @@
                 true,
                 false
               ],
-              "primary":  true
+              "primary":  true,
+              "visible":  true
             },
             {
               "name":  "omni_events_payload_idx",
               "expressions":  [
                 "payload"
               ],
-              "type":  "COMPOSITES"
+              "type":  "COMPOSITES",
+              "visible":  true
             }
           ]
         },
@@ -61,127 +63,127 @@
           "columns":  [
             {
               "name":  "id",
-              "nullable": true,
+              "nullable":  true,
               "type":  "int"
             },
             {
               "name":  "addr",
-              "nullable": true,
+              "nullable":  true,
               "type":  "inet"
             },
             {
               "name":  "ascii_col",
-              "nullable": true,
+              "nullable":  true,
               "type":  "ascii"
             },
             {
               "name":  "bi",
-              "nullable": true,
+              "nullable":  true,
               "type":  "bigint"
             },
             {
               "name":  "bl",
-              "nullable": true,
+              "nullable":  true,
               "type":  "blob"
             },
             {
               "name":  "dbl",
-              "nullable": true,
+              "nullable":  true,
               "type":  "double"
             },
             {
               "name":  "dec",
-              "nullable": true,
+              "nullable":  true,
               "type":  "decimal"
             },
             {
               "name":  "dt",
-              "nullable": true,
+              "nullable":  true,
               "type":  "date"
             },
             {
               "name":  "dur",
-              "nullable": true,
+              "nullable":  true,
               "type":  "duration"
             },
             {
               "name":  "flag",
-              "nullable": true,
+              "nullable":  true,
               "type":  "boolean"
             },
             {
               "name":  "flt",
-              "nullable": true,
+              "nullable":  true,
               "type":  "float"
             },
             {
               "name":  "lst",
-              "nullable": true,
+              "nullable":  true,
               "type":  "list<int>"
             },
             {
               "name":  "mp",
-              "nullable": true,
+              "nullable":  true,
               "type":  "map<text, int>"
             },
             {
               "name":  "n",
-              "nullable": true,
+              "nullable":  true,
               "type":  "int"
             },
             {
               "name":  "si",
-              "nullable": true,
+              "nullable":  true,
               "type":  "smallint"
             },
             {
               "name":  "st",
-              "nullable": true,
+              "nullable":  true,
               "type":  "set<text>"
             },
             {
               "name":  "ti",
-              "nullable": true,
+              "nullable":  true,
               "type":  "tinyint"
             },
             {
               "name":  "tm",
-              "nullable": true,
+              "nullable":  true,
               "type":  "time"
             },
             {
               "name":  "ts",
-              "nullable": true,
+              "nullable":  true,
               "type":  "timestamp"
             },
             {
               "name":  "tuid",
-              "nullable": true,
+              "nullable":  true,
               "type":  "timeuuid"
             },
             {
               "name":  "tup",
-              "nullable": true,
+              "nullable":  true,
               "type":  "frozen<tuple<int, text>>"
             },
             {
               "name":  "txt",
-              "nullable": true,
+              "nullable":  true,
               "type":  "text"
             },
             {
               "name":  "uid",
-              "nullable": true,
+              "nullable":  true,
               "type":  "uuid"
             },
             {
               "name":  "vc",
-              "nullable": true,
+              "nullable":  true,
               "type":  "text"
             },
             {
               "name":  "vi",
-              "nullable": true,
+              "nullable":  true,
               "type":  "varint"
             }
           ],
@@ -194,7 +196,8 @@
               "descending":  [
                 false
               ],
-              "primary": true
+              "primary":  true,
+              "visible":  true
             }
           ]
         },
@@ -221,7 +224,8 @@
               "descending":  [
                 false
               ],
-              "primary":  true
+              "primary":  true,
+              "visible":  true
             }
           ]
         },
@@ -358,7 +362,8 @@
               "descending":  [
                 false
               ],
-              "primary":  true
+              "primary":  true,
+              "visible":  true
             }
           ]
         }

@@ -46,7 +46,9 @@ func newCatalog(meta *metadatapb.DatabaseSchemaMetadata, defaultSchema string) *
 		for _, t := range s.GetTables() {
 			rel := &relation{name: t.GetName(), kind: analysis.CandidateTable, columns: columnsOf(t.GetColumns())}
 			for _, idx := range t.GetIndexes() {
-				rel.indexes = append(rel.indexes, idx.GetName())
+				if !slices.Contains(idx.GetClauses(), "WITHOUT INDEX") {
+					rel.indexes = append(rel.indexes, idx.GetName())
+				}
 			}
 			sc.relations = append(sc.relations, rel)
 		}

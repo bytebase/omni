@@ -357,10 +357,15 @@ SELECT nsp.nspname, rel.relname, con.conname, pg_get_constraintdef(con.oid, true
         ORDER BY nsp.nspname, rel.relname, con.conname`, pganalysis.SystemSchemaWhereClause)
 }
 
-// getChecks reads every table's CHECK constraints. The expression is
-// pg_get_constraintdef's text after its CHECK keyword, so it ends in NO
-// INHERIT, NOT ENFORCED or NOT VALID as the constraint has them;
-// NotEnforced records the second as well.
+// setCheck sets what pg_get_constraintdef states of a CHECK constraint. The
+// expression ends in NO INHERIT where the constraint has it.
+func setCheck(check *metadatapb.CheckConstraintMetadata, definition string) {
+	check.Expression = strings.TrimPrefix(definition, "CHECK ")
+	check.Expression, check.NotEnforced = strings.CutSuffix(check.Expression, " NOT ENFORCED")
+	check.Expression, check.NotValidated = strings.CutSuffix(check.Expression, " NOT VALID")
+}
+
+// getChecks reads every table's CHECK constraints.
 func getChecks(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.CheckConstraintMetadata, error) {
 	checksMap := make(map[tableKey][]*metadatapb.CheckConstraintMetadata)
 	rows, err := txn.Query(listCheckQuery(isAtLeastPG18))
@@ -380,7 +385,7 @@ func getChecks(txn *sql.Tx, isAtLeastPG18 bool) (map[tableKey][]*metadatapb.Chec
 		if err := rows.Scan(dest...); err != nil {
 			return nil, err
 		}
-		checkMetadata.Expression = strings.TrimPrefix(checkDefinition, "CHECK ")
+		setCheck(&checkMetadata, checkDefinition)
 		// COMMENT ON CONSTRAINT's text lives in pg_description, beside the
 		// constraint rather than in it.
 		if comment.Valid {
@@ -1432,6 +1437,7 @@ func getTableColumns(txn *sql.Tx, isAtLeastPG12 bool) (map[tableKey][]*metadatap
 		column.CollationSchema = collationSchema.String
 		column.Comment = comment.String
 		if identityGeneration.Valid {
+			column.IsIdentity = true
 			switch strings.ToUpper(identityGeneration.String) {
 			case "ALWAYS":
 				column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
@@ -1617,13 +1623,16 @@ func getViews(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, 
 		var oid int
 		var schemaName string
 		var def, comment, checkOption sql.NullString
-		var invoker bool
-		if err := rows.Scan(&oid, &schemaName, &view.Name, &def, &comment, &checkOption, &invoker, &view.SecurityBarrier); err != nil {
+		var invoker, barrier bool
+		if err := rows.Scan(&oid, &schemaName, &view.Name, &def, &comment, &checkOption, &invoker, &barrier); err != nil {
 			return nil, nil, err
 		}
 		view.CheckOption = checkOption.String
 		if invoker {
 			view.SqlSecurity = "INVOKER"
+		}
+		if barrier {
+			view.Clauses = []string{"WITH (security_barrier=true)"}
 		}
 		// Skip system views.
 		if pganalysis.IsSystemView(view.Name) {
@@ -2114,7 +2123,7 @@ func getDomains(txn *sql.Tx, extensionDepend map[int]bool) (map[string][]*metada
 		if err := checkRows.Scan(&schemaName, &domainName, &check.Name, &definition, &check.Comment); err != nil {
 			return nil, err
 		}
-		check.Expression = strings.TrimPrefix(definition, "CHECK ")
+		setCheck(check, definition)
 		key := tableKey{Schema: schemaName, Table: domainName}
 		checks[key] = append(checks[key], check)
 	}
@@ -2556,7 +2565,7 @@ func getIndexes(txn *sql.Tx, indexInheritanceMap map[indexKey]*indexKey, isAtLea
 	}
 	defer rows.Close()
 	for rows.Next() {
-		index := &metadatapb.IndexMetadata{}
+		index := &metadatapb.IndexMetadata{Visible: true}
 		var schemaName, tableName, indexMethod, indexDefinition string
 		var isUnique, isPrimary, isConstraint bool
 		var keyExpressions []string

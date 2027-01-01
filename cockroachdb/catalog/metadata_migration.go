@@ -561,7 +561,7 @@ func (d *differ) diffSequences() error {
 				d.add(phaseCreateSequences, MigrationOp{Type: OpCreateSequence, SchemaName: schema.Name, ObjectName: sequence.Name, SQL: statement(buf.String())})
 				continue
 			}
-			if old.Virtual && !sequence.Virtual {
+			if isVirtualSequence(old) && !isVirtualSequence(sequence) {
 				return virtualKept(schema.Name, sequence.Name)
 			}
 			var clauses []string
@@ -600,13 +600,37 @@ func (d *differ) diffSequences() error {
 // comes before a node's, so a sequence with one states none.
 func nodeOptions(old, new *metadatapb.SequenceMetadata) []string {
 	var options []string
-	if cacheSize(old.NodeCacheSize) != cacheSize(new.NodeCacheSize) && cacheSize(new.CacheSize) == "1" {
-		options = append(options, "PER NODE CACHE "+cacheSize(new.NodeCacheSize))
+	if nodeCache(old) != nodeCache(new) && cacheSize(new.CacheSize) == "1" {
+		options = append(options, nodeCache(new))
 	}
-	if new.Virtual && !old.Virtual {
-		options = append(options, "VIRTUAL")
+	if isVirtualSequence(new) && !isVirtualSequence(old) {
+		options = append(options, virtualClause)
 	}
 	return options
+}
+
+const (
+	nodeCachePrefix = "PER NODE CACHE "
+	virtualClause   = "VIRTUAL"
+)
+
+// nodeCache returns the PER NODE CACHE of a sequence, which is 1 by default.
+func nodeCache(sequence *metadatapb.SequenceMetadata) string {
+	for _, clause := range sequence.Clauses {
+		if strings.HasPrefix(clause, nodeCachePrefix) {
+			return clause
+		}
+	}
+	return nodeCachePrefix + "1"
+}
+
+// withoutNodeCache returns the clauses of a sequence but for its PER NODE CACHE.
+func withoutNodeCache(sequence *metadatapb.SequenceMetadata) []string {
+	return slices.DeleteFunc(slices.Clone(sequence.Clauses), func(clause string) bool { return strings.HasPrefix(clause, nodeCachePrefix) })
+}
+
+func isVirtualSequence(sequence *metadatapb.SequenceMetadata) bool {
+	return slices.Contains(sequence.Clauses, virtualClause)
 }
 
 func virtualKept(schema, sequence string) error {
@@ -794,13 +818,8 @@ func (d *differ) cascadedForeignKeys() map[string]bool {
 						newIndex = candidate
 					}
 				}
-				if newIndex == nil || newIndex.Primary || !sameIndex(schema.Name, table.Name, newIndex, index) || indexReads(index, retypedColumns(table, target)) {
+				if newIndex == nil || newIndex.Primary || !sameIndex(schema.Name, table.Name, newIndex, index, columnTypes(target.Columns)) || indexReads(index, retypedColumns(table, target)) {
 					dropped[getObjectID(schema.Name, table.Name)+objectIDSeparator+columnSet(index.Expressions)] = true
-				}
-			}
-			for _, unique := range table.UniqueConstraints {
-				if !sameUnique(table, target, unique) {
-					dropped[getObjectID(schema.Name, table.Name)+objectIDSeparator+columnSet(unique.Columns)] = true
 				}
 			}
 		}
@@ -809,7 +828,12 @@ func (d *differ) cascadedForeignKeys() map[string]bool {
 	for _, schema := range d.from.schemas {
 		for _, table := range schema.Tables {
 			for _, fk := range table.ForeignKeys {
-				if dropped[getObjectID(fk.ReferencedSchema, fk.ReferencedTable)+objectIDSeparator+columnSet(fk.ReferencedColumns)] {
+				// An index states its key quoted, and a foreign key its columns bare.
+				keys := make([]string, len(fk.ReferencedColumns))
+				for i, column := range fk.ReferencedColumns {
+					keys[i] = tree.NameString(column)
+				}
+				if dropped[getObjectID(fk.ReferencedSchema, fk.ReferencedTable)+objectIDSeparator+columnSet(keys)] {
 					cascaded[getObjectID(schema.Name, table.Name)+objectIDSeparator+fk.Name] = true
 				}
 			}
@@ -934,12 +958,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			alter(phaseDropIndexes, OpDropConstraint, check.Name, "DROP CONSTRAINT "+quoteIdent(check.Name))
 		}
 	}
-	for _, unique := range old.UniqueConstraints {
-		if !sameUnique(old, new, unique) {
-			alter(phaseDropIndexes, OpDropConstraint, unique.Name, "DROP CONSTRAINT "+quoteIdent(unique.Name))
-		}
-	}
-	d.diffIndexes(schema, new.Name, old.Indexes, new.Indexes, retyped)
+	d.diffIndexes(schema, new.Name, old.Indexes, new.Indexes, retyped, columnTypes(new.Columns))
 
 	oldKey, newKey := "", ""
 	if oldPrimary != nil {
@@ -1128,7 +1147,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			d.keptRenames[schema] = append(d.keptRenames[schema], [2]string{oldSequence.Name, newSequence.Name})
 		}
 		if oldSequence != nil && newSequence != nil {
-			if oldSequence.Virtual && !newSequence.Virtual {
+			if isVirtualSequence(oldSequence) && !isVirtualSequence(newSequence) {
 				return virtualKept(schema, newSequence.Name)
 			}
 		}
@@ -1190,18 +1209,6 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			alter(phaseCreateIndexes, OpAddConstraint, check.Name, "ADD "+checkClause(check))
 		}
 	}
-	for _, unique := range new.UniqueConstraints {
-		oldComment := ""
-		if oldUnique := findUnique(old, unique.Name); oldUnique != nil && sameUnique(old, new, oldUnique) {
-			oldComment = oldUnique.Comment
-		} else {
-			d.settings[uniqueWithoutIndexSetting] = true
-			alter(phaseCreateIndexes, OpAddConstraint, unique.Name, "ADD "+addUniqueClause(unique))
-		}
-		if oldComment != unique.Comment {
-			d.constraintComment(schema, new.Name, unique.Name, unique.Comment)
-		}
-	}
 	for _, fk := range new.ForeignKeys {
 		if oldFK := findForeignKey(old, fk.Name); oldFK == nil || foreignKeyClause(oldFK) != foreignKeyClause(fk) || d.cascaded[getObjectID(schema, new.Name)+objectIDSeparator+fk.Name] {
 			d.addForeignKey(schema, new.Name, fk)
@@ -1223,15 +1230,13 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		alter(phaseAlterTables, OpAlterTable, new.Name, "RESET ("+strings.Join(reset, ", ")+")")
 	}
 
-	if old.Locality != new.Locality {
+	if oldLocality, newLocality := tableLocality(old), tableLocality(new); oldLocality != newLocality {
 		// The column of each row's region goes once no row is placed by it.
-		if region := rowRegionColumn(old.Locality); region != "" && findColumn(new, region) == nil {
-			alter(phaseDropIndexes, OpAlterTable, new.Name, "SET LOCALITY "+defaultLocality)
+		if region := rowRegionColumn(oldLocality); region != "" && findColumn(new, region) == nil {
+			alter(phaseDropIndexes, OpAlterTable, new.Name, "SET "+defaultLocality)
 		}
-		if new.Locality != "" {
-			alter(phaseAlterTables, OpAlterTable, new.Name, "SET LOCALITY "+new.Locality)
-		} else if region := rowRegionColumn(old.Locality); region == "" || findColumn(new, region) != nil {
-			alter(phaseAlterTables, OpAlterTable, new.Name, "SET LOCALITY "+defaultLocality)
+		if region := rowRegionColumn(oldLocality); newLocality != defaultLocality || region == "" || findColumn(new, region) != nil {
+			alter(phaseAlterTables, OpAlterTable, new.Name, "SET "+newLocality)
 		}
 	}
 	if old.Comment != new.Comment {
@@ -1562,15 +1567,16 @@ func textReads(text string, columns map[string]bool) bool {
 	return false
 }
 
-// sameIndex reports whether two indexes of schema.table are the same index.
-func sameIndex(schema, table string, a, b *metadatapb.IndexMetadata) bool {
-	return indexKey(schema, table, a) == indexKey(schema, table, b)
+// sameIndex reports whether two indexes of schema.table, whose columns have the
+// types columns states, are the same index.
+func sameIndex(schema, table string, a, b *metadatapb.IndexMetadata, columns map[string]string) bool {
+	return withoutIndex(a) == withoutIndex(b) && indexKey(schema, table, a, columns) == indexKey(schema, table, b, columns)
 }
 
 // diffIndexes drops the secondary indexes of a kept table or materialized view
 // that go or change, creates those that come or change, and sets index
 // comments. A primary key changes through ALTER TABLE.
-func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*metadatapb.IndexMetadata, retyped map[string]bool) {
+func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*metadatapb.IndexMetadata, retyped map[string]bool, columns map[string]string) {
 	find := func(indexes []*metadatapb.IndexMetadata, name string) *metadatapb.IndexMetadata {
 		for _, index := range indexes {
 			if index.Name == name {
@@ -1584,23 +1590,33 @@ func (d *differ) diffIndexes(schema, table string, oldIndexes, newIndexes []*met
 			continue
 		}
 		newIndex := find(newIndexes, index.Name)
-		if newIndex == nil || newIndex.Primary || !sameIndex(schema, table, newIndex, index) || indexReads(index, retyped) {
+		if newIndex == nil || newIndex.Primary || !sameIndex(schema, table, newIndex, index, columns) || indexReads(index, retyped) {
 			sql := fmt.Sprintf("DROP INDEX %s.%s@%s", quoteIdent(schema), quoteIdent(table), quoteIdent(index.Name))
 			if index.Unique {
 				// A unique index may back a UNIQUE constraint, which
 				// CockroachDB drops only with CASCADE.
 				sql += " CASCADE"
 			}
-			d.add(phaseDropIndexes, MigrationOp{Type: OpDropIndex, SchemaName: schema, ObjectName: index.Name, ParentObject: table, SQL: sql})
+			op := MigrationOp{Type: OpDropIndex, SchemaName: schema, ObjectName: index.Name, ParentObject: table, SQL: sql}
+			if withoutIndex(index) {
+				op.Type = OpDropConstraint
+				op.SQL = fmt.Sprintf("ALTER TABLE %s.%s DROP CONSTRAINT %s", quoteIdent(schema), quoteIdent(table), quoteIdent(index.Name))
+			}
+			d.add(phaseDropIndexes, op)
 		}
 	}
 	for _, index := range newIndexes {
 		oldIndex := find(oldIndexes, index.Name)
-		if !index.Primary && (oldIndex == nil || oldIndex.Primary || !sameIndex(schema, table, oldIndex, index) || indexReads(oldIndex, retyped)) {
+		if !index.Primary && (oldIndex == nil || oldIndex.Primary || !sameIndex(schema, table, oldIndex, index, columns) || indexReads(oldIndex, retyped)) {
 			if implicitlyPartitioned(index) {
 				d.settings[implicitPartitioningSetting] = true
 			}
-			d.add(phaseCreateIndexes, MigrationOp{Type: OpCreateIndex, SchemaName: schema, ObjectName: index.Name, ParentObject: table, SQL: indexStatement(schema, table, index)})
+			op := MigrationOp{Type: OpCreateIndex, SchemaName: schema, ObjectName: index.Name, ParentObject: table, SQL: indexStatement(schema, table, index)}
+			if withoutIndex(index) {
+				d.settings[uniqueWithoutIndexSetting] = true
+				op.Type = OpAddConstraint
+			}
+			d.add(phaseCreateIndexes, op)
 			oldIndex = nil
 		}
 		oldComment := ""
@@ -1647,17 +1663,6 @@ func (d *differ) hiddenKeyComments(schema string, old, new *metadatapb.TableMeta
 	}
 }
 
-// sameUnique reports whether a unique constraint of old that no index backs
-// stays as it is in new.
-func sameUnique(old, new *metadatapb.TableMetadata, unique *metadatapb.UniqueConstraintMetadata) bool {
-	target := findUnique(new, unique.Name)
-	if target == nil || uniqueKey(target, columnTypes(new.Columns)) != uniqueKey(unique, columnTypes(old.Columns)) {
-		return false
-	}
-	retyped := retypedColumns(old, new)
-	return !slices.ContainsFunc(unique.Columns, func(column string) bool { return retyped[column] }) && !textReads(unique.Predicate, retyped)
-}
-
 // diffViews drops the views and materialized views that go or are rebuilt,
 // dependents first, and alters the indexes of materialized views kept.
 func (d *differ) diffViews() {
@@ -1677,7 +1682,7 @@ func (d *differ) diffViews() {
 					SQL: fmt.Sprintf("DROP MATERIALIZED VIEW %s.%s", quoteIdent(schema.Name), quoteIdent(view.Name))}, append(viewReads(view.Definition, view.DependencyColumns), d.identityOwners(sequenceCalls(view.Definition))...))
 				continue
 			}
-			d.diffIndexes(schema.Name, target.Name, materializedViewIndexes(view), materializedViewIndexes(target), nil)
+			d.diffIndexes(schema.Name, target.Name, materializedViewIndexes(view), materializedViewIndexes(target), nil, columnTypes(target.Columns))
 		}
 	}
 }

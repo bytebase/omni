@@ -1550,7 +1550,7 @@ func writeCheckConstraintSDL(out io.Writer, check *metadatapb.CheckConstraintMet
 	if _, err := io.WriteString(out, `" CHECK `); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(out, check.Expression); err != nil {
+	if _, err := io.WriteString(out, checkText(check)); err != nil {
 		return err
 	}
 	return nil

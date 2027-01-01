@@ -459,9 +459,11 @@ func applySequenceOptions(sequence *metadatapb.SequenceMetadata, options tree.Se
 		case tree.SeqOptCache:
 			sequence.CacheSize = value
 		case tree.SeqOptCacheNode:
-			sequence.NodeCacheSize = value
+			sequence.Clauses = append(withoutNodeCache(sequence), nodeCachePrefix+value)
 		case tree.SeqOptVirtual:
-			sequence.Virtual = true
+			if !isVirtualSequence(sequence) {
+				sequence.Clauses = append(sequence.Clauses, virtualClause)
+			}
 		case tree.SeqOptCycle:
 			sequence.Cycle = true
 		case tree.SeqOptNoCycle:
@@ -479,7 +481,7 @@ func applySequenceOptions(sequence *metadatapb.SequenceMetadata, options tree.Se
 	}
 	if cacheSize(sequence.CacheSize) != "1" {
 		// CockroachDB uses, and states, a session's cache before a node's.
-		sequence.NodeCacheSize = ""
+		sequence.Clauses = withoutNodeCache(sequence)
 	}
 	if !create {
 		limit := sequenceLimit(sequence.DataType)
@@ -660,7 +662,10 @@ func (l *sdlLoader) createdTable(name *tree.UnresolvedObjectName) (*metadatapb.T
 // setLocality sets a table's locality. CockroachDB adds the hidden column of
 // each row's region to a table REGIONAL BY ROW that has none.
 func setLocality(table *metadatapb.TableMetadata, locality *tree.Locality) {
-	table.Locality = localityText(locality)
+	table.Clauses = nil
+	if text := tree.AsString(locality); text != defaultLocality {
+		table.Clauses = []string{text}
+	}
 	if locality.LocalityLevel != tree.LocalityLevelRow || locality.RegionalByRowColumn != "" || findColumn(table, regionColumn) != nil {
 		return
 	}
@@ -696,6 +701,10 @@ func addHiddenKey(table *metadatapb.TableMetadata) string {
 // names it when the SDL does not: unique_ and its columns, then _1, _2 and on
 // until no constraint of the table has the name.
 func addUnique(table *metadatapb.TableMetadata, name string, columns []string, predicate tree.Expr) {
+	keys := make([]string, len(columns))
+	for i, column := range columns {
+		keys[i] = tree.NameString(column)
+	}
 	if name == "" {
 		base := "unique_" + strings.Join(columns, "_")
 		name = base
@@ -703,11 +712,11 @@ func addUnique(table *metadatapb.TableMetadata, name string, columns []string, p
 			name = base + "_" + strconv.Itoa(i)
 		}
 	}
-	unique := &metadatapb.UniqueConstraintMetadata{Name: name, Columns: columns}
+	unique := &metadatapb.IndexMetadata{Name: name, Unique: true, IsConstraint: true, Expressions: keys, Clauses: []string{withoutIndexClause}}
 	if predicate != nil {
 		unique.Predicate = sdlExpr(predicate)
 	}
-	table.UniqueConstraints = append(table.UniqueConstraints, unique)
+	table.Indexes = append(table.Indexes, unique)
 }
 
 // sdlPolicy reads a policy. Its roles are named as CockroachDB stores them, in
@@ -956,6 +965,7 @@ func (l *sdlLoader) addIdentity(schema string, table *metadatapb.TableMetadata, 
 	if err := checkBounds(sequence); err != nil {
 		return err
 	}
+	c.IsIdentity = true
 	c.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
 	if always {
 		c.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
@@ -1088,7 +1098,7 @@ func sdlCheck(table *metadatapb.TableMetadata, name string, expr tree.Expr) *met
 func constraintTaken(table *metadatapb.TableMetadata, name string) bool {
 	return slices.ContainsFunc(table.CheckConstraints, func(c *metadatapb.CheckConstraintMetadata) bool { return c.Name == name }) ||
 		slices.ContainsFunc(table.ForeignKeys, func(fk *metadatapb.ForeignKeyMetadata) bool { return fk.Name == name }) ||
-		findUnique(table, name) != nil
+		slices.ContainsFunc(table.Indexes, func(index *metadatapb.IndexMetadata) bool { return index.IsConstraint && index.Name == name })
 }
 
 type columnCollector struct{ visit func(string) }
@@ -1165,7 +1175,7 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 				switch def := c.ConstraintDef.(type) {
 				case *tree.UniqueConstraintTableDef:
 					if def.WithoutIndex {
-						table.UniqueConstraints[len(table.UniqueConstraints)-1].NotValidated = true
+						table.Indexes[len(table.Indexes)-1].NotValidated = true
 					}
 				case *tree.CheckConstraintTableDef:
 					table.CheckConstraints[len(table.CheckConstraints)-1].NotValidated = true
@@ -1191,8 +1201,10 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 			if fk := findForeignKey(table, string(c.Constraint)); fk != nil {
 				fk.NotValidated = false
 			}
-			if unique := findUnique(table, string(c.Constraint)); unique != nil {
-				unique.NotValidated = false
+			for _, index := range table.Indexes {
+				if index.Name == string(c.Constraint) {
+					index.NotValidated = false
+				}
 			}
 		case *tree.AlterTableSetRLSMode:
 			switch c.Mode {
@@ -1465,10 +1477,6 @@ func (l *sdlLoader) commentOnConstraint(n *tree.CommentOnConstraint) error {
 			fk.Comment = comment(n.Comment)
 			return nil
 		}
-	}
-	if unique := findUnique(table, name); unique != nil {
-		unique.Comment = comment(n.Comment)
-		return nil
 	}
 	if name == table.Name+"_pkey" {
 		addHiddenKey(table)

@@ -314,7 +314,7 @@ alter table S.T modify column "a b" SET MASKING POLICY S.M USING ("a b", N);
 			Comment: `\ D.S.T`,
 			Columns: []*metadatapb.ColumnMetadata{
 				{Name: text.Name, Type: text.Type, Collation: text.Collation, Comment: text.Comment},
-				{Name: "N", Type: "NUMBER(38,0)", Nullable: true, IsIdentity: true, IdentitySeed: 5, IdentityIncrement: 2, IdentityOptions: "NOORDER"},
+				{Name: "N", Type: "NUMBER(38,0)", Nullable: true, IsIdentity: true, IdentitySeed: 5, IdentityIncrement: 2, Clauses: []string{"NOORDER"}},
 				// INFORMATION_SCHEMA does not quote the names.
 				{Name: "Q", Type: "NUMBER(38,0)", Nullable: true, Default: "D.S.q s.NEXTVAL"},
 				{Name: "V", Type: "NUMBER(38,0)", Nullable: true, Generation: &metadatapb.GenerationMetadata{Type: metadatapb.GenerationMetadata_TYPE_VIRTUAL, Expression: "N + 1"}},

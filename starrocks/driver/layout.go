@@ -176,6 +176,7 @@ func indexes(defs []*ast.IndexDef) []*metadatapb.IndexMetadata {
 	for _, index := range defs {
 		list = append(list, &metadatapb.IndexMetadata{
 			Name:        index.Name,
+			Visible:     true,
 			Type:        strings.ToUpper(index.IndexType),
 			Expressions: index.Columns,
 			Comment:     index.Comment,

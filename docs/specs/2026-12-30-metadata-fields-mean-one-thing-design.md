@@ -203,7 +203,21 @@ Keys and checks are in `indexes`, `foreign_keys` and `check_constraints` in ever
 - CockroachDB 24.1 does not state the operator class of a trigram index anywhere, so its dump still lacks it.
 - Three other PostgreSQL faults are fixed on the way: the dump left out an index's collations and operator class parameters, the sync lost the subpartitions of a partition in another schema, and a migration could create a restored materialized view's index twice.
 
-*As built, after step 4:* a view holds PostgreSQL's `security_invoker` (in `sql_security`, as `INVOKER`) and `security_barrier`, which the sync did not read and a dump lost. MySQL and TiDB leave `algorithm` and `sql_security` empty for the defaults, as MariaDB does, and their dumps still write them. A Snowflake view no longer lists its own columns as its `dependency_columns`.
+*As built, after step 4:* a view holds PostgreSQL's `security_invoker` (in `sql_security`, as `INVOKER`) and `security_barrier` (in `clauses`, as `WITH (security_barrier=true)`), which the sync did not read and a dump lost. MySQL and TiDB leave `algorithm` and `sql_security` empty for the defaults, as MariaDB does, and their dumps still write them. A Snowflake view no longer lists its own columns as its `dependency_columns`.
+
+*As built, a last pass:* the fields that one engine's dump alone read are gone, and a fact that several engines have is stored the same way in each:
+
+| Fact | Was | Is |
+|---|---|---|
+| A CockroachDB table's locality | `locality` | A table clause, `LOCALITY REGIONAL BY ROW` |
+| A CockroachDB `UNIQUE WITHOUT INDEX` | `unique_constraints`, a message of its own | An index with the clause `WITHOUT INDEX` |
+| A CockroachDB sequence's `VIRTUAL` and `PER NODE CACHE` | `virtual`, `node_cache_size` | Sequence clauses |
+| The rest of an identity (SQL Server, Snowflake, Spanner) | `identity_options` | Column clauses |
+| A PostgreSQL `CHECK` that is `NOT VALID` or `NOT ENFORCED` | Words at the end of `expression` | `not_validated` and `not_enforced`, as for a foreign key. `NO INHERIT` stays in `expression` |
+| An identity column | `is_identity` in some engines | `is_identity` in every engine that has one |
+| An index the planner may use | `visible` in some engines | `visible` in every engine |
+
+A PostgreSQL snapshot that an older sync stored still reads the same. A CockroachDB one needs a new sync.
 
 **The definer** is left out on purpose for functions, procedures, triggers and views in the MySQL family. Events were the exception: MySQL's and MariaDB's strings held it, and the restore script wrote it. Q1 in §7 settles it for all of them.
 

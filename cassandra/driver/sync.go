@@ -233,7 +233,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if err := json.Unmarshal([]byte(stringValue(row.Values[3])), &options); err != nil {
 			return nil, fmt.Errorf("failed to read the options of index %s: %w", indexName, err)
 		}
-		index := &metadatapb.IndexMetadata{Name: indexName, Type: kind}
+		index := &metadatapb.IndexMetadata{Name: indexName, Visible: true, Type: kind}
 		if target, ok := options["target"]; ok {
 			index.Expressions = []string{target}
 			delete(options, "target")
@@ -277,6 +277,7 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		})
 		pk := &metadatapb.IndexMetadata{
 			Name:        "PRIMARY KEY",
+			Visible:     true,
 			Expressions: getPKExpressions(pks),
 			Descending:  getPKDescending(pks),
 			Primary:     true,
