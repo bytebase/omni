@@ -217,6 +217,7 @@ type table interface {
 	GetForeignKeys() []*metadatapb.ForeignKeyMetadata
 	GetKind() string
 	GetPartitionBy() string
+	GetSortingKeys() []string
 	GetClauses() []string
 	GetQuery() string
 	GetColumnsOmitted() bool
@@ -247,7 +248,7 @@ func (d *definition) addTable(schema string, table table) {
 	name := qualified(schema, table.GetName())
 	kind := cmp.Or(table.GetKind(), "TABLE")
 	is := func(word string) bool { return strings.Contains(kind, word) }
-	if len(table.GetClauses()) == 0 && slices.ContainsFunc([]string{"EXTERNAL", "DYNAMIC", "ICEBERG", "INTERACTIVE"}, is) {
+	if len(table.GetClauses()) == 0 && len(table.GetSortingKeys()) == 0 && slices.ContainsFunc([]string{"EXTERNAL", "DYNAMIC", "ICEBERG", "INTERACTIVE"}, is) {
 		// The CREATE of any of these states some.
 		d.notHeld(kind, schema, table.GetName())
 		return
@@ -292,6 +293,7 @@ func (d *definition) addTable(schema string, table table) {
 			stmt += " (\n\t" + strings.Join(elements, ",\n\t") + "\n)"
 		}
 	}
+	stmt += clusterBy(table.GetSortingKeys())
 	for _, clause := range clausesOf(table) {
 		stmt += "\n" + clause
 	}
@@ -303,6 +305,13 @@ func (d *definition) addTable(schema string, table table) {
 	}
 	d.add(kind, schema, table.GetName(), stmt)
 	d.attach(alter, name, table.GetAlters())
+}
+
+func clusterBy(keys []string) string {
+	if len(keys) == 0 {
+		return ""
+	}
+	return "\nCLUSTER BY (" + strings.Join(keys, ", ") + ")"
 }
 
 // beforePartitions start the clauses written before PARTITION BY.
@@ -481,6 +490,9 @@ func (d *definition) addView(kind, schema string, v view) {
 	}
 	if len(columns) > 0 {
 		stmt += " (\n\t" + strings.Join(columns, ",\n\t") + "\n)"
+	}
+	if clustered, ok := v.(interface{ GetSortingKeys() []string }); ok {
+		stmt += clusterBy(clustered.GetSortingKeys())
 	}
 	for _, clause := range v.GetClauses() {
 		stmt += "\n" + clause

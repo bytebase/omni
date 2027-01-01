@@ -76,9 +76,9 @@ func (s *databaseSync) readStated(ctx context.Context) {
 			table.ForeignKeys = stated.external.ForeignKeys
 		}
 		if stated.statement == "" {
-			table.Clauses = nil
+			table.Clauses, table.SortingKeys = nil, nil
 		} else if err := stated.read(); err != nil {
-			table.PartitionBy, table.Clauses, table.Query = "", nil, ""
+			table.PartitionBy, table.Clauses, table.SortingKeys, table.Query = "", nil, nil, ""
 			slog.WarnContext(ctx, "cannot read the statement of a table, no dump can write it", slog.String("table", s.qualified(stated.key.schema, stated.key.table)), slog.String("error", err.Error()))
 		}
 		if stated.external != nil {

@@ -24215,7 +24215,7 @@
 |     "id" bigint NOT NULL,
 |     "gone" timestamp with time zone,
 |     CONSTRAINT "expiring_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expiration_expression = 'gone');
+| ) WITH (ttl='on', ttl_expiration_expression='gone');
 < ok 0 -
 > exec
 | CREATE TABLE "app"."guarded" (
@@ -41941,7 +41941,7 @@
 |     "id" bigint NOT NULL,
 |     "gone" timestamp with time zone,
 |     CONSTRAINT "expiring_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expiration_expression = 'gone');
+| ) WITH (ttl='on', ttl_expiration_expression='gone');
 < ok 0 -
 > exec
 | CREATE TABLE "app"."guarded" (

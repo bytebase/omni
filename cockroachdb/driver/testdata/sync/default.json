@@ -573,7 +573,11 @@
               "visible": true
             }
           ],
-          "createOptions": "ttl='on', ttl_expire_after='30 days':::INTERVAL, ttl_job_cron='@daily'"
+          "storageParameters": [
+            "ttl='on'",
+            "ttl_expire_after='30 days':::INTERVAL",
+            "ttl_job_cron='@daily'"
+          ]
         },
         {
           "name": "tickets",

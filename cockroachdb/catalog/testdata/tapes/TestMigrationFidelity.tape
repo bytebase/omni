@@ -23155,10 +23155,10 @@
 > commit
 < ok
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day':::INTERVAL);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days':::INTERVAL);
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days':::INTERVAL);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -23170,7 +23170,7 @@
 | ALTER TABLE "fid_o"."drop_ttl" RESET (ttl);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -23185,7 +23185,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2:::INT8;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -26900,7 +26900,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq'::REGCLASS) WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL);
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days':::INTERVAL);
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 

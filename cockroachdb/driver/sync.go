@@ -667,7 +667,7 @@ func getTables(txn *sql.Tx, isAtLeastPG10 bool, columnMap map[tableKey][]*metada
 		}
 		// The storage parameters, row-level TTL among them, as CREATE
 		// TABLE's WITH lists them.
-		table.CreateOptions = options.String
+		table.StorageParameters = catalog.StorageParameters(options.String)
 		if comment.Valid {
 			table.Comment = comment.String
 		}

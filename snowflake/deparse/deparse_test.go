@@ -326,7 +326,8 @@ alter table S.T modify column "a b" SET MASKING POLICY S.M USING ("a b", N);
 			CheckConstraints: []*metadatapb.CheckConstraintMetadata{{Name: "C", Expression: "N > 0"}},
 			ForeignKeys:      []*metadatapb.ForeignKeyMetadata{{Columns: []string{"N"}, ReferencedDatabase: "OTHER", ReferencedSchema: "S", ReferencedTable: "T", ReferencedColumns: []string{"N"}, Rely: true}},
 			Kind:             "TRANSIENT TABLE",
-			Clauses:          []string{"CLUSTER BY (N)", "CHANGE_TRACKING=TRUE"},
+			SortingKeys:      []string{"N"},
+			Clauses:          []string{"CHANGE_TRACKING=TRUE"},
 			Alters:           []string{"SET TAG D.S.G='D.S.T'", `modify column "a b" SET MASKING POLICY D.S.M USING ("a b", N)`},
 		}},
 	})))
@@ -386,15 +387,16 @@ func TestDatabaseDefinitionOfAStatedTable(t *testing.T) {
 	table := func(name, kind, query string, options ...string) *metadatapb.TableMetadata {
 		return &metadatapb.TableMetadata{Name: name, Columns: []*metadatapb.ColumnMetadata{number("A")}, Kind: kind + " TABLE", Query: query, Clauses: options}
 	}
-	dynamic := table("Y", "TRANSIENT DYNAMIC", "select A from D.S.O -- D.S.O", "CLUSTER BY (A)", "target_lag = '7 days'")
+	dynamic := table("Y", "TRANSIENT DYNAMIC", "select A from D.S.O -- D.S.O", "target_lag = '7 days'")
+	dynamic.SortingKeys = []string{"A"}
 	dynamic.Comment, dynamic.Columns[0].Comment, dynamic.Indexes, dynamic.Alters = "c", "d", key, tag
 	iceberg := table("I", "ICEBERG", "", "CATALOG = 'SNOWFLAKE'")
 	iceberg.PartitionBy, iceberg.ForeignKeys, iceberg.Alters = "PARTITION BY (BUCKET(4, A))", far, tag
 	dynamic.Columns = append(dynamic.Columns, &metadatapb.ColumnMetadata{Name: "B", Type: "TEXT(5)", DeclaredType: "TEXT(5)", Comment: "e"})
 	remote := table("R", "ICEBERG", "", "CATALOG = 'GLUE'")
 	remote.ColumnsOmitted = true
-	interactive := table("N", "INTERACTIVE", "", "CLUSTER BY (A)")
-	interactive.ForeignKeys = far
+	interactive := table("N", "INTERACTIVE", "")
+	interactive.SortingKeys, interactive.ForeignKeys = []string{"A"}, far
 	hidden := table("H", "DYNAMIC", "")
 	hidden.Alters = tag
 	value := &metadatapb.ColumnMetadata{Name: "VALUE", Type: "VARIANT", Nullable: true, Comment: "The value of this row"}

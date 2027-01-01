@@ -126,8 +126,10 @@
               ]
             }
           ],
+          "sortingKeys": [
+            "REGION"
+          ],
           "clauses": [
-            "CLUSTER BY (REGION)",
             "CHANGE_TRACKING=TRUE"
           ],
           "alters": [
@@ -164,9 +166,11 @@
             }
           ],
           "comment": "x as y",
+          "sortingKeys": [
+            "REGION"
+          ],
           "kind": "DYNAMIC TABLE",
           "clauses": [
-            "CLUSTER BY (REGION)",
             "DATA_RETENTION_TIME_IN_DAYS=0",
             "target_lag = '7 days'",
             "refresh_mode = FULL",
@@ -453,10 +457,10 @@
               "type": "NUMBER(38,0)"
             }
           ],
-          "kind": "INTERACTIVE TABLE",
-          "clauses": [
-            "CLUSTER BY (ID)"
-          ]
+          "sortingKeys": [
+            "ID"
+          ],
+          "kind": "INTERACTIVE TABLE"
         },
         {
           "name": "A_INTERVALS",
@@ -638,9 +642,11 @@
               ]
             }
           ],
+          "sortingKeys": [
+            "ID"
+          ],
           "kind": "ICEBERG TABLE",
           "clauses": [
-            "CLUSTER BY (ID)",
             "EXTERNAL_VOLUME = 'SNOWFLAKE_MANAGED'",
             "ICEBERG_VERSION = 3",
             "CATALOG = 'SNOWFLAKE'"
@@ -709,8 +715,11 @@
               "type": "TEXT(16777216)"
             }
           ],
+          "sortingKeys": [
+            "ID",
+            "SUBSTR(S, 1, 2)"
+          ],
           "clauses": [
-            "CLUSTER BY (ID, SUBSTR(S, 1, 2))",
             "DATA_RETENTION_TIME_IN_DAYS=0",
             "CHANGE_TRACKING=TRUE",
             "ENABLE_SCHEMA_EVOLUTION=TRUE",
@@ -730,9 +739,11 @@
             }
           ],
           "comment": "refreshed",
+          "sortingKeys": [
+            "ID"
+          ],
           "kind": "INTERACTIVE TABLE",
           "clauses": [
-            "CLUSTER BY (ID)",
             "target_lag = '7 days'",
             "warehouse = OMNI_WH"
           ],
@@ -808,10 +819,10 @@
               ]
             }
           ],
-          "kind": "INTERACTIVE TABLE",
-          "clauses": [
-            "CLUSTER BY (ID)"
-          ]
+          "sortingKeys": [
+            "ID"
+          ],
+          "kind": "INTERACTIVE TABLE"
         },
         {
           "name": "A_TAGGED",
@@ -918,9 +929,11 @@
               "type": "TEXT(20)"
             }
           ],
+          "sortingKeys": [
+            "ID"
+          ],
           "kind": "INTERACTIVE TABLE",
           "clauses": [
-            "CLUSTER BY (ID)",
             "target_lag = '7 days'",
             "warehouse = OMNI_WH"
           ],
@@ -1302,9 +1315,11 @@
             }
           ],
           "comment": "served",
+          "sortingKeys": [
+            "ID"
+          ],
           "kind": "INTERACTIVE TABLE",
           "clauses": [
-            "CLUSTER BY (ID)",
             "DATA_RETENTION_TIME_IN_DAYS=0"
           ],
           "alters": [

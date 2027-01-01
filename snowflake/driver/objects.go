@@ -374,6 +374,32 @@ func (s *databaseSync) readTableOptions(ctx context.Context) error {
 	return s.readColumnTypes(ctx)
 }
 
+// clusterKeys splits the clustering key that SHOW states, such as LINEAR(A,
+// SUBSTR(B, 1, 2)).
+func clusterKeys(shown string) []string {
+	if shown == "" {
+		return nil
+	}
+	list := strings.TrimSuffix(strings.TrimPrefix(strings.TrimPrefix(shown, "LINEAR"), "("), ")")
+	var keys []string
+	start, depth := 0, 0
+	tokens, _ := parser.Tokenize(list)
+	for _, token := range tokens {
+		switch list[token.Loc.Start:token.Loc.End] {
+		case "(", "[", "{":
+			depth++
+		case ")", "]", "}":
+			depth--
+		case ",":
+			if depth == 0 {
+				keys = append(keys, strings.TrimSpace(list[start:token.Loc.Start]))
+				start = token.Loc.End
+			}
+		}
+	}
+	return append(keys, strings.TrimSpace(list[start:]))
+}
+
 // setTableOptions sets the options that rows of SHOW TABLES state.
 func (s *databaseSync) setTableOptions(rows []row) {
 	for _, r := range rows {
@@ -389,7 +415,7 @@ func (s *databaseSync) setTableOptions(rows []row) {
 		if r["is_cluster_by_auto"] == "Y" {
 			option(true, "CLUSTER BY AUTO")
 		} else {
-			option(r["cluster_by"] != "", "CLUSTER BY "+strings.TrimPrefix(r["cluster_by"], "LINEAR"))
+			table.SortingKeys = clusterKeys(r["cluster_by"])
 		}
 		option(r["retention_time"] != "" && r["retention_time"] != s.retention[r["schema_name"]], "DATA_RETENTION_TIME_IN_DAYS="+r["retention_time"])
 		// No statement chooses this for a stated table: it is always on for a dynamic
@@ -569,11 +595,8 @@ func (s *databaseSync) readMaterializedViews(ctx context.Context) error {
 		if schema == nil {
 			continue
 		}
-		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Comment: r["comment"], Columns: s.columns[r.key()]}
+		view := &metadatapb.MaterializedViewMetadata{Name: r["name"], Comment: r["comment"], Columns: s.columns[r.key()], SortingKeys: clusterKeys(r["cluster_by"])}
 		view.Definition, view.Kind = s.readQuery(ctx, schema.Name, view.Name, r["text"], r["is_secure"] == "true", "MATERIALIZED VIEW")
-		if r["cluster_by"] != "" {
-			view.Clauses = []string{"CLUSTER BY " + strings.TrimPrefix(r["cluster_by"], "LINEAR")}
-		}
 		schema.MaterializedViews = append(schema.MaterializedViews, view)
 	}
 	for _, schema := range s.db.Schemas {
