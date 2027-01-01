@@ -38,13 +38,7 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		return analysis.SelectInfoSchema
 
 	case *ast.ResultScanStmt:
-		source, query := QueryTypeOf(n.Source), QueryTypeOf(n.Query)
-		for _, t := range []analysis.QueryType{analysis.QueryTypeUnknown, analysis.DDL, analysis.DML, analysis.Select} {
-			if source == t || query == t {
-				return t
-			}
-		}
-		return query
+		return pipeType(QueryTypeOf(n.Source), QueryTypeOf(n.Query))
 
 	case *ast.ExplainStmt:
 		return analysis.Explain
@@ -114,6 +108,17 @@ func QueryTypeOf(node ast.Node) analysis.QueryType {
 		return analysis.DDL
 	}
 	return analysis.QueryTypeUnknown
+}
+
+// pipeType returns the type of a result pipe of a source and a query of these
+// types.
+func pipeType(source, query analysis.QueryType) analysis.QueryType {
+	for _, t := range []analysis.QueryType{analysis.QueryTypeUnknown, analysis.DDL, analysis.DML, analysis.Select} {
+		if source == t || query == t {
+			return t
+		}
+	}
+	return query
 }
 
 // holds reports whether node is a T or one is nested in it.

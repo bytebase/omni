@@ -124,7 +124,18 @@ func searchesPublic(node ast.Node) bool {
 	if explain, ok := node.(*ast.ExplainStmt); ok {
 		node = explain.Stmt
 	}
-	return isQuery(node) || isSessionCommand(node) || QueryTypeOf(node) == analysis.Select
+	return lookupType(node) == analysis.Select
+}
+
+// lookupType is QueryTypeOf, but a query that calls a procedure is a Select.
+func lookupType(node ast.Node) analysis.QueryType {
+	if pipe, ok := node.(*ast.ResultScanStmt); ok {
+		return pipeType(lookupType(pipe.Source), lookupType(pipe.Query))
+	}
+	if isQuery(node) || isSessionCommand(node) {
+		return analysis.Select
+	}
+	return QueryTypeOf(node)
 }
 
 // candidates returns the objects name may be, in the order they are looked up.

@@ -32,6 +32,9 @@ func TestClassify(t *testing.T) {
 		{statement: "CALL a_procedure(1)", want: true},
 		{statement: "WITH p AS PROCEDURE () RETURNS INT LANGUAGE SQL AS 'BEGIN RETURN 1; END' CALL p()", want: true},
 		{statement: "SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())", want: true},
+		{statement: "SHOW TABLES ->> SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())", want: true},
+		{statement: "CALL p() ->> SELECT * FROM $1", want: true},
+		{statement: "CALL p() ->> DELETE FROM t", want: false},
 		{statement: "BEGIN CALL p(); END", want: false},
 		{statement: "BEGIN SELECT 1; END", want: false},
 		// A statement omni cannot parse runs as a query: the answer is a hint
@@ -58,6 +61,7 @@ func TestClassify(t *testing.T) {
 	}
 	for _, statement := range []string{
 		"CALL a_procedure(1)",
+		"CALL p() ->> SELECT * FROM $1",
 		"SELECT * FROM (WITH p AS PROCEDURE () RETURNS TABLE () LANGUAGE SQL AS 'x' CALL p())",
 	} {
 		if got, err := classify(statement, true); err != nil || got {

@@ -158,13 +158,18 @@ func classify(statement string, maskingEnabled bool) (bool, error) {
 }
 
 // isProcedureCall reports whether statement is a CALL, which a WITH can precede,
-// or a query that holds one.
+// or a query that holds one. A result pipe returns what its last statement does,
+// and a CALL anywhere in it counts.
 func isProcedureCall(statement string) bool {
 	file, err := parser.Parse(statement)
 	if err != nil || len(file.Stmts) != 1 {
 		return false
 	}
-	switch file.Stmts[0].(type) {
+	last := file.Stmts[0]
+	if pipe, ok := last.(*ast.ResultScanStmt); ok {
+		last = pipe.Query
+	}
+	switch last.(type) {
 	case *ast.CallStmt, *ast.SelectStmt, *ast.SetOperationStmt, *ast.QueryExpr:
 	default:
 		return false
