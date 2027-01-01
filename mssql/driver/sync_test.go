@@ -947,6 +947,21 @@ func TestSyncCaseSensitiveNames(t *testing.T) {
 	}
 }
 
+// TestSyncContainedDatabase pins that a contained database syncs: the server
+// gives the text of its catalog views collations that conflict.
+func TestSyncContainedDatabase(t *testing.T) {
+	d := openTestDriver(t)
+	execCorpus(t, d.db, `
+EXEC sp_configure 'contained database authentication', 1;
+RECONFIGURE;
+GO
+ALTER DATABASE CURRENT SET CONTAINMENT = PARTIAL;
+`)
+	if _, err := d.SyncDatabase(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // TestSyncIndexedView pins that an indexed view's indexes are synced onto the
 // view: its unique clustered index and a nonclustered index after it.
 func TestSyncIndexedView(t *testing.T) {
