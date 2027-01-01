@@ -828,7 +828,12 @@ func (d *differ) cascadedForeignKeys() map[string]bool {
 	for _, schema := range d.from.schemas {
 		for _, table := range schema.Tables {
 			for _, fk := range table.ForeignKeys {
-				if dropped[getObjectID(fk.ReferencedSchema, fk.ReferencedTable)+objectIDSeparator+columnSet(fk.ReferencedColumns)] {
+				// An index states its key quoted, and a foreign key its columns bare.
+				keys := make([]string, len(fk.ReferencedColumns))
+				for i, column := range fk.ReferencedColumns {
+					keys[i] = tree.NameString(column)
+				}
+				if dropped[getObjectID(fk.ReferencedSchema, fk.ReferencedTable)+objectIDSeparator+columnSet(keys)] {
 					cascaded[getObjectID(schema.Name, table.Name)+objectIDSeparator+fk.Name] = true
 				}
 			}

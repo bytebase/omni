@@ -82,6 +82,21 @@ CREATE TABLE public.teams (id INT8 PRIMARY KEY);`
 	require.Equal(t, []catalog.MigrationOpType{catalog.OpDropConstraint, catalog.OpDropColumn, catalog.OpAddColumn}, types)
 }
 
+// TestSDLMigrationDetachesForeignKey replaces the unique key of a quoted column
+// that a foreign key references, which CockroachDB refuses to drop before it.
+func TestSDLMigrationDetachesForeignKey(t *testing.T) {
+	const child = ` CREATE TABLE c (id INT8 PRIMARY KEY, a INT8, CONSTRAINT fk FOREIGN KEY (a) REFERENCES t ("Team Id"));`
+	for _, unique := range []string{"UNIQUE WITHOUT INDEX", "UNIQUE"} {
+		plan, err := catalog.BuildSDLMigrationPlan(
+			`CREATE TABLE t (id INT8 PRIMARY KEY, "Team Id" INT8, CONSTRAINT u `+unique+` ("Team Id"));`+child,
+			`CREATE TABLE t (id INT8 PRIMARY KEY, "Team Id" INT8, CONSTRAINT u2 UNIQUE ("Team Id"));`+child,
+			catalog.SDLMigrationOptions{})
+		require.NoError(t, err)
+		sql := plan.SQL()
+		require.Regexp(t, `(?s)DROP CONSTRAINT "fk".*(DROP CONSTRAINT "u"|@"u" CASCADE).*ADD CONSTRAINT "fk"`, sql)
+	}
+}
+
 // TestLoadSDLReadsDump reads the DDL cockroachdb/driver dumps, which Bytebase
 // hands the SDL diff as a raw schema, and requires the SDL rendered from it to
 // hold the same schema. LoadSDL refuses a table with partitions.
