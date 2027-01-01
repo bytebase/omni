@@ -982,9 +982,9 @@ func TestDefinitionStatesWhatSDLLeavesOut(t *testing.T) {
 	meta := &metadata.DatabaseSchemaMetadata{Schemas: []*metadata.SchemaMetadata{{
 		Name: "public",
 		Tables: []*metadata.TableMetadata{{
-			Name:          "t",
-			CreateOptions: "exclude_data_from_backup=true, schema_locked=true",
-			Columns:       []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}, {Name: "p", Type: "bigint", Nullable: true}},
+			Name:              "t",
+			StorageParameters: []string{"exclude_data_from_backup=true", "schema_locked=true"},
+			Columns:           []*metadata.ColumnMetadata{{Name: "id", Type: "bigint"}, {Name: "p", Type: "bigint", Nullable: true}},
 			Indexes: []*metadata.IndexMetadata{
 				{Name: "t_pkey", Primary: true, Unique: true, Expressions: []string{"id"}, Definition: "CREATE UNIQUE INDEX t_pkey ON public.t (id ASC)" + partitions},
 				{Name: "t_p_idx", Expressions: []string{"p"}, Definition: "CREATE INDEX t_p_idx ON public.t (p ASC) PARTITION BY LIST (p) (PARTITION two VALUES IN (2))"},
@@ -997,7 +997,7 @@ func TestDefinitionStatesWhatSDLLeavesOut(t *testing.T) {
 	}}}
 	def, err := catalog.DatabaseDefinition(meta, catalog.DefinitionOptions{})
 	require.NoError(t, err)
-	require.Contains(t, def, "\n)"+partitions+" WITH (exclude_data_from_backup = true);")
+	require.Contains(t, def, "\n)"+partitions+" WITH (exclude_data_from_backup=true);")
 	require.Contains(t, def, "(p ASC) PARTITION BY LIST (p)")
 	require.Contains(t, def, `ALTER TABLE "public"."t" ADD CONSTRAINT "positive" CHECK ((p > 0)) NOT VALID;`)
 	require.Contains(t, def, "REFERENCES \"public\".\"t\" (\"id\")\n    NOT VALID;")

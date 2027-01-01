@@ -23056,10 +23056,10 @@
 > commit
 < ok
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day');
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days');
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -23071,7 +23071,7 @@
 | ALTER TABLE "fid_o"."drop_batch" RESET (ttl_select_batch_size);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -23086,7 +23086,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -23096,7 +23096,7 @@
 |     "id" INT8 NOT NULL,
 |     "x" INT8 ON UPDATE 3,
 |     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '2 days');
+| ) WITH (ttl='on', ttl_expire_after='2 days');
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -26801,7 +26801,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq') WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days');
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days');
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 

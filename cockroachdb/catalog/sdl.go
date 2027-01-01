@@ -615,7 +615,7 @@ func (l *sdlLoader) createTable(n *tree.CreateTable) error {
 	if skip, err := repeated(exists, n.IfNotExists, n.Table.String()); skip || err != nil {
 		return err
 	}
-	table := &metadatapb.TableMetadata{Name: string(n.Table.ObjectName), CreateOptions: formatStorageParams(storedParams(n.StorageParams))}
+	table := &metadatapb.TableMetadata{Name: string(n.Table.ObjectName), StorageParameters: storageParameters(storedParams(n.StorageParams))}
 	s.Tables = append(s.Tables, table)
 	// CockroachDB names a table's own checks and foreign keys before its
 	// columns' ones.
@@ -1215,14 +1215,14 @@ func (l *sdlLoader) alterTable(n *tree.AlterTable) error {
 			}
 		case *tree.AlterTableSetStorageParams:
 			// A dump locks a table once nothing else changes it.
-			params, err := storageParams(table.CreateOptions)
+			params, err := storageParams(table.StorageParameters)
 			if err != nil {
 				return err
 			}
 			for _, param := range c.StorageParams {
 				params = append(slices.DeleteFunc(params, func(old tree.StorageParam) bool { return old.Key == param.Key }), param)
 			}
-			table.CreateOptions = formatStorageParams(storedParams(params))
+			table.StorageParameters = storageParameters(storedParams(params))
 		case *tree.AlterTableSetDefault:
 			column := findColumn(table, string(c.Column))
 			if column == nil {

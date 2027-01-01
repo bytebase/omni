@@ -157805,14 +157805,14 @@
 |     "id" INT8 NOT NULL,
 |     "expires" TIMESTAMPTZ NOT NULL,
 |     CONSTRAINT "expires_at_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expiration_expression = 'expires', ttl_select_batch_size = 100);
+| ) WITH (ttl='on', ttl_expiration_expression='expires', ttl_select_batch_size=100);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_store"."expiring" (
 |     "id" INT8 NOT NULL,
 |     "created" TIMESTAMPTZ DEFAULT now() NOT NULL,
 |     CONSTRAINT "expiring_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_job_cron = '@daily');
+| ) WITH (ttl='on', ttl_expire_after='3 days':::INTERVAL, ttl_job_cron='@daily');
 < ok 0 -
 > exec
 | CREATE TABLE "fid_store"."touched" (
@@ -157827,7 +157827,7 @@
 | CREATE TABLE "fid_store"."tuned" (
 |     "id" INT8 NOT NULL,
 |     CONSTRAINT "tuned_pkey" PRIMARY KEY (id ASC)
-| ) WITH (exclude_data_from_backup = true, sql_stats_automatic_collection_enabled = false);
+| ) WITH (exclude_data_from_backup=true, sql_stats_automatic_collection_enabled=false);
 < ok 0 -
 > exec
 | COMMENT ON TABLE "fid_store"."touched" IS 'reads ON UPDATE'
@@ -166253,14 +166253,14 @@
 |     "id" INT8 NOT NULL,
 |     "expires" TIMESTAMPTZ NOT NULL,
 |     CONSTRAINT "expires_at_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expiration_expression = 'expires', ttl_select_batch_size = 100);
+| ) WITH (ttl='on', ttl_expiration_expression='expires', ttl_select_batch_size=100);
 < ok 0 -
 > exec
 | CREATE TABLE "fid_store"."expiring" (
 |     "id" INT8 NOT NULL,
 |     "created" TIMESTAMPTZ DEFAULT now() NOT NULL,
 |     CONSTRAINT "expiring_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL, ttl_job_cron = '@daily');
+| ) WITH (ttl='on', ttl_expire_after='3 days':::INTERVAL, ttl_job_cron='@daily');
 < ok 0 -
 > exec
 | CREATE TABLE "fid_store"."touched" (
@@ -166275,7 +166275,7 @@
 | CREATE TABLE "fid_store"."tuned" (
 |     "id" INT8 NOT NULL,
 |     CONSTRAINT "tuned_pkey" PRIMARY KEY (id ASC)
-| ) WITH (exclude_data_from_backup = true, sql_stats_automatic_collection_enabled = false);
+| ) WITH (exclude_data_from_backup=true, sql_stats_automatic_collection_enabled=false);
 < ok 0 -
 > exec
 | COMMENT ON TABLE "fid_store"."touched" IS 'reads ON UPDATE'
@@ -260541,7 +260541,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq') WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days');
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days');
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
@@ -263052,7 +263052,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq'::REGCLASS) WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL);
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days':::INTERVAL);
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
@@ -265535,7 +265535,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq'::REGCLASS) WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL);
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days':::INTERVAL);
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
@@ -268025,7 +268025,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq'::REGCLASS) WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL);
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days':::INTERVAL);
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
@@ -270522,7 +270522,7 @@
 | UPDATE "fid_s"."ttl_new" SET "n" = nextval('fid_s.n_seq'::REGCLASS) WHERE "n" IS NULL;
 < ok 1 -
 > exec
-| ALTER TABLE "fid_s"."ttl_new" SET (ttl = 'on', ttl_expire_after = '3 days':::INTERVAL);
+| ALTER TABLE "fid_s"."ttl_new" SET (ttl='on', ttl_expire_after='3 days':::INTERVAL);
 < ok 0 -
 > exec
 | CREATE MATERIALIZED VIEW "fid_s"."filled_n" ("id", "n") AS 
@@ -278117,10 +278117,10 @@
 | CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expire_after = '3 days');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day');
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days');
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -278132,7 +278132,7 @@
 | ALTER TABLE "fid_o"."drop_batch" RESET (ttl_select_batch_size);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -278147,7 +278147,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -278157,7 +278157,7 @@
 |     "id" INT8 NOT NULL,
 |     "x" INT8 ON UPDATE 3,
 |     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '2 days')
+| ) WITH (ttl='on', ttl_expire_after='2 days')
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -280160,10 +280160,10 @@
 | CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expire_after = '3 days');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day':::INTERVAL);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days':::INTERVAL);
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days':::INTERVAL);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -280175,7 +280175,7 @@
 | ALTER TABLE "fid_o"."drop_ttl" RESET (ttl);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -280190,7 +280190,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2:::INT8;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -282175,10 +282175,10 @@
 | CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expire_after = '3 days');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day':::INTERVAL);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days':::INTERVAL);
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days':::INTERVAL);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -282190,7 +282190,7 @@
 | ALTER TABLE "fid_o"."drop_ttl" RESET (ttl);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -282205,7 +282205,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2:::INT8;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -282215,7 +282215,7 @@
 |     "id" INT8 NOT NULL,
 |     "x" INT8 ON UPDATE 3:::INT8,
 |     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '2 days':::INTERVAL)
+| ) WITH (ttl='on', ttl_expire_after='2 days':::INTERVAL)
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;
@@ -284197,10 +284197,10 @@
 | CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expire_after = '3 days');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day':::INTERVAL);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days':::INTERVAL);
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days':::INTERVAL);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -284212,7 +284212,7 @@
 | ALTER TABLE "fid_o"."drop_ttl" RESET (ttl);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -284227,7 +284227,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2:::INT8;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -286226,10 +286226,10 @@
 | CREATE TABLE fid_o.switch_ttl (id INT8 PRIMARY KEY, expires TIMESTAMPTZ NOT NULL) WITH (ttl_expire_after = '3 days');
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."add_ttl" SET (ttl = 'on', ttl_expire_after = '1 day':::INTERVAL);
+| ALTER TABLE "fid_o"."add_ttl" SET (ttl='on', ttl_expire_after='1 day':::INTERVAL);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after = '5 days':::INTERVAL);
+| ALTER TABLE "fid_o"."change_ttl" SET (ttl_expire_after='5 days':::INTERVAL);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."change_ttl" RESET (ttl_job_cron);
@@ -286241,7 +286241,7 @@
 | ALTER TABLE "fid_o"."drop_ttl" RESET (ttl);
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression = 'expires');
+| ALTER TABLE "fid_o"."switch_ttl" SET (ttl_expiration_expression='expires');
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."switch_ttl" RESET (ttl_expire_after);
@@ -286256,7 +286256,7 @@
 | ALTER TABLE "fid_o"."touched" ALTER COLUMN "c" SET ON UPDATE 2:::INT8;
 < ok 0 -
 > exec
-| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup = true);
+| ALTER TABLE "fid_o"."tuned" SET (exclude_data_from_backup=true);
 < ok 0 -
 > exec
 | ALTER TABLE "fid_o"."tuned" RESET (sql_stats_automatic_collection_enabled);
@@ -286266,7 +286266,7 @@
 |     "id" INT8 NOT NULL,
 |     "x" INT8 ON UPDATE 3:::INT8,
 |     CONSTRAINT "created_pkey" PRIMARY KEY (id ASC)
-| ) WITH (ttl = 'on', ttl_expire_after = '2 days':::INTERVAL)
+| ) WITH (ttl='on', ttl_expire_after='2 days':::INTERVAL)
 < ok 0 -
 > query
 | SHOW CLUSTER SETTING version;

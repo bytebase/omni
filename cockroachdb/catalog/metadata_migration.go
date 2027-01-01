@@ -1066,7 +1066,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 			if slices.Contains(newPrimary.GetExpressions(), column.Name) {
 				keyPhase = phaseLateColumns
 			}
-			d.backfill(phaseLateColumns, schema, new, newColumns, column, new.CreateOptions)
+			d.backfill(phaseLateColumns, schema, new, newColumns, column, new.StorageParameters)
 			if d.backfilled == nil {
 				d.backfilled = make(map[string]bool)
 			}
@@ -1183,7 +1183,7 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 	for _, column := range backfills {
 		// Storage parameters change after this, so the expiration column is
 		// the source's.
-		d.backfill(phaseAlterTables, schema, new, newColumns, column, old.CreateOptions)
+		d.backfill(phaseAlterTables, schema, new, newColumns, column, old.StorageParameters)
 	}
 	if oldKey != newKey {
 		switch {
@@ -1217,14 +1217,14 @@ func (d *differ) alterTable(schema string, old, new *metadatapb.TableMetadata) e
 		}
 	}
 
-	set, reset, err := storageParamChanges(old.CreateOptions, new.CreateOptions)
+	set, reset, err := storageParamChanges(old.StorageParameters, new.StorageParameters)
 	if err != nil {
 		return fmt.Errorf("table %s.%s: %w", schema, new.Name, err)
 	}
 	// Setting first lets a TTL move from ttl_expire_after to
 	// ttl_expiration_expression without a moment holding neither.
 	if len(set) > 0 {
-		alter(phaseAlterTables, OpAlterTable, new.Name, "SET ("+formatStorageParams(set)+")")
+		alter(phaseAlterTables, OpAlterTable, new.Name, "SET ("+strings.Join(storageParameters(set), ", ")+")")
 	}
 	if len(reset) > 0 {
 		alter(phaseAlterTables, OpAlterTable, new.Name, "RESET ("+strings.Join(reset, ", ")+")")
@@ -2275,8 +2275,8 @@ func (d *differ) policyCallsDropped(policy *metadatapb.PolicyMetadata) bool {
 // backfill sets a column's default, fills the rows already there with it and
 // sets NOT NULL. Every other column with an ON UPDATE is assigned to itself
 // so that it does not fire, and so is row-level TTL's expiration column when
-// options, the table's options when the backfill runs, set ttl_expire_after.
-func (d *differ) backfill(phase int, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata, column *metadatapb.ColumnMetadata, options string) {
+// parameters, the table's when the backfill runs, set ttl_expire_after.
+func (d *differ) backfill(phase int, schema string, table *metadatapb.TableMetadata, columns []*metadatapb.ColumnMetadata, column *metadatapb.ColumnMetadata, parameters []string) {
 	name := quoteIdent(column.Name)
 	add := func(typ MigrationOpType, sql string) {
 		d.add(phase, MigrationOp{Type: typ, SchemaName: schema, ObjectName: column.Name, ParentObject: table.Name, SQL: sql})
@@ -2289,7 +2289,7 @@ func (d *differ) backfill(phase int, schema string, table *metadatapb.TableMetad
 			assignments = append(assignments, quoteIdent(other.Name)+" = "+quoteIdent(other.Name))
 		}
 	}
-	if params, _ := storageParams(options); slices.ContainsFunc(params, func(param tree.StorageParam) bool { return param.Key == "ttl_expire_after" }) {
+	if params, _ := storageParams(parameters); slices.ContainsFunc(params, func(param tree.StorageParam) bool { return param.Key == "ttl_expire_after" }) {
 		assignments = append(assignments, "crdb_internal_expiration = crdb_internal_expiration")
 	}
 	add(OpAlterTable, fmt.Sprintf("UPDATE %s SET %s WHERE %s IS NULL", tableName, strings.Join(assignments, ", "), name))
@@ -2394,10 +2394,10 @@ func statement(s string) string {
 }
 
 // storageParamChanges returns the storage parameters to set and the keys to
-// reset to take a table from one CreateOptions to another. Resetting ttl
+// reset to take a table from one list of them to another. Resetting ttl
 // resets every row-level TTL parameter, so a table losing TTL resets ttl
 // alone.
-func storageParamChanges(from, to string) (tree.StorageParams, []string, error) {
+func storageParamChanges(from, to []string) (tree.StorageParams, []string, error) {
 	oldParams, err := storageParams(from)
 	if err != nil {
 		return nil, nil, err

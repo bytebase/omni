@@ -777,10 +777,7 @@ const schemaLocked = "schema_locked"
 // withoutSchemaLock returns a table without schema_locked, and whether it was
 // locked.
 func withoutSchemaLock(table *metadatapb.TableMetadata) (*metadatapb.TableMetadata, bool) {
-	if !strings.Contains(table.CreateOptions, schemaLocked) {
-		return table, false
-	}
-	params, err := storageParams(table.CreateOptions)
+	params, err := storageParams(table.StorageParameters)
 	if err != nil {
 		return table, false
 	}
@@ -788,7 +785,7 @@ func withoutSchemaLock(table *metadatapb.TableMetadata) (*metadatapb.TableMetada
 	if lock == nil || storageParamKey(lock) != "true" {
 		return table, false
 	}
-	unlocked := &metadatapb.TableMetadata{CreateOptions: formatStorageParams(slices.DeleteFunc(params, func(param tree.StorageParam) bool {
+	unlocked := &metadatapb.TableMetadata{StorageParameters: storageParameters(slices.DeleteFunc(params, func(param tree.StorageParam) bool {
 		return param.Key == schemaLocked
 	}))}
 	return unlocked, true
@@ -1021,10 +1018,10 @@ func (r renderer) writeColumnDefinition(buf *strings.Builder, schema, table stri
 }
 
 // writeStorageParams writes a table's storage parameters, row-level TTL among
-// them, which the sync keeps in CreateOptions as CockroachDB lists them.
+// them.
 func writeStorageParams(buf *strings.Builder, table *metadatapb.TableMetadata) {
-	if table.CreateOptions != "" {
-		fmt.Fprintf(buf, " WITH (%s)", table.CreateOptions)
+	if len(table.StorageParameters) > 0 {
+		fmt.Fprintf(buf, " WITH (%s)", strings.Join(table.StorageParameters, ", "))
 	}
 }
 

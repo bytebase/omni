@@ -64,15 +64,40 @@ func relationQuery(query, database string) string {
 	return tree.AsString(stmt)
 }
 
-// storageParams parses a table's storage parameters as CreateOptions holds
-// them.
-func storageParams(options string) (tree.StorageParams, error) {
-	if strings.TrimSpace(options) == "" {
+// StorageParameters splits the storage parameters CockroachDB lists of a table
+// as TableMetadata holds them. A list that does not parse stays one entry.
+func StorageParameters(list string) []string {
+	if list == "" {
+		return nil
+	}
+	params, err := storageParams([]string{list})
+	if err != nil {
+		return []string{list}
+	}
+	return storageParameters(params)
+}
+
+// storageParameters writes each parameter as name=value.
+func storageParameters(params tree.StorageParams) []string {
+	var parameters []string
+	for _, param := range params {
+		parameter := param.Key
+		if param.Value != nil {
+			parameter += "=" + tree.AsString(param.Value)
+		}
+		parameters = append(parameters, parameter)
+	}
+	return parameters
+}
+
+// storageParams parses a table's storage parameters.
+func storageParams(parameters []string) (tree.StorageParams, error) {
+	if len(parameters) == 0 {
 		return nil, nil
 	}
-	stmt, err := parseOne("CREATE TABLE t () WITH (" + options + ")")
+	stmt, err := parseOne("CREATE TABLE t () WITH (" + strings.Join(parameters, ", ") + ")")
 	if err != nil {
-		return nil, fmt.Errorf("storage parameters %q: %w", options, err)
+		return nil, fmt.Errorf("storage parameters %q: %w", parameters, err)
 	}
 	return stmt.(*tree.CreateTable).StorageParams, nil
 }
@@ -102,19 +127,6 @@ func storageParamKey(value tree.Expr) string {
 		}
 	}
 	return tree.AsString(value)
-}
-
-// formatStorageParams lists storage parameters as SHOW CREATE TABLE does,
-// with bare keys.
-func formatStorageParams(params tree.StorageParams) string {
-	parts := make([]string, len(params))
-	for i, param := range params {
-		parts[i] = param.Key
-		if param.Value != nil {
-			parts[i] += " = " + tree.AsString(param.Value)
-		}
-	}
-	return strings.Join(parts, ", ")
 }
 
 // queryRelations returns the relations a view's query names, by object ID.
