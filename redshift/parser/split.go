@@ -156,21 +156,72 @@ func matchKeyword(sql string, i int, kw string) bool {
 }
 
 // skipSingleQuote skips a single-quoted string starting at position i.
-// Handles a doubled quote. Returns position after the closing quote (or end of input).
+// Handles a doubled quote, and a backslash escape where the lexer reads one.
+// Returns position after the closing quote (or end of input).
 func skipSingleQuote(sql string, i int) int {
+	escapes := readsBackslash(sql, i)
 	i++ // skip opening '
 	for i < len(sql) {
+		if escapes && sql[i] == '\\' && i+1 < len(sql) {
+			i += 2
+			continue
+		}
 		if sql[i] == '\'' {
 			i++
 			if i < len(sql) && sql[i] == '\'' {
 				i++ // escaped ''
 				continue
 			}
+			if !escapes {
+				if next := skipContinuation(sql, i); next > i {
+					i = next // the next line's part is read as this one
+					continue
+				}
+			}
 			return i
 		}
 		i++
 	}
 	return i // unterminated
+}
+
+// skipContinuation returns the position after the quote that continues a string on
+// another line, where the string's last part ended at position i, or i if none does.
+func skipContinuation(sql string, i int) int {
+	newline := false
+	for j := i; j < len(sql); {
+		switch {
+		case sql[j] == '\'' && newline:
+			return j + 1
+		case sql[j] == '\n' || sql[j] == '\r':
+			newline = true
+			j++
+		case sql[j] == ' ' || sql[j] == '\t' || sql[j] == '\f' || sql[j] == '\v':
+			j++
+		case strings.HasPrefix(sql[j:], "--"):
+			newline = true
+			j = skipLineComment(sql, j)
+		default:
+			return i
+		}
+	}
+	return i
+}
+
+// readsBackslash reports whether a backslash can escape a quote of the string that
+// opens at position i: in any but a U&'...', B'...' or X'...' string.
+func readsBackslash(sql string, i int) bool {
+	prefix := i - 1
+	if prefix > 0 && sql[prefix] == '&' {
+		prefix--
+		if sql[prefix] != 'u' && sql[prefix] != 'U' {
+			return true
+		}
+	} else if prefix < 0 || !strings.ContainsRune("bBxX", rune(sql[prefix])) {
+		return true
+	}
+	// The letter ends a longer name, as in "au&'...'".
+	return prefix > 0 && isIdentCont(sql[prefix-1])
 }
 
 // skipDoubleQuote skips a double-quoted identifier starting at position i.

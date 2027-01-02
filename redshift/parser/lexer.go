@@ -49,7 +49,7 @@ const (
 	stateXC                 // extended C-style comments
 	stateXD                 // delimited identifiers (double-quoted)
 	stateXH                 // hexadecimal byte string
-	stateXQ                 // standard quoted strings
+	stateXQ                 // quoted strings (Redshift reads backslash escapes in them too)
 	stateXQS                // quote stop (detect continued strings)
 	stateXE                 // extended quoted strings (backslash escapes)
 	stateXDOLQ              // dollar-quoted strings
@@ -90,9 +90,8 @@ type Lexer struct {
 	xcdepth int
 
 	// Configuration
-	StandardConformingStrings bool // If true, backslash is not escape in standard strings
-	BackslashQuote            int  // 0=off, 1=on, 2=safe_encoding
-	EscapeStringWarning       bool
+	BackslashQuote      int // 0=off, 1=on, 2=safe_encoding
+	EscapeStringWarning bool
 
 	// Warning tracking
 	warnOnFirstEscape bool
@@ -130,13 +129,12 @@ func NewLexer(input string) *Lexer {
 func NewLexerRange(input string, start, end int) *Lexer {
 	start, end = clampRange(start, end, len(input))
 	return &Lexer{
-		input:                     input,
-		pos:                       start,
-		end:                       end,
-		state:                     stateInitial,
-		StandardConformingStrings: true,
-		BackslashQuote:            BackslashQuoteSafeEncoding,
-		EscapeStringWarning:       true,
+		input:               input,
+		pos:                 start,
+		end:                 end,
+		state:               stateInitial,
+		BackslashQuote:      BackslashQuoteSafeEncoding,
+		EscapeStringWarning: true,
 	}
 }
 
@@ -283,10 +281,6 @@ func (l *Lexer) lexInitial() Token {
 	// Unicode string: U&'...'
 	if (ch == 'u' || ch == 'U') && l.pos+1 < l.end && l.input[l.pos+1] == '&' {
 		if l.pos+2 < l.end && l.input[l.pos+2] == '\'' {
-			if !l.StandardConformingStrings {
-				l.Err = fmt.Errorf("unsafe use of string constant with Unicode escapes")
-				return Token{Type: lex_EOF, Loc: l.start}
-			}
 			l.pos += 3
 			l.state = stateXUS
 			l.literalbuf.Reset()
@@ -309,11 +303,7 @@ func (l *Lexer) lexInitial() Token {
 		l.pos++
 		l.warnOnFirstEscape = true
 		l.sawNonASCII = false
-		if l.StandardConformingStrings {
-			l.state = stateXQ
-		} else {
-			l.state = stateXE
-		}
+		l.state = stateXQ
 		l.literalbuf.Reset()
 		return Token{Type: lexAgain}
 	}
@@ -493,6 +483,12 @@ func (l *Lexer) lexQuotedString() Token {
 			return Token{Type: lexAgain}
 		}
 
+		if l.state == stateXQ && ch == '\\' && l.pos+1 < l.end {
+			l.pos++
+			l.plainEscape()
+			continue
+		}
+
 		// For extended strings, handle escape sequences
 		if l.state == stateXE && ch == '\\' && l.pos+1 < l.end {
 			l.pos++
@@ -513,6 +509,38 @@ func (l *Lexer) lexQuotedString() Token {
 	l.Err = fmt.Errorf("unterminated quoted string")
 	l.state = stateInitial
 	return Token{Type: lex_EOF, Loc: l.start}
+}
+
+// plainEscape reads the escape of a '...' string whose backslash is at l.pos-1.
+// Redshift keeps the strings of PostgreSQL 8.0, which it was built on: b, f, n, r, t
+// and octal digits are escapes, and any other character stands for itself.
+// https://www.postgresql.org/docs/8.0/sql-syntax.html#SQL-SYNTAX-STRINGS
+// https://docs.aws.amazon.com/redshift/latest/dg/r_patternmatching_condition_like.html
+//
+// The bytes are not checked as an E'...' string's are, because COPY documents
+// NULL AS '\000'.
+// https://docs.aws.amazon.com/redshift/latest/dg/copy-parameters-data-conversion.html#copy-null-as
+func (l *Lexer) plainEscape() {
+	ch := l.input[l.pos]
+	if ch >= '0' && ch <= '7' {
+		l.literalbuf.WriteByte(byte(l.scanOctal()))
+		return
+	}
+	l.pos++
+	switch ch {
+	case 'b':
+		ch = '\b'
+	case 'f':
+		ch = '\f'
+	case 'n':
+		ch = '\n'
+	case 'r':
+		ch = '\r'
+	case 't':
+		ch = '\t'
+	default:
+	}
+	l.literalbuf.WriteByte(ch)
 }
 
 // handleEscapeSequence processes the escape sequence whose backslash is
@@ -1394,7 +1422,6 @@ func (l *Lexer) finishUnicode(str string, ident bool) Token {
 	end := l.pos
 	escape := byte('\\')
 	next := NewLexerRange(l.input, end, l.end)
-	next.StandardConformingStrings = l.StandardConformingStrings
 	next.BackslashQuote = l.BackslashQuote
 	next.EscapeStringWarning = l.EscapeStringWarning
 	next.lookahead = true
