@@ -1,0 +1,30 @@
+package parser
+
+import "testing"
+
+// TestStringEscapes holds the backslash escapes of a plain string, and that Split
+// ends each string where the lexer does.
+func TestStringEscapes(t *testing.T) {
+	for _, tc := range []struct{ literal, want string }{
+		{`'it\'s; x'`, `it's; x`},
+		{`'it''s \\'`, `it's \`},
+		{`'\\\''`, `\'`},
+		{`'a\nb\tc\101'`, "a\nb\tcA"},
+		{`'C:\users \x \d+'`, `C:users x d+`},
+	} {
+		tok := NewLexer(tc.literal).NextToken()
+		if tok.Type != lex_SCONST || tok.Str != tc.want || tok.End != len(tc.literal) {
+			t.Errorf("%s lexes as %+v, want %q", tc.literal, tok, tc.want)
+		}
+		if segments := Split("SELECT " + tc.literal + "; SELECT 2"); len(segments) != 2 || segments[1].Text != " SELECT 2" {
+			t.Errorf("Split after %s = %+v", tc.literal, segments)
+		}
+		if _, err := Parse("SELECT " + tc.literal); err != nil {
+			t.Errorf("Parse(SELECT %s): %v", tc.literal, err)
+		}
+	}
+	// The backslash takes the quote, so the string has no end.
+	if _, err := Parse(`SELECT 'abc\'`); err == nil {
+		t.Error("an unterminated string parses")
+	}
+}

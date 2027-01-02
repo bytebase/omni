@@ -3693,7 +3693,7 @@ func qualifyRedshiftFunctionDependencies(def, schemaName string, deps []*metadat
 				}
 			}
 		case strings.HasPrefix(raw, "'"):
-			quoted = "'" + strings.ReplaceAll(newBody, "'", "''") + "'"
+			quoted = "'" + escapeStringLiteral(newBody) + "'"
 		}
 		if quoted == "" {
 			return def

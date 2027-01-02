@@ -115,7 +115,6 @@ func TestLexerAcceptsWhatScanLAccepts(t *testing.T) {
 		{`U&'!0041' uescape $$!$$`, "A"},
 		{`U&'!0041' UESCAPE E'!'`, "A"},
 		{`U&'!0041' /*c*/ UESCAPE /*d*/ '!'`, "A"},
-		{`U&'\0061' UESCAPE '\'`, "a"},
 		{`U&"!0041" UESCAPE '!'`, "A"},
 		{`1_000`, "1000"},
 		{`0.0_1`, "0.01"},

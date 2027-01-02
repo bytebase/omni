@@ -130,7 +130,7 @@ WHERE a.product_id = b.id
   AND c.discontinued = true;
 
 -- Example 32: Delete with ESCAPE clause
-DELETE FROM search_terms WHERE term LIKE '%\_%' ESCAPE '\';
+DELETE FROM search_terms WHERE term LIKE '%\\_%' ESCAPE '\\';
 
 -- Example 33: Delete with multiple mathematical operations
 DELETE FROM financial_data
