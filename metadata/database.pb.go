@@ -2985,8 +2985,9 @@ type TableMetadata struct {
 	DataSize  int64 `protobuf:"varint,7,opt,name=data_size,json=dataSize,proto3" json:"data_size,omitempty"`
 	IndexSize int64 `protobuf:"varint,8,opt,name=index_size,json=indexSize,proto3" json:"index_size,omitempty"`
 	DataFree  int64 `protobuf:"varint,9,opt,name=data_free,json=dataFree,proto3" json:"data_free,omitempty"`
-	// What the MySQL family and MongoDB state after the columns, as one string, such
-	// as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the whole CREATE TABLE
+	// What the MySQL family states after the columns, as one string, such as
+	// ROW_FORMAT=DYNAMIC, or the JSON that a document engine creates a collection,
+	// an index or a table with. An older sync of Snowflake stored the whole CREATE TABLE
 	// here.
 	CreateOptions    string                     `protobuf:"bytes,10,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
 	Comment          string                     `protobuf:"bytes,11,opt,name=comment,proto3" json:"comment,omitempty"`

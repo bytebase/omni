@@ -34,9 +34,9 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"acknowledged\":true,\"errors\":false}"}
 > raw
-| {"method":"GET","route":"/*/_settings?filter_path=**.hidden\u0026expand_wildcards=all"}
+| {"method":"GET","route":"/*?expand_wildcards=open,closed\u0026flat_settings=true"}
 < raw
-| {"status":200,"contentType":"application/json","body":"{\".ds-logs-omni-app-0000.00.00-000001\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}},\".ds-logs-omni-app-0000.00.00-000002\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}},\".ds-quiet-omni-app-0000.00.00-000001\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}},\".security-7\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}}}"}
+| {"status":200,"contentType":"application/json","body":"{\".ds-logs-omni-app-0000.00.00-000001\":{\"aliases\":{},\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"}}},\"settings\":{\"index.hidden\":\"true\",\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\".ds-logs-omni-app-0000.00.00-000001\",\"index.routing.allocation.include._tier_preference\":\"data_hot\",\"index.version.created\":\"8537000\"}},\".ds-logs-omni-app-0000.00.00-000002\":{\"aliases\":{},\"mappings\":{\"_data_stream_timestamp\":{\"enabled\":true},\"properties\":{\"@timestamp\":{\"type\":\"date\"},\"user\":{\"type\":\"keyword\"}}},\"settings\":{\"index.hidden\":\"true\",\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\".ds-logs-omni-app-0000.00.00-000002\",\"index.routing.allocation.include._tier_preference\":\"data_hot\",\"index.version.created\":\"8537000\"}},\"alpha\":{\"aliases\":{},\"mappings\":{},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\"alpha\",\"index.routing.allocation.include._tier_preference\":\"data_content\",\"index.version.created\":\"8537000\"}}}"}
 > raw
 | {"method":"GET","route":"/_data_stream"}
 < raw

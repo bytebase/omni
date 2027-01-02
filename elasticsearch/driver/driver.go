@@ -4,11 +4,9 @@
 // sizes, and its users, and runs Kibana Dev Console requests as interactive
 // queries and change scripts.
 //
-// It implements Driver and Executor. Dump writes
-// nothing: a synced index carries the document count and data size _cat/indices
-// reports, not the mappings and settings that recreate it, so a dump of the
-// metadata could not create the index it describes, and Bytebase's Dump wrote
-// nothing either.
+// It implements Driver and Executor. Dump writes the Dev Console requests that
+// create the synced indices. It leaves out a data stream, which an index template
+// makes, and does not close an index that was closed.
 //
 // Config.Host is the endpoint's host, optionally with its own scheme
 // (https://search.example.com) and port; Config.Port applies when the host

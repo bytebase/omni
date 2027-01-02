@@ -689,8 +689,9 @@ message TableMetadata {
   int64 index_size = 8;
   int64 data_free = 9;
 
-  // What the MySQL family and MongoDB state after the columns, as one string, such
-  // as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the whole CREATE TABLE
+  // What the MySQL family states after the columns, as one string, such as
+  // ROW_FORMAT=DYNAMIC, or the JSON that a document engine creates a collection,
+  // an index or a table with. An older sync of Snowflake stored the whole CREATE TABLE
   // here.
   string create_options = 10;
 

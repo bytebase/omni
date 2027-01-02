@@ -10,9 +10,9 @@
 < raw
 | {"status":404,"contentType":"application/json","body":"{\"error\":{\"index\":\"missing-index\",\"index_uuid\":\"_na_\",\"reason\":\"no such index [missing-index]\",\"resource.id\":\"missing-index\",\"resource.type\":\"index_or_alias\",\"root_cause\":[{\"index\":\"missing-index\",\"index_uuid\":\"_na_\",\"reason\":\"no such index [missing-index]\",\"resource.id\":\"missing-index\",\"resource.type\":\"index_or_alias\",\"type\":\"index_not_found_exception\"}],\"type\":\"index_not_found_exception\"},\"status\":404}"}
 > raw
-| {"method":"GET","route":"/*/_settings?filter_path=**.hidden\u0026expand_wildcards=all"}
+| {"method":"GET","route":"/*?expand_wildcards=open,closed\u0026flat_settings=true"}
 < raw
-| {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}}}"}
+| {"status":200,"contentType":"application/json","body":"{\"kept\":{\"aliases\":{},\"mappings\":{},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\"kept\",\"index.routing.allocation.include._tier_preference\":\"data_content\",\"index.version.created\":\"8537000\"}}}"}
 > raw
 | {"method":"GET","route":"/_data_stream"}
 < raw
