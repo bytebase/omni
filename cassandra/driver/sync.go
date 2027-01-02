@@ -11,6 +11,7 @@ import (
 
 	gocql "github.com/apache/cassandra-gocql-driver/v2"
 
+	"github.com/bytebase/omni/cassandra/deparse"
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -156,15 +157,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		position := intValue(row.Values[3])
 		clusteringOrder := stringValue(row.Values[4])
 		columnType := stringValue(row.Values[5])
+		column := &metadatapb.ColumnMetadata{Name: columnName, Type: columnType, Nullable: true}
 		columnOrderMap[tableName] = append(columnOrderMap[tableName], columnOrderInfo{
-			column: &metadatapb.ColumnMetadata{
-				Name:     columnName,
-				Type:     columnType,
-				Nullable: true,
-			},
+			column:   column,
 			kind:     kind,
 			position: position,
 		})
+		if kind == "static" {
+			column.Clauses = []string{"STATIC"}
+		}
 		// A static column is not a key column: only the partition and
 		// clustering keys take part in the primary key's expressions and
 		// descending flags.
@@ -244,59 +245,21 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		indexMap[tableName] = append(indexMap[tableName], index)
 	}
 
-	_, tableRows, _, err := c.Query(ctx, fmt.Sprintf(`
-		SELECT
-			table_name,
-			comment
-		FROM system_schema.tables
-		WHERE keyspace_name = %s
-		ORDER BY table_name
-	`, sqlLiteral(d.config.Database)), 0, nil)
+	tableRows, err := d.readJSON(ctx, c, "tables")
 	if err != nil {
-		return nil, fmt.Errorf("failed to scan table: %w", err)
+		return nil, err
 	}
 	for _, row := range tableRows {
-		if len(row.Values) != 2 {
-			return nil, fmt.Errorf("failed to scan table: want 2 values, got %d", len(row.Values))
-		}
-		tableName := stringValue(row.Values[0])
-		comment := stringValue(row.Values[1])
-
-		pks := tablePKMap[tableName]
-		slices.SortFunc(pks, func(a, b primaryKey) int {
-			if a.kind == "partition_key" && b.kind == "clustering" {
-				return -1
-			}
-			if a.kind == "clustering" && b.kind == "partition_key" {
-				return 1
-			}
-			if a.position < b.position {
-				return -1
-			}
-			return 1
-		})
-		pk := &metadatapb.IndexMetadata{
-			Name:        "PRIMARY KEY",
-			Visible:     true,
-			Expressions: getPKExpressions(pks),
-			Descending:  getPKDescending(pks),
-			Primary:     true,
-		}
-
-		// Extract the sorted column metadata
-		var sortedColumns []*metadatapb.ColumnMetadata
-		for _, colInfo := range columnOrderMap[tableName] {
-			sortedColumns = append(sortedColumns, colInfo.column)
-		}
-
+		name := row.text("table_name")
 		table := &metadatapb.TableMetadata{
-			Name:    tableName,
-			Comment: comment,
-			Columns: sortedColumns,
+			Name:    name,
+			Comment: row.text("comment"),
+			Clauses: row.properties(),
+			Indexes: append([]*metadatapb.IndexMetadata{primaryKeyOf(tablePKMap[name])}, indexMap[name]...),
 		}
-		table.Indexes = append(table.Indexes, pk)
-		table.Indexes = append(table.Indexes, indexMap[tableName]...)
-
+		for _, colInfo := range columnOrderMap[name] {
+			table.Columns = append(table.Columns, colInfo.column)
+		}
 		schemaMetadata.Tables = append(schemaMetadata.Tables, table)
 	}
 
@@ -305,32 +268,63 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	// its own name. It can only select columns of its base table, under their
 	// own names, so each of its columns depends on the base-table column of
 	// the same name: what a query of the view reads.
-	_, viewRows, _, err := c.Query(ctx, fmt.Sprintf(`
-		SELECT
-			view_name,
-			base_table_name
-		FROM system_schema.views
-		WHERE keyspace_name = %s
-		ORDER BY view_name
-	`, sqlLiteral(d.config.Database)), 0, nil)
+	viewRows, err := d.readJSON(ctx, c, "views")
 	if err != nil {
-		return nil, fmt.Errorf("failed to scan materialized view: %w", err)
+		return nil, err
 	}
 	for _, row := range viewRows {
-		if len(row.Values) != 2 {
-			return nil, fmt.Errorf("failed to scan materialized view: want 2 values, got %d", len(row.Values))
+		name, baseTable := row.text("view_name"), row.text("base_table_name")
+		// Cassandra refuses a default_time_to_live on a view, and states a 0.
+		delete(row, "default_time_to_live")
+		view := &metadatapb.MaterializedViewMetadata{
+			Name:    name,
+			Comment: row.text("comment"),
+			Clauses: row.properties(),
+			Indexes: []*metadatapb.IndexMetadata{primaryKeyOf(tablePKMap[name])},
 		}
-		viewName := stringValue(row.Values[0])
-		baseTable := stringValue(row.Values[1])
-		view := &metadatapb.MaterializedViewMetadata{Name: viewName}
-		for _, colInfo := range columnOrderMap[viewName] {
+		var columns []string
+		for _, colInfo := range columnOrderMap[name] {
+			columns = append(columns, deparse.QuoteIdentifier(colInfo.column.Name))
 			view.Columns = append(view.Columns, colInfo.column)
 			view.DependencyColumns = append(view.DependencyColumns, &metadatapb.DependencyColumn{
 				Table:  baseTable,
 				Column: colInfo.column.Name,
 			})
 		}
+		if row["include_all_columns"] == true {
+			columns = []string{"*"}
+		}
+		view.Definition = fmt.Sprintf("SELECT %s FROM %s WHERE %s", strings.Join(columns, ", "), deparse.QuoteIdentifier(baseTable), row.text("where_clause"))
 		schemaMetadata.MaterializedViews = append(schemaMetadata.MaterializedViews, view)
+	}
+
+	typeRows, err := d.readJSON(ctx, c, "types")
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range typeRows {
+		composite := &metadatapb.CompositeTypeMetadata{Name: row.text("type_name")}
+		types := row.texts("field_types")
+		for i, name := range row.texts("field_names") {
+			composite.Attributes = append(composite.Attributes, &metadatapb.CompositeTypeAttribute{Name: name, Type: types[i]})
+		}
+		schemaMetadata.CompositeTypes = append(schemaMetadata.CompositeTypes, composite)
+	}
+
+	// An aggregate comes after the functions it calls.
+	functionRows, err := d.readJSON(ctx, c, "functions")
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range functionRows {
+		schemaMetadata.Functions = append(schemaMetadata.Functions, functionOf(row))
+	}
+	aggregateRows, err := d.readJSON(ctx, c, "aggregates")
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range aggregateRows {
+		schemaMetadata.Functions = append(schemaMetadata.Functions, aggregateOf(row))
 	}
 
 	return &metadatapb.DatabaseSchemaMetadata{
@@ -416,6 +410,26 @@ func intValue(v any) int {
 	return 0
 }
 
+// primaryKeyOf returns the primary key of a table or a view.
+func primaryKeyOf(pks []primaryKey) *metadatapb.IndexMetadata {
+	slices.SortFunc(pks, func(a, b primaryKey) int {
+		if a.kind == "partition_key" && b.kind == "clustering" {
+			return -1
+		}
+		if a.kind == "clustering" && b.kind == "partition_key" {
+			return 1
+		}
+		return a.position - b.position
+	})
+	return &metadatapb.IndexMetadata{
+		Name:        "PRIMARY KEY",
+		Visible:     true,
+		Expressions: getPKExpressions(pks),
+		Descending:  getPKDescending(pks),
+		Primary:     true,
+	}
+}
+
 func getPKExpressions(pks []primaryKey) []string {
 	var partition, clustering []string
 	for _, k := range pks {
@@ -431,7 +445,10 @@ func getPKExpressions(pks []primaryKey) []string {
 
 	res := []string{strings.Join(partition, ",")}
 	if len(partition) > 1 {
-		res[0] = "(" + res[0] + ")"
+		for i, name := range partition {
+			partition[i] = deparse.QuoteIdentifier(name)
+		}
+		res[0] = "(" + strings.Join(partition, ",") + ")"
 	}
 	res = append(res, clustering...)
 	return res
