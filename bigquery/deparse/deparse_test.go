@@ -17,7 +17,6 @@ func TestDependencyOrder(t *testing.T) {
 	}{
 		{name: "a dataset", a: "SELECT * FROM d.z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "one pair of backquotes", a: "SELECT * FROM `p.d.z_view`", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
-		{name: "another project", a: "SELECT * FROM q.d.z_view", z: "SELECT * FROM p.d.a_view", first: "a_view", second: "z_view"},
 		{name: "another case", a: "SELECT * FROM d.Z_VIEW", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "no dataset", a: "SELECT 1 FROM base, z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a subquery", a: "SELECT (SELECT MAX(x) FROM z_view) AS m", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
@@ -34,7 +33,7 @@ func TestDependencyOrder(t *testing.T) {
 			for _, name := range []string{tc.first, tc.second} {
 				want += "CREATE VIEW " + name + "\nAS " + definitions[name] + ";\n\n"
 			}
-			require.Equal(t, want, DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+			require.Equal(t, want, DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
 				Name: "d",
 				Schemas: []*metadatapb.SchemaMetadata{{Views: []*metadatapb.ViewMetadata{
 					{Name: "a_view", Definition: tc.a}, {Name: "z_view", Definition: tc.z},
@@ -48,15 +47,15 @@ func TestDependencyOrder(t *testing.T) {
 // TestDependencyOrder has.
 func TestReferences(t *testing.T) {
 	for _, tc := range []struct {
-		project, stmt       string
+		stmt                string
 		relations, routines []string
 	}{
-		{"p", "CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), q.d.k(8), ABS(6) FROM d.tf(7)", []string{"v"}, []string{"tf", "f", "g", "h", "i"}},
-		{"p", "CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END", nil, []string{"q", "f"}},
-		{"my-p", "SELECT * FROM my-p.d.a, `my-p`.d.b, other-p.d.c", []string{"a", "b"}, nil},
-		{"example.com:p", "SELECT * FROM `example.com:p.d.a`, `example.com:q.d.b`", []string{"a"}, nil},
+		{"CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), q.d.k(8), ABS(6) FROM d.tf(7)", []string{"v"}, []string{"tf", "f", "g", "h", "i", "k"}},
+		{"CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END", nil, []string{"q", "f"}},
+		{"SELECT * FROM my-p.d.a, `my-p`.d.b, other-p.e.c", []string{"a", "b"}, nil},
+		{"SELECT * FROM `example.com:p.d.a`, `example.com:p.e.b`", []string{"a"}, nil},
 	} {
-		relations, routines := references(tc.project, "d", tc.stmt)
+		relations, routines := references("d", tc.stmt)
 		require.ElementsMatch(t, tc.relations, relations, tc.stmt)
 		require.ElementsMatch(t, tc.routines, routines, tc.stmt)
 	}
@@ -66,7 +65,7 @@ func TestReferences(t *testing.T) {
 // two objects.
 func TestRoutineNamedAsView(t *testing.T) {
 	a, z := "CREATE FUNCTION a() AS ((SELECT x FROM d.z))", "CREATE FUNCTION z() AS (d.a())"
-	require.Equal(t, "CREATE VIEW z\nAS SELECT 1 AS x;\n\n"+a+";\n\n"+z+";\n\n", DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+	require.Equal(t, "CREATE VIEW z\nAS SELECT 1 AS x;\n\n"+a+";\n\n"+z+";\n\n", DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
 		Name: "d",
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Functions: []*metadatapb.FunctionMetadata{{Name: "a", Definition: a}, {Name: "z", Definition: z}},
@@ -78,7 +77,7 @@ func TestRoutineNamedAsView(t *testing.T) {
 // TestTableNamedAsViewInAnotherCase holds that a view that reads the table Z does
 // not read the view z.
 func TestTableNamedAsViewInAnotherCase(t *testing.T) {
-	require.Equal(t, "CREATE TABLE Z;\n\nCREATE VIEW a_view\nAS SELECT * FROM d.Z;\n\nCREATE VIEW z\nAS SELECT * FROM d.a_view;\n\n", DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+	require.Equal(t, "CREATE TABLE Z;\n\nCREATE VIEW a_view\nAS SELECT * FROM d.Z;\n\nCREATE VIEW z\nAS SELECT * FROM d.a_view;\n\n", DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
 		Name: "d",
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Tables: []*metadatapb.TableMetadata{{Name: "Z"}},
@@ -88,7 +87,7 @@ func TestTableNamedAsViewInAnotherCase(t *testing.T) {
 }
 
 func TestCaseInsensitiveDataset(t *testing.T) {
-	require.Equal(t, "CREATE VIEW z_view\nAS SELECT 1 AS x;\n\nCREATE VIEW a_view\nAS SELECT * FROM D.Z_view;\n\n", DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+	require.Equal(t, "CREATE VIEW z_view\nAS SELECT 1 AS x;\n\nCREATE VIEW a_view\nAS SELECT * FROM D.Z_view;\n\n", DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
 		Name: "d",
 		Schemas: []*metadatapb.SchemaMetadata{{
 			Views: []*metadatapb.ViewMetadata{{Name: "a_view", Definition: "SELECT * FROM D.Z_view"}, {Name: "z_view", Definition: "SELECT 1 AS x"}},

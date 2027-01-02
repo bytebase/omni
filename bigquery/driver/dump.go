@@ -9,7 +9,7 @@ import (
 )
 
 // Dump writes db as the GoogleSQL that creates it.
-func (d *Driver) Dump(_ context.Context, w io.Writer, db *metadatapb.DatabaseSchemaMetadata) error {
-	_, err := io.WriteString(w, deparse.DatabaseDefinition(d.project, db))
+func (*Driver) Dump(_ context.Context, w io.Writer, db *metadatapb.DatabaseSchemaMetadata) error {
+	_, err := io.WriteString(w, deparse.DatabaseDefinition(db))
 	return err
 }

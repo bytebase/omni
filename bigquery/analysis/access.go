@@ -256,15 +256,14 @@ func collectTables(root ast.Node) *statementTables {
 	return c.named
 }
 
-// References returns the names of the tables and views, and of the routines, of a
-// project's dataset that the statements under root name, with the project and the
-// dataset or without. The name of a CTE in scope is none of them. The dataset can be
+// References returns the names of the tables and views, and of the routines, of
+// the dataset that the statements under root name, with the dataset or without. A
+// dataset of that name in any project counts, since synced metadata does not state
+// its project. The name of a CTE in scope is none of them. The dataset can be
 // case-insensitive, so its name is matched in any case.
-func References(root ast.Node, project, dataset string) (relations, routines []string) {
-	// A path is cut at each dot, also one in a project such as example.com:p.
-	project = project[strings.LastIndex(project, ".")+1:]
+func References(root ast.Node, dataset string) (relations, routines []string) {
 	local := func(t tableAccess) bool {
-		return (t.Catalog == "" || t.Catalog == project) && (t.Database == "" || strings.EqualFold(t.Database, dataset))
+		return t.Database == "" || strings.EqualFold(t.Database, dataset)
 	}
 	for _, t := range collectTables(root).tables {
 		if local(t) {

@@ -10,8 +10,10 @@ import (
 	"slices"
 
 	bigqueryanalysis "github.com/bytebase/omni/bigquery/analysis"
+	bigquerydeparse "github.com/bytebase/omni/bigquery/deparse"
 	bigqueryv1review "github.com/bytebase/omni/bigquery/v1review"
 	cassandraanalysis "github.com/bytebase/omni/cassandra/analysis"
+	cassandradeparse "github.com/bytebase/omni/cassandra/deparse"
 	clickhouseanalysis "github.com/bytebase/omni/clickhouse/analysis"
 	clickhousecompletion "github.com/bytebase/omni/clickhouse/completion"
 	cockroachdbanalysis "github.com/bytebase/omni/cockroachdb/analysis"
@@ -20,18 +22,22 @@ import (
 	cosmosdbanalysis "github.com/bytebase/omni/cosmosdb/analysis"
 	databricksanalysis "github.com/bytebase/omni/databricks/analysis"
 	databrickscompletion "github.com/bytebase/omni/databricks/completion"
+	databricksdeparse "github.com/bytebase/omni/databricks/deparse"
 	dorisanalysis "github.com/bytebase/omni/doris/analysis"
 	doriscompletion "github.com/bytebase/omni/doris/completion"
+	dorisdeparse "github.com/bytebase/omni/doris/deparse"
 	dynamodbanalysis "github.com/bytebase/omni/dynamodb/analysis"
 	dynamodbcompletion "github.com/bytebase/omni/dynamodb/completion"
 	elasticsearchanalysis "github.com/bytebase/omni/elasticsearch/analysis"
 	"github.com/bytebase/omni/engine"
 	hiveanalysis "github.com/bytebase/omni/hive/analysis"
+	hivedeparse "github.com/bytebase/omni/hive/deparse"
 	mariadbanalysis "github.com/bytebase/omni/mariadb/analysis"
 	mariadbcompletion "github.com/bytebase/omni/mariadb/completion"
 	mariadbreview "github.com/bytebase/omni/mariadb/review"
 	mariadbv1review "github.com/bytebase/omni/mariadb/v1review"
 	mongoanalysis "github.com/bytebase/omni/mongo/analysis"
+	mongocatalog "github.com/bytebase/omni/mongo/catalog"
 	mongocompletion "github.com/bytebase/omni/mongo/completion"
 	mssqlanalysis "github.com/bytebase/omni/mssql/analysis"
 	mssqlcatalog "github.com/bytebase/omni/mssql/catalog"
@@ -61,12 +67,14 @@ import (
 	redshiftv1review "github.com/bytebase/omni/redshift/v1review"
 	snowflakeanalysis "github.com/bytebase/omni/snowflake/analysis"
 	snowflakecompletion "github.com/bytebase/omni/snowflake/completion"
+	snowflakedeparse "github.com/bytebase/omni/snowflake/deparse"
 	snowflakereview "github.com/bytebase/omni/snowflake/review"
 	snowflakev1review "github.com/bytebase/omni/snowflake/v1review"
 	spanneranalysis "github.com/bytebase/omni/spanner/analysis"
 	spannerdeparse "github.com/bytebase/omni/spanner/deparse"
 	starrocksanalysis "github.com/bytebase/omni/starrocks/analysis"
 	starrockscompletion "github.com/bytebase/omni/starrocks/completion"
+	starrocksdeparse "github.com/bytebase/omni/starrocks/deparse"
 	tidbanalysis "github.com/bytebase/omni/tidb/analysis"
 	tidbcompletion "github.com/bytebase/omni/tidb/completion"
 	tidbreview "github.com/bytebase/omni/tidb/review"
@@ -77,18 +85,18 @@ import (
 )
 
 var values = map[engine.Kind][]any{
-	engine.BigQuery:      {bigqueryanalysis.Engine, bigqueryv1review.Engine},
-	engine.Cassandra:     {cassandraanalysis.Engine},
+	engine.BigQuery:      {bigqueryanalysis.Engine, bigquerydeparse.Engine, bigqueryv1review.Engine},
+	engine.Cassandra:     {cassandraanalysis.Engine, cassandradeparse.Engine},
 	engine.ClickHouse:    {clickhouseanalysis.Engine, clickhousecompletion.Engine},
 	engine.CockroachDB:   {cockroachdbanalysis.Engine, cockroachdbcatalog.Engine, cockroachdbcompletion.Engine},
 	engine.CosmosDB:      {cosmosdbanalysis.Engine},
-	engine.Databricks:    {databricksanalysis.Engine, databrickscompletion.Engine},
-	engine.Doris:         {dorisanalysis.Engine, doriscompletion.Engine},
+	engine.Databricks:    {databricksanalysis.Engine, databrickscompletion.Engine, databricksdeparse.Engine},
+	engine.Doris:         {dorisanalysis.Engine, doriscompletion.Engine, dorisdeparse.Engine},
 	engine.DynamoDB:      {dynamodbanalysis.Engine, dynamodbcompletion.Engine},
 	engine.Elasticsearch: {elasticsearchanalysis.Engine},
-	engine.Hive:          {hiveanalysis.Engine},
+	engine.Hive:          {hiveanalysis.Engine, hivedeparse.Engine},
 	engine.MariaDB:       {mariadbanalysis.Engine, mariadbcompletion.Engine, mariadbreview.Engine, mariadbv1review.Engine},
-	engine.MongoDB:       {mongoanalysis.Engine, mongocompletion.Engine},
+	engine.MongoDB:       {mongoanalysis.Engine, mongocatalog.Engine, mongocompletion.Engine},
 	engine.MSSQL:         {mssqlanalysis.Engine, mssqlcatalog.Engine, mssqlcompletion.Engine, mssqlreview.Engine, mssqlv1review.Engine},
 	engine.MySQL:         {mysqlanalysis.Engine, mysqlcompletion.Engine, mysqlreview.Engine, mysqlv1review.Engine},
 	engine.OceanBase:     {oceanbaseanalysis.Engine, oceanbasecompletion.Engine, oceanbasereview.Engine, oceanbasev1review.Engine},
@@ -96,9 +104,9 @@ var values = map[engine.Kind][]any{
 	engine.Postgres:      {pganalysis.Engine, pgcompletion.Engine, pgreview.Engine, pgv1review.Engine},
 	engine.Redis:         {redisanalysis.Engine},
 	engine.Redshift:      {redshiftanalysis.Engine, redshiftcompletion.Engine, redshiftv1review.Engine},
-	engine.Snowflake:     {snowflakeanalysis.Engine, snowflakecompletion.Engine, snowflakereview.Engine, snowflakev1review.Engine},
+	engine.Snowflake:     {snowflakeanalysis.Engine, snowflakecompletion.Engine, snowflakedeparse.Engine, snowflakereview.Engine, snowflakev1review.Engine},
 	engine.Spanner:       {spanneranalysis.Engine, spannerdeparse.Engine},
-	engine.StarRocks:     {starrocksanalysis.Engine, starrockscompletion.Engine},
+	engine.StarRocks:     {starrocksanalysis.Engine, starrockscompletion.Engine, starrocksdeparse.Engine},
 	engine.TiDB:          {tidbanalysis.Engine, tidbcompletion.Engine, tidbreview.Engine, tidbv1review.Engine},
 	engine.Trino:         {trinoanalysis.Engine, trinocompletion.Engine, trinodeparse.Engine},
 }

@@ -7,6 +7,9 @@ type DefinitionOptions struct {
 	// SDLFormat writes the declarative form a declarative release reads. An
 	// engine without one writes its restore script.
 	SDLFormat bool
+	// PrintHeader adds the session settings a client needs to run the restore
+	// script, for an engine that has any. The declarative form has none.
+	PrintHeader bool
 }
 
 // Definitions are an engine's writers of the DDL of a synced database and its

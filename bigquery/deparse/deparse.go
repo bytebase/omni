@@ -21,10 +21,11 @@ type object struct {
 	visited    bool
 }
 
-// DatabaseDefinition renders a synced dataset of project as the statements that
-// create it: its tables, their search indexes and foreign keys, and then its
-// routines and views, each after the ones it reads. An object marked skip_dump is
-// a comment.
+// DatabaseDefinition renders a synced dataset as the statements that create it: its
+// tables, their search indexes and foreign keys, and then its routines and views,
+// each after the ones it reads. The metadata does not state the project, so a
+// dataset of the same name in another project counts as this one in that order. An
+// object marked skip_dump is a comment.
 //
 // A name is written without its dataset, which the caller creates and runs the
 // script in. A query or a routine's body names the dataset it was read from, so
@@ -32,7 +33,7 @@ type object struct {
 //
 // BigQuery states no definition of a row access policy or a model. It makes no
 // vector index on a table without rows, so the sync reads none.
-func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetadata) string {
+func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) string {
 	var b strings.Builder
 	write := func(stmt string) { b.WriteString(stmt + ";\n\n") }
 	leaveOut := func(kind, name string) {
@@ -80,14 +81,14 @@ func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetad
 	for _, stmt := range afterTables {
 		write(stmt)
 	}
-	writeInOrder(project, metadata.GetName(), slices.Concat(functions, views, procedures), write)
+	writeInOrder(metadata.GetName(), slices.Concat(functions, views, procedures), write)
 	return b.String()
 }
 
 // writeInOrder writes each object after the ones it reads. A routine can have
 // the name of a view. A dataset can be case-insensitive, so a relation without the
 // exact name is one in another case.
-func writeInOrder(project, dataset string, objects []*object, write func(string)) {
+func writeInOrder(dataset string, objects []*object, write func(string)) {
 	relations, folded, routines := make(map[string]*object), make(map[string]*object), make(map[string]*object)
 	for _, o := range objects {
 		if o.routine {
@@ -103,7 +104,7 @@ func writeInOrder(project, dataset string, objects []*object, write func(string)
 			return
 		}
 		o.visited = true
-		readRelations, readRoutines := references(project, dataset, o.stmt)
+		readRelations, readRoutines := references(dataset, o.stmt)
 		for _, name := range readRelations {
 			visit(cmp.Or(relations[name], folded[strings.ToLower(name)]))
 		}
@@ -120,15 +121,15 @@ func writeInOrder(project, dataset string, objects []*object, write func(string)
 // references returns the relations and the routines a statement reads from the
 // dataset, or none for one omni does not read. The body of a procedure is a script
 // of its own.
-func references(project, dataset, stmt string) (relations, routines []string) {
+func references(dataset, stmt string) (relations, routines []string) {
 	file, err := parser.Parse(stmt)
 	if err != nil {
 		return nil, nil
 	}
-	relations, routines = analysis.References(file, project, dataset)
+	relations, routines = analysis.References(file, dataset)
 	for _, node := range file.Stmts {
 		if procedure, ok := node.(*ast.CreateProcedureStmt); ok {
-			bodyRelations, bodyRoutines := references(project, dataset, procedure.BodyText)
+			bodyRelations, bodyRoutines := references(dataset, procedure.BodyText)
 			relations, routines = append(relations, bodyRelations...), append(routines, bodyRoutines...)
 		}
 	}
