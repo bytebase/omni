@@ -60,6 +60,10 @@ var reservedKeywords = map[string]bool{
 	"true": true, "false": true, "nan": true, "infinity": true,
 }
 
+// IsReservedKeyword reports whether a lower-case word is a name only in double
+// quotes.
+func IsReservedKeyword(word string) bool { return reservedKeywords[word] }
+
 // tokWord is the lower-case word an unquoted token spells, or "" for a
 // token that is no word (a quoted name, a literal, punctuation).
 func tokWord(tok Token) string {

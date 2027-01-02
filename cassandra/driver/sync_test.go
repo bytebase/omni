@@ -25,13 +25,15 @@ var update = flag.Bool("update", false, "rewrite the golden files under testdata
 // only.
 const testKeyspace = "omni_driver"
 
+const createTestKeyspace = "CREATE KEYSPACE " + testKeyspace + " WITH replication = {'class':'SimpleStrategy','replication_factor':1}"
+
 // openDriver returns a driver on an empty keyspace, so what the tape holds does
 // not depend on what the test binary ran before.
 func openDriver(t *testing.T) *Driver {
 	t.Helper()
 	testcontainer.Reset(t,
 		"DROP KEYSPACE IF EXISTS "+testKeyspace,
-		"CREATE KEYSPACE "+testKeyspace+" WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
+		createTestKeyspace,
 	)
 	return &Driver{
 		client: &tapeClient{
@@ -48,7 +50,7 @@ func openPagedDriver(t *testing.T) *Driver {
 	t.Helper()
 	testcontainer.Reset(t,
 		"DROP KEYSPACE IF EXISTS "+testKeyspace,
-		"CREATE KEYSPACE "+testKeyspace+" WITH replication = {'class':'SimpleStrategy','replication_factor':1}",
+		createTestKeyspace,
 	)
 	return &Driver{
 		client: &tapeClient{Client: testcontainer.Open(t, testKeyspace)},
