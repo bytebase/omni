@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	awssdk "github.com/aws/aws-sdk-go-v2/service/dynamodb"
 	"github.com/aws/aws-sdk-go-v2/service/dynamodb/types"
 
 	"github.com/bytebase/omni/driver"
@@ -32,6 +33,12 @@ type tapeClient struct {
 func OpenTape(t testing.TB) *tapeClient {
 	t.Helper()
 	return openTape(t, testcontainer.Endpoint)
+}
+
+// OpenTapeEmpty returns t's client to the endpoint that holds no table.
+func OpenTapeEmpty(t testing.TB) *tapeClient {
+	t.Helper()
+	return openTape(t, testcontainer.EmptyEndpoint)
 }
 
 // OpenTapePaged returns t's client to the endpoint that holds the listing that
@@ -106,6 +113,17 @@ func (c *tapeClient) CallerAccount(ctx context.Context) (string, error) {
 	return a.Account, nil
 }
 
+// createTable sends a CreateTable request, as JSON.
+func (c *tapeClient) createTable(input string) error {
+	_, err := c.do(context.Background(), request{Op: opCreateTable, Statement: input})
+	return err
+}
+
+func (c *tapeClient) deleteTable(name string) error {
+	_, err := c.do(context.Background(), request{Op: opDeleteTable, Table: name})
+	return err
+}
+
 // do sends one call and returns its answer.
 func (c *tapeClient) do(_ context.Context, r request) (answer, error) {
 	text, err := r.text()
@@ -135,6 +153,9 @@ const (
 	opExecuteStatement   = "executeStatement"
 	opExecuteTransaction = "executeTransaction"
 	opCallerAccount      = "callerAccount"
+	// What TestDump makes its tables with. The driver does not call these.
+	opCreateTable = "createTable"
+	opDeleteTable = "deleteTable"
 )
 
 // request is one call as a tape holds it.
@@ -175,6 +196,7 @@ type table struct {
 	ItemCount        int64              `json:"itemCount,omitempty"`
 	KeySchema        []keySchemaElement `json:"keySchema,omitempty"`
 	SecondaryIndexes []secondaryIndex   `json:"secondaryIndexes,omitempty"`
+	CreateRequest    string             `json:"createRequest,omitempty"`
 }
 
 type secondaryIndex struct {
@@ -195,6 +217,8 @@ func tableAnswer(described *Table) *table {
 		Status:    described.Status,
 		ItemCount: described.ItemCount,
 		KeySchema: keySchemaElements(described.KeySchema),
+
+		CreateRequest: described.CreateRequest,
 	}
 	for _, index := range described.SecondaryIndexes {
 		answered.SecondaryIndexes = append(answered.SecondaryIndexes, secondaryIndex{
@@ -208,7 +232,7 @@ func tableAnswer(described *Table) *table {
 
 // table is the driver's view of the table a tape holds.
 func (t *table) table() *Table {
-	described := &Table{Name: t.Name, Status: t.Status, ItemCount: t.ItemCount}
+	described := &Table{Name: t.Name, Status: t.Status, ItemCount: t.ItemCount, CreateRequest: t.CreateRequest}
 	described.KeySchema = keySchemaOf(t.KeySchema)
 	for _, index := range t.SecondaryIndexes {
 		described.SecondaryIndexes = append(described.SecondaryIndexes, SecondaryIndex{
@@ -505,6 +529,13 @@ func live(t testing.TB, endpoint func(testing.TB) (string, error), text string) 
 		}
 	case opExecuteTransaction:
 		err = d.client.ExecuteTransaction(ctx, req.Statement)
+	case opCreateTable:
+		input := &awssdk.CreateTableInput{}
+		if err = unmarshalJSON([]byte(req.Statement), input); err == nil {
+			_, err = d.client.(*liveClient).client.CreateTable(ctx, input)
+		}
+	case opDeleteTable:
+		_, err = d.client.(*liveClient).client.DeleteTable(ctx, &awssdk.DeleteTableInput{TableName: &req.Table})
 	default:
 		return "", fmt.Errorf("test: unknown request %q", req.Op)
 	}

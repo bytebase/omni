@@ -1,0 +1,42 @@
+{
+  "TableName": "provisioned",
+  "AttributeDefinitions": [
+    {"AttributeName": "owner", "AttributeType": "S"},
+    {"AttributeName": "seq", "AttributeType": "N"},
+    {"AttributeName": "label", "AttributeType": "B"}
+  ],
+  "KeySchema": [{"AttributeName": "owner", "KeyType": "HASH"}, {"AttributeName": "seq", "KeyType": "RANGE"}],
+  "ProvisionedThroughput": {"ReadCapacityUnits": 3, "WriteCapacityUnits": 4},
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "by-seq",
+      "KeySchema": [{"AttributeName": "seq", "KeyType": "HASH"}],
+      "Projection": {"ProjectionType": "KEYS_ONLY"},
+      "ProvisionedThroughput": {"ReadCapacityUnits": 1, "WriteCapacityUnits": 1}
+    },
+    {
+      "IndexName": "by-label",
+      "KeySchema": [{"AttributeName": "label", "KeyType": "HASH"}, {"AttributeName": "seq", "KeyType": "RANGE"}],
+      "Projection": {"ProjectionType": "INCLUDE", "NonKeyAttributes": ["note", "it's \"quoted\""]},
+      "ProvisionedThroughput": {"ReadCapacityUnits": 5, "WriteCapacityUnits": 6}
+    }
+  ],
+  "LocalSecondaryIndexes": [
+    {
+      "IndexName": "by-owner-label",
+      "KeySchema": [{"AttributeName": "owner", "KeyType": "HASH"}, {"AttributeName": "label", "KeyType": "RANGE"}],
+      "Projection": {"ProjectionType": "ALL"}
+    }
+  ],
+  "StreamSpecification": {"StreamEnabled": true, "StreamViewType": "NEW_AND_OLD_IMAGES"}
+}
+
+{
+  "TableName": "on.demand",
+  "AttributeDefinitions": [{"AttributeName": "id", "AttributeType": "S"}],
+  "KeySchema": [{"AttributeName": "id", "KeyType": "HASH"}],
+  "BillingMode": "PAY_PER_REQUEST",
+  "GlobalSecondaryIndexes": [
+    {"IndexName": "by-id", "KeySchema": [{"AttributeName": "id", "KeyType": "HASH"}], "Projection": {"ProjectionType": "ALL"}}
+  ]
+}

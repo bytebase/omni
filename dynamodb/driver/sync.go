@@ -48,7 +48,8 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 // SyncDatabase syncs the database schema: one schema holding one table per
 // table of the region, with every key attribute of the table and of its
 // secondary indexes as a column, and an index for the table's key schema and
-// for each secondary index it reports. DynamoDB has no databases, so
+// for each secondary index it reports, and the request that creates the table.
+// DynamoDB has no databases, so
 // Config.Database names nothing the sync reads and a sync never reports
 // driver.ErrNotFound.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
@@ -163,6 +164,7 @@ func (d *Driver) syncTable(ctx context.Context, tableName string) (*metadatapb.T
 	// DynamoDB reports the item count as an estimate it refreshes periodically,
 	// so a table that was just written may still report 0.
 	tableMetadata.RowCount = table.ItemCount
+	tableMetadata.CreateOptions = table.CreateRequest
 
 	return tableMetadata, nil
 }

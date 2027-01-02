@@ -48,6 +48,8 @@ type Table struct {
 	// SecondaryIndexes are the table's global and local secondary indexes, in
 	// the order DescribeTable reports them.
 	SecondaryIndexes []SecondaryIndex
+	// CreateRequest is the CreateTable request that makes the table, as JSON.
+	CreateRequest string
 }
 
 // SecondaryIndex is one global or local secondary index of a table: its name,
@@ -325,6 +327,10 @@ func (c *liveClient) DescribeTable(ctx context.Context, tableName string) (*Tabl
 			Global:    false,
 			KeySchema: keySchema(index.KeySchema),
 		})
+	}
+	table.CreateRequest, err = createRequest(out.Table)
+	if err != nil {
+		return nil, fmt.Errorf("failed to describe table: %s: %w", tableName, err)
 	}
 	return table, nil
 }

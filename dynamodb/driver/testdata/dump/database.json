@@ -1,0 +1,129 @@
+{
+  "AttributeDefinitions": [
+    {
+      "AttributeName": "id",
+      "AttributeType": "S"
+    }
+  ],
+  "BillingMode": "PAY_PER_REQUEST",
+  "DeletionProtectionEnabled": false,
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "by-id",
+      "KeySchema": [
+        {
+          "AttributeName": "id",
+          "KeyType": "HASH"
+        }
+      ],
+      "Projection": {
+        "ProjectionType": "ALL"
+      }
+    }
+  ],
+  "KeySchema": [
+    {
+      "AttributeName": "id",
+      "KeyType": "HASH"
+    }
+  ],
+  "TableName": "on.demand"
+}
+
+{
+  "AttributeDefinitions": [
+    {
+      "AttributeName": "label",
+      "AttributeType": "B"
+    },
+    {
+      "AttributeName": "owner",
+      "AttributeType": "S"
+    },
+    {
+      "AttributeName": "seq",
+      "AttributeType": "N"
+    }
+  ],
+  "DeletionProtectionEnabled": false,
+  "GlobalSecondaryIndexes": [
+    {
+      "IndexName": "by-label",
+      "KeySchema": [
+        {
+          "AttributeName": "label",
+          "KeyType": "HASH"
+        },
+        {
+          "AttributeName": "seq",
+          "KeyType": "RANGE"
+        }
+      ],
+      "Projection": {
+        "NonKeyAttributes": [
+          "note",
+          "it's \"quoted\""
+        ],
+        "ProjectionType": "INCLUDE"
+      },
+      "ProvisionedThroughput": {
+        "ReadCapacityUnits": 5,
+        "WriteCapacityUnits": 6
+      }
+    },
+    {
+      "IndexName": "by-seq",
+      "KeySchema": [
+        {
+          "AttributeName": "seq",
+          "KeyType": "HASH"
+        }
+      ],
+      "Projection": {
+        "ProjectionType": "KEYS_ONLY"
+      },
+      "ProvisionedThroughput": {
+        "ReadCapacityUnits": 1,
+        "WriteCapacityUnits": 1
+      }
+    }
+  ],
+  "KeySchema": [
+    {
+      "AttributeName": "owner",
+      "KeyType": "HASH"
+    },
+    {
+      "AttributeName": "seq",
+      "KeyType": "RANGE"
+    }
+  ],
+  "LocalSecondaryIndexes": [
+    {
+      "IndexName": "by-owner-label",
+      "KeySchema": [
+        {
+          "AttributeName": "owner",
+          "KeyType": "HASH"
+        },
+        {
+          "AttributeName": "label",
+          "KeyType": "RANGE"
+        }
+      ],
+      "Projection": {
+        "ProjectionType": "ALL"
+      }
+    }
+  ],
+  "ProvisionedThroughput": {
+    "ReadCapacityUnits": 3,
+    "WriteCapacityUnits": 4
+  },
+  "StreamSpecification": {
+    "StreamEnabled": true,
+    "StreamViewType": "NEW_AND_OLD_IMAGES"
+  },
+  "TableName": "provisioned"
+}
+

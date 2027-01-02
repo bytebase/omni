@@ -3,13 +3,9 @@
 // AWS SDK, syncs the region's tables into omni/metadata, and runs PartiQL for
 // interactive queries and change scripts.
 //
-// It implements Driver and Executor. Dump writes
-// nothing: a synced table carries its key attributes and its secondary
-// indexes' key attributes, but not the attribute types, billing mode or
-// throughput a create takes, so a dump of the metadata could not create the
-// table it describes, and Bytebase's driver answered Dump by writing nothing at
-// all. A caller that dumps a DynamoDB database therefore writes an empty dump,
-// which is what the product does today.
+// It implements Driver and Executor. Dump writes the CreateTable request of each
+// synced table, as JSON. What other requests set is left out: a table's tags, time
+// to live, resource policy, replicas and auto scaling.
 //
 // Config.Host and Config.Port name the endpoint: a host with no scheme is
 // reached over http, or over https when Config.TLS is set, and the port is

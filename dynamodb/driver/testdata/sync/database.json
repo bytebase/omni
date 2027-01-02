@@ -1,124 +1,128 @@
 {
-  "name":  "123456789012-us-east-1",
-  "schemas":  [
+  "name": "123456789012-us-east-1",
+  "schemas": [
     {
-      "tables":  [
+      "tables": [
         {
-          "name":  "orders",
-          "columns":  [
+          "name": "orders",
+          "columns": [
             {
-              "name":  "pk"
+              "name": "pk"
             }
           ],
-          "indexes":  [
+          "indexes": [
             {
-              "name":  "pk",
-              "expressions":  [
+              "name": "pk",
+              "expressions": [
                 "pk"
               ],
-              "type":  "HASH",
-              "visible":  true
+              "type": "HASH",
+              "visible": true
             }
           ],
-          "rowCount":  "2"
+          "rowCount": "2",
+          "createOptions": "{\"AttributeDefinitions\":[{\"AttributeName\":\"pk\",\"AttributeType\":\"S\"}],\"BillingMode\":\"PAY_PER_REQUEST\",\"DeletionProtectionEnabled\":false,\"KeySchema\":[{\"AttributeName\":\"pk\",\"KeyType\":\"HASH\"}],\"TableName\":\"orders\"}"
         },
         {
-          "name":  "paged",
-          "columns":  [
+          "name": "paged",
+          "columns": [
             {
-              "name":  "label"
+              "name": "label"
             },
             {
-              "name":  "owner"
+              "name": "owner"
             },
             {
-              "name":  "seq"
+              "name": "seq"
             }
           ],
-          "indexes":  [
+          "indexes": [
             {
-              "name":  "owner",
-              "expressions":  [
+              "name": "owner",
+              "expressions": [
                 "owner"
               ],
-              "type":  "HASH",
-              "visible":  true
+              "type": "HASH",
+              "visible": true
             },
             {
-              "name":  "seq",
-              "expressions":  [
+              "name": "seq",
+              "expressions": [
                 "seq"
               ],
-              "type":  "RANGE",
-              "visible":  true
+              "type": "RANGE",
+              "visible": true
             },
             {
-              "name":  "by-label",
-              "expressions":  [
+              "name": "by-label",
+              "expressions": [
                 "label"
               ],
-              "type":  "GLOBAL SECONDARY",
-              "visible":  true
+              "type": "GLOBAL SECONDARY",
+              "visible": true
             },
             {
-              "name":  "by-owner-label",
-              "expressions":  [
+              "name": "by-owner-label",
+              "expressions": [
                 "owner",
                 "label"
               ],
-              "type":  "LOCAL SECONDARY",
-              "visible":  true
+              "type": "LOCAL SECONDARY",
+              "visible": true
             }
           ],
-          "rowCount":  "5"
+          "rowCount": "5",
+          "createOptions": "{\"AttributeDefinitions\":[{\"AttributeName\":\"label\",\"AttributeType\":\"S\"},{\"AttributeName\":\"owner\",\"AttributeType\":\"S\"},{\"AttributeName\":\"seq\",\"AttributeType\":\"S\"}],\"BillingMode\":\"PAY_PER_REQUEST\",\"DeletionProtectionEnabled\":false,\"GlobalSecondaryIndexes\":[{\"IndexName\":\"by-label\",\"KeySchema\":[{\"AttributeName\":\"label\",\"KeyType\":\"HASH\"}],\"Projection\":{\"ProjectionType\":\"ALL\"}}],\"KeySchema\":[{\"AttributeName\":\"owner\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"seq\",\"KeyType\":\"RANGE\"}],\"LocalSecondaryIndexes\":[{\"IndexName\":\"by-owner-label\",\"KeySchema\":[{\"AttributeName\":\"owner\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"label\",\"KeyType\":\"RANGE\"}],\"Projection\":{\"ProjectionType\":\"ALL\"}}],\"TableName\":\"paged\"}"
         },
         {
-          "name":  "people",
-          "columns":  [
+          "name": "people",
+          "columns": [
             {
-              "name":  "email"
+              "name": "email"
             },
             {
-              "name":  "id"
+              "name": "id"
             }
           ],
-          "indexes":  [
+          "indexes": [
             {
-              "name":  "id",
-              "expressions":  [
+              "name": "id",
+              "expressions": [
                 "id"
               ],
-              "type":  "HASH",
-              "visible":  true
+              "type": "HASH",
+              "visible": true
             },
             {
-              "name":  "email",
-              "expressions":  [
+              "name": "email",
+              "expressions": [
                 "email"
               ],
-              "type":  "RANGE",
-              "visible":  true
+              "type": "RANGE",
+              "visible": true
             }
           ],
-          "rowCount":  "3"
+          "rowCount": "3",
+          "createOptions": "{\"AttributeDefinitions\":[{\"AttributeName\":\"email\",\"AttributeType\":\"S\"},{\"AttributeName\":\"id\",\"AttributeType\":\"S\"}],\"BillingMode\":\"PAY_PER_REQUEST\",\"DeletionProtectionEnabled\":false,\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"},{\"AttributeName\":\"email\",\"KeyType\":\"RANGE\"}],\"TableName\":\"people\"}"
         },
         {
-          "name":  "writes",
-          "columns":  [
+          "name": "writes",
+          "columns": [
             {
-              "name":  "id"
+              "name": "id"
             }
           ],
-          "indexes":  [
+          "indexes": [
             {
-              "name":  "id",
-              "expressions":  [
+              "name": "id",
+              "expressions": [
                 "id"
               ],
-              "type":  "HASH",
-              "visible":  true
+              "type": "HASH",
+              "visible": true
             }
-          ]
+          ],
+          "createOptions": "{\"AttributeDefinitions\":[{\"AttributeName\":\"id\",\"AttributeType\":\"S\"}],\"BillingMode\":\"PAY_PER_REQUEST\",\"DeletionProtectionEnabled\":false,\"KeySchema\":[{\"AttributeName\":\"id\",\"KeyType\":\"HASH\"}],\"TableName\":\"writes\"}"
         }
       ]
     }
