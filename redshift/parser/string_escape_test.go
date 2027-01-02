@@ -24,7 +24,7 @@ func TestStringEscapes(t *testing.T) {
 		}
 	}
 	// A backslash escapes no quote of these, so the first semicolon ends the statement.
-	for _, literal := range []string{`U&'\' UESCAPE '!'`, `u&'\' UESCAPE '!'`, `B'\'`, `x'\'`} {
+	for _, literal := range []string{`U&'\' UESCAPE '!'`, `u&'\' UESCAPE '!'`, `B'\'`, `x'\'`, "U&'a' -- c\n '\\' UESCAPE '!'"} {
 		if segments := Split("SELECT " + literal + "; SELECT 2"); len(segments) != 2 {
 			t.Errorf("Split after %s = %+v", literal, segments)
 		}

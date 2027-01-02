@@ -172,11 +172,40 @@ func skipSingleQuote(sql string, i int) int {
 				i++ // escaped ''
 				continue
 			}
+			if !escapes {
+				if next := skipContinuation(sql, i); next > i {
+					i = next // the next line's part is read as this one
+					continue
+				}
+			}
 			return i
 		}
 		i++
 	}
 	return i // unterminated
+}
+
+// skipContinuation returns the position after the quote that continues a string on
+// another line, where the string's last part ended at position i, or i if none does.
+func skipContinuation(sql string, i int) int {
+	newline := false
+	for j := i; j < len(sql); {
+		switch {
+		case sql[j] == '\'' && newline:
+			return j + 1
+		case sql[j] == '\n' || sql[j] == '\r':
+			newline = true
+			j++
+		case sql[j] == ' ' || sql[j] == '\t' || sql[j] == '\f' || sql[j] == '\v':
+			j++
+		case strings.HasPrefix(sql[j:], "--"):
+			newline = true
+			j = skipLineComment(sql, j)
+		default:
+			return i
+		}
+	}
+	return i
 }
 
 // readsBackslash reports whether a backslash can escape a quote of the string that
