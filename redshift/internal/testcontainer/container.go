@@ -139,6 +139,18 @@ var (
 // errors.As finds the same type and the same text.
 type Codec struct{}
 
+// madeUpOID matches the OID of its table that an identity column's default states,
+// which differs in each recording.
+var madeUpOID = regexp.MustCompile(`identity"?\([0-9]+`)
+
+// MadeUp matches an OID that the cluster makes up.
+func (Codec) MadeUp() *regexp.Regexp { return madeUpOID }
+
+// StandIn is the nth OID's stand-in: no OID starts with a 0.
+func (Codec) StandIn(name string, n int) string {
+	return fmt.Sprintf("%s0%d", name[:strings.Index(name, "(")+1], n)
+}
+
 func (Codec) EncodeError(err error) (string, bool) {
 	var pe *pgconn.PgError
 	if !errors.As(err, &pe) {
