@@ -6,12 +6,14 @@
         {
           "name": "alpha",
           "rowCount": "5",
-          "dataSize": "6758"
+          "dataSize": "6758",
+          "createOptions": "{\"aliases\":{},\"mappings\":{\"properties\":{\"big\":{\"type\":\"long\"},\"errors\":{\"type\":\"boolean\"},\"items\":{\"properties\":{\"update\":{\"properties\":{\"error\":{\"properties\":{\"reason\":{\"type\":\"text\",\"fields\":{\"keyword\":{\"type\":\"keyword\",\"ignore_above\":256}}}}}}}}},\"n\":{\"type\":\"long\"},\"name\":{\"type\":\"text\",\"fields\":{\"keyword\":{\"type\":\"keyword\",\"ignore_above\":256}}}}},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.routing.allocation.include._tier_preference\":\"data_content\"}}"
         },
         {
           "name": "beta",
           "rowCount": "5",
-          "dataSize": "5222"
+          "dataSize": "5222",
+          "createOptions": "{\"aliases\":{},\"mappings\":{\"properties\":{\"n\":{\"type\":\"long\"},\"name\":{\"type\":\"text\",\"fields\":{\"keyword\":{\"type\":\"keyword\",\"ignore_above\":256}}}}},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.routing.allocation.include._tier_preference\":\"data_content\"}}"
         }
       ]
     }

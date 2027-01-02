@@ -44,7 +44,8 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 }
 
 // SyncDatabase reads the cluster's indices and data streams, with the
-// document count and data size each reports, and their aliases. A data stream
+// document count and data size each reports, and their aliases. An index carries
+// the body of the request that creates it. A data stream
 // is a table named for the stream, since a request reads it by that name and a
 // masking policy must name it; its backing indices are hidden and stay out.
 // Tables are ordered by name: the cat API's order is the server's, and the
@@ -148,44 +149,61 @@ type indicesResult struct {
 	Index     string `json:"index"`
 }
 
-// indexSettingsResult is the part of one index's settings the sync reads.
-type indexSettingsResult struct {
-	Settings struct {
-		Index struct {
-			Hidden string `json:"hidden"`
-		} `json:"index"`
-	} `json:"settings"`
+// indexResult is what the endpoint states of one index, each part as the request
+// that creates an index takes it.
+type indexResult struct {
+	Aliases  json.RawMessage            `json:"aliases"`
+	Mappings json.RawMessage            `json:"mappings"`
+	Settings map[string]json.RawMessage `json:"settings"`
 }
 
-// hiddenSettingsRoute asks every index's settings for its hidden flag. "all"
-// reaches hidden indices from Elasticsearch 7.7 on, and is a value 6.x knows
-// too, where "hidden" is refused (no valid expand wildcard value [hidden]) and
-// no index is hidden.
+// indicesRoute reads every index, closed ones included. It leaves out a hidden one
+// unless an alias of it is not hidden. No index is hidden before Elasticsearch 7.7.
 //
 // Ref: https://www.elastic.co/guide/en/elasticsearch/reference/7.17/multi-index.html (expand_wildcards)
-const hiddenSettingsRoute = "/*/_settings?filter_path=**.hidden&expand_wildcards=all"
+const indicesRoute = "/*?expand_wildcards=open,closed&flat_settings=true"
 
-// getHiddenIndices returns the index names that are marked as hidden.
-func (d *Driver) getHiddenIndices(ctx context.Context) (map[string]bool, error) {
-	hiddenIndices := map[string]bool{}
-	resp, err := d.client.Do(ctx, http.MethodGet, hiddenSettingsRoute, nil)
+// madeSettings are the settings the endpoint gives an index, and refuses in the
+// request that creates one.
+var madeSettings = []string{
+	"index.creation_date",
+	"index.provided_name",
+	"index.uuid",
+	"index.verified_before_close",
+	"index.version.created",
+	"index.version.upgraded",
+}
+
+// getDefinitions returns the body of the request that creates each index that is
+// not hidden, by the index's name.
+func (d *Driver) getDefinitions(ctx context.Context) (map[string]string, error) {
+	resp, err := d.client.Do(ctx, http.MethodGet, indicesRoute, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get index settings: %w", err)
+		return nil, fmt.Errorf("failed to get index definitions: %w", err)
 	}
 	body, err := readBody(resp)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get index settings: %w", err)
+		return nil, fmt.Errorf("failed to get index definitions: %w", err)
 	}
-	var results map[string]indexSettingsResult
+	var results map[string]indexResult
 	if err := json.Unmarshal(body, &results); err != nil {
-		return nil, fmt.Errorf("failed to parse index settings response: %w", err)
+		return nil, fmt.Errorf("failed to parse index definitions response: %w", err)
 	}
-	for indexName, indexData := range results {
-		if indexData.Settings.Index.Hidden == "true" {
-			hiddenIndices[indexName] = true
+	definitions := make(map[string]string, len(results))
+	for name, index := range results {
+		if string(index.Settings["index.hidden"]) == `"true"` {
+			continue
 		}
+		for _, setting := range madeSettings {
+			delete(index.Settings, setting)
+		}
+		definition, err := json.Marshal(index)
+		if err != nil {
+			return nil, fmt.Errorf("index %s: %w", name, err)
+		}
+		definitions[name] = string(definition)
 	}
-	return hiddenIndices, nil
+	return definitions, nil
 }
 
 // catIndicesRoute lists every index the cat API reports: the indices a
@@ -193,13 +211,12 @@ func (d *Driver) getHiddenIndices(ctx context.Context) (map[string]bool, error) 
 // hidden as those are.
 const catIndicesRoute = "/_cat/indices?format=json&pretty"
 
-// getIndices reads every index's name, document count and data size, hidden
-// ones left out, and every data stream's, summed over its backing indices.
+// getIndices reads every index's name, definition, document count and data size,
+// hidden ones left out, and every data stream's, summed over its backing indices.
 func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, error) {
-	// Get hidden indices to filter them out.
-	hiddenIndices, err := d.getHiddenIndices(ctx)
+	definitions, err := d.getDefinitions(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("failed to get hidden indices: %w", err)
+		return nil, err
 	}
 	dataStreams, err := d.getDataStreams(ctx)
 	if err != nil {
@@ -226,7 +243,8 @@ func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, e
 		if stream.Hidden {
 			continue
 		}
-		table := &metadatapb.TableMetadata{Name: stream.Name}
+		// An index template makes a data stream, and the sync does not read those.
+		table := &metadatapb.TableMetadata{Name: stream.Name, SkipDump: true}
 		tables = append(tables, table)
 		for _, index := range stream.Indices {
 			streamOf[index.IndexName] = table
@@ -234,7 +252,8 @@ func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, e
 	}
 	for _, m := range results {
 		stream := streamOf[m.Index]
-		if stream == nil && hiddenIndices[m.Index] {
+		definition, ok := definitions[m.Index]
+		if stream == nil && !ok {
 			continue
 		}
 		dataSize, err := unitConversion(m.IndexSize)
@@ -251,9 +270,10 @@ func (d *Driver) getIndices(ctx context.Context) ([]*metadatapb.TableMetadata, e
 			continue
 		}
 		tables = append(tables, &metadatapb.TableMetadata{
-			Name:     m.Index,
-			DataSize: dataSize,
-			RowCount: docCount,
+			Name:          m.Index,
+			DataSize:      dataSize,
+			RowCount:      docCount,
+			CreateOptions: definition,
 		})
 	}
 	slices.SortFunc(tables, func(a, b *metadatapb.TableMetadata) int {

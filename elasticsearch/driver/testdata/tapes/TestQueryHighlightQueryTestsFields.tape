@@ -10,9 +10,9 @@
 < raw
 | {"status":201,"contentType":"application/json","body":"{\"_id\":\"1\",\"_index\":\"people\",\"_primary_term\":1,\"_seq_no\":0,\"_shards\":{\"failed\":0,\"successful\":1,\"total\":1},\"_version\":1,\"forced_refresh\":true,\"result\":\"created\"}"}
 > raw
-| {"method":"GET","route":"/*/_settings?filter_path=**.hidden\u0026expand_wildcards=all"}
+| {"method":"GET","route":"/*?expand_wildcards=open,closed\u0026flat_settings=true"}
 < raw
-| {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}}}"}
+| {"status":200,"contentType":"application/json","body":"{\"people\":{\"aliases\":{},\"mappings\":{\"properties\":{\"name\":{\"type\":\"text\"},\"ssn\":{\"type\":\"keyword\"}}},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\"people\",\"index.routing.allocation.include._tier_preference\":\"data_content\",\"index.version.created\":\"8537000\"}}}"}
 > raw
 | {"method":"GET","route":"/_data_stream"}
 < raw

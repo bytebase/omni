@@ -439,6 +439,22 @@ func narrow(route, contentType string, body []byte) ([]byte, bool) {
 		}
 		narrowed, err := json.Marshal(kept)
 		return narrowed, err == nil
+	case strings.HasPrefix(route, "/*?"):
+		// An index's UUID and time of creation are of one run.
+		var indices map[string]struct {
+			Aliases  json.RawMessage            `json:"aliases"`
+			Mappings json.RawMessage            `json:"mappings"`
+			Settings map[string]json.RawMessage `json:"settings"`
+		}
+		if err := json.Unmarshal(body, &indices); err != nil {
+			return nil, false
+		}
+		for _, index := range indices {
+			delete(index.Settings, "index.creation_date")
+			delete(index.Settings, "index.uuid")
+		}
+		narrowed, err := json.Marshal(indices)
+		return narrowed, err == nil
 	case strings.HasPrefix(route, "/_cat/indices"):
 		var entries []indicesResult
 		if err := json.Unmarshal(body, &entries); err != nil {

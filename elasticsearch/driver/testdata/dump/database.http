@@ -1,0 +1,145 @@
+PUT /alpha
+{
+  "aliases": {
+    "both": {
+      "is_write_index": true
+    },
+    "recent": {
+      "filter": {
+        "range": {
+          "n": {
+            "gte": 9007199254740993
+          }
+        }
+      },
+      "index_routing": "1",
+      "search_routing": "1"
+    }
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "_source": {
+      "excludes": [
+        "secret"
+      ]
+    },
+    "properties": {
+      "n": {
+        "type": "long"
+      },
+      "secret": {
+        "type": "keyword",
+        "meta": {
+          "note": "it's \"quoted\" # not a comment"
+        }
+      },
+      "title": {
+        "type": "text",
+        "fields": {
+          "raw": {
+            "type": "keyword",
+            "ignore_above": 256
+          }
+        },
+        "analyzer": "folded"
+      }
+    }
+  },
+  "settings": {
+    "index.analysis.analyzer.folded.filter": [
+      "lowercase",
+      "asciifolding"
+    ],
+    "index.analysis.analyzer.folded.tokenizer": "standard",
+    "index.analysis.analyzer.folded.type": "custom",
+    "index.number_of_replicas": "0",
+    "index.number_of_shards": "1",
+    "index.refresh_interval": "30s",
+    "index.routing.allocation.include._tier_preference": "data_content",
+    "index.sort.field": "n",
+    "index.sort.order": "desc"
+  }
+}
+
+PUT /closed-index
+{
+  "aliases": {},
+  "mappings": {},
+  "settings": {
+    "index.number_of_replicas": "0",
+    "index.number_of_shards": "1",
+    "index.routing.allocation.include._tier_preference": "data_content"
+  }
+}
+
+PUT /copied
+{
+  "aliases": {},
+  "mappings": {},
+  "settings": {
+    "index.blocks.write": "true",
+    "index.number_of_replicas": "1",
+    "index.number_of_shards": "1",
+    "index.routing.allocation.include._tier_preference": "data_content",
+    "index.routing_partition_size": "1"
+  }
+}
+
+# data stream logs-omni-app is left out
+
+PUT /metrics-omni
+{
+  "aliases": {},
+  "mappings": {
+    "_data_stream_timestamp": {
+      "enabled": true
+    },
+    "properties": {
+      "@timestamp": {
+        "type": "date"
+      },
+      "host": {
+        "type": "keyword",
+        "time_series_dimension": true
+      }
+    }
+  },
+  "settings": {
+    "index.mapping.source.mode": "STORED",
+    "index.mode": "time_series",
+    "index.number_of_replicas": "0",
+    "index.number_of_shards": "1",
+    "index.routing.allocation.include._tier_preference": "data_content",
+    "index.routing_path": [
+      "host"
+    ],
+    "index.time_series.end_time": "2028-01-01T00:00:00Z",
+    "index.time_series.start_time": "2026-01-01T00:00:00Z"
+  }
+}
+
+PUT /original
+{
+  "aliases": {},
+  "mappings": {},
+  "settings": {
+    "index.blocks.write": "true",
+    "index.number_of_replicas": "0",
+    "index.number_of_shards": "1",
+    "index.routing.allocation.include._tier_preference": "data_content"
+  }
+}
+
+PUT /%E6%97%A5%E8%AA%8C+1
+{
+  "aliases": {
+    "both": {}
+  },
+  "mappings": {},
+  "settings": {
+    "index.number_of_replicas": "0",
+    "index.number_of_shards": "1",
+    "index.routing.allocation.include._tier_preference": "data_content"
+  }
+}
+
