@@ -9,7 +9,7 @@ import (
 )
 
 // TestDependencyOrder holds the order of views: each comes after the ones it
-// reads, and a column with the name of a view is no such one.
+// reads, and a column or a CTE with the name of a view is no such one.
 func TestDependencyOrder(t *testing.T) {
 	for _, tc := range []struct {
 		name                string
@@ -21,6 +21,9 @@ func TestDependencyOrder(t *testing.T) {
 		{name: "a subquery", a: "SELECT (SELECT MAX(x) FROM z_view) AS m", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a column after a comma", a: "SELECT 1 AS x, z_view FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
 		{name: "a column after FROM", a: "SELECT EXTRACT(YEAR FROM z_view) AS y FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
+		{name: "a CTE", a: "WITH z_view AS (SELECT 1 AS x) SELECT * FROM z_view", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
+		{name: "a CTE of a subquery", a: "SELECT * FROM (WITH z_view AS (SELECT 1 AS x) SELECT * FROM z_view), z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
+		{name: "a CTE that reads the view of its name", a: "WITH z_view AS (SELECT * FROM z_view) SELECT * FROM z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			definitions := map[string]string{"a_view": tc.a, "z_view": tc.z}

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/bytebase/omni/bigquery/ast"
+	"github.com/bytebase/omni/bigquery/analysis"
 	"github.com/bytebase/omni/bigquery/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -134,13 +134,7 @@ func references(dataset, stmt string) []string {
 	if err != nil {
 		return names // the order is then the best the names give
 	}
-	ast.Inspect(file, func(node ast.Node) bool {
-		if table, ok := node.(*ast.TableExpr); ok && table.Path != nil && len(table.Path.Parts) == 1 {
-			names = append(names, table.Path.Parts[0])
-		}
-		return true
-	})
-	return names
+	return append(names, analysis.UnqualifiedTables(file)...)
 }
 
 // tableStatement writes a table without its foreign keys, which can name a table

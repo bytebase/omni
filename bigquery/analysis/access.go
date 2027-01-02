@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -254,6 +255,19 @@ func collectTables(root ast.Node) *statementTables {
 	}
 	c.walk(root)
 	return c.named
+}
+
+// UnqualifiedTables returns the tables, views and table functions the statements
+// under root name without a dataset. The name of a CTE in scope is none of them.
+func UnqualifiedTables(root ast.Node) []string {
+	named := collectTables(root)
+	var names []string
+	for _, t := range slices.Concat(named.tables, named.sources) {
+		if t.Database == "" {
+			names = append(names, t.Table)
+		}
+	}
+	return names
 }
 
 // tableKey is what the walk dedups a table on: its name as written, the alias
