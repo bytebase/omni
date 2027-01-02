@@ -156,6 +156,7 @@ type server struct {
 var (
 	shared = &server{}
 	paged  = &server{}
+	empty  = &server{}
 )
 
 // Endpoint starts the pinned endpoint on first use and returns its URL, with
@@ -170,6 +171,13 @@ func Endpoint(t testing.TB) (string, error) {
 func PagedEndpoint(t testing.TB) (string, error) {
 	t.Helper()
 	return paged.start(t, "the paged endpoint", seedPaged)
+}
+
+// EmptyEndpoint starts the endpoint that holds no table on first use and returns
+// its URL. It reaches the endpoint, so only a recording calls it.
+func EmptyEndpoint(t testing.TB) (string, error) {
+	t.Helper()
+	return empty.start(t, "the empty endpoint", func(*awssdk.Client) error { return nil })
 }
 
 // start runs the pinned image once for s, waits for its endpoint and writes the
@@ -282,7 +290,7 @@ func checkDigest(ctx context.Context, c testcontainers.Container, digest string)
 // Terminate removes the endpoints this run started, if any. The package's
 // TestMain calls it.
 func Terminate() {
-	for _, s := range []*server{shared, paged} {
+	for _, s := range []*server{shared, paged, empty} {
 		s.Lock()
 		container := s.container
 		s.container = nil
