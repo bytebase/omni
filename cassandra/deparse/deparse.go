@@ -46,7 +46,11 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 	return b.String(), nil
 }
 
-var typeWord = regexp.MustCompile(`"(?:[^"]|"")+"|\w+`)
+// typeWord is a word of a type. One that holds others, such as list<, is no type
+// that the keyspace defines.
+var typeWord = regexp.MustCompile(`"(?:[^"]|"")+"|\w+<?`)
+
+var nativeTypes = strings.Fields("ascii bigint blob boolean counter date decimal double duration float inet int smallint text time timestamp timeuuid tinyint uuid varchar varint")
 
 // typeStatements writes each type after the ones its fields have.
 func typeStatements(types []*metadatapb.CompositeTypeMetadata) []string {
@@ -65,7 +69,9 @@ func typeStatements(types []*metadatapb.CompositeTypeMetadata) []string {
 		var fields []string
 		for _, field := range t.GetAttributes() {
 			for _, word := range typeWord.FindAllString(field.GetType(), -1) {
-				visit(unquote(word))
+				if !slices.Contains(nativeTypes, word) {
+					visit(unquote(word))
+				}
 			}
 			fields = append(fields, "  "+QuoteIdentifier(field.GetName())+" "+field.GetType())
 		}

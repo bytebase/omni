@@ -126,10 +126,6 @@
 < raw
 | {"columns":[{"name":"[json]","type":13}],"rowColumns":["[json]"],"rows":[[{"kind":"string","text":"{\"keyspace_name\": \"omni_driver\", \"aggregate_name\": \"Sum\", \"argument_types\": [\"int\"], \"final_func\": null, \"initcond\": null, \"return_type\": \"int\", \"state_func\": \"plus\", \"state_type\": \"int\"}"}],[{"kind":"string","text":"{\"keyspace_name\": \"omni_driver\", \"aggregate_name\": \"average\", \"argument_types\": [\"int\"], \"final_func\": \"finish\", \"initcond\": \"(0, 0)\", \"return_type\": \"double\", \"state_func\": \"add_one\", \"state_type\": \"frozen\u003ctuple\u003cint, bigint\u003e\u003e\"}"}]]}
 > raw
-| {"op":"exec","statement":"CREATE TYPE \"int\" (\n  v int\n)"}
-< raw
-| {}
-> raw
 | {"op":"exec","statement":"CREATE TYPE \"Mixed\" (\n  v int\n)"}
 < raw
 | {}
@@ -139,6 +135,10 @@
 | {}
 > raw
 | {"op":"exec","statement":"CREATE TYPE a_outer (\n  x frozen\u003cz_inner\u003e,\n  y list\u003cfrozen\u003cz_inner\u003e\u003e\n)"}
+< raw
+| {}
+> raw
+| {"op":"exec","statement":"CREATE TYPE \"int\" (\n  v int\n)"}
 < raw
 | {}
 > raw

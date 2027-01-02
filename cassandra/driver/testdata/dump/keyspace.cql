@@ -1,7 +1,3 @@
-CREATE TYPE "int" (
-  v int
-);
-
 CREATE TYPE "Mixed" (
   v int
 );
@@ -14,6 +10,10 @@ CREATE TYPE z_inner (
 CREATE TYPE a_outer (
   x frozen<z_inner>,
   y list<frozen<z_inner>>
+);
+
+CREATE TYPE "int" (
+  v int
 );
 
 CREATE TABLE "Plain" (
