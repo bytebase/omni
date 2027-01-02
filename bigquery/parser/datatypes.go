@@ -396,11 +396,33 @@ func (p *Parser) parseType() (*DataType, error) {
 // STRUCT/RANGE/MAP/FUNCTION template (those inner positions are general types,
 // not column schemas — oracle: STRUCT<v ARRAY<…>(vector_length=>…)> rejects).
 func (p *Parser) parseColumnSchemaType() (*DataType, error) {
-	saved := p.inArrayColumnSchema
-	p.inArrayColumnSchema = true
+	savedArray, saved := p.inArrayColumnSchema, p.inColumnSchema
+	p.inArrayColumnSchema, p.inColumnSchema = true, true
 	dt, err := p.parseType()
-	p.inArrayColumnSchema = saved
+	p.inArrayColumnSchema, p.inColumnSchema = savedArray, saved
 	return dt, err
+}
+
+// parseFieldAttributes reads what an element of a column's type can state after
+// its own type, `[NOT NULL] [OPTIONS(...)]` (googlesql.tm: field_schema). BigQuery
+// refuses both in any other type, as in CAST. The tree does not hold them.
+func (p *Parser) parseFieldAttributes() error {
+	if !p.inColumnSchema {
+		return nil
+	}
+	if p.cur.Type == kwNOT {
+		p.advance()
+		if _, err := p.expect(kwNULL); err != nil {
+			return err
+		}
+	}
+	if p.cur.Type != kwOPTIONS {
+		return nil
+	}
+	p.inColumnSchema = false // a type inside an option is an expression's
+	_, err := p.parseDDLOptionsList()
+	p.inColumnSchema = true
+	return err
 }
 
 // parseInnerType parses a `type` in a position that is NOT an array-column
@@ -413,7 +435,10 @@ func (p *Parser) parseInnerType() (*DataType, error) {
 	p.inArrayColumnSchema = false
 	dt, err := p.parseType()
 	p.inArrayColumnSchema = saved
-	return dt, err
+	if err != nil {
+		return nil, err
+	}
+	return dt, p.parseFieldAttributes()
 }
 
 // parseRawType parses one raw_type alternative (without the trailing
@@ -544,6 +569,9 @@ func (p *Parser) parseArrayType() (*DataType, error) {
 	}
 	elem, err := p.parseType()
 	if err != nil {
+		return nil, err
+	}
+	if err := p.parseFieldAttributes(); err != nil {
 		return nil, err
 	}
 	endLoc, err := p.expectTemplateClose()

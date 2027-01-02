@@ -101,10 +101,7 @@ func (p *Parser) parseCreateSearchVectorIndex(create Token, orReplace bool, scop
 	if p.peekNext().Type == kwALL {
 		// index_all_columns: `( ALL COLUMNS opt_with_column_options? )`. The grammar
 		// REQUIRES COLUMNS after ALL, so validate the `( ALL COLUMNS` prefix rather
-		// than blindly skipping balanced parens (a bare `( ALL )` must reject). The
-		// remaining body (the optional WITH COLUMN OPTIONS(...) and the closing ')')
-		// is captured structurally — the per-column options are not load-bearing for
-		// the query-span consumer.
+		// than blindly skipping balanced parens (a bare `( ALL )` must reject).
 		if err := p.parseIndexAllColumns(stmt); err != nil {
 			return nil, err
 		}
@@ -160,8 +157,8 @@ func (p *Parser) parseCreateSearchVectorIndex(create Token, orReplace bool, scop
 //	opt_with_column_options: WITH COLUMN OPTIONS '(' column_ordering_and_options_expr (, …) ')'
 //
 // cur is at the opening '(' (the next token is ALL). It sets stmt.AllColumns and
-// validates that COLUMNS follows ALL (a bare `( ALL )` rejects). The optional
-// WITH COLUMN OPTIONS(...) parenthesized run is consumed structurally.
+// validates that COLUMNS follows ALL (a bare `( ALL )` rejects). The columns of
+// WITH COLUMN OPTIONS(...) are stmt.Keys.
 func (p *Parser) parseIndexAllColumns(stmt *ast.SearchVectorIndexStmt) error {
 	p.advance() // '('
 	if _, err := p.expect(kwALL); err != nil {
@@ -181,14 +178,12 @@ func (p *Parser) parseIndexAllColumns(stmt *ast.SearchVectorIndexStmt) error {
 		if _, err := p.expect(kwOPTIONS); err != nil {
 			return err
 		}
-		// all_column_column_options is a parenthesized column_ordering_and_options_expr
-		// list; consume it structurally (its per-column options are not load-bearing).
-		if p.cur.Type != int('(') {
-			return p.syntaxErrorAtCur()
-		}
-		if err := p.skipBalancedParens(); err != nil {
+		// all_column_column_options: ( column_ordering_and_options_expr, … ).
+		keys, err := p.parseKeyPartList(false /*index element*/)
+		if err != nil {
 			return err
 		}
+		stmt.Keys = keys
 	}
 
 	if _, err := p.expect(int(')')); err != nil {
