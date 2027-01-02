@@ -23,6 +23,16 @@ func TestStringEscapes(t *testing.T) {
 			t.Errorf("Parse(SELECT %s): %v", tc.literal, err)
 		}
 	}
+	// A backslash escapes no quote of these, so the first semicolon ends the statement.
+	for _, literal := range []string{`U&'\' UESCAPE '!'`, `u&'\' UESCAPE '!'`, `B'\'`, `x'\'`} {
+		if segments := Split("SELECT " + literal + "; SELECT 2"); len(segments) != 2 {
+			t.Errorf("Split after %s = %+v", literal, segments)
+		}
+	}
+	// This is the operator & between a name and a plain string.
+	if segments := Split(`SELECT au&'\'; x'; SELECT 2`); len(segments) != 2 {
+		t.Errorf("Split after au&'...' = %+v", segments)
+	}
 	// The backslash takes the quote, so the string has no end.
 	if _, err := Parse(`SELECT 'abc\'`); err == nil {
 		t.Error("an unterminated string parses")
