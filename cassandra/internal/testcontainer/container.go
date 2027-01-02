@@ -32,6 +32,7 @@ import (
 	"math/big"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -659,11 +660,11 @@ func startContainer() error {
 		return err
 	}
 	container, address, err := startPinContainer(context.Background(), pin,
-		// Cassandra 5 ships with materialized views disabled, and the span
-		// fixtures create some. The compat judge (Judge) keeps the shipped
+		// Cassandra 5 ships with materialized views and functions disabled, and
+		// the span fixtures and the dump's corpus create some. The compat judge (Judge) keeps the shipped
 		// configuration, which is what its verdicts are.
 		testcontainers.WithEntrypoint("bash", "-c",
-			"sed -i 's/^materialized_views_enabled: false/materialized_views_enabled: true/' /etc/cassandra/cassandra.yaml && exec docker-entrypoint.sh cassandra -f"),
+			"sed -i 's/^materialized_views_enabled: false/materialized_views_enabled: true/; s/^user_defined_functions_enabled: false/user_defined_functions_enabled: true/' /etc/cassandra/cassandra.yaml && exec docker-entrypoint.sh cassandra -f"),
 	)
 	if err != nil {
 		return err
@@ -846,8 +847,12 @@ func liveDo(t testing.TB, text, keyspace string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	return string(b), nil
+	return tableID.ReplaceAllString(string(b), "${1}00000000-0000-0000-0000-000000000000"), nil
 }
+
+// tableID is the ID Cassandra gives a table, in a row read as JSON. It differs in
+// each recording.
+var tableID = regexp.MustCompile(`(\\"(?:base_table_)?id\\": \\")[0-9a-f-]{36}`)
 
 // liveQuery is the page read the driver makes of gocql, against the pinned
 // server: one page, its columns, and the state that continues after it. It

@@ -30,10 +30,22 @@
 < raw
 | {"columns":[{"name":"table_name","type":13},{"name":"index_name","type":13},{"name":"kind","type":13},{"name":"system.tojson(options)","type":13}],"rowColumns":["table_name","index_name","kind","system.tojson(options)"],"rows":[[{"kind":"string","text":"readings"},{"kind":"string","text":"readings_beta"},{"kind":"string","text":"CUSTOM"},{"kind":"string","text":"{\"case_sensitive\": \"false\", \"class_name\": \"StorageAttachedIndex\", \"target\": \"beta\"}"}],[{"kind":"string","text":"readings"},{"kind":"string","text":"readings_tags"},{"kind":"string","text":"COMPOSITES"},{"kind":"string","text":"{\"target\": \"entries(tags)\"}"}]]}
 > raw
-| {"op":"query","statement":"\n\t\tSELECT\n\t\t\ttable_name,\n\t\t\tcomment\n\t\tFROM system_schema.tables\n\t\tWHERE keyspace_name = 'omni_driver'\n\t\tORDER BY table_name\n\t"}
+| {"op":"query","statement":"SELECT JSON * FROM system_schema.tables WHERE keyspace_name = 'omni_driver'"}
 < raw
-| {"columns":[{"name":"table_name","type":13},{"name":"comment","type":13}],"rowColumns":["table_name","comment"],"rows":[[{"kind":"string","text":"readings"},{"kind":"string"}]]}
+| {"columns":[{"name":"[json]","type":13}],"rowColumns":["[json]"],"rows":[[{"kind":"string","text":"{\"keyspace_name\": \"omni_driver\", \"table_name\": \"readings\", \"additional_write_policy\": \"99p\", \"allow_auto_snapshot\": null, \"bloom_filter_fp_chance\": 0.01, \"caching\": {\"keys\": \"ALL\", \"rows_per_partition\": \"NONE\"}, \"cdc\": null, \"comment\": \"\", \"compaction\": {\"class\": \"org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy\", \"max_threshold\": \"32\", \"min_threshold\": \"4\"}, \"compression\": {\"chunk_length_in_kb\": \"16\", \"class\": \"org.apache.cassandra.io.compress.LZ4Compressor\"}, \"crc_check_chance\": 1.0, \"dclocal_read_repair_chance\": 0.0, \"default_time_to_live\": 0, \"extensions\": {}, \"flags\": [\"compound\"], \"gc_grace_seconds\": 864000, \"id\": \"00000000-0000-0000-0000-000000000000\", \"incremental_backups\": null, \"max_index_interval\": 2048, \"memtable\": null, \"memtable_flush_period_in_ms\": 0, \"min_index_interval\": 128, \"read_repair\": \"BLOCKING\", \"read_repair_chance\": 0.0, \"speculative_retry\": \"99p\"}"}]]}
 > raw
-| {"op":"query","statement":"\n\t\tSELECT\n\t\t\tview_name,\n\t\t\tbase_table_name\n\t\tFROM system_schema.views\n\t\tWHERE keyspace_name = 'omni_driver'\n\t\tORDER BY view_name\n\t"}
+| {"op":"query","statement":"SELECT JSON * FROM system_schema.views WHERE keyspace_name = 'omni_driver'"}
 < raw
-| {"columns":[{"name":"view_name","type":13},{"name":"base_table_name","type":13}],"rowColumns":["view_name","base_table_name"],"rows":[[{"kind":"string","text":"readings_by_alpha"},{"kind":"string","text":"readings"}]]}
+| {"columns":[{"name":"[json]","type":13}],"rowColumns":["[json]"],"rows":[[{"kind":"string","text":"{\"keyspace_name\": \"omni_driver\", \"view_name\": \"readings_by_alpha\", \"additional_write_policy\": \"99p\", \"allow_auto_snapshot\": null, \"base_table_id\": \"00000000-0000-0000-0000-000000000000\", \"base_table_name\": \"readings\", \"bloom_filter_fp_chance\": 0.01, \"caching\": {\"keys\": \"ALL\", \"rows_per_partition\": \"NONE\"}, \"cdc\": null, \"comment\": \"\", \"compaction\": {\"class\": \"org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy\", \"max_threshold\": \"32\", \"min_threshold\": \"4\"}, \"compression\": {\"chunk_length_in_kb\": \"16\", \"class\": \"org.apache.cassandra.io.compress.LZ4Compressor\"}, \"crc_check_chance\": 1.0, \"dclocal_read_repair_chance\": 0.0, \"default_time_to_live\": 0, \"extensions\": {}, \"gc_grace_seconds\": 864000, \"id\": \"00000000-0000-0000-0000-000000000000\", \"include_all_columns\": false, \"incremental_backups\": null, \"max_index_interval\": 2048, \"memtable\": null, \"memtable_flush_period_in_ms\": 0, \"min_index_interval\": 128, \"read_repair\": \"BLOCKING\", \"read_repair_chance\": 0.0, \"speculative_retry\": \"99p\", \"where_clause\": \"alpha IS NOT NULL AND sensor IS NOT NULL AND day IS NOT NULL AND seq IS NOT NULL\"}"}]]}
+> raw
+| {"op":"query","statement":"SELECT JSON * FROM system_schema.types WHERE keyspace_name = 'omni_driver'"}
+< raw
+| {"columns":[{"name":"[json]","type":13}]}
+> raw
+| {"op":"query","statement":"SELECT JSON * FROM system_schema.functions WHERE keyspace_name = 'omni_driver'"}
+< raw
+| {"columns":[{"name":"[json]","type":13}]}
+> raw
+| {"op":"query","statement":"SELECT JSON * FROM system_schema.aggregates WHERE keyspace_name = 'omni_driver'"}
+< raw
+| {"columns":[{"name":"[json]","type":13}]}

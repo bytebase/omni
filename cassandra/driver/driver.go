@@ -3,12 +3,11 @@
 // keyspaces and one keyspace's tables, indexes and columns into
 // omni/metadata, and runs interactive queries and change scripts.
 //
-// It implements Driver and Executor. Dump writes
-// nothing: a synced keyspace carries its tables, columns, primary key and
-// secondary indexes, but not the keyspace's replication strategy, so a dump of
-// the metadata could not create the keyspace it describes, and Bytebase's Dump
-// wrote nothing either. No row count or data size is read either, because
-// Bytebase asked Cassandra for neither, so a synced table carries no estimate.
+// It implements Driver and Executor. Dump writes the types, tables, indexes,
+// materialized views, functions and aggregates of a synced keyspace, and not the
+// keyspace, whose replication is the cluster's. It leaves out triggers, column
+// masks and COMPACT STORAGE. No row count or data size is read, because Bytebase
+// asked Cassandra for neither, so a synced table carries no estimate.
 //
 // Config.Host is one Cassandra contact point or a comma-separated list of
 // them, each optionally carrying its own port; Config.Port applies to a single

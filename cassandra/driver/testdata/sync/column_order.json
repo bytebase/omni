@@ -1,135 +1,187 @@
 {
-  "name":  "omni_driver",
-  "schemas":  [
+  "name": "omni_driver",
+  "schemas": [
     {
-      "tables":  [
+      "tables": [
         {
-          "name":  "readings",
-          "columns":  [
+          "name": "readings",
+          "columns": [
             {
-              "name":  "sensor",
-              "nullable":  true,
-              "type":  "text"
+              "name": "sensor",
+              "nullable": true,
+              "type": "text"
             },
             {
-              "name":  "day",
-              "nullable":  true,
-              "type":  "date"
+              "name": "day",
+              "nullable": true,
+              "type": "date"
             },
             {
-              "name":  "seq",
-              "nullable":  true,
-              "type":  "int"
+              "name": "seq",
+              "nullable": true,
+              "type": "int"
             },
             {
-              "name":  "zone",
-              "nullable":  true,
-              "type":  "text"
+              "name": "zone",
+              "nullable": true,
+              "type": "text",
+              "clauses": [
+                "STATIC"
+              ]
             },
             {
-              "name":  "alpha",
-              "nullable":  true,
-              "type":  "text"
+              "name": "alpha",
+              "nullable": true,
+              "type": "text"
             },
             {
-              "name":  "beta",
-              "nullable":  true,
-              "type":  "text"
+              "name": "beta",
+              "nullable": true,
+              "type": "text"
             },
             {
-              "name":  "tags",
-              "nullable":  true,
-              "type":  "map<text, text>"
+              "name": "tags",
+              "nullable": true,
+              "type": "map<text, text>"
             }
           ],
-          "indexes":  [
+          "indexes": [
             {
-              "name":  "PRIMARY KEY",
-              "expressions":  [
+              "name": "PRIMARY KEY",
+              "expressions": [
                 "(sensor,day)",
                 "seq"
               ],
-              "descending":  [
+              "descending": [
                 false,
                 false
               ],
-              "primary":  true,
-              "visible":  true
+              "primary": true,
+              "visible": true
             },
             {
-              "name":  "readings_beta",
-              "expressions":  [
+              "name": "readings_beta",
+              "expressions": [
                 "beta"
               ],
-              "type":  "CUSTOM",
-              "visible":  true,
-              "options":  [
+              "type": "CUSTOM",
+              "visible": true,
+              "options": [
                 "case_sensitive=false",
                 "class_name=StorageAttachedIndex"
               ]
             },
             {
-              "name":  "readings_tags",
-              "expressions":  [
+              "name": "readings_tags",
+              "expressions": [
                 "entries(tags)"
               ],
-              "type":  "COMPOSITES",
-              "visible":  true
+              "type": "COMPOSITES",
+              "visible": true
             }
+          ],
+          "clauses": [
+            "additional_write_policy = '99p'",
+            "bloom_filter_fp_chance = 0.01",
+            "caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'}",
+            "compaction = {'class': 'org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy', 'max_threshold': '32', 'min_threshold': '4'}",
+            "compression = {'chunk_length_in_kb': '16', 'class': 'org.apache.cassandra.io.compress.LZ4Compressor'}",
+            "crc_check_chance = 1.0",
+            "default_time_to_live = 0",
+            "gc_grace_seconds = 864000",
+            "max_index_interval = 2048",
+            "memtable_flush_period_in_ms = 0",
+            "min_index_interval = 128",
+            "read_repair = 'BLOCKING'",
+            "speculative_retry = '99p'"
           ]
         }
       ],
-      "materializedViews":  [
+      "materializedViews": [
         {
-          "name":  "readings_by_alpha",
-          "dependencyColumns":  [
+          "name": "readings_by_alpha",
+          "definition": "SELECT alpha, sensor, day, seq, beta FROM readings WHERE alpha IS NOT NULL AND sensor IS NOT NULL AND day IS NOT NULL AND seq IS NOT NULL",
+          "dependencyColumns": [
             {
-              "table":  "readings",
-              "column":  "alpha"
+              "table": "readings",
+              "column": "alpha"
             },
             {
-              "table":  "readings",
-              "column":  "sensor"
+              "table": "readings",
+              "column": "sensor"
             },
             {
-              "table":  "readings",
-              "column":  "day"
+              "table": "readings",
+              "column": "day"
             },
             {
-              "table":  "readings",
-              "column":  "seq"
+              "table": "readings",
+              "column": "seq"
             },
             {
-              "table":  "readings",
-              "column":  "beta"
+              "table": "readings",
+              "column": "beta"
             }
           ],
-          "columns":  [
+          "indexes": [
             {
-              "name":  "alpha",
-              "nullable":  true,
-              "type":  "text"
-            },
-            {
-              "name":  "sensor",
-              "nullable":  true,
-              "type":  "text"
-            },
-            {
-              "name":  "day",
-              "nullable":  true,
-              "type":  "date"
-            },
-            {
-              "name":  "seq",
-              "nullable":  true,
-              "type":  "int"
-            },
-            {
-              "name":  "beta",
-              "nullable":  true,
-              "type":  "text"
+              "name": "PRIMARY KEY",
+              "expressions": [
+                "alpha",
+                "sensor",
+                "day",
+                "seq"
+              ],
+              "descending": [
+                false,
+                false,
+                false,
+                false
+              ],
+              "primary": true,
+              "visible": true
             }
+          ],
+          "columns": [
+            {
+              "name": "alpha",
+              "nullable": true,
+              "type": "text"
+            },
+            {
+              "name": "sensor",
+              "nullable": true,
+              "type": "text"
+            },
+            {
+              "name": "day",
+              "nullable": true,
+              "type": "date"
+            },
+            {
+              "name": "seq",
+              "nullable": true,
+              "type": "int"
+            },
+            {
+              "name": "beta",
+              "nullable": true,
+              "type": "text"
+            }
+          ],
+          "clauses": [
+            "additional_write_policy = '99p'",
+            "bloom_filter_fp_chance = 0.01",
+            "caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'}",
+            "compaction = {'class': 'org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy', 'max_threshold': '32', 'min_threshold': '4'}",
+            "compression = {'chunk_length_in_kb': '16', 'class': 'org.apache.cassandra.io.compress.LZ4Compressor'}",
+            "crc_check_chance = 1.0",
+            "gc_grace_seconds = 864000",
+            "max_index_interval = 2048",
+            "memtable_flush_period_in_ms = 0",
+            "min_index_interval = 128",
+            "read_repair = 'BLOCKING'",
+            "speculative_retry = '99p'"
           ]
         }
       ]
