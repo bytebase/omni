@@ -1,254 +1,765 @@
 {
-  "name": "dev",
-  "schemas": [
+  "name":  "dev",
+  "schemas":  [
     {
-      "name": "app",
-      "tables": [
+      "name":  "app",
+      "tables":  [
         {
-          "name": "facts",
-          "columns": [
+          "name":  "a_keys",
+          "columns":  [
             {
-              "name": "id",
-              "position": 1,
-              "type": "bigint"
+              "name":  "a",
+              "position":  1,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
             },
             {
-              "name": "lookup_id",
-              "position": 2,
-              "nullable": true,
-              "type": "integer"
+              "name":  "b",
+              "position":  2,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
             },
             {
-              "name": "amount",
-              "position": 3,
-              "nullable": true,
-              "type": "numeric(12,2)"
-            },
-            {
-              "name": "flag",
-              "position": 4,
-              "nullable": true,
-              "type": "boolean"
-            },
-            {
-              "name": "seen",
-              "position": 5,
-              "nullable": true,
-              "type": "timestamp without time zone"
-            },
-            {
-              "name": "notes",
-              "position": 6,
-              "nullable": true,
-              "type": "character varying(80)"
+              "name":  "c",
+              "position":  3,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "facts_pkey",
-              "expressions": [
+              "name":  "a_keys_b_key",
+              "expressions":  [
+                "b"
+              ],
+              "type":  "btree",
+              "unique":  true,
+              "visible":  true
+            },
+            {
+              "name":  "a_keys_pkey",
+              "expressions":  [
+                "a"
+              ],
+              "type":  "btree",
+              "unique":  true,
+              "primary":  true,
+              "visible":  true
+            },
+            {
+              "name":  "b_and_c",
+              "expressions":  [
+                "b",
+                "c"
+              ],
+              "type":  "btree",
+              "unique":  true,
+              "visible":  true
+            }
+          ],
+          "foreignKeys":  [
+            {
+              "name":  "a_keys_c_fkey",
+              "columns":  [
+                "c"
+              ],
+              "referencedSchema":  "app",
+              "referencedTable":  "facts",
+              "referencedColumns":  [
                 "id"
               ],
-              "type": "btree",
-              "unique": true,
-              "primary": true,
-              "visible": true
+              "onDelete":  "NO ACTION",
+              "onUpdate":  "NO ACTION",
+              "matchType":  "u"
+            },
+            {
+              "name":  "a_keys_c_fkey1",
+              "columns":  [
+                "c"
+              ],
+              "referencedSchema":  "app",
+              "referencedTable":  "a_keys",
+              "referencedColumns":  [
+                "a"
+              ],
+              "onDelete":  "NO ACTION",
+              "onUpdate":  "NO ACTION",
+              "matchType":  "u"
+            }
+          ]
+        },
+        {
+          "name":  "by_key",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "Mixed Col",
+              "position":  2,
+              "nullable":  true,
+              "type":  "character varying(10)",
+              "collation":  "case_insensitive",
+              "clauses":  [
+                "ENCODE zstd"
+              ]
+            },
+            {
+              "name":  "sensitive",
+              "position":  3,
+              "nullable":  true,
+              "type":  "character(3)",
+              "collation":  "case_sensitive",
+              "clauses":  [
+                "ENCODE lzo"
+              ]
+            },
+            {
+              "name":  "d",
+              "position":  4,
+              "nullable":  true,
+              "type":  "date",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "ts",
+              "position":  5,
+              "nullable":  true,
+              "type":  "timestamp with time zone",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "tz",
+              "position":  6,
+              "nullable":  true,
+              "type":  "time with time zone",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "t",
+              "position":  7,
+              "nullable":  true,
+              "type":  "time without time zone",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "s",
+              "position":  8,
+              "nullable":  true,
+              "type":  "super",
+              "clauses":  [
+                "ENCODE zstd"
+              ]
+            },
+            {
+              "name":  "g",
+              "position":  9,
+              "nullable":  true,
+              "type":  "geometry",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "gg",
+              "position":  10,
+              "nullable":  true,
+              "type":  "geography",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "h",
+              "position":  11,
+              "nullable":  true,
+              "type":  "hllsketch",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "v",
+              "position":  12,
+              "nullable":  true,
+              "type":  "binary varying(16)",
+              "clauses":  [
+                "ENCODE lzo"
+              ]
+            },
+            {
+              "name":  "iy",
+              "position":  13,
+              "nullable":  true,
+              "type":  "interval year to month",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "ids",
+              "position":  14,
+              "nullable":  true,
+              "type":  "interval day to second",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "r",
+              "position":  15,
+              "nullable":  true,
+              "type":  "real",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "dp",
+              "position":  16,
+              "nullable":  true,
+              "type":  "double precision",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "si",
+              "position":  17,
+              "nullable":  true,
+              "type":  "smallint",
+              "clauses":  [
+                "ENCODE az64"
+              ]
             }
           ],
-          "foreignKeys": [
+          "clauses":  [
+            "DISTSTYLE KEY",
+            "DISTKEY (\"id\")",
+            "SORTKEY (\"d\", \"Mixed Col\")"
+          ]
+        },
+        {
+          "name":  "evenly",
+          "columns":  [
             {
-              "name": "facts_lookup_id_fkey",
-              "columns": [
+              "name":  "b",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "a",
+              "position":  2,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "c",
+              "position":  3,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            }
+          ],
+          "clauses":  [
+            "DISTSTYLE EVEN",
+            "INTERLEAVED SORTKEY (\"a\", \"b\")"
+          ]
+        },
+        {
+          "name":  "everywhere",
+          "columns":  [
+            {
+              "name":  "a",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer",
+              "isIdentity":  true,
+              "identityGeneration":  "ALWAYS",
+              "identitySeed":  "5",
+              "identityIncrement":  "3",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "b",
+              "position":  2,
+              "nullable":  true,
+              "type":  "integer",
+              "isIdentity":  true,
+              "identityGeneration":  "BY_DEFAULT",
+              "identitySeed":  "1",
+              "identityIncrement":  "2",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "c",
+              "position":  3,
+              "default":  "'it''s \\\\ x'::character varying",
+              "nullable":  true,
+              "type":  "character varying(30)",
+              "clauses":  [
+                "ENCODE lzo"
+              ]
+            },
+            {
+              "name":  "d",
+              "position":  4,
+              "default":  "getdate()",
+              "nullable":  true,
+              "type":  "timestamp without time zone",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "e",
+              "position":  5,
+              "default":  "CURRENT_DATE",
+              "nullable":  true,
+              "type":  "date",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "f",
+              "position":  6,
+              "default":  "(3 + 4)",
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            }
+          ],
+          "clauses":  [
+            "DISTSTYLE ALL"
+          ]
+        },
+        {
+          "name":  "facts",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "type":  "bigint",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "lookup_id",
+              "position":  2,
+              "nullable":  true,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "amount",
+              "position":  3,
+              "nullable":  true,
+              "type":  "numeric(12,2)",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "flag",
+              "position":  4,
+              "nullable":  true,
+              "type":  "boolean",
+              "clauses":  [
+                "ENCODE raw"
+              ]
+            },
+            {
+              "name":  "seen",
+              "position":  5,
+              "nullable":  true,
+              "type":  "timestamp without time zone",
+              "clauses":  [
+                "ENCODE az64"
+              ]
+            },
+            {
+              "name":  "notes",
+              "position":  6,
+              "nullable":  true,
+              "type":  "character varying(80)",
+              "clauses":  [
+                "ENCODE lzo"
+              ]
+            }
+          ],
+          "indexes":  [
+            {
+              "name":  "facts_pkey",
+              "expressions":  [
+                "id"
+              ],
+              "type":  "btree",
+              "unique":  true,
+              "primary":  true,
+              "visible":  true
+            }
+          ],
+          "foreignKeys":  [
+            {
+              "name":  "facts_lookup_id_fkey",
+              "columns":  [
                 "lookup_id"
               ],
-              "referencedSchema": "public",
-              "referencedTable": "lookup",
-              "referencedColumns": [
+              "referencedSchema":  "public",
+              "referencedTable":  "lookup",
+              "referencedColumns":  [
                 "id"
               ],
-              "onDelete": "NO ACTION",
-              "onUpdate": "NO ACTION",
-              "matchType": "u"
+              "onDelete":  "NO ACTION",
+              "onUpdate":  "NO ACTION",
+              "matchType":  "u"
             }
           ]
         }
       ],
-      "views": [
+      "views":  [
         {
-          "name": "long_view",
-          "definition": "SELECT f.id, f.amount, f.notes, f.flag, f.seen, f.lookup_id, (f.id + 1) AS next_id, (f.amount * (2)::numeric) AS doubled FROM app.facts f WHERE ((f.seen > '2025-01-01 00:00:00'::timestamp without time zone) AND (f.flag = true));",
-          "columns": [
+          "name":  "a_reads_mv",
+          "definition":  "SELECT mv.a FROM app.mv",
+          "columns":  [
             {
-              "name": "id",
-              "position": 1,
-              "nullable": true,
-              "type": "bigint"
-            },
-            {
-              "name": "amount",
-              "position": 2,
-              "nullable": true,
-              "type": "numeric(12,2)"
-            },
-            {
-              "name": "notes",
-              "position": 3,
-              "nullable": true,
-              "type": "character varying(80)"
-            },
-            {
-              "name": "flag",
-              "position": 4,
-              "nullable": true,
-              "type": "boolean"
-            },
-            {
-              "name": "seen",
-              "position": 5,
-              "nullable": true,
-              "type": "timestamp without time zone"
-            },
-            {
-              "name": "lookup_id",
-              "position": 6,
-              "nullable": true,
-              "type": "integer"
-            },
-            {
-              "name": "next_id",
-              "position": 7,
-              "nullable": true,
-              "type": "bigint"
-            },
-            {
-              "name": "doubled",
-              "position": 8,
-              "nullable": true,
-              "type": "numeric(14,2)"
+              "name":  "a",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer"
             }
           ]
         },
         {
-          "name": "recent",
-          "definition": "SELECT facts.id, facts.amount FROM app.facts WHERE (facts.seen > '2026-01-01 00:00:00'::timestamp without time zone);",
-          "columns": [
+          "name":  "a_reads_z",
+          "definition":  "SELECT z_named.x FROM app.z_named",
+          "comment":  "a view's comment",
+          "columns":  [
             {
-              "name": "id",
-              "position": 1,
-              "nullable": true,
-              "type": "bigint"
-            },
-            {
-              "name": "amount",
-              "position": 2,
-              "nullable": true,
-              "type": "numeric(12,2)"
+              "name":  "x",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer"
             }
           ]
         },
         {
-          "name": "very_long_view",
-          "definition": "SELECT f.id AS identifier_column_one, f.amount AS amount_column_two, f.notes AS notes_column_three, f.flag AS flag_column_four, f.seen AS seen_column_five, f.lookup_id AS lookup_column_six, (f.id + 1) AS next_identifier_seven, (f.amount * (2)::numeric) AS doubled_amount_eight, (f.id * 3) AS tripled_identifier_nine, ((f.notes)::text || 'x'::text) AS notes_with_suffix_ten FROM app.facts f WHERE ((((f.seen > '2025-01-01 00:00:00'::timestamp without time zone) AND (f.flag = true)) AND (f.amount > (0)::numeric(12,2))) AND (f.notes IS NOT NULL));",
-          "columns": [
+          "name":  "late",
+          "definition":  "SELECT * FROM app.evenly",
+          "clauses":  [
+            "WITH NO SCHEMA BINDING"
+          ]
+        },
+        {
+          "name":  "late_named",
+          "definition":  "SELECT a, b FROM app.evenly",
+          "columns":  [
             {
-              "name": "identifier_column_one",
-              "position": 1,
-              "nullable": true,
-              "type": "bigint"
+              "name":  "x",
+              "position":  1,
+              "nullable":  true
             },
             {
-              "name": "amount_column_two",
-              "position": 2,
-              "nullable": true,
-              "type": "numeric(12,2)"
-            },
-            {
-              "name": "notes_column_three",
-              "position": 3,
-              "nullable": true,
-              "type": "character varying(80)"
-            },
-            {
-              "name": "flag_column_four",
-              "position": 4,
-              "nullable": true,
-              "type": "boolean"
-            },
-            {
-              "name": "seen_column_five",
-              "position": 5,
-              "nullable": true,
-              "type": "timestamp without time zone"
-            },
-            {
-              "name": "lookup_column_six",
-              "position": 6,
-              "nullable": true,
-              "type": "integer"
-            },
-            {
-              "name": "next_identifier_seven",
-              "position": 7,
-              "nullable": true,
-              "type": "bigint"
-            },
-            {
-              "name": "doubled_amount_eight",
-              "position": 8,
-              "nullable": true,
-              "type": "numeric(14,2)"
-            },
-            {
-              "name": "tripled_identifier_nine",
-              "position": 9,
-              "nullable": true,
-              "type": "bigint"
-            },
-            {
-              "name": "notes_with_suffix_ten",
-              "position": 10,
-              "nullable": true,
-              "type": "text"
+              "name":  "y z",
+              "position":  2,
+              "nullable":  true
             }
+          ],
+          "listsColumns":  true,
+          "clauses":  [
+            "WITH NO SCHEMA BINDING"
+          ]
+        },
+        {
+          "name":  "long_view",
+          "definition":  "SELECT f.id, f.amount, f.notes, f.flag, f.seen, f.lookup_id, (f.id + 1) AS next_id, (f.amount * (2)::numeric) AS doubled FROM app.facts f WHERE ((f.seen > '2025-01-01 00:00:00'::timestamp without time zone) AND (f.flag = true))",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "bigint"
+            },
+            {
+              "name":  "amount",
+              "position":  2,
+              "nullable":  true,
+              "type":  "numeric(12,2)"
+            },
+            {
+              "name":  "notes",
+              "position":  3,
+              "nullable":  true,
+              "type":  "character varying(80)"
+            },
+            {
+              "name":  "flag",
+              "position":  4,
+              "nullable":  true,
+              "type":  "boolean"
+            },
+            {
+              "name":  "seen",
+              "position":  5,
+              "nullable":  true,
+              "type":  "timestamp without time zone"
+            },
+            {
+              "name":  "lookup_id",
+              "position":  6,
+              "nullable":  true,
+              "type":  "integer"
+            },
+            {
+              "name":  "next_id",
+              "position":  7,
+              "nullable":  true,
+              "type":  "bigint"
+            },
+            {
+              "name":  "doubled",
+              "position":  8,
+              "nullable":  true,
+              "type":  "numeric(14,2)"
+            }
+          ]
+        },
+        {
+          "name":  "recent",
+          "definition":  "SELECT facts.id, facts.amount FROM app.facts WHERE (facts.seen > '2026-01-01 00:00:00'::timestamp without time zone)",
+          "columns":  [
+            {
+              "name":  "id",
+              "position":  1,
+              "nullable":  true,
+              "type":  "bigint"
+            },
+            {
+              "name":  "amount",
+              "position":  2,
+              "nullable":  true,
+              "type":  "numeric(12,2)"
+            }
+          ]
+        },
+        {
+          "name":  "very_long_view",
+          "definition":  "SELECT f.id AS identifier_column_one, f.amount AS amount_column_two, f.notes AS notes_column_three, f.flag AS flag_column_four, f.seen AS seen_column_five, f.lookup_id AS lookup_column_six, (f.id + 1) AS next_identifier_seven, (f.amount * (2)::numeric) AS doubled_amount_eight, (f.id * 3) AS tripled_identifier_nine, ((f.notes)::text || 'x'::text) AS notes_with_suffix_ten FROM app.facts f WHERE ((((f.seen > '2025-01-01 00:00:00'::timestamp without time zone) AND (f.flag = true)) AND (f.amount > (0)::numeric(12,2))) AND (f.notes IS NOT NULL))",
+          "columns":  [
+            {
+              "name":  "identifier_column_one",
+              "position":  1,
+              "nullable":  true,
+              "type":  "bigint"
+            },
+            {
+              "name":  "amount_column_two",
+              "position":  2,
+              "nullable":  true,
+              "type":  "numeric(12,2)"
+            },
+            {
+              "name":  "notes_column_three",
+              "position":  3,
+              "nullable":  true,
+              "type":  "character varying(80)"
+            },
+            {
+              "name":  "flag_column_four",
+              "position":  4,
+              "nullable":  true,
+              "type":  "boolean"
+            },
+            {
+              "name":  "seen_column_five",
+              "position":  5,
+              "nullable":  true,
+              "type":  "timestamp without time zone"
+            },
+            {
+              "name":  "lookup_column_six",
+              "position":  6,
+              "nullable":  true,
+              "type":  "integer"
+            },
+            {
+              "name":  "next_identifier_seven",
+              "position":  7,
+              "nullable":  true,
+              "type":  "bigint"
+            },
+            {
+              "name":  "doubled_amount_eight",
+              "position":  8,
+              "nullable":  true,
+              "type":  "numeric(14,2)"
+            },
+            {
+              "name":  "tripled_identifier_nine",
+              "position":  9,
+              "nullable":  true,
+              "type":  "bigint"
+            },
+            {
+              "name":  "notes_with_suffix_ten",
+              "position":  10,
+              "nullable":  true,
+              "type":  "text"
+            }
+          ]
+        },
+        {
+          "name":  "z_named",
+          "definition":  "SELECT evenly.a AS x, evenly.b AS y FROM app.evenly",
+          "columns":  [
+            {
+              "name":  "x",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer"
+            },
+            {
+              "name":  "y",
+              "position":  2,
+              "nullable":  true,
+              "type":  "integer"
+            }
+          ]
+        }
+      ],
+      "functions":  [
+        {
+          "name":  "a_twice",
+          "definition":  "CREATE OR REPLACE FUNCTION \"app\".\"a_twice\"(double precision)\n RETURNS double precision\n STABLE\nAS $_$ select app.z_add($1, 1.5) + length('$$') $_$ LANGUAGE sql",
+          "signature":  "\"a_twice\"(double precision)"
+        },
+        {
+          "name":  "z_add",
+          "definition":  "CREATE OR REPLACE FUNCTION \"app\".\"z_add\"(double precision, numeric)\n RETURNS double precision\n STABLE\nAS $$ select $1 + $2 $$ LANGUAGE sql",
+          "signature":  "\"z_add\"(double precision, numeric)"
+        }
+      ],
+      "procedures":  [
+        {
+          "name":  "p",
+          "definition":  "CREATE OR REPLACE PROCEDURE app.p(a integer)\n NONATOMIC\n LANGUAGE plpgsql\nAS $$ BEGIN INSERT INTO app.evenly VALUES (a, a, a); END; $$",
+          "signature":  "\"p\"(integer)"
+        },
+        {
+          "name":  "p",
+          "definition":  "CREATE OR REPLACE PROCEDURE app.p(a integer, INOUT b character varying(10), OUT c numeric(10,2))\n LANGUAGE plpgsql\n SECURITY DEFINER\n SET search_path TO app, public\nAS $_$\nBEGIN\n  b := 'x$$'; c := a; -- it's\nEND;\n$_$",
+          "signature":  "\"p\"(integer, character varying)"
+        }
+      ],
+      "materializedViews":  [
+        {
+          "name":  "mv",
+          "definition":  "SELECT a, count(*) AS n FROM app.evenly GROUP BY a",
+          "columns":  [
+            {
+              "name":  "a",
+              "position":  1,
+              "nullable":  true,
+              "type":  "integer"
+            },
+            {
+              "name":  "n",
+              "position":  2,
+              "nullable":  true,
+              "type":  "bigint"
+            }
+          ],
+          "clauses":  [
+            "BACKUP NO",
+            "DISTSTYLE KEY",
+            "DISTKEY (a)",
+            "COMPOUND SORTKEY (a, n)",
+            "AUTO REFRESH YES"
           ]
         }
       ]
     },
     {
-      "name": "public",
-      "tables": [
+      "name":  "public",
+      "tables":  [
         {
-          "name": "lookup",
-          "columns": [
+          "name":  "lookup",
+          "columns":  [
             {
-              "name": "id",
-              "position": 1,
-              "type": "integer"
+              "name":  "id",
+              "position":  1,
+              "type":  "integer",
+              "clauses":  [
+                "ENCODE az64"
+              ]
             },
             {
-              "name": "label",
-              "position": 2,
-              "default": "'x'::character varying",
-              "type": "character varying(20)",
-              "comment": "a column comment"
+              "name":  "label",
+              "position":  2,
+              "default":  "'x'::character varying",
+              "type":  "character varying(20)",
+              "comment":  "a column comment",
+              "clauses":  [
+                "ENCODE lzo"
+              ]
             }
           ],
-          "indexes": [
+          "indexes":  [
             {
-              "name": "lookup_pkey",
-              "expressions": [
+              "name":  "lookup_pkey",
+              "expressions":  [
                 "id"
               ],
-              "type": "btree",
-              "unique": true,
-              "primary": true,
-              "visible": true
+              "type":  "btree",
+              "unique":  true,
+              "primary":  true,
+              "visible":  true
             }
           ],
-          "comment": "a synced comment"
+          "comment":  "a synced comment"
         }
       ]
     }
   ],
-  "characterSet": "UNICODE"
+  "characterSet":  "UNICODE"
 }

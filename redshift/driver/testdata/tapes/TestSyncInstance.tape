@@ -1,4 +1,4 @@
--- pin: driver aws:redshift:1.0.635772 sha256:d52b22abd5f58830a760f22ee7720abe0274e99ad3797535a919aa4e75e1d9bc 2026-12-17
+-- pin: driver aws:redshift:1.0.613398 sha256:f1824e4557437d8831eceb491cab0c5e11b6fcc467f56ebeec57a7e499bd035c 2027-01-02
 
 == TestSyncInstance driver#1
 > query
@@ -7,7 +7,7 @@
 < column "version" "VARCHAR" "string"
 < row
 : string
-| PostgreSQL 8.0.2 on i686-pc-linux-gnu, compiled by GCC gcc (GCC) 3.4.2 20041017 (Red Hat 3.4.2-6.fc3), Redshift 1.0.635772
+| PostgreSQL 8.0.2 on i686-pc-linux-gnu, compiled by GCC gcc (GCC) 3.4.2 20041017 (Red Hat 3.4.2-6.fc3), Redshift 1.0.613398
 > query
 |
 | 	SELECT
@@ -33,7 +33,7 @@
 < column "rolvaliduntil" "702" "string"
 < row
 : string
-| omni
+| omni_master
 : bool true
 : bool true
 : bool false
