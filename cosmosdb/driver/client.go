@@ -2,13 +2,16 @@ package driver
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
 
 	"github.com/Azure/azure-sdk-for-go/sdk/azcore"
+	"github.com/Azure/azure-sdk-for-go/sdk/azcore/runtime"
 	"github.com/Azure/azure-sdk-for-go/sdk/data/azcosmos"
 	"github.com/bytebase/omni/cosmosdb/driver/queryengine/gonative"
 )
@@ -27,8 +30,8 @@ type Client interface {
 	Close() error
 	// ListDatabases returns the account's database names.
 	ListDatabases(ctx context.Context) ([]string, error)
-	// ListContainers returns database's container names.
-	ListContainers(ctx context.Context, database string) ([]string, error)
+	// ListContainers returns database's containers, ordered by name.
+	ListContainers(ctx context.Context, database string) ([]Container, error)
 	// Page reads one container query, page by page.
 	Page(ctx context.Context, req PageRequest) (PageAnswer, error)
 	// StreamPages reads one container query, delivering each page's items to
@@ -39,6 +42,13 @@ type Client interface {
 	// Plan returns the plan the gateway states for req.Statement, as the JSON
 	// the client's query engine runs a cross-partition query from.
 	Plan(ctx context.Context, req PageRequest) ([]byte, error)
+}
+
+// Container is what a sync reads of one container: its name, and the body of the
+// request that creates it, as JSON.
+type Container struct {
+	Name          string
+	CreateRequest string
 }
 
 // gatewayPageSize is the page the gateway serves a query that names no size,
@@ -115,8 +125,8 @@ func (c *liveClient) ListDatabases(ctx context.Context) ([]string, error) {
 	return names, nil
 }
 
-// ListContainers returns database's container names.
-func (c *liveClient) ListContainers(ctx context.Context, databaseName string) ([]string, error) {
+// ListContainers returns database's containers, ordered by name.
+func (c *liveClient) ListContainers(ctx context.Context, databaseName string) ([]Container, error) {
 	if c.emulator != nil {
 		return c.emulator.listContainers(databaseName)
 	}
@@ -124,19 +134,56 @@ func (c *liveClient) ListContainers(ctx context.Context, databaseName string) ([
 	if err != nil {
 		return nil, fmt.Errorf("failed to get database %q: %w", databaseName, err)
 	}
-	var names []string
+	var containers []Container
 	queryPager := database.NewQueryContainersPager("select * from colls c", nil)
 	for queryPager.More() {
 		queryResponse, err := queryPager.NextPage(ctx)
 		if err != nil {
 			return nil, fmt.Errorf("failed to get next page in container list: %w", err)
 		}
-		for _, container := range queryResponse.Containers {
-			names = append(names, container.ID)
+		// The client's ContainerProperties lacks some properties, such as computed
+		// ones, so the containers are read from the answer itself.
+		body, err := runtime.Payload(queryResponse.RawResponse)
+		if err != nil {
+			return nil, fmt.Errorf("failed to read container list: %w", err)
 		}
+		page, err := parseContainers(body)
+		if err != nil {
+			return nil, err
+		}
+		containers = append(containers, page...)
 	}
-	slices.Sort(names)
-	return names, nil
+	return sortContainers(containers), nil
+}
+
+// parseContainers reads the containers of a listing. A property whose name starts
+// with "_" is the service's own, such as _rid and _etag.
+func parseContainers(body []byte) ([]Container, error) {
+	var listing struct {
+		DocumentCollections []map[string]json.RawMessage `json:"DocumentCollections"`
+	}
+	if err := json.Unmarshal(body, &listing); err != nil {
+		return nil, fmt.Errorf("failed to parse container list: %w", err)
+	}
+	var containers []Container
+	for _, properties := range listing.DocumentCollections {
+		var name string
+		if err := json.Unmarshal(properties["id"], &name); err != nil {
+			return nil, fmt.Errorf("failed to parse container list: %w", err)
+		}
+		maps.DeleteFunc(properties, func(property string, _ json.RawMessage) bool { return strings.HasPrefix(property, "_") })
+		request, err := json.Marshal(properties)
+		if err != nil {
+			return nil, fmt.Errorf("container %s: %w", name, err)
+		}
+		containers = append(containers, Container{Name: name, CreateRequest: string(request)})
+	}
+	return containers, nil
+}
+
+func sortContainers(containers []Container) []Container {
+	slices.SortFunc(containers, func(a, b Container) int { return strings.Compare(a.Name, b.Name) })
+	return containers
 }
 
 // containerOpenError is the container the driver could not open. It is its own

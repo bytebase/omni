@@ -1,0 +1,109 @@
+{
+  "computedProperties": [
+    {
+      "name": "lowerName",
+      "query": "SELECT VALUE LOWER(c.name) FROM c"
+    }
+  ],
+  "conflictResolutionPolicy": {
+    "mode": "LastWriterWins",
+    "conflictResolutionPath": "/version",
+    "conflictResolutionProcedure": ""
+  },
+  "defaultTtl": 3600,
+  "geospatialConfig": {
+    "type": "Geography"
+  },
+  "id": "every option",
+  "indexingPolicy": {
+    "indexingMode": "consistent",
+    "automatic": true,
+    "includedPaths": [
+      {
+        "path": "/*"
+      }
+    ],
+    "excludedPaths": [
+      {
+        "path": "/secret/?"
+      },
+      {
+        "path": "/\"_etag\"/?"
+      }
+    ],
+    "spatialIndexes": [
+      {
+        "path": "/place/*",
+        "types": [
+          "Point",
+          "LineString",
+          "Polygon",
+          "MultiPolygon"
+        ]
+      }
+    ],
+    "compositeIndexes": [
+      [
+        {
+          "path": "/name",
+          "order": "ascending"
+        },
+        {
+          "path": "/age",
+          "order": "descending"
+        }
+      ]
+    ]
+  },
+  "partitionKey": {
+    "paths": [
+      "/tenant",
+      "/user"
+    ],
+    "kind": "MultiHash",
+    "version": 2
+  },
+  "uniqueKeyPolicy": {
+    "uniqueKeys": [
+      {
+        "paths": [
+          "/email"
+        ]
+      }
+    ]
+  }
+}
+
+{
+  "conflictResolutionPolicy": {
+    "mode": "LastWriterWins",
+    "conflictResolutionPath": "/_ts",
+    "conflictResolutionProcedure": ""
+  },
+  "geospatialConfig": {
+    "type": "Geography"
+  },
+  "id": "plain",
+  "indexingPolicy": {
+    "indexingMode": "consistent",
+    "automatic": true,
+    "includedPaths": [
+      {
+        "path": "/*"
+      }
+    ],
+    "excludedPaths": [
+      {
+        "path": "/\"_etag\"/?"
+      }
+    ]
+  },
+  "partitionKey": {
+    "paths": [
+      "/country"
+    ],
+    "kind": "Hash",
+    "version": 2
+  }
+}
+

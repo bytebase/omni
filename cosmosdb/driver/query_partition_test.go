@@ -27,7 +27,7 @@ func (*scriptedClient) Close() error { return nil }
 
 func (*scriptedClient) ListDatabases(context.Context) ([]string, error) { return nil, nil }
 
-func (*scriptedClient) ListContainers(context.Context, string) ([]string, error) {
+func (*scriptedClient) ListContainers(context.Context, string) ([]Container, error) {
 	return nil, nil
 }
 

@@ -158,7 +158,7 @@ func startEmulator(pin enginetest.Pin) (endpoint string, err error) {
 			Image:        pin.ImageRef(),
 			ExposedPorts: []string{string(emulatorPort)},
 			Env: map[string]string{
-				"AZURE_COSMOS_EMULATOR_PARTITION_COUNT":         "8",
+				"AZURE_COSMOS_EMULATOR_PARTITION_COUNT":         "12",
 				"AZURE_COSMOS_EMULATOR_ENABLE_DATA_PERSISTENCE": "false",
 				"AZURE_COSMOS_EMULATOR_IP_ADDRESS_OVERRIDE":     "127.0.0.1",
 			},
@@ -261,8 +261,8 @@ const (
 	// partition per 10k RU, and the gateway serves a single-partition query
 	// itself, so the merge would never run below this.
 	CitiesThroughput = 30000
-	// PagedThroughput leaves the cities fixture the rest of the emulator's
-	// eight-partition budget.
+	// PagedThroughput leaves room for the cities fixture, and for the containers
+	// TestDump makes, in the emulator's partitions.
 	PagedThroughput = 12000
 	// PageSize is the gateway's own per-page item cap, measured both on the
 	// emulator and on a real Cosmos account.

@@ -1,0 +1,21 @@
+{
+  "id": "plain",
+  "partitionKey": {"paths": ["/country"], "kind": "Hash", "version": 2}
+}
+
+{
+  "id": "every option",
+  "partitionKey": {"paths": ["/tenant", "/user"], "kind": "MultiHash", "version": 2},
+  "defaultTtl": 3600,
+  "indexingPolicy": {
+    "indexingMode": "consistent",
+    "automatic": true,
+    "includedPaths": [{"path": "/*"}],
+    "excludedPaths": [{"path": "/secret/?"}, {"path": "/\"_etag\"/?"}],
+    "compositeIndexes": [[{"path": "/name", "order": "ascending"}, {"path": "/age", "order": "descending"}]],
+    "spatialIndexes": [{"path": "/place/*", "types": ["Point", "Polygon"]}]
+  },
+  "uniqueKeyPolicy": {"uniqueKeys": [{"paths": ["/email"]}]},
+  "conflictResolutionPolicy": {"mode": "LastWriterWins", "conflictResolutionPath": "/version", "conflictResolutionProcedure": ""},
+  "computedProperties": [{"name": "lowerName", "query": "SELECT VALUE LOWER(c.name) FROM c"}]
+}

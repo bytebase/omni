@@ -4,13 +4,12 @@
 // omni/metadata, and runs the container query language for interactive
 // queries.
 //
-// It implements Driver alone. Dump writes nothing: a
-// synced container carries its name alone, not the partition key, indexing
-// policy, unique keys or default TTL that recreate it, so a dump of the
-// metadata could not create the container it describes, and Bytebase's driver
-// dumped nothing either. There is no Executor: the query language has no
-// statement that changes data, container items are written through the
-// container API, and Bytebase's driver answered Execute as unimplemented.
+// It implements Driver alone. Dump writes the JSON body of the request that
+// creates each synced container. It leaves out a container's throughput,
+// stored procedures, triggers and user-defined functions, which other requests
+// make. There is no Executor: the query language has no statement that changes
+// data, container items are written through the container API, and Bytebase's
+// driver answered Execute as unimplemented.
 //
 // Config.Host is the account endpoint as the portal and the emulator write it,
 // https://<account>.documents.azure.com:443/. Config.Database is the database a
