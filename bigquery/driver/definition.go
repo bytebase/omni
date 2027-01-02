@@ -22,7 +22,8 @@ type definition struct {
 }
 
 // definitions reads the definition of every table and view in the dataset, keyed
-// by name.
+// by name. An account that may read tables and not routines may not read TABLES,
+// and gets the views alone.
 func (d *Driver) definitions(ctx context.Context) (map[string]definition, error) {
 	rows, err := d.readText(ctx, 3, fmt.Sprintf(`
 		SELECT
@@ -30,6 +31,14 @@ func (d *Driver) definitions(ctx context.Context) (map[string]definition, error)
 			table_type,
 			ddl
 		FROM %s.INFORMATION_SCHEMA.TABLES ORDER BY table_name;`, quoteIdentifier(d.databaseName)))
+	if accessDenied(err) {
+		rows, err = d.readText(ctx, 3, fmt.Sprintf(`
+		SELECT
+			table_name,
+			'VIEW',
+			CONCAT('CREATE VIEW v AS ', view_definition)
+		FROM %s.INFORMATION_SCHEMA.VIEWS ORDER BY table_name;`, quoteIdentifier(d.databaseName)))
+	}
 	if err != nil {
 		return nil, err
 	}

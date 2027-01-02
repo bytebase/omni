@@ -3,9 +3,11 @@ package driver
 import (
 	"bytes"
 	"context"
+	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"cloud.google.com/go/bigquery"
@@ -145,4 +147,36 @@ func TestSyncWithoutRoutines(t *testing.T) {
 	}
 	d := &Driver{client: deniedClient{err: &bigquery.Error{Reason: "backendError"}}, databaseName: "d"}
 	require.Error(t, d.addRoutinesAndIndexes(context.Background(), &metadatapb.SchemaMetadata{}))
+}
+
+// viewsClient is an account that may read tables and not routines: it may read
+// VIEWS and not TABLES.
+type viewsClient struct{ client }
+
+func (viewsClient) Read(_ context.Context, _, statement string) (rowIterator, error) {
+	if strings.Contains(statement, "INFORMATION_SCHEMA.VIEWS") {
+		return &oneView{}, nil
+	}
+	return nil, &googleapi.Error{Code: http.StatusForbidden}
+}
+
+type oneView struct {
+	rowIterator
+	read bool
+}
+
+func (v *oneView) Next() ([]bigquery.Value, error) {
+	if v.read {
+		return nil, io.EOF
+	}
+	v.read = true
+	return []bigquery.Value{"v", "VIEW", "CREATE VIEW v AS SELECT 1 AS x"}, nil
+}
+
+func TestDefinitionsWithoutRoutines(t *testing.T) {
+	definitions, err := (&Driver{client: viewsClient{}, databaseName: "d"}).definitions(context.Background())
+	require.NoError(t, err)
+	view := &metadatapb.ViewMetadata{}
+	setView(view, definitions["v"])
+	require.Equal(t, "SELECT 1 AS x", view.Definition)
 }
