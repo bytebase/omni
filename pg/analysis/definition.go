@@ -22,7 +22,7 @@ func (engine) Definitions() analysis.Definitions {
 }
 
 func databaseDefinition(database *metadata.DatabaseSchemaMetadata, options analysis.DefinitionOptions) (string, error) {
-	return catalog.DatabaseDefinition(database, catalog.DefinitionOptions{SDLFormat: options.SDLFormat})
+	return catalog.DatabaseDefinition(database, catalog.DefinitionOptions{SDLFormat: options.SDLFormat, PrintHeader: options.PrintHeader})
 }
 
 func multiFileDefinition(database *metadata.DatabaseSchemaMetadata) ([]analysis.SDLFile, error) {

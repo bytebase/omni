@@ -14,8 +14,8 @@ func (engine) Definitions() analysis.Definitions {
 }
 
 // databaseDefinition writes the restore script: TiDB has no declarative form.
-func databaseDefinition(database *metadata.DatabaseSchemaMetadata, _ analysis.DefinitionOptions) (string, error) {
-	return catalog.DatabaseDefinition(database, catalog.DefinitionOptions{})
+func databaseDefinition(database *metadata.DatabaseSchemaMetadata, options analysis.DefinitionOptions) (string, error) {
+	return catalog.DatabaseDefinition(database, catalog.DefinitionOptions{PrintHeader: options.PrintHeader})
 }
 
 func tableDefinition(_ string, table *metadata.TableMetadata, _ []*metadata.SequenceMetadata) (string, error) {

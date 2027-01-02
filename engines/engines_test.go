@@ -9,6 +9,7 @@ import (
 
 	"github.com/bytebase/omni/analysis"
 	"github.com/bytebase/omni/engine"
+	"github.com/bytebase/omni/metadata"
 	pgcompletion "github.com/bytebase/omni/pg/completion"
 	"github.com/bytebase/omni/review"
 )
@@ -41,18 +42,18 @@ func source(value any) string {
 
 func TestValuesPackages(t *testing.T) {
 	want := map[engine.Kind][]string{
-		engine.BigQuery:      {"bigquery/analysis", "bigquery/v1review"},
-		engine.Cassandra:     {"cassandra/analysis"},
+		engine.BigQuery:      {"bigquery/analysis", "bigquery/deparse", "bigquery/v1review"},
+		engine.Cassandra:     {"cassandra/analysis", "cassandra/deparse"},
 		engine.ClickHouse:    {"clickhouse/analysis", "clickhouse/completion"},
 		engine.CockroachDB:   {"cockroachdb/analysis", "cockroachdb/catalog", "cockroachdb/completion"},
 		engine.CosmosDB:      {"cosmosdb/analysis"},
-		engine.Databricks:    {"databricks/analysis", "databricks/completion"},
-		engine.Doris:         {"doris/analysis", "doris/completion"},
+		engine.Databricks:    {"databricks/analysis", "databricks/completion", "databricks/deparse"},
+		engine.Doris:         {"doris/analysis", "doris/completion", "doris/deparse"},
 		engine.DynamoDB:      {"dynamodb/analysis", "dynamodb/completion"},
 		engine.Elasticsearch: {"elasticsearch/analysis"},
-		engine.Hive:          {"hive/analysis"},
+		engine.Hive:          {"hive/analysis", "hive/deparse"},
 		engine.MariaDB:       {"mariadb/analysis", "mariadb/completion", "mariadb/review", "mariadb/v1review"},
-		engine.MongoDB:       {"mongo/analysis", "mongo/completion"},
+		engine.MongoDB:       {"mongo/analysis", "mongo/catalog", "mongo/completion"},
 		engine.MSSQL:         {"mssql/analysis", "mssql/catalog", "mssql/completion", "mssql/review", "mssql/v1review"},
 		engine.MySQL:         {"mysql/analysis", "mysql/completion", "mysql/review", "mysql/v1review"},
 		engine.OceanBase:     {"oceanbase/analysis", "oceanbase/completion", "oceanbase/review", "oceanbase/v1review"},
@@ -60,9 +61,9 @@ func TestValuesPackages(t *testing.T) {
 		engine.Postgres:      {"pg/analysis", "pg/completion", "pg/review", "pg/v1review"},
 		engine.Redis:         {"redis/analysis"},
 		engine.Redshift:      {"redshift/analysis", "redshift/completion", "redshift/v1review"},
-		engine.Snowflake:     {"snowflake/analysis", "snowflake/completion", "snowflake/review", "snowflake/v1review"},
+		engine.Snowflake:     {"snowflake/analysis", "snowflake/completion", "snowflake/deparse", "snowflake/review", "snowflake/v1review"},
 		engine.Spanner:       {"spanner/analysis", "spanner/deparse"},
-		engine.StarRocks:     {"starrocks/analysis", "starrocks/completion"},
+		engine.StarRocks:     {"starrocks/analysis", "starrocks/completion", "starrocks/deparse"},
 		engine.TiDB:          {"tidb/analysis", "tidb/completion", "tidb/review", "tidb/v1review"},
 		engine.Trino:         {"trino/analysis", "trino/completion", "trino/deparse"},
 	}
@@ -125,6 +126,37 @@ func TestCapabilityKinds(t *testing.T) {
 		}
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s engines are %v, want %v", name, got, tc.want)
+		}
+	}
+}
+
+// TestDatabaseDefinition holds that a synced database of any engine can be written
+// as its restore script without a connection, but Redis, which has no schema, and
+// which engines' scripts have a header.
+func TestDatabaseDefinition(t *testing.T) {
+	headers := []engine.Kind{engine.MariaDB, engine.MySQL, engine.OceanBase, engine.Postgres, engine.TiDB}
+	for _, kind := range kinds() {
+		definer, ok := Capability[analysis.Definer](kind)
+		if kind == engine.Redis {
+			if ok {
+				t.Error("Redis has a definition writer")
+			}
+			continue
+		}
+		if !ok || definer.Definitions().Database == nil {
+			t.Errorf("%s has no writer of a database's definition", kind)
+			continue
+		}
+		write := func(options analysis.DefinitionOptions) string {
+			text, err := definer.Definitions().Database(&metadata.DatabaseSchemaMetadata{Name: "d", Schemas: []*metadata.SchemaMetadata{{Name: "s"}}}, options)
+			if err != nil {
+				t.Errorf("%s: %v", kind, err)
+			}
+			return text
+		}
+		plain, headed := write(analysis.DefinitionOptions{}), write(analysis.DefinitionOptions{PrintHeader: true})
+		if slices.Contains(headers, kind) != (plain != headed) {
+			t.Errorf("%s writes %q, and with a header %q", kind, plain, headed)
 		}
 	}
 }
