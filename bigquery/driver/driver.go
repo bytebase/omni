@@ -260,14 +260,20 @@ func statisticsOf(status *bigquery.JobStatus) (*bigquery.QueryStatistics, bool) 
 // notFound reports whether err is the service saying an object the call named is
 // not there: the API's 404, or a job the service failed with its notFound
 // reason, which is how a statement against a missing dataset fails.
-func notFound(err error) bool {
+func notFound(err error) bool { return failedWith(err, http.StatusNotFound, "notFound") }
+
+// accessDenied reports whether err is the service refusing the account, in
+// either form.
+func accessDenied(err error) bool { return failedWith(err, http.StatusForbidden, "accessDenied") }
+
+func failedWith(err error, code int, reason string) bool {
 	var apiError *googleapi.Error
 	if errors.As(err, &apiError) {
-		return apiError.Code == http.StatusNotFound
+		return apiError.Code == code
 	}
 	var bigQueryError *bigquery.Error
 	if errors.As(err, &bigQueryError) {
-		return bigQueryError.Reason == "notFound"
+		return bigQueryError.Reason == reason
 	}
 	return false
 }

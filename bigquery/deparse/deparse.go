@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/bytebase/omni/bigquery/analysis"
+	"github.com/bytebase/omni/bigquery/ast"
 	"github.com/bytebase/omni/bigquery/parser"
 	metadatapb "github.com/bytebase/omni/metadata"
 )
@@ -105,36 +106,20 @@ func writeInOrder(dataset string, objects []*object, write func(string)) {
 	}
 }
 
-// references returns the names a statement reads from the dataset: the ones
-// after the dataset's, and the tables named without one.
+// references returns the names a statement reads from the dataset, or none for one
+// omni does not read. The body of a procedure is a script of its own.
 func references(dataset, stmt string) []string {
-	tokens, _ := parser.Tokenize(stmt)
-	var words []string
-	for _, token := range tokens {
-		word := stmt[token.Loc.Start:token.Loc.End]
-		if !strings.HasPrefix(word, "`") {
-			words = append(words, word)
-			continue
-		}
-		// One pair of backquotes can hold a whole path.
-		for i, part := range strings.Split(strings.Trim(word, "`"), ".") {
-			if i > 0 {
-				words = append(words, ".")
-			}
-			words = append(words, part)
-		}
-	}
-	var names []string
-	for i := 2; i < len(words); i++ {
-		if words[i-1] == "." && words[i-2] == dataset {
-			names = append(names, words[i])
-		}
-	}
 	file, err := parser.Parse(stmt)
 	if err != nil {
-		return names // the order is then the best the names give
+		return nil
 	}
-	return append(names, analysis.UnqualifiedTables(file)...)
+	names := analysis.References(file, dataset)
+	for _, node := range file.Stmts {
+		if procedure, ok := node.(*ast.CreateProcedureStmt); ok {
+			names = append(names, references(dataset, procedure.BodyText)...)
+		}
+	}
+	return names
 }
 
 // tableStatement writes a table without its foreign keys, which can name a table

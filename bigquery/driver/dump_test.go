@@ -3,10 +3,12 @@ package driver
 import (
 	"bytes"
 	"context"
+	"net/http"
 	"os"
 	"path/filepath"
 	"testing"
 
+	"cloud.google.com/go/bigquery"
 	"github.com/google/go-cmp/cmp"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/api/googleapi"
@@ -120,15 +122,22 @@ func TestSearchIndexOfAllColumns(t *testing.T) {
 }
 
 // deniedClient is an account that may not list routines.
-type deniedClient struct{ client }
+type deniedClient struct {
+	client
+	err error
+}
 
-func (deniedClient) Read(context.Context, string, string) (rowIterator, error) {
-	return nil, &googleapi.Error{Code: 403}
+func (c deniedClient) Read(context.Context, string, string) (rowIterator, error) {
+	return nil, c.err
 }
 
 func TestSyncWithoutRoutines(t *testing.T) {
-	d := &Driver{client: deniedClient{}, databaseName: "d"}
-	require.NoError(t, d.addRoutinesAndIndexes(context.Background(), &metadatapb.SchemaMetadata{}))
-	_, err := d.definitions(context.Background())
-	require.Error(t, err)
+	for _, denied := range []error{&googleapi.Error{Code: http.StatusForbidden}, &bigquery.Error{Reason: "accessDenied"}} {
+		d := &Driver{client: deniedClient{err: denied}, databaseName: "d"}
+		require.NoError(t, d.addRoutinesAndIndexes(context.Background(), &metadatapb.SchemaMetadata{}))
+		_, err := d.definitions(context.Background())
+		require.ErrorIs(t, err, denied)
+	}
+	d := &Driver{client: deniedClient{err: &bigquery.Error{Reason: "backendError"}}, databaseName: "d"}
+	require.Error(t, d.addRoutinesAndIndexes(context.Background(), &metadatapb.SchemaMetadata{}))
 }

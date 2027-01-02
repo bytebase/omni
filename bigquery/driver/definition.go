@@ -5,12 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/http"
 	"slices"
 	"strconv"
 	"strings"
-
-	"google.golang.org/api/googleapi"
 
 	"github.com/bytebase/omni/bigquery/ast"
 	"github.com/bytebase/omni/bigquery/deparse"
@@ -56,8 +53,7 @@ func (d *Driver) addRoutinesAndIndexes(ctx context.Context, schema *metadatapb.S
 		JOIN %s.INFORMATION_SCHEMA.TABLES t USING (table_name)
 		WHERE i.creation_time >= t.creation_time
 		ORDER BY kind, name, ddl;`, dataset, dataset, dataset))
-	var denied *googleapi.Error
-	if errors.As(err, &denied) && denied.Code == http.StatusForbidden {
+	if accessDenied(err) {
 		return nil
 	}
 	if err != nil {

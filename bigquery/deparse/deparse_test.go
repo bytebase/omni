@@ -21,6 +21,7 @@ func TestDependencyOrder(t *testing.T) {
 		{name: "a subquery", a: "SELECT (SELECT MAX(x) FROM z_view) AS m", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a column after a comma", a: "SELECT 1 AS x, z_view FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
 		{name: "a column after FROM", a: "SELECT EXTRACT(YEAR FROM z_view) AS y FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
+		{name: "a column of an alias named as the dataset", a: "SELECT d.z_view FROM d.base AS d", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
 		{name: "a CTE", a: "WITH z_view AS (SELECT 1 AS x) SELECT * FROM z_view", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
 		{name: "a CTE of a subquery", a: "SELECT * FROM (WITH z_view AS (SELECT 1 AS x) SELECT * FROM z_view), z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a CTE that reads the view of its name", a: "WITH z_view AS (SELECT * FROM z_view) SELECT * FROM z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
@@ -38,5 +39,16 @@ func TestDependencyOrder(t *testing.T) {
 				}}},
 			}))
 		})
+	}
+}
+
+// TestReferences holds the forms of a routine's call, which no view of
+// TestDependencyOrder has.
+func TestReferences(t *testing.T) {
+	for stmt, want := range map[string][]string{
+		"CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), ABS(6) FROM d.tf(7)": {"v", "tf", "f", "g", "h", "i", "tf"},
+		"CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END":                      {"q", "f"},
+	} {
+		require.ElementsMatch(t, want, references("d", stmt), stmt)
 	}
 }

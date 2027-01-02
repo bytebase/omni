@@ -257,13 +257,30 @@ func collectTables(root ast.Node) *statementTables {
 	return c.named
 }
 
-// UnqualifiedTables returns the tables, views and table functions the statements
-// under root name without a dataset. The name of a CTE in scope is none of them.
-func UnqualifiedTables(root ast.Node) []string {
+// References returns the names of the tables, views and routines of dataset that
+// the statements under root name, with the dataset or without one. The name of a
+// CTE in scope is none of them.
+func References(root ast.Node, dataset string) []string {
 	named := collectTables(root)
+	objects := slices.Concat(named.tables, named.sources)
+	ast.Inspect(root, func(node ast.Node) bool {
+		var routine *ast.PathExpr
+		switch n := node.(type) {
+		case *ast.FuncCall:
+			routine = n.Name
+		case *ast.CallStmt:
+			routine = n.Proc
+		default:
+		}
+		// A call without a dataset is of a built-in function.
+		if t, ok := newTableAccess(routine, ""); ok && t.Database != "" {
+			objects = append(objects, t)
+		}
+		return true
+	})
 	var names []string
-	for _, t := range slices.Concat(named.tables, named.sources) {
-		if t.Database == "" {
+	for _, t := range objects {
+		if t.Database == "" || t.Database == dataset {
 			names = append(names, t.Table)
 		}
 	}
