@@ -23,6 +23,12 @@ func TestStringEscapes(t *testing.T) {
 			t.Errorf("Parse(SELECT %s): %v", tc.literal, err)
 		}
 	}
+	// From AWS's COPY pages.
+	for _, option := range []string{`NULL AS '\0'`, `NULL AS '\000'`, `DELIMITER '\302\246\303\254'`} {
+		if _, err := Parse("COPY t FROM 's3://b/k' IAM_ROLE default " + option); err != nil {
+			t.Errorf("COPY with %s: %v", option, err)
+		}
+	}
 	// A backslash escapes no quote of these, so the first semicolon ends the statement.
 	for _, literal := range []string{`U&'\' UESCAPE '!'`, `u&'\' UESCAPE '!'`, `B'\'`, `x'\'`, "U&'a' -- c\n '\\' UESCAPE '!'"} {
 		if segments := Split("SELECT " + literal + "; SELECT 2"); len(segments) != 2 {

@@ -516,6 +516,10 @@ func (l *Lexer) lexQuotedString() Token {
 // and octal digits are escapes, and any other character stands for itself.
 // https://www.postgresql.org/docs/8.0/sql-syntax.html#SQL-SYNTAX-STRINGS
 // https://docs.aws.amazon.com/redshift/latest/dg/r_patternmatching_condition_like.html
+//
+// The bytes are not checked as an E'...' string's are, because COPY documents
+// NULL AS '\000'.
+// https://docs.aws.amazon.com/redshift/latest/dg/copy-parameters-data-conversion.html#copy-null-as
 func (l *Lexer) plainEscape() {
 	ch := l.input[l.pos]
 	if ch >= '0' && ch <= '7' {
