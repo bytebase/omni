@@ -77,13 +77,24 @@ func (c *tapeClient) ListDatabases(ctx context.Context) ([]string, error) {
 	return a.Listing, nil
 }
 
-// ListContainers returns database's container names.
-func (c *tapeClient) ListContainers(ctx context.Context, database string) ([]string, error) {
+// ListContainers returns database's containers.
+func (c *tapeClient) ListContainers(ctx context.Context, database string) ([]Container, error) {
 	a, err := c.do(ctx, request{Op: opListContainers, Database: database})
 	if err != nil {
 		return nil, err
 	}
-	return a.Listing, nil
+	return a.Containers, nil
+}
+
+// createContainer sends the request that creates a container, with its JSON body.
+func (c *tapeClient) createContainer(database, body string) error {
+	_, err := c.do(context.Background(), request{Op: opCreateContainer, Database: database, Statement: body})
+	return err
+}
+
+func (c *tapeClient) deleteContainer(database, name string) error {
+	_, err := c.do(context.Background(), request{Op: opDeleteContainer, Database: database, Container: name})
+	return err
 }
 
 // Plan returns the plan the gateway stated for a statement.
@@ -190,6 +201,9 @@ const (
 	opListContainers = "ListContainers"
 	opPage           = "Page"
 	opPlan           = "Plan"
+	// What TestDump makes its containers with. The driver does not call these.
+	opCreateContainer = "CreateContainer"
+	opDeleteContainer = "DeleteContainer"
 )
 
 // request is one call as a tape holds it.
@@ -213,11 +227,12 @@ func (r request) text() (string, error) {
 
 // answer is one call's answer as a tape holds it.
 type answer struct {
-	Listing []string          `json:"listing,omitempty"`
-	Items   []json.RawMessage `json:"items,omitempty"`
-	Pages   int               `json:"pages,omitempty"`
-	Plan    json.RawMessage   `json:"plan,omitempty"`
-	Error   *clientError      `json:"error,omitempty"`
+	Listing    []string          `json:"listing,omitempty"`
+	Containers []Container       `json:"containers,omitempty"`
+	Items      []json.RawMessage `json:"items,omitempty"`
+	Pages      int               `json:"pages,omitempty"`
+	Plan       json.RawMessage   `json:"plan,omitempty"`
+	Error      *clientError      `json:"error,omitempty"`
 }
 
 // clientError is an error the client returned, as a tape holds it. A gateway
@@ -377,7 +392,11 @@ func live(t testing.TB, emulator bool, text string) (string, error) {
 	case opListDatabases:
 		a.Listing, err = c.ListDatabases(ctx)
 	case opListContainers:
-		a.Listing, err = c.ListContainers(ctx, req.Database)
+		a.Containers, err = c.ListContainers(ctx, req.Database)
+	case opCreateContainer:
+		err = sendContainer(ctx, c, http.MethodPost, "dbs/"+req.Database, "/colls", req.Statement)
+	case opDeleteContainer:
+		err = sendContainer(ctx, c, http.MethodDelete, "dbs/"+req.Database+"/colls/"+req.Container, "", "")
 	case opPlan:
 		a.Plan, err = c.Plan(ctx, PageRequest{
 			Database:  req.Database,
@@ -421,4 +440,32 @@ func live(t testing.TB, emulator bool, text string) (string, error) {
 		return "", err
 	}
 	return string(b), nil
+}
+
+// sendContainer sends a request about a container to the emulator's REST API: link
+// is the resource it is signed for, and path what follows that in the URL.
+func sendContainer(ctx context.Context, c Client, method, link, path, body string) error {
+	rest := c.(*liveClient).emulator
+	req, err := http.NewRequestWithContext(ctx, method, rest.endpoint+"/"+link+path, strings.NewReader(body))
+	if err != nil {
+		return err
+	}
+	date := time.Now().UTC().Format(http.TimeFormat)
+	req.Header.Set("Authorization", rest.generateAuthHeader(method, "colls", link, date))
+	req.Header.Set("x-ms-date", date)
+	// A key of several paths needs 2020-07-15 or later; this is the client's version.
+	req.Header.Set("x-ms-version", "2020-11-05")
+	resp, err := rest.httpClient.Do(req)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	answered, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return err
+	}
+	if resp.StatusCode >= http.StatusBadRequest {
+		return &emulatorHTTPError{StatusCode: resp.StatusCode, Body: string(answered)}
+	}
+	return nil
 }

@@ -131,12 +131,6 @@ type listDatabasesResponse struct {
 	} `json:"Databases"`
 }
 
-type listContainersResponse struct {
-	DocumentCollections []struct {
-		ID string `json:"id"`
-	} `json:"DocumentCollections"`
-}
-
 func (c *emulatorRESTClient) listDatabases() ([]string, error) {
 	body, err := c.get("dbs", "dbs", "")
 	if err != nil {
@@ -156,7 +150,7 @@ func (c *emulatorRESTClient) listDatabases() ([]string, error) {
 	return names, nil
 }
 
-func (c *emulatorRESTClient) listContainers(databaseName string) ([]string, error) {
+func (c *emulatorRESTClient) listContainers(databaseName string) ([]Container, error) {
 	path := fmt.Sprintf("dbs/%s/colls", databaseName)
 	resourceLink := fmt.Sprintf("dbs/%s", databaseName)
 	body, err := c.get(path, "colls", resourceLink)
@@ -164,15 +158,9 @@ func (c *emulatorRESTClient) listContainers(databaseName string) ([]string, erro
 		return nil, fmt.Errorf("failed to list containers: %w", err)
 	}
 
-	var resp listContainersResponse
-	if err := json.Unmarshal(body, &resp); err != nil {
-		return nil, fmt.Errorf("failed to parse container list: %w", err)
+	containers, err := parseContainers(body)
+	if err != nil {
+		return nil, err
 	}
-
-	var names []string
-	for _, container := range resp.DocumentCollections {
-		names = append(names, container.ID)
-	}
-	slices.Sort(names)
-	return names, nil
+	return sortContainers(containers), nil
 }

@@ -69,6 +69,7 @@ func TestSyncDatabase(t *testing.T) {
 	for _, table := range database.Schemas[0].Tables {
 		names = append(names, table.Name)
 		assert.Empty(t, table.Columns, "a container's items are schemaless, so its table reports no column")
+		assert.Contains(t, table.CreateOptions, `"partitionKey"`)
 	}
 	assert.ElementsMatch(t, []string{testcontainer.CitiesContainer, testcontainer.PagedContainer}, names)
 }
@@ -363,7 +364,7 @@ func (*pageRequestClient) Ping(context.Context) error                      { ret
 func (*pageRequestClient) Close() error                                    { return nil }
 func (*pageRequestClient) ListDatabases(context.Context) ([]string, error) { return nil, nil }
 
-func (*pageRequestClient) ListContainers(context.Context, string) ([]string, error) {
+func (*pageRequestClient) ListContainers(context.Context, string) ([]Container, error) {
 	return nil, nil
 }
 
