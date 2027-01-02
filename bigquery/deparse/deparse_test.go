@@ -18,6 +18,7 @@ func TestDependencyOrder(t *testing.T) {
 		{name: "a dataset", a: "SELECT * FROM d.z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "one pair of backquotes", a: "SELECT * FROM `p.d.z_view`", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "another project", a: "SELECT * FROM q.d.z_view", z: "SELECT * FROM p.d.a_view", first: "a_view", second: "z_view"},
+		{name: "another case", a: "SELECT * FROM d.Z_VIEW", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "no dataset", a: "SELECT 1 FROM base, z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a subquery", a: "SELECT (SELECT MAX(x) FROM z_view) AS m", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a column after a comma", a: "SELECT 1 AS x, z_view FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},

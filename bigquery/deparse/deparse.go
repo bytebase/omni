@@ -84,14 +84,16 @@ func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetad
 }
 
 // writeInOrder writes each object after the ones it reads. A routine can have
-// the name of a view.
+// the name of a view. A dataset can be case-insensitive, so a relation without the
+// exact name is one in another case.
 func writeInOrder(project, dataset string, objects []*object, write func(string)) {
-	relations, routines := make(map[string]*object), make(map[string]*object)
+	relations, folded, routines := make(map[string]*object), make(map[string]*object), make(map[string]*object)
 	for _, o := range objects {
 		if o.routine {
 			routines[o.name] = o
 		} else {
 			relations[o.name] = o
+			folded[strings.ToLower(o.name)] = o
 		}
 	}
 	var visit func(o *object)
@@ -102,7 +104,7 @@ func writeInOrder(project, dataset string, objects []*object, write func(string)
 		o.visited = true
 		readRelations, readRoutines := references(project, dataset, o.stmt)
 		for _, name := range readRelations {
-			visit(relations[name])
+			visit(cmp.Or(relations[name], folded[strings.ToLower(name)]))
 		}
 		for _, name := range readRoutines {
 			visit(routines[name])
