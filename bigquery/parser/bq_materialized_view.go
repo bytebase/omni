@@ -143,19 +143,6 @@ func (p *Parser) parseCreateMaterializedView(create Token, orReplace bool, scope
 			return nil, err
 		}
 		stmt.ReplicaOf = src
-		// Trailing OPTIONS(materialized_view_replica_option_list) after AS REPLICA OF
-		// (BigQuery DDL-012). The legacy GoogleSQLParser.g4 puts opt_options_list only
-		// BEFORE `AS`, so it rejects this trailing form; the BigQuery docs document it,
-		// and accepting it is additive (Spanner rejects the whole REPLICA-OF view
-		// regardless). Recognized here so a documented replica-OF view with options
-		// does not draw a false Diagnose error.
-		if p.cur.Type == kwOPTIONS {
-			opts, err := p.parseOptionsList()
-			if err != nil {
-				return nil, err
-			}
-			stmt.Options = opts
-		}
 	} else {
 		q, err := p.parseQuery()
 		if err != nil {
