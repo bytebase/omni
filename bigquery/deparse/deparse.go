@@ -51,6 +51,7 @@ func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetad
 				views = append(views, &object{name: table.GetName(), stmt: tableStatement(table)})
 			default:
 				write(tableStatement(table))
+				views = append(views, &object{name: table.GetName(), visited: true})
 			}
 			for _, index := range table.GetIndexes() {
 				if !index.GetPrimary() {

@@ -74,3 +74,15 @@ func TestRoutineNamedAsView(t *testing.T) {
 		}},
 	}))
 }
+
+// TestTableNamedAsViewInAnotherCase holds that a view that reads the table Z does
+// not read the view z.
+func TestTableNamedAsViewInAnotherCase(t *testing.T) {
+	require.Equal(t, "CREATE TABLE Z;\n\nCREATE VIEW a_view\nAS SELECT * FROM d.Z;\n\nCREATE VIEW z\nAS SELECT * FROM d.a_view;\n\n", DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+		Name: "d",
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Tables: []*metadatapb.TableMetadata{{Name: "Z"}},
+			Views:  []*metadatapb.ViewMetadata{{Name: "a_view", Definition: "SELECT * FROM d.Z"}, {Name: "z", Definition: "SELECT * FROM d.a_view"}},
+		}},
+	}))
+}
