@@ -4,6 +4,7 @@
 CREATE TYPE z_inner (a int, "B c" text);
 CREATE TYPE a_outer (x frozen<z_inner>, y list<frozen<z_inner>>);
 CREATE TYPE "Mixed" (v int);
+CREATE TYPE "int" (v int);
 
 CREATE TABLE events (
     sensor text,
@@ -31,6 +32,7 @@ CREATE CUSTOM INDEX events_embedding ON events (embedding) USING 'StorageAttache
 
 CREATE TABLE "Plain" ("Id x" int, "a,b" int, "select" text, key int, PRIMARY KEY (("Id x", "a,b")))
     WITH compression = {'enabled': 'false'} AND bloom_filter_fp_chance = 0.0001;
+CREATE TABLE "table" ("(id)" int PRIMARY KEY);
 CREATE TABLE counts (id int PRIMARY KEY, c counter);
 
 CREATE MATERIALIZED VIEW "ByAlpha" AS
@@ -47,3 +49,4 @@ CREATE FUNCTION finish(a map<text, frozen<tuple<int, text>>>, b z_inner) CALLED 
 CREATE FUNCTION plus(a int, b int) CALLED ON NULL INPUT RETURNS int LANGUAGE java AS $$ return a; $$;
 CREATE AGGREGATE average(int) SFUNC add_one STYPE tuple<int, bigint> FINALFUNC finish INITCOND (0, 0);
 CREATE AGGREGATE "Sum"(int) SFUNC plus STYPE int;
+CREATE FUNCTION "ttl"(a int) CALLED ON NULL INPUT RETURNS int LANGUAGE java AS $$ return a; $$;

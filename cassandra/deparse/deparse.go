@@ -31,7 +31,7 @@ func DatabaseDefinition(metadata *metadatapb.DatabaseSchemaMetadata) (string, er
 			if view.GetDefinition() == "" {
 				return "", fmt.Errorf("the metadata of materialized view %s does not state its definition", view.GetName())
 			}
-			key, order := primaryKey(view.GetIndexes())
+			key, order := primaryKey(view.GetColumns(), view.GetIndexes())
 			stmts = append(stmts, "CREATE MATERIALIZED VIEW "+QuoteIdentifier(view.GetName())+" AS\n"+view.GetDefinition()+"\n"+key+
 				properties(order, view.GetComment(), view.GetClauses()))
 		}
@@ -52,7 +52,7 @@ var typeWord = regexp.MustCompile(`"(?:[^"]|"")+"|\w+`)
 func typeStatements(types []*metadatapb.CompositeTypeMetadata) []string {
 	byName := make(map[string]*metadatapb.CompositeTypeMetadata)
 	for _, t := range types {
-		byName[QuoteIdentifier(t.GetName())] = t
+		byName[t.GetName()] = t
 	}
 	var stmts []string
 	var visit func(name string)
@@ -65,16 +65,24 @@ func typeStatements(types []*metadatapb.CompositeTypeMetadata) []string {
 		var fields []string
 		for _, field := range t.GetAttributes() {
 			for _, word := range typeWord.FindAllString(field.GetType(), -1) {
-				visit(word)
+				visit(unquote(word))
 			}
 			fields = append(fields, "  "+QuoteIdentifier(field.GetName())+" "+field.GetType())
 		}
-		stmts = append(stmts, "CREATE TYPE "+name+" (\n"+strings.Join(fields, ",\n")+"\n)")
+		stmts = append(stmts, "CREATE TYPE "+QuoteIdentifier(name)+" (\n"+strings.Join(fields, ",\n")+"\n)")
 	}
 	for _, t := range types {
-		visit(QuoteIdentifier(t.GetName()))
+		visit(t.GetName())
 	}
 	return stmts
+}
+
+// unquote returns the name a word of a type states.
+func unquote(word string) string {
+	if quoted, ok := strings.CutPrefix(word, `"`); ok {
+		return strings.ReplaceAll(strings.TrimSuffix(quoted, `"`), `""`, `"`)
+	}
+	return word
 }
 
 func tableStatement(table *metadatapb.TableMetadata) string {
@@ -82,20 +90,22 @@ func tableStatement(table *metadatapb.TableMetadata) string {
 	for _, column := range table.GetColumns() {
 		elements = append(elements, strings.Join(append([]string{QuoteIdentifier(column.GetName()), column.GetType()}, column.GetClauses()...), " "))
 	}
-	key, order := primaryKey(table.GetIndexes())
+	key, order := primaryKey(table.GetColumns(), table.GetIndexes())
 	return "CREATE TABLE " + QuoteIdentifier(table.GetName()) + " (\n  " + strings.Join(append(elements, key), ",\n  ") + "\n)" +
 		properties(order, table.GetComment(), table.GetClauses())
 }
 
-// primaryKey writes the primary key, and the order of its clustering columns.
-func primaryKey(indexes []*metadatapb.IndexMetadata) (key, order string) {
+// primaryKey writes the primary key, and the order of its clustering columns. The
+// first key is a column, or the list of the columns of a composite partition key.
+func primaryKey(columns []*metadatapb.ColumnMetadata, indexes []*metadatapb.IndexMetadata) (key, order string) {
 	i := slices.IndexFunc(indexes, func(index *metadatapb.IndexMetadata) bool { return index.GetPrimary() })
 	if i < 0 {
 		return "", ""
 	}
 	var keys, orders []string
 	for j, expression := range indexes[i].GetExpressions() {
-		if j > 0 || !strings.HasPrefix(expression, "(") {
+		isColumn := slices.ContainsFunc(columns, func(column *metadatapb.ColumnMetadata) bool { return column.GetName() == expression })
+		if isColumn || !strings.HasPrefix(expression, "(") {
 			expression = QuoteIdentifier(expression)
 		}
 		keys = append(keys, expression)
@@ -152,9 +162,10 @@ func indexStatement(table string, index *metadatapb.IndexMetadata) string {
 var bareIdentifier = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 // QuoteIdentifier returns a name as CQL takes it, in double quotes when a bare
-// word would be another name or a reserved keyword.
+// word would be another name or a keyword. CQL takes some keywords as the name of a
+// column but not of a type or a function.
 func QuoteIdentifier(name string) string {
-	if bareIdentifier.MatchString(name) && !parser.IsReservedKeyword(name) {
+	if bareIdentifier.MatchString(name) && !parser.IsKeyword(name) {
 		return name
 	}
 	return `"` + strings.ReplaceAll(name, `"`, `""`) + `"`

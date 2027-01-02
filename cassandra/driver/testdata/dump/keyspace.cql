@@ -1,3 +1,7 @@
+CREATE TYPE "int" (
+  v int
+);
+
 CREATE TYPE "Mixed" (
   v int
 );
@@ -15,7 +19,7 @@ CREATE TYPE a_outer (
 CREATE TABLE "Plain" (
   "Id x" int,
   "a,b" int,
-  key int,
+  "key" int,
   "select" text,
   PRIMARY KEY (("Id x","a,b"))
 ) WITH additional_write_policy = '99p'
@@ -107,6 +111,23 @@ CREATE TABLE plain (
   AND read_repair = 'BLOCKING'
   AND speculative_retry = '99p';
 
+CREATE TABLE "table" (
+  "(id)" int,
+  PRIMARY KEY ("(id)")
+) WITH additional_write_policy = '99p'
+  AND bloom_filter_fp_chance = 0.01
+  AND caching = {'keys': 'ALL', 'rows_per_partition': 'NONE'}
+  AND compaction = {'class': 'org.apache.cassandra.db.compaction.SizeTieredCompactionStrategy', 'max_threshold': '32', 'min_threshold': '4'}
+  AND compression = {'chunk_length_in_kb': '16', 'class': 'org.apache.cassandra.io.compress.LZ4Compressor'}
+  AND crc_check_chance = 1.0
+  AND default_time_to_live = 0
+  AND gc_grace_seconds = 864000
+  AND max_index_interval = 2048
+  AND memtable_flush_period_in_ms = 0
+  AND min_index_interval = 128
+  AND read_repair = 'BLOCKING'
+  AND speculative_retry = '99p';
+
 CREATE MATERIALIZED VIEW "ByAlpha" AS
 SELECT alpha, sensor, day, seq, "Order", tags FROM events WHERE alpha IS NOT NULL AND sensor IS NOT NULL AND day IS NOT NULL AND seq > 3 AND "Order" IS NOT NULL
 PRIMARY KEY ((alpha,sensor), day, seq, "Order") WITH CLUSTERING ORDER BY (day DESC, seq ASC, "Order" ASC)
@@ -158,6 +179,12 @@ CREATE FUNCTION finish(a map<text, frozen<tuple<int, text>>>, b z_inner)
   AS $$ return b; $$;
 
 CREATE FUNCTION plus(a int, b int)
+  CALLED ON NULL INPUT
+  RETURNS int
+  LANGUAGE java
+  AS $$ return a; $$;
+
+CREATE FUNCTION "ttl"(a int)
   CALLED ON NULL INPUT
   RETURNS int
   LANGUAGE java

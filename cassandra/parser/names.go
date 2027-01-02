@@ -60,10 +60,6 @@ var reservedKeywords = map[string]bool{
 	"true": true, "false": true, "nan": true, "infinity": true,
 }
 
-// IsReservedKeyword reports whether a lower-case word is a name only in double
-// quotes.
-func IsReservedKeyword(word string) bool { return reservedKeywords[word] }
-
 // tokWord is the lower-case word an unquoted token spells, or "" for a
 // token that is no word (a quoted name, a literal, punctuation).
 func tokWord(tok Token) string {
@@ -134,10 +130,10 @@ func (p *Parser) parseCQLQualifiedName() (*ast.QualifiedName, error) {
 	return &ast.QualifiedName{Parts: parts, Loc: p.makeLoc(start)}, nil
 }
 
-// isLexerKeyword reports whether the lower-case word w is a keyword of
+// IsKeyword reports whether the lower-case word w is a keyword of
 // Lexer.g, reserved or not (or a boolean, NaN or Infinity), as opposed to an
 // IDENT. omni's lexer makes more words keywords than Cassandra's does.
-func isLexerKeyword(w string) bool {
+func IsKeyword(w string) bool {
 	return reservedKeywords[w] || basicUnreservedKeywords[w] || otherUnreservedKeywords[w]
 }
 

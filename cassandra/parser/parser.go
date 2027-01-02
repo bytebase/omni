@@ -291,7 +291,7 @@ func (p *Parser) parseRoleName() (*ast.Identifier, error) {
 func (p *Parser) parseUsername(what string) (*ast.Identifier, error) {
 	tok := p.cur
 	switch {
-	case tokWord(tok) != "" && !isLexerKeyword(tokWord(tok)):
+	case tokWord(tok) != "" && !IsKeyword(tokWord(tok)):
 		p.advance()
 		return &ast.Identifier{Name: tok.Str, Loc: ast.Loc{Start: tok.Loc, End: tok.End}}, nil
 	case isStringLiteral(tok.Type):
