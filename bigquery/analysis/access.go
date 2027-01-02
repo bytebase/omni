@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"slices"
 	"strings"
 
 	"github.com/bytebase/omni/analysis"
@@ -257,14 +256,20 @@ func collectTables(root ast.Node) *statementTables {
 	return c.named
 }
 
-// References returns the names of the tables, views and routines of a project's
-// dataset that the statements under root name, with the project and the dataset or
-// without. The name of a CTE in scope is none of them.
-func References(root ast.Node, project, dataset string) []string {
+// References returns the names of the tables and views, and of the routines, of a
+// project's dataset that the statements under root name, with the project and the
+// dataset or without. The name of a CTE in scope is none of them.
+func References(root ast.Node, project, dataset string) (relations, routines []string) {
 	// A path is cut at each dot, also one in a project such as example.com:p.
 	project = project[strings.LastIndex(project, ".")+1:]
-	named := collectTables(root)
-	objects := slices.Concat(named.tables, named.sources)
+	local := func(t tableAccess) bool {
+		return (t.Catalog == "" || t.Catalog == project) && (t.Database == "" || t.Database == dataset)
+	}
+	for _, t := range collectTables(root).tables {
+		if local(t) {
+			relations = append(relations, t.Table)
+		}
+	}
 	ast.Inspect(root, func(node ast.Node) bool {
 		var routine *ast.PathExpr
 		switch n := node.(type) {
@@ -274,22 +279,17 @@ func References(root ast.Node, project, dataset string) []string {
 			routine = n.Proc
 		default:
 		}
+		t, ok := newTableAccess(routine, "")
+		if strings.EqualFold(t.Catalog, "SAFE") {
+			t.Catalog = ""
+		}
 		// A call without a dataset is of a built-in function.
-		if t, ok := newTableAccess(routine, ""); ok && t.Database != "" {
-			if strings.EqualFold(t.Catalog, "SAFE") {
-				t.Catalog = ""
-			}
-			objects = append(objects, t)
+		if ok && t.Database != "" && local(t) {
+			routines = append(routines, t.Table)
 		}
 		return true
 	})
-	var names []string
-	for _, t := range objects {
-		if (t.Catalog == "" || t.Catalog == project) && (t.Database == "" || t.Database == dataset) {
-			names = append(names, t.Table)
-		}
-	}
-	return names
+	return relations, routines
 }
 
 // tableKey is what the walk dedups a table on: its name as written, the alias

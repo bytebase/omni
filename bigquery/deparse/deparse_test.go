@@ -46,12 +46,30 @@ func TestDependencyOrder(t *testing.T) {
 // TestReferences holds the forms of a routine's call, which no view of
 // TestDependencyOrder has.
 func TestReferences(t *testing.T) {
-	for stmt, want := range map[string][]string{
-		"CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), q.d.k(8), ABS(6) FROM d.tf(7)": {"v", "tf", "f", "g", "h", "i", "tf"},
-		"CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END":                                {"q", "f"},
+	for _, tc := range []struct {
+		project, stmt       string
+		relations, routines []string
+	}{
+		{"p", "CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), q.d.k(8), ABS(6) FROM d.tf(7)", []string{"v"}, []string{"tf", "f", "g", "h", "i"}},
+		{"p", "CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END", nil, []string{"q", "f"}},
+		{"my-p", "SELECT * FROM my-p.d.a, `my-p`.d.b, other-p.d.c", []string{"a", "b"}, nil},
+		{"example.com:p", "SELECT * FROM `example.com:p.d.a`, `example.com:q.d.b`", []string{"a"}, nil},
 	} {
-		require.ElementsMatch(t, want, references("p", "d", stmt), stmt)
+		relations, routines := references(tc.project, "d", tc.stmt)
+		require.ElementsMatch(t, tc.relations, relations, tc.stmt)
+		require.ElementsMatch(t, tc.routines, routines, tc.stmt)
 	}
-	require.Equal(t, []string{"a", "b"}, references("my-p", "d", "SELECT * FROM my-p.d.a, `my-p`.d.b, other-p.d.c"))
-	require.Equal(t, []string{"a"}, references("example.com:p", "d", "SELECT * FROM `example.com:p.d.a`, `example.com:q.d.b`"))
+}
+
+// TestRoutineNamedAsView holds that a function and a view that share a name are
+// two objects.
+func TestRoutineNamedAsView(t *testing.T) {
+	a, z := "CREATE FUNCTION a() AS ((SELECT x FROM d.z))", "CREATE FUNCTION z() AS (d.a())"
+	require.Equal(t, "CREATE VIEW z\nAS SELECT 1 AS x;\n\n"+a+";\n\n"+z+";\n\n", DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+		Name: "d",
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Functions: []*metadatapb.FunctionMetadata{{Name: "a", Definition: a}, {Name: "z", Definition: z}},
+			Views:     []*metadatapb.ViewMetadata{{Name: "z", Definition: "SELECT 1 AS x"}},
+		}},
+	}))
 }

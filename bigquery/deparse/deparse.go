@@ -17,6 +17,7 @@ import (
 // object is a view, materialized view or routine, which can read others.
 type object struct {
 	name, stmt string
+	routine    bool
 	visited    bool
 }
 
@@ -62,7 +63,7 @@ func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetad
 			}
 		}
 		for _, function := range schema.GetFunctions() {
-			functions = append(functions, &object{name: function.GetName(), stmt: function.GetDefinition()})
+			functions = append(functions, &object{name: function.GetName(), stmt: function.GetDefinition(), routine: true})
 		}
 		for _, view := range schema.GetViews() {
 			if view.GetSkipDump() {
@@ -72,7 +73,7 @@ func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetad
 			views = append(views, &object{name: view.GetName(), stmt: viewStatement(view)})
 		}
 		for _, procedure := range schema.GetProcedures() {
-			procedures = append(procedures, &object{name: procedure.GetName(), stmt: procedure.GetDefinition()})
+			procedures = append(procedures, &object{name: procedure.GetName(), stmt: procedure.GetDefinition(), routine: true})
 		}
 	}
 	for _, stmt := range afterTables {
@@ -83,22 +84,28 @@ func DatabaseDefinition(project string, metadata *metadatapb.DatabaseSchemaMetad
 }
 
 // writeInOrder writes each object after the ones it reads. A routine can have
-// the name of a view, and then both come first.
+// the name of a view.
 func writeInOrder(project, dataset string, objects []*object, write func(string)) {
-	byName := make(map[string][]*object)
+	relations, routines := make(map[string]*object), make(map[string]*object)
 	for _, o := range objects {
-		byName[o.name] = append(byName[o.name], o)
+		if o.routine {
+			routines[o.name] = o
+		} else {
+			relations[o.name] = o
+		}
 	}
 	var visit func(o *object)
 	visit = func(o *object) {
-		if o.visited {
+		if o == nil || o.visited {
 			return
 		}
 		o.visited = true
-		for _, name := range references(project, dataset, o.stmt) {
-			for _, read := range byName[name] {
-				visit(read)
-			}
+		readRelations, readRoutines := references(project, dataset, o.stmt)
+		for _, name := range readRelations {
+			visit(relations[name])
+		}
+		for _, name := range readRoutines {
+			visit(routines[name])
 		}
 		write(o.stmt)
 	}
@@ -107,20 +114,22 @@ func writeInOrder(project, dataset string, objects []*object, write func(string)
 	}
 }
 
-// references returns the names a statement reads from the dataset, or none for one
-// omni does not read. The body of a procedure is a script of its own.
-func references(project, dataset, stmt string) []string {
+// references returns the relations and the routines a statement reads from the
+// dataset, or none for one omni does not read. The body of a procedure is a script
+// of its own.
+func references(project, dataset, stmt string) (relations, routines []string) {
 	file, err := parser.Parse(stmt)
 	if err != nil {
-		return nil
+		return nil, nil
 	}
-	names := analysis.References(file, project, dataset)
+	relations, routines = analysis.References(file, project, dataset)
 	for _, node := range file.Stmts {
 		if procedure, ok := node.(*ast.CreateProcedureStmt); ok {
-			names = append(names, references(project, dataset, procedure.BodyText)...)
+			bodyRelations, bodyRoutines := references(project, dataset, procedure.BodyText)
+			relations, routines = append(relations, bodyRelations...), append(routines, bodyRoutines...)
 		}
 	}
-	return names
+	return relations, routines
 }
 
 // tableStatement writes a table without its foreign keys, which can name a table
