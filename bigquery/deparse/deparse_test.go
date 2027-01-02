@@ -17,6 +17,7 @@ func TestDependencyOrder(t *testing.T) {
 	}{
 		{name: "a dataset", a: "SELECT * FROM d.z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "one pair of backquotes", a: "SELECT * FROM `p.d.z_view`", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
+		{name: "another project", a: "SELECT * FROM q.d.z_view", z: "SELECT * FROM p.d.a_view", first: "a_view", second: "z_view"},
 		{name: "no dataset", a: "SELECT 1 FROM base, z_view", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a subquery", a: "SELECT (SELECT MAX(x) FROM z_view) AS m", z: "SELECT 1 AS x", first: "z_view", second: "a_view"},
 		{name: "a column after a comma", a: "SELECT 1 AS x, z_view FROM d.base", z: "SELECT * FROM d.a_view", first: "a_view", second: "z_view"},
@@ -32,7 +33,7 @@ func TestDependencyOrder(t *testing.T) {
 			for _, name := range []string{tc.first, tc.second} {
 				want += "CREATE VIEW " + name + "\nAS " + definitions[name] + ";\n\n"
 			}
-			require.Equal(t, want, DatabaseDefinition(&metadatapb.DatabaseSchemaMetadata{
+			require.Equal(t, want, DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
 				Name: "d",
 				Schemas: []*metadatapb.SchemaMetadata{{Views: []*metadatapb.ViewMetadata{
 					{Name: "a_view", Definition: tc.a}, {Name: "z_view", Definition: tc.z},
@@ -46,9 +47,11 @@ func TestDependencyOrder(t *testing.T) {
 // TestDependencyOrder has.
 func TestReferences(t *testing.T) {
 	for stmt, want := range map[string][]string{
-		"CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), ABS(6) FROM d.tf(7)": {"v", "tf", "f", "g", "h", "i", "tf"},
-		"CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END":                      {"q", "f"},
+		"CREATE VIEW v AS SELECT d.f(1), `p.d.g`(2), `p`.d.h(3), SAFE.d.i(4), other.j(5), q.d.k(8), ABS(6) FROM d.tf(7)": {"v", "tf", "f", "g", "h", "i", "tf"},
+		"CREATE PROCEDURE p() BEGIN DECLARE b INT64; CALL d.q(1, b); SET b = d.f(1); END":                                {"q", "f"},
 	} {
-		require.ElementsMatch(t, want, references("d", stmt), stmt)
+		require.ElementsMatch(t, want, references("p", "d", stmt), stmt)
 	}
+	require.Equal(t, []string{"a", "b"}, references("my-p", "d", "SELECT * FROM my-p.d.a, `my-p`.d.b, other-p.d.c"))
+	require.Equal(t, []string{"a"}, references("example.com:p", "d", "SELECT * FROM `example.com:p.d.a`, `example.com:q.d.b`"))
 }

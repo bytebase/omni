@@ -257,10 +257,12 @@ func collectTables(root ast.Node) *statementTables {
 	return c.named
 }
 
-// References returns the names of the tables, views and routines of dataset that
-// the statements under root name, with the dataset or without one. The name of a
-// CTE in scope is none of them.
-func References(root ast.Node, dataset string) []string {
+// References returns the names of the tables, views and routines of a project's
+// dataset that the statements under root name, with the project and the dataset or
+// without. The name of a CTE in scope is none of them.
+func References(root ast.Node, project, dataset string) []string {
+	// A path is cut at each dot, also one in a project such as example.com:p.
+	project = project[strings.LastIndex(project, ".")+1:]
 	named := collectTables(root)
 	objects := slices.Concat(named.tables, named.sources)
 	ast.Inspect(root, func(node ast.Node) bool {
@@ -274,13 +276,16 @@ func References(root ast.Node, dataset string) []string {
 		}
 		// A call without a dataset is of a built-in function.
 		if t, ok := newTableAccess(routine, ""); ok && t.Database != "" {
+			if strings.EqualFold(t.Catalog, "SAFE") {
+				t.Catalog = ""
+			}
 			objects = append(objects, t)
 		}
 		return true
 	})
 	var names []string
 	for _, t := range objects {
-		if t.Database == "" || t.Database == dataset {
+		if (t.Catalog == "" || t.Catalog == project) && (t.Database == "" || t.Database == dataset) {
 			names = append(names, t.Table)
 		}
 	}

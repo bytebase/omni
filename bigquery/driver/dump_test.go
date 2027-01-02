@@ -89,6 +89,11 @@ func TestDumpOfStatedDefinitions(t *testing.T) {
 			want: "CREATE MATERIALIZED VIEW t\nAS SELECT 1 AS a;\n\n",
 		},
 		{
+			name: "a replica, whose options BigQuery takes before its source alone",
+			def:  definition{"MATERIALIZED VIEW", "CREATE MATERIALIZED VIEW `p.d.t`\nOPTIONS(\n  replication_interval_seconds=600\n)\nAS REPLICA OF `p.other.src`;"},
+			want: "CREATE MATERIALIZED VIEW t\nOPTIONS (replication_interval_seconds=600)\nAS REPLICA OF `p.other.src`;\n\n",
+		},
+		{
 			name: "a name that BigQuery does not quote",
 			def:  definition{"BASE TABLE", "CREATE TABLE `p.d.t`\n(\n  `a b` INT64,\n  PRIMARY KEY (a b) NOT ENFORCED\n);"},
 			want: "-- TABLE t is left out\n\n",
