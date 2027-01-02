@@ -4,9 +4,9 @@
 //
 // # Recorded from a cluster
 //
-// The sync, query, execute and row-estimate paths replay tapes recorded from a
-// single-node rg.large cluster running Redshift 1.0.635772 (PostgreSQL 8.0.2)
-// in us-west-2 on 2026-12-17, and testdata/sync/dev.json holds the metadata the
+// The sync, dump, query, execute and row-estimate paths replay tapes recorded from
+// a single-node rg.large cluster running Redshift 1.0.613398 (PostgreSQL 8.0.2)
+// in us-west-2 on 2027-01-02, and testdata/sync/dev.json holds the metadata the
 // sync built from the corpus in testdata/corpus.sql. A replay starts no server
 // and needs no credentials; a recording (OMNI_RECORD=1) reads REDSHIFT_DSN and
 // testcontainer fails without it rather than write an empty tape. The pin row
@@ -22,12 +22,11 @@
 // # What it implements
 //
 // It implements Driver and Executor, and the row estimate CountAffectedRows
-// that a review's affected-row limit reads. Dump writes nothing: although
-// redshift/catalog provides DatabaseDefinition for rendering synced snapshots,
-// SyncDatabase here only populates tables and ordinary views (not functions,
-// procedures, materialized views, or storage attributes such as
-// DISTSTYLE/DISTKEY/SORTKEY/ENCODE), so rendering a dump before sync is
-// extended and re-recorded against Redshift would produce incomplete dumps.
+// that a review's affected-row limit reads. Dump renders the synced metadata
+// through redshift/catalog. It leaves out an external schema, a Lambda function,
+// whose definition Redshift does not state, and a datashare database. An encoding
+// that Redshift chose by itself is written as SHOW TABLE writes it, because the
+// catalog does not tell the two apart.
 //
 // # The connection
 //

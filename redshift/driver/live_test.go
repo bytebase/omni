@@ -9,9 +9,11 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/google/go-cmp/cmp"
 	"github.com/jackc/pgx/v5"
 	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/testing/protocmp"
 
 	"github.com/bytebase/omni/driver"
 	"github.com/bytebase/omni/enginetest"
@@ -454,4 +456,63 @@ func contains(names []string, name string) bool {
 		}
 	}
 	return false
+}
+
+// TestDump holds the dump of testdata/corpus.sql to testdata/dump/dev.sql. It then
+// drops what the corpus made and restores the dump, which syncs as before. A
+// recording therefore needs a database that holds nothing else, and comes after
+// those of the other tests.
+func TestDump(t *testing.T) {
+	ctx := context.Background()
+	d := openLive(t)
+	source, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var dump strings.Builder
+	if err := d.Dump(ctx, &dump, source); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join("testdata", "dump", "dev.sql")
+	if enginetest.Recording(t) && !enginetest.Verifying(t) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(dump.String()), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	want, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if diff := cmp.Diff(string(want), dump.String()); diff != "" {
+		t.Errorf("%s differs (-want +got):\n%s", path, diff)
+	}
+
+	if _, err := d.Execute(ctx, "DROP SCHEMA app CASCADE; DROP TABLE public.lookup;", driver.ExecuteOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.Execute(ctx, dump.String(), driver.ExecuteOptions{}); err != nil {
+		t.Fatal(err)
+	}
+	restored, err := d.SyncDatabase(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Redshift adds casts to a view each time it states one from its own text.
+	if diff := cmp.Diff(source, restored, protocmp.Transform(), protocmp.IgnoreFields(&metadatapb.ViewMetadata{}, "definition")); diff != "" {
+		t.Errorf("the restored database differs (-source +restored):\n%s", diff)
+	}
+}
+
+// TestDumpOfDatashare holds that a database that its producer defines has no dump.
+func TestDumpOfDatashare(t *testing.T) {
+	var dump strings.Builder
+	if err := (&Driver{}).Dump(context.Background(), &dump, &metadatapb.DatabaseSchemaMetadata{Name: "shared", Datashare: true}); err != nil {
+		t.Fatal(err)
+	}
+	if dump.Len() > 0 {
+		t.Errorf("dump = %q, want nothing", dump.String())
+	}
 }

@@ -1,4 +1,4 @@
--- pin: driver aws:redshift:1.0.635772 sha256:d52b22abd5f58830a760f22ee7720abe0274e99ad3797535a919aa4e75e1d9bc 2026-12-17
+-- pin: driver aws:redshift:1.0.613398 sha256:f1824e4557437d8831eceb491cab0c5e11b6fcc467f56ebeec57a7e499bd035c 2027-01-02
 
 == TestSyncDatabase driver#1
 > query
@@ -50,7 +50,8 @@
 > query
 |
 | 		SELECT
-| 			schema_name
+| 			schema_name,
+| 			schema_type = 'external'
 | 		FROM
 | 			SVV_ALL_SCHEMAS
 | 		WHERE
@@ -63,12 +64,15 @@
 | dev
 < result
 < column "schema_name" "VARCHAR" "string"
+< column "?column?" "BOOL" "bool"
 < row
 : string
 | app
+: bool false
 < row
 : string
 | public
+: bool false
 > query
 |
 | 	SELECT
@@ -107,6 +111,694 @@
 < column "udt_schema" "VARCHAR" "string"
 < column "udt_name" "VARCHAR" "string"
 < column "column_comment" "VARCHAR" "string"
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 3
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| a_reads_mv
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| a_reads_z
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| id
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| Mixed Col
+: string
+| character varying
+: int64 10
+: null
+: null
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| varchar
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| sensitive
+: string
+| character
+: int64 3
+: null
+: null
+: int64 3
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| bpchar
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| d
+: string
+| date
+: null
+: null
+: null
+: int64 4
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| date
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| ts
+: string
+| timestamp with time zone
+: null
+: null
+: null
+: int64 5
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| timestamptz
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| tz
+: string
+| time with time zone
+: null
+: null
+: null
+: int64 6
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| timetz
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| t
+: string
+| time without time zone
+: null
+: null
+: null
+: int64 7
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| time
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| s
+: string
+| super
+: null
+: null
+: null
+: int64 8
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| super
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| g
+: string
+| geometry
+: null
+: null
+: null
+: int64 9
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| geometry
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| gg
+: string
+| geography
+: null
+: null
+: null
+: int64 10
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| geography
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| h
+: string
+| hllsketch
+: null
+: null
+: null
+: int64 11
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| hllsketch
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| v
+: string
+| binary varying
+: null
+: null
+: null
+: int64 12
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| varbyte
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| iy
+: string
+| intervaly2m
+: null
+: null
+: null
+: int64 13
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| intervaly2m
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| ids
+: string
+| intervald2s
+: null
+: null
+: null
+: int64 14
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| intervald2s
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| r
+: string
+| real
+: null
+: int64 24
+: null
+: int64 15
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| float4
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| dp
+: string
+| double precision
+: null
+: int64 53
+: null
+: int64 16
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| float8
+: null
+< row
+: string
+| app
+: string
+| by_key
+: string
+| si
+: string
+| smallint
+: null
+: int64 16
+: int64 0
+: int64 17
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int2
+: null
+< row
+: string
+| app
+: string
+| evenly
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| evenly
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| evenly
+: string
+| c
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 3
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: string
+| "identity"(01, 0, '5,3'::text)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: string
+| b
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 2
+: string
+| default_identity(02, 1, '1,2'::text)
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: string
+| c
+: string
+| character varying
+: int64 30
+: null
+: null
+: int64 3
+: string
+| 'it\'s \\ x'::character varying
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| varchar
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: string
+| d
+: string
+| timestamp without time zone
+: null
+: null
+: null
+: int64 4
+: string
+| getdate()
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| timestamp
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: string
+| e
+: string
+| date
+: null
+: null
+: null
+: int64 5
+: string
+| ('now'::text)::date
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| date
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: string
+| f
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 6
+: string
+| (3 + 4)
+: string
+| NO
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
 < row
 : string
 | app
@@ -419,6 +1111,50 @@
 : string
 | app
 : string
+| mv
+: string
+| a
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| mv
+: string
+| n
+: string
+| bigint
+: null
+: int64 64
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int8
+: null
+< row
+: string
+| app
+: string
 | recent
 : string
 | id
@@ -681,6 +1417,50 @@
 : null
 < row
 : string
+| app
+: string
+| z_named
+: string
+| x
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 1
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
+| app
+: string
+| z_named
+: string
+| y
+: string
+| integer
+: null
+: int64 32
+: int64 0
+: int64 2
+: null
+: string
+| YES
+: null
+: string
+| pg_catalog
+: string
+| int4
+: null
+< row
+: string
 | public
 : string
 | lookup
@@ -765,6 +1545,66 @@
 : string
 | app
 : string
+| a_keys
+: string
+| a_keys_b_key
+: string
+| CREATE UNIQUE INDEX a_keys_b_key ON app.a_keys USING btree (b)
+: bool true
+: bool false
+: int64 1
+: string
+| b
+: null
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| a_keys_pkey
+: string
+| CREATE UNIQUE INDEX a_keys_pkey ON app.a_keys USING btree (a)
+: bool true
+: bool true
+: int64 1
+: string
+| a
+: null
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| b_and_c
+: string
+| CREATE UNIQUE INDEX b_and_c ON app.a_keys USING btree (b, c)
+: bool true
+: bool false
+: int64 1
+: string
+| b
+: null
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| b_and_c
+: string
+| CREATE UNIQUE INDEX b_and_c ON app.a_keys USING btree (b, c)
+: bool true
+: bool false
+: int64 2
+: string
+| c
+: null
+< row
+: string
+| app
+: string
 | facts
 : string
 | facts_pkey
@@ -829,6 +1669,44 @@
 : string
 | app
 : string
+| a_keys
+: string
+| a_keys_c_fkey
+: string
+| app
+: string
+| facts
+: string
+| a
+: string
+| a
+: string
+| u
+: string
+| FOREIGN KEY (c) REFERENCES app.facts(id)
+< row
+: string
+| app
+: string
+| a_keys
+: string
+| a_keys_c_fkey1
+: string
+| app
+: string
+| a_keys
+: string
+| a
+: string
+| a
+: string
+| u
+: string
+| FOREIGN KEY (c) REFERENCES app.a_keys(a)
+< row
+: string
+| app
+: string
 | facts
 : string
 | facts_lookup_id_fkey
@@ -844,6 +1722,588 @@
 | u
 : string
 | FOREIGN KEY (lookup_id) REFERENCES lookup(id)
+> query
+|
+| 	SELECT
+| 		n.nspname,
+| 		c.relname,
+| 		c.reldiststyle,
+| 		a.attname,
+| 		format_type(a.atttypid, a.atttypmod),
+| 		format_encoding(a.attencodingtype::integer),
+| 		a.attencrypttype,
+| 		a.attisdistkey,
+| 		a.attsortkeyord
+| 	FROM pg_class AS c
+| 	JOIN pg_namespace AS n ON n.oid = c.relnamespace
+| 	JOIN pg_attribute AS a ON a.attrelid = c.oid
+| 	WHERE c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped AND substr(n.nspname, 1, 3) <> 'pg_' AND n.nspname <> 'information_schema'
+| 	ORDER BY n.nspname, c.relname, abs(a.attsortkeyord), a.attnum;
+< result
+< column "nspname" "NAME" "string"
+< column "relname" "NAME" "string"
+< column "reldiststyle" "INT2" "int16"
+< column "attname" "NAME" "string"
+< column "format_type" "VARCHAR" "string"
+< column "format_encoding" "BPCHAR" "string"
+< column "attencrypttype" "INT2" "int16"
+< column "attisdistkey" "BOOL" "bool"
+< column "attsortkeyord" "INT4" "int32"
+< row
+: string
+| app
+: string
+| a_keys
+: int64 9
+: string
+| a
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| a_keys
+: int64 9
+: string
+| b
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| a_keys
+: int64 9
+: string
+| c
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| id
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool true
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| sensitive
+: string
+| character(3)
+: string
+| lzo
+: int64 1
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| ts
+: string
+| timestamp with time zone
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| tz
+: string
+| time with time zone
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| t
+: string
+| time without time zone
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| s
+: string
+| super
+: string
+| zstd
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| g
+: string
+| geometry
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| gg
+: string
+| geography
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| h
+: string
+| hllsketch
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| v
+: string
+| binary varying(16)
+: string
+| lzo
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| iy
+: string
+| interval year to month
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| ids
+: string
+| interval day to second
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| r
+: string
+| real
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| dp
+: string
+| double precision
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| si
+: string
+| smallint
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| d
+: string
+| date
+: string
+| none
+: int64 0
+: bool false
+: int64 1
+< row
+: string
+| app
+: string
+| by_key
+: int64 1
+: string
+| Mixed Col
+: string
+| character varying(10)
+: string
+| zstd
+: int64 2
+: bool false
+: int64 2
+< row
+: string
+| app
+: string
+| evenly
+: int64 0
+: string
+| c
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| evenly
+: int64 0
+: string
+| a
+: string
+| integer
+: string
+| none
+: int64 0
+: bool false
+: int64 -1
+< row
+: string
+| app
+: string
+| evenly
+: int64 0
+: string
+| b
+: string
+| integer
+: string
+| none
+: int64 0
+: bool false
+: int64 2
+< row
+: string
+| app
+: string
+| everywhere
+: int64 8
+: string
+| a
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| everywhere
+: int64 8
+: string
+| b
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| everywhere
+: int64 8
+: string
+| c
+: string
+| character varying(30)
+: string
+| lzo
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| everywhere
+: int64 8
+: string
+| d
+: string
+| timestamp without time zone
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| everywhere
+: int64 8
+: string
+| e
+: string
+| date
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| everywhere
+: int64 8
+: string
+| f
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| facts
+: int64 9
+: string
+| id
+: string
+| bigint
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| facts
+: int64 9
+: string
+| lookup_id
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| facts
+: int64 9
+: string
+| amount
+: string
+| numeric(12,2)
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| facts
+: int64 9
+: string
+| flag
+: string
+| boolean
+: string
+| none
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| facts
+: int64 9
+: string
+| seen
+: string
+| timestamp without time zone
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| app
+: string
+| facts
+: int64 9
+: string
+| notes
+: string
+| character varying(80)
+: string
+| lzo
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| public
+: string
+| lookup
+: int64 9
+: string
+| id
+: string
+| integer
+: string
+| az64
+: int64 0
+: bool false
+: int64 0
+< row
+: string
+| public
+: string
+| lookup
+: int64 9
+: string
+| label
+: string
+| character varying(20)
+: string
+| lzo
+: int64 0
+: bool false
+: int64 0
 > query
 |
 | 	SELECT
@@ -865,6 +2325,42 @@
 < column "?column?" "INT4" "int32"
 < column "estimate" "INT8" "int64"
 < column "comment" "VARCHAR" "string"
+< row
+: string
+| app
+: string
+| a_keys
+: int64 0
+: int64 0
+: int64 0
+: null
+< row
+: string
+| app
+: string
+| by_key
+: int64 0
+: int64 0
+: int64 0
+: null
+< row
+: string
+| app
+: string
+| evenly
+: int64 0
+: int64 0
+: int64 0
+: null
+< row
+: string
+| app
+: string
+| everywhere
+: int64 0
+: int64 0
+: int64 0
+: null
 < row
 : string
 | app
@@ -903,7 +2399,38 @@
 : string
 | app
 : string
+| a_reads_mv
+: null
+< row
+: string
+| app
+: string
+| a_reads_z
+: string
+| a view's comment
+< row
+: string
+| app
+: string
+| late
+: null
+< row
+: string
+| app
+: string
+| late_named
+: null
+< row
+: string
+| app
+: string
 | long_view
+: null
+< row
+: string
+| app
+: string
+| mv
 : null
 < row
 : string
@@ -917,6 +2444,41 @@
 : string
 | very_long_view
 : null
+< row
+: string
+| app
+: string
+| z_named
+: null
+> query
+| SHOW VIEW "app"."a_reads_mv";
+< result
+< column "Show View DDL statement" "VARCHAR" "string"
+< row
+: string
+| SELECT mv.a FROM app.mv;
+> query
+| SHOW VIEW "app"."a_reads_z";
+< result
+< column "Show View DDL statement" "VARCHAR" "string"
+< row
+: string
+| SELECT z_named.x FROM app.z_named;
+> query
+| SHOW VIEW "app"."late";
+< result
+< column "Show View DDL statement" "VARCHAR" "string"
+< row
+: string
+| CREATE VIEW app.late AS SELECT * FROM app.evenly WITH NO SCHEMA BINDING;
+> query
+| SHOW VIEW "app"."late_named";
+< result
+< column "Show View DDL statement" "VARCHAR" "string"
+< row
+: string
+| CREATE OR REPLACE VIEW app.late_named (x, "y z") AS SELECT a, b FROM app.evenly
+|   WITH NO SCHEMA BINDING;
 > query
 | SHOW VIEW "app"."long_view";
 < result
@@ -924,6 +2486,15 @@
 < row
 : string
 | SELECT f.id, f.amount, f.notes, f.flag, f.seen, f.lookup_id, (f.id + 1) AS next_id, (f.amount * (2)::numeric) AS doubled FROM app.facts f WHERE ((f.seen > '2025-01-01 00:00:00'::timestamp without time zone) AND (f.flag = true));
+> query
+| SHOW VIEW "app"."mv";
+< result
+< column "Show View DDL statement" "VARCHAR" "string"
+< row
+: string
+| /* a materialized view */ CREATE MATERIALIZED VIEW app.mv
+|   BACKUP NO DISTSTYLE KEY DISTKEY (a) COMPOUND SORTKEY (a, n) AUTO REFRESH YES
+|   AS SELECT a, count(*) AS n FROM app.evenly GROUP BY a;
 > query
 | SHOW VIEW "app"."recent";
 < result
@@ -938,5 +2509,132 @@
 < row
 : string
 | SELECT f.id AS identifier_column_one, f.amount AS amount_column_two, f.notes AS notes_column_three, f.flag AS flag_column_four, f.seen AS seen_column_five, f.lookup_id AS lookup_column_six, (f.id + 1) AS next_identifier_seven, (f.amount * (2)::numeric) AS doubled_amount_eight, (f.id * 3) AS tripled_identifier_nine, ((f.notes)::text || 'x'::text) AS notes_with_suffix_ten FROM app.facts f WHERE ((((f.seen > '2025-01-01 00:00:00'::timestamp without time zone) AND (f.flag = true)) AND (f.amount > (0)::numeric(12,2))) AND (f.notes IS NOT NULL));
+> query
+| SHOW VIEW "app"."z_named";
+< result
+< column "Show View DDL statement" "VARCHAR" "string"
+< row
+: string
+| SELECT evenly.a AS x, evenly.b AS y FROM app.evenly;
+> query
+|
+| 	SELECT
+| 		n.nspname,
+| 		p.proname,
+| 		p.prokind = 'p',
+| 		l.lanname,
+| 		oidvectortypes(p.proargtypes),
+| 		format_type(p.prorettype, NULL),
+| 		CASE p.provolatile WHEN 'i' THEN 'IMMUTABLE' WHEN 's' THEN 'STABLE' ELSE 'VOLATILE' END,
+| 		p.prosrc
+| 	FROM pg_proc_info AS p
+| 	JOIN pg_namespace AS n ON n.oid = p.pronamespace
+| 	JOIN pg_language AS l ON l.oid = p.prolang
+| 	WHERE has_schema_privilege(n.nspname, 'USAGE') AND substr(n.nspname, 1, 3) <> 'pg_' AND n.nspname <> 'information_schema'
+| 	ORDER BY n.nspname, p.proname, oidvectortypes(p.proargtypes);
+< result
+< column "nspname" "NAME" "string"
+< column "proname" "NAME" "string"
+< column "?column?" "BOOL" "bool"
+< column "lanname" "NAME" "string"
+< column "oidvectortypes" "VARCHAR" "string"
+< column "format_type" "VARCHAR" "string"
+< column "case" "VARCHAR" "string"
+< column "prosrc" "VARCHAR" "string"
+< row
+: string
+| app
+: string
+| a_twice
+: bool false
+: string
+| sql
+: string
+| double precision
+: string
+| double precision
+: string
+| STABLE
+: string
+|  select app.z_add($1, 1.5) + length('$$') 
+< row
+: string
+| app
+: string
+| p
+: bool true
+: string
+| plpgsql
+: string
+| integer
+: string
+| -
+: string
+| VOLATILE
+: string
+|  BEGIN INSERT INTO app.evenly VALUES (a, a, a); END; 
+< row
+: string
+| app
+: string
+| p
+: bool true
+: string
+| plpgsql
+: string
+| integer, character varying
+: string
+| -
+: string
+| VOLATILE
+: string
+|
+| BEGIN
+|   b := 'x$$'; c := a; -- it's
+| END;
+|
+< row
+: string
+| app
+: string
+| z_add
+: bool false
+: string
+| sql
+: string
+| double precision, numeric
+: string
+| double precision
+: string
+| STABLE
+: string
+|  select $1 + $2 
+> query
+| SHOW PROCEDURE "app"."p"(integer);
+< result
+< column "Stored Procedure Definition" "VARCHAR" "string"
+< row
+: string
+| CREATE OR REPLACE PROCEDURE app.p(a integer)
+|  NONATOMIC
+|  LANGUAGE plpgsql
+| AS $$ BEGIN INSERT INTO app.evenly VALUES (a, a, a); END; $$
+|
+> query
+| SHOW PROCEDURE "app"."p"(integer, character varying);
+< result
+< column "Stored Procedure Definition" "VARCHAR" "string"
+< row
+: string
+| CREATE OR REPLACE PROCEDURE app.p(a integer, INOUT b character varying(10), OUT c numeric(10,2))
+|  LANGUAGE plpgsql
+|  SECURITY DEFINER
+|  SET search_path TO app, public
+| AS $_$
+| BEGIN
+|   b := 'x$$'; c := a; -- it's
+| END;
+| $_$
+|
 > commit
 < ok
