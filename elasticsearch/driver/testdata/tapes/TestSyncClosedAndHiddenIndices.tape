@@ -30,9 +30,9 @@
 < raw
 | {"status":200,"contentType":"application/json","body":"{\"acknowledged\":true,\"indices\":{\"hidden-closed\":{\"closed\":true}},\"shards_acknowledged\":true}"}
 > raw
-| {"method":"GET","route":"/*/_settings?filter_path=**.hidden\u0026expand_wildcards=all"}
+| {"method":"GET","route":"/*?expand_wildcards=open,closed\u0026flat_settings=true"}
 < raw
-| {"status":200,"contentType":"application/json","body":"{\".security-7\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}},\"hidden-closed\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}},\"hidden-one\":{\"settings\":{\"index\":{\"hidden\":\"true\"}}}}"}
+| {"status":200,"contentType":"application/json","body":"{\"alpha\":{\"aliases\":{},\"mappings\":{},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\"alpha\",\"index.routing.allocation.include._tier_preference\":\"data_content\",\"index.version.created\":\"8537000\"}},\"beta\":{\"aliases\":{},\"mappings\":{},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\"beta\",\"index.routing.allocation.include._tier_preference\":\"data_content\",\"index.version.created\":\"8537000\"}},\"closed-index\":{\"aliases\":{},\"mappings\":{},\"settings\":{\"index.number_of_replicas\":\"0\",\"index.number_of_shards\":\"1\",\"index.provided_name\":\"closed-index\",\"index.routing.allocation.include._tier_preference\":\"data_content\",\"index.verified_before_close\":\"true\",\"index.version.created\":\"8537000\"}}}"}
 > raw
 | {"method":"GET","route":"/_data_stream"}
 < raw

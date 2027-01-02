@@ -19,5 +19,5 @@
 # location alone, confirmed as default's is.
 # columns: role, image, digest, source tag
 default	gcp:bigquery:bytebase-dev:US	sha256:fef5b54092b50edbb5d7c363182e0cd578a2147d527595e968a26f5131429231	2026-11-21
-driver	gcp:bigquery:bytebase-dev:US	sha256:3ea9c495aa2250102c3988c650e28647da2db030a313b195a8b3ff1d937723c6	2026-12-17
+driver	gcp:bigquery:bytebase-dev:US	sha256:573e61919d8255e56865736b9652b04d9a222fd996b9226aa7cd9349f31b1bfc	2027-01-01
 span	gcp:bigquery:bytebase-dev:US	sha256:fef5b54092b50edbb5d7c363182e0cd578a2147d527595e968a26f5131429231	2026-11-26

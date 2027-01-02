@@ -1,0 +1,50 @@
+PUT /alpha
+{
+  "settings": {
+    "number_of_replicas": 0,
+    "index.refresh_interval": "30s",
+    "sort.field": "n",
+    "sort.order": "desc",
+    "analysis": {"analyzer": {"folded": {"type": "custom", "tokenizer": "standard", "filter": ["lowercase", "asciifolding"]}}}
+  },
+  "mappings": {
+    "dynamic": "strict",
+    "_source": {"excludes": ["secret"]},
+    "properties": {
+      "n": {"type": "long"},
+      "title": {"type": "text", "analyzer": "folded", "fields": {"raw": {"type": "keyword", "ignore_above": 256}}},
+      "secret": {"type": "keyword", "meta": {"note": "it's \"quoted\" # not a comment"}}
+    }
+  },
+  "aliases": {
+    "both": {"is_write_index": true},
+    "recent": {"filter": {"range": {"n": {"gte": 9007199254740993}}}, "routing": "1"}
+  }
+}
+
+PUT /%E6%97%A5%E8%AA%8C%2B1
+{"settings": {"number_of_replicas": 0}, "aliases": {"both": {}}}
+
+PUT /closed-index
+{"settings": {"number_of_replicas": 0}}
+
+POST /closed-index/_close
+
+PUT /original
+{"settings": {"number_of_replicas": 0, "index.blocks.write": true}}
+
+PUT /original/_clone/copied
+
+PUT /hidden-one
+{"settings": {"number_of_replicas": 0, "index.hidden": true}}
+
+PUT /metrics-omni
+{
+  "settings": {"number_of_replicas": 0, "index.mode": "time_series", "index.routing_path": ["host"], "index.time_series.start_time": "2026-01-01T00:00:00Z", "index.time_series.end_time": "2028-01-01T00:00:00Z"},
+  "mappings": {"properties": {"@timestamp": {"type": "date"}, "host": {"type": "keyword", "time_series_dimension": true}}}
+}
+
+PUT /_index_template/omni-logs
+{"index_patterns": ["logs-omni-*"], "data_stream": {}, "priority": 500, "template": {"settings": {"number_of_replicas": 0}}}
+
+PUT /_data_stream/logs-omni-app

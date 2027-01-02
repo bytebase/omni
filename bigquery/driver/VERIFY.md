@@ -8,7 +8,7 @@ when one of them disagrees.
 
 BigQuery has no image omni can start and no emulator that answers its API — there
 is no local BigQuery — so recording needs a Google Cloud project, a service
-account and a scratch dataset. All eight driver tests now replay offline in CI from
+account and a scratch dataset. All nine driver tests now replay offline in CI from
 committed tapes under `testdata/tapes/` through `bigquery/internal/testcontainer`
 and the unexported `client` seam in `client.go`, needing no credentials and no
 network access. The run on 2026-11-17 verified the live paths and fixed six
@@ -18,28 +18,29 @@ deterministic tapes.
 The tapes were recorded again on 2026-12-17 against a recreated `omni_record`,
 since dropped, when `TestQueryStreamOverBatchSize` and
 `TestQueryStreamCallbackAbort` joined them. The other six changed in their pin
-line alone.
+line alone. They were recorded again on 2027-01-01, when the sync began reading
+definitions and `TestDump` joined them, and `omni_record` was dropped after.
 
 ## What is here, and what is missing
 
 | capability | state |
 | --- | --- |
 | `SyncInstance` (the project's datasets) | ported from `backend/plugin/db/bigquery`, recorded and replayed from `testdata/tapes/TestSyncInstance.tape` |
-| `SyncDatabase` (INFORMATION_SCHEMA.COLUMNS and VIEWS, and each table's metadata) | ported, recorded and replayed from `testdata/tapes/TestSyncDatabase.tape`; `testdata/sync/omni_record.json` is what it built |
+| `SyncDatabase` (INFORMATION_SCHEMA.COLUMNS, TABLES, ROUTINES and SEARCH_INDEXES, and each table's metadata) | ported, recorded and replayed from `testdata/tapes/TestSyncDatabase.tape`; `testdata/sync/omni_record.json` is what it built |
 | `Session.Query` (decode, limit wrap, dry-run explain, `MaxResultBytes`, plan) | ported, recorded and replayed from `testdata/tapes/TestQuery.tape` and `testdata/tapes/TestQueryWrites.tape` |
 | `Execute` (one job for the whole script) | ported, recorded and replayed from `testdata/tapes/TestExecute.tape` |
-| `Dump` | ported as a **no-op**: `bigquery` has no catalog, and Bytebase's BigQuery `Dump` wrote nothing |
+| `Dump` | rendered by `bigquery/deparse` from the synced metadata, recorded and replayed from `testdata/tapes/TestDump.tape` (step 7); Bytebase's driver wrote nothing |
 | row-estimate (`CountAffectedRows`) | **not ported**: BigQuery has no EXPLAIN to read one from, and Bytebase counted none |
 | client seam for tapes | **built**: `client.go` holds the unexported `client`/`job`/`rowIterator` seam; `bigquery/internal/testcontainer` holds `tape.OpenRaw`'s server, live config validation, and pin verification |
-| tapes (`testdata/tapes`) | **committed**: all eight driver tests replay offline with zero credentials (`TestSyncInstance`, `TestSyncDatabase`, `TestSyncDatabaseMissing`, `TestQuery`, `TestQueryWrites`, `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort`, `TestExecute`) |
+| tapes (`testdata/tapes`) | **committed**: all nine driver tests replay offline with zero credentials (`TestSyncInstance`, `TestSyncDatabase`, `TestSyncDatabaseMissing`, `TestQuery`, `TestQueryWrites`, `TestQueryStreamOverBatchSize`, `TestQueryStreamCallbackAbort`, `TestExecute`, `TestDump`) |
 | sync goldens (`testdata/sync`) | `omni_record.json`, compared with `proto.Equal` by `TestSyncDatabase` |
 | `driver` row in `bigquery/testdata/pins.tsv` | **pinned and verified**: `bytebase-dev`, `US`, SHA-256 digest of `<id> <location> <creationTime>` checked by `testcontainer.VerifyPin` during `OMNI_RECORD=1` |
-| driver tests (`live_test.go`) | **all eight pass offline** from committed tapes and record live against `bytebase-dev:omni_record` with `OMNI_RECORD=1` |
+| driver tests (`live_test.go`) | **all nine pass offline** from committed tapes and record live against `bytebase-dev:omni_record` with `OMNI_RECORD=1` |
 
 The unit tests that do run cover the client configuration and the four credential
 document types, statement classification, the result-limit wrap, the cell
 conversions, the query-plan rendering, the `INFORMATION_SCHEMA` column mapping, the
-not-found mapping, and the no-op dump.
+not-found mapping, and a dump of definitions no recording can make.
 
 ## Step 1 — the project, the account and the dataset
 
@@ -269,7 +270,6 @@ honestly instead of stopping at the first `CREATE TABLE`.
 - A NUMERIC or a TIMESTAMP inside an ARRAY is its decimal or its UTC wall clock,
   through the same rule the cell follows; a TIME, a GEOGRAPHY and an INTERVAL
   inside one still keep Go's rendering.
-- `Dump`, which writes nothing: unit-tested, and nothing about it needs a project.
 
 ## Step 2 — the corpus
 
@@ -366,12 +366,13 @@ Sync first: it is the read-only half. Then the reads, then the writes.
 
 | order | test | what it records |
 | --- | --- | --- |
-| 1 | `TestSyncDatabase` | the dataset's own metadata read, the `INFORMATION_SCHEMA.COLUMNS` query (the pseudo-columns of `partitioned` left out), the `INFORMATION_SCHEMA.VIEWS` query, the dataset's table listing, each table's metadata read, and the metadata it builds |
+| 1 | `TestSyncDatabase` | the dataset's own metadata read, the `INFORMATION_SCHEMA.COLUMNS` query (the pseudo-columns of `partitioned` left out), the `INFORMATION_SCHEMA.TABLES` query, the dataset's table listing, each table's metadata read, the routines and search indexes, and the metadata it builds |
 | 2 | `TestSyncInstance` | `datasets.list` and the order the sync reports |
 | 3 | `TestQuery` | statement classification, every cell kind, the CTE limit wrap, a pipe query's rows and its own `Limit` cap, the dry run, `MaxResultBytes` truncation, the plan of a finished read, a statement the service refuses |
 | 4 | `TestQueryWrites` | the command path against a table: a `CREATE TABLE`'s zero affected rows, the dry run of that table, and the error the service states for a table it does not have |
 | 5 | `TestExecute` | one job for a whole script, its DML row count, and a script whose second statement fails |
 | 6 | `TestSyncDatabaseMissing` | the not-found mapping, on a dataset name the project does not have |
+| 7 | `TestDump` | the corpus of step 7, its sync, and the restore of its dump |
 
 Commands, one test at a time so a failure is attributable. The query path is two
 tests on purpose: the reads need no table and the writes need one. Every `-run`
@@ -384,6 +385,7 @@ OMNI_RECORD=1 BIGQUERY_CREDENTIALS="$BIGQUERY_CREDENTIALS" BIGQUERY_PROJECT="$BI
 OMNI_RECORD=1 BIGQUERY_CREDENTIALS="$BIGQUERY_CREDENTIALS" BIGQUERY_PROJECT="$BIGQUERY_PROJECT" BIGQUERY_DATASET="$BIGQUERY_DATASET" go test ./bigquery/driver/ -run '^TestQueryWrites$' -count=1 -v
 OMNI_RECORD=1 BIGQUERY_CREDENTIALS="$BIGQUERY_CREDENTIALS" BIGQUERY_PROJECT="$BIGQUERY_PROJECT" BIGQUERY_DATASET="$BIGQUERY_DATASET" go test ./bigquery/driver/ -run '^TestExecute$' -count=1 -v
 OMNI_RECORD=1 BIGQUERY_CREDENTIALS="$BIGQUERY_CREDENTIALS" BIGQUERY_PROJECT="$BIGQUERY_PROJECT" BIGQUERY_DATASET="$BIGQUERY_DATASET" go test ./bigquery/driver/ -run '^TestSyncDatabaseMissing$' -count=1 -v
+OMNI_RECORD=1 BIGQUERY_CREDENTIALS="$BIGQUERY_CREDENTIALS" BIGQUERY_PROJECT="$BIGQUERY_PROJECT" BIGQUERY_DATASET="$BIGQUERY_DATASET" go test ./bigquery/driver/ -run '^TestDump$' -count=1 -v
 ```
 
 `testcontainer.ResolveLiveConfig` derives `BIGQUERY_PROJECT` from a key file's
@@ -431,21 +433,25 @@ to be dropped, and the golden is what a later recording compares against.
 
 ## Step 7 — the dump
 
-`Dump` writes nothing and must not be declared until a renderer exists. The cheap
-path — `SyncDatabase` → `Diff` → `GenerateMigration` — is not open: `bigquery`
-holds no catalog at all, and the synced metadata is too thin to render even if it
-did. What a dump needs, in order:
+`Dump` renders the synced metadata through `bigquery/deparse`. The sync splits the
+statement `INFORMATION_SCHEMA.TABLES.ddl` states into parts (`definition.go`), and
+stores a routine's statement whole.
 
-1. the sync must carry what a `CREATE TABLE` states and it does not read today:
-   partitioning (`PARTITION BY` and its column), clustering, labels, the table's
-   expiration, and the table type;
-2. the sync reads a view's query (`INFORMATION_SCHEMA.VIEWS.view_definition`), but
-   not yet the routines, materialized views and snapshots the dataset holds;
-3. a `bigquery/catalog` that renders those back into DDL.
+`TestDump` makes `testdata/dump/corpus.sql` in a dataset of its own, `omni_dump`,
+which it drops before and after. It dumps the dataset (`testdata/dump/dump.sql`),
+restores the dump into an empty `omni_dump`, and requires the same metadata.
 
-Bytebase's BigQuery `Dump` wrote nothing either, so nothing is lost yet, and a
-caller that dumps a BigQuery database writes an empty dump exactly as the product
-does today.
+A dump leaves out:
+
+- snapshots, and a table or view whose statement omni does not read: a comment
+  names each. BigQuery states none for a table without columns or in a linked
+  dataset, and an invalid one for a key or a nested field whose name holds a space,
+  which it does not quote;
+- an option that BigQuery does not state: `enable_change_history` of a table, and
+  `privacy_policy` of a view;
+- row access policies and models: BigQuery states no definition of one;
+- vector indexes: BigQuery makes none on a table without rows;
+- the dataset's own options.
 
 ## Step 8 — the parity harness
 
@@ -476,7 +482,7 @@ plus the sync's objects:
 | `SyncInstance(ctx)` | `SyncInstance(ctx)` | the dataset names as sets |
 | `QueryConn(ctx, conn, sql, queryContext)` | `Session.Query(ctx, sql, queryOptions)` | one result per statement; column names and type names; each cell's kind and value; `AffectedRows`; the rewritten `Statement` text; the error's text |
 | `Execute(ctx, script, executeOptions)` | `Execute(ctx, script, executeOptions)` | total affected rows, and Bytebase's `TaskRunLog` against a recording `driver.ExecuteLogger` (one command for the whole script, its rows, and the error) |
-| `Dump(ctx, out, dbSchema)` | `Dump(ctx, out, metadata)` | both write nothing, and neither returns an error |
+| `Dump(ctx, out, dbSchema)` | `Dump(ctx, out, metadata)` | Bytebase writes nothing, and neither returns an error |
 
 What is expected to differ, and must not be "fixed" away without a decision:
 

@@ -256,6 +256,43 @@ func collectTables(root ast.Node) *statementTables {
 	return c.named
 }
 
+// References returns the names of the tables and views, and of the routines, of a
+// project's dataset that the statements under root name, with the project and the
+// dataset or without. The name of a CTE in scope is none of them. The dataset can be
+// case-insensitive, so its name is matched in any case.
+func References(root ast.Node, project, dataset string) (relations, routines []string) {
+	// A path is cut at each dot, also one in a project such as example.com:p.
+	project = project[strings.LastIndex(project, ".")+1:]
+	local := func(t tableAccess) bool {
+		return (t.Catalog == "" || t.Catalog == project) && (t.Database == "" || strings.EqualFold(t.Database, dataset))
+	}
+	for _, t := range collectTables(root).tables {
+		if local(t) {
+			relations = append(relations, t.Table)
+		}
+	}
+	ast.Inspect(root, func(node ast.Node) bool {
+		var routine *ast.PathExpr
+		switch n := node.(type) {
+		case *ast.FuncCall:
+			routine = n.Name
+		case *ast.CallStmt:
+			routine = n.Proc
+		default:
+		}
+		t, ok := newTableAccess(routine, "")
+		if strings.EqualFold(t.Catalog, "SAFE") {
+			t.Catalog = ""
+		}
+		// A call without a dataset is of a built-in function.
+		if ok && t.Database != "" && local(t) {
+			routines = append(routines, t.Table)
+		}
+		return true
+	})
+	return relations, routines
+}
+
 // tableKey is what the walk dedups a table on: its name as written, the alias
 // it has there, and whether the name is a CTE's there, which it may be in one
 // query and not in another.

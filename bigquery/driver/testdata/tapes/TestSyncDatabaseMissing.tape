@@ -1,4 +1,4 @@
--- pin: driver gcp:bigquery:bytebase-dev:US sha256:3ea9c495aa2250102c3988c650e28647da2db030a313b195a8b3ff1d937723c6 2026-12-17
+-- pin: driver gcp:bigquery:bytebase-dev:US sha256:573e61919d8255e56865736b9652b04d9a222fd996b9226aa7cd9349f31b1bfc 2027-01-01
 
 == TestSyncDatabaseMissing driver#1
 > raw

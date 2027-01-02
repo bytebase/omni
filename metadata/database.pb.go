@@ -889,7 +889,8 @@ type SchemaMetadata struct {
 	// PostgreSQL and CockroachDB.
 	EnumTypes []*EnumTypeMetadata `protobuf:"bytes,15,rep,name=enum_types,json=enumTypes,proto3" json:"enum_types,omitempty"`
 	// Whether a dump leaves the schema out, because an extension, the server or
-	// another object makes it. It means the same on every message.
+	// another object makes it, or omni cannot write its CREATE. It means the same on
+	// every message.
 	SkipDump bool `protobuf:"varint,16,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
 	// PostgreSQL and CockroachDB.
 	CompositeTypes []*CompositeTypeMetadata `protobuf:"bytes,17,rep,name=composite_types,json=compositeTypes,proto3" json:"composite_types,omitempty"`
@@ -2984,8 +2985,9 @@ type TableMetadata struct {
 	DataSize  int64 `protobuf:"varint,7,opt,name=data_size,json=dataSize,proto3" json:"data_size,omitempty"`
 	IndexSize int64 `protobuf:"varint,8,opt,name=index_size,json=indexSize,proto3" json:"index_size,omitempty"`
 	DataFree  int64 `protobuf:"varint,9,opt,name=data_free,json=dataFree,proto3" json:"data_free,omitempty"`
-	// What the MySQL family and MongoDB state after the columns, as one string, such
-	// as ROW_FORMAT=DYNAMIC. An older sync of Snowflake stored the whole CREATE TABLE
+	// What the MySQL family states after the columns, as one string, such as
+	// ROW_FORMAT=DYNAMIC, or the JSON that a document engine creates a collection,
+	// an index or a table with. An older sync of Snowflake stored the whole CREATE TABLE
 	// here.
 	CreateOptions    string                     `protobuf:"bytes,10,opt,name=create_options,json=createOptions,proto3" json:"create_options,omitempty"`
 	Comment          string                     `protobuf:"bytes,11,opt,name=comment,proto3" json:"comment,omitempty"`
@@ -2996,7 +2998,7 @@ type TableMetadata struct {
 	Owner string `protobuf:"bytes,18,opt,name=owner,proto3" json:"owner,omitempty"`
 	// What the rows are sorted or clustered by, each key as SQL with its direction,
 	// such as `a` or b DESC: ORDER BY of ClickHouse and StarRocks, CLUSTER BY of
-	// Databricks, Doris and Snowflake.
+	// BigQuery, Databricks, Doris and Snowflake.
 	SortingKeys []string           `protobuf:"bytes,19,rep,name=sorting_keys,json=sortingKeys,proto3" json:"sorting_keys,omitempty"`
 	Triggers    []*TriggerMetadata `protobuf:"bytes,20,rep,name=triggers,proto3" json:"triggers,omitempty"`
 	SkipDump    bool               `protobuf:"varint,21,opt,name=skip_dump,json=skipDump,proto3" json:"skip_dump,omitempty"`
@@ -3052,13 +3054,15 @@ type TableMetadata struct {
 	// its parent.
 	Inherits []*DependencyTable `protobuf:"bytes,49,rep,name=inherits,proto3" json:"inherits,omitempty"`
 	// The words between CREATE and the name, when they are not TABLE: EXTERNAL TABLE
-	// of StarRocks and Doris; DICTIONARY, MATERIALIZED VIEW and WINDOW VIEW of
-	// ClickHouse; TRANSIENT TABLE, HYBRID TABLE or DYNAMIC ICEBERG TABLE of Snowflake.
+	// of BigQuery, StarRocks and Doris; MATERIALIZED VIEW of BigQuery and ClickHouse;
+	// DICTIONARY and WINDOW VIEW of ClickHouse; TRANSIENT TABLE, HYBRID TABLE or
+	// DYNAMIC ICEBERG TABLE of Snowflake.
 	Kind string `protobuf:"bytes,62,opt,name=kind,proto3" json:"kind,omitempty"`
 	// What stands beside the columns, keys and checks, such as PROJECTION p (SELECT a
 	// ORDER BY b) or CONSTRAINT c ASSUME a > 0 (ClickHouse).
 	Elements []string `protobuf:"bytes,63,rep,name=elements,proto3" json:"elements,omitempty"`
 	// What the CREATE says beyond the other fields, such as:
+	//   BigQuery         WITH CONNECTION `p.us.c`, OPTIONS (...)
 	//   ClickHouse       ENGINE = CollapsingMergeTree(sign), TTL d, SETTINGS n = 1
 	//   CockroachDB      LOCALITY REGIONAL BY ROW, but not the default locality
 	//   Databricks       USING DELTA, CLUSTER BY AUTO, TBLPROPERTIES ('k' = 'v')
@@ -3074,11 +3078,12 @@ type TableMetadata struct {
 	// (Snowflake).
 	Query string `protobuf:"bytes,66,opt,name=query,proto3" json:"query,omitempty"`
 	// The clause that partitions the table, such as PARTITION BY RANGE(`d`), AUTO
-	// PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (ClickHouse, Databricks, Doris,
-	// Hive, Snowflake and StarRocks), without the partitions, which are in
-	// partitions. CockroachDB's PARTITION ALL BY holds them. Oracle has it where the
-	// partitions cannot say it: PARTITION BY REFERENCE ("FK"), PARTITION BY SYSTEM or
-	// PARTITION BY LIST (A) AUTOMATIC. ON [ps]([d]), a partition scheme, of SQL Server.
+	// PARTITION BY LIST(`c`) or PARTITIONED BY (`ds`) (BigQuery, ClickHouse,
+	// Databricks, Doris, Hive, Snowflake and StarRocks), without the partitions, which
+	// are in partitions. CockroachDB's PARTITION ALL BY holds them. Oracle has it where
+	// the partitions cannot say it: PARTITION BY REFERENCE ("FK"), PARTITION BY SYSTEM
+	// or PARTITION BY LIST (A) AUTOMATIC. ON [ps]([d]), a partition scheme, of SQL
+	// Server.
 	PartitionBy string `protobuf:"bytes,67,opt,name=partition_by,json=partitionBy,proto3" json:"partition_by,omitempty"`
 	// The tags and policies set on it, each as the ALTER that sets it writes it after
 	// the name: SET TAG S.T='v', ADD ROW ACCESS POLICY S.P ON (A), or modify column A
@@ -4540,9 +4545,10 @@ type ColumnMetadata struct {
 	// and START COUNTER WITH 50 of Spanner.
 	Clauses []string `protobuf:"bytes,46,rep,name=clauses,proto3" json:"clauses,omitempty"`
 	// The type as the CREATE states it, with what type leaves out: the collation of
-	// every string, and the comments and NOT NULL of nested fields (Databricks), or
-	// that an Iceberg column is an INT (Snowflake). Empty for a column of a table the
-	// sync could not read, and for one that has the type the table's query gives it.
+	// every string, and the comments and NOT NULL of nested fields (BigQuery and
+	// Databricks), or that an Iceberg column is an INT (Snowflake). Empty for a column
+	// of a table the sync could not read, and for one that has the type the table's
+	// query gives it.
 	DeclaredType  string `protobuf:"bytes,47,opt,name=declared_type,json=declaredType,proto3" json:"declared_type,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -4987,7 +4993,7 @@ type ViewMetadata struct {
 	CheckOption string `protobuf:"bytes,11,opt,name=check_option,json=checkOption,proto3" json:"check_option,omitempty"`
 	// The indexes of an indexed view (SQL Server).
 	Indexes []*IndexMetadata `protobuf:"bytes,12,rep,name=indexes,proto3" json:"indexes,omitempty"`
-	// Whether the CREATE lists the names of its columns (SQL Server).
+	// Whether the CREATE lists the names of its columns (BigQuery and SQL Server).
 	ListsColumns bool `protobuf:"varint,18,opt,name=lists_columns,json=listsColumns,proto3" json:"lists_columns,omitempty"`
 	// What a MongoDB view runs. Its definition is empty.
 	Mongodb *MongoDBViewMetadata `protobuf:"bytes,19,opt,name=mongodb,proto3" json:"mongodb,omitempty"`
@@ -7074,8 +7080,8 @@ type ForeignKeyMetadata struct {
 	// later). A snapshot older than the field has it false, and a reader then looks
 	// at the key it references.
 	Period bool `protobuf:"varint,15,opt,name=period,proto3" json:"period,omitempty"`
-	// The referenced table's database, when it is another one (Databricks, Hive and
-	// Snowflake).
+	// The referenced table's database, when it is another one (BigQuery, Databricks,
+	// Hive and Snowflake).
 	ReferencedDatabase string `protobuf:"bytes,17,opt,name=referenced_database,json=referencedDatabase,proto3" json:"referenced_database,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache

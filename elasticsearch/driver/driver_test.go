@@ -273,11 +273,10 @@ func TestGetIndicesFiltersHiddenAndSortsByName(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.RequestURI() {
-		case hiddenSettingsRoute:
+		case indicesRoute:
 			_, _ = w.Write([]byte(`{
-				"alpha":{"settings":{"index":{"hidden":"false"}}},
-				"beta":{"settings":{"index":{"hidden":"false"}}},
-				"hidden-one":{"settings":{"index":{"hidden":"true"}}}
+				"alpha":{"aliases":{},"mappings":{},"settings":{"index.uuid":"u","index.number_of_shards":"1"}},
+				"beta":{"aliases":{},"mappings":{},"settings":{}}
 			}`))
 		case dataStreamsRoute:
 			_, _ = w.Write([]byte(`{"data_streams":[]}`))
@@ -303,6 +302,7 @@ func TestGetIndicesFiltersHiddenAndSortsByName(t *testing.T) {
 	require.Equal(t, "alpha", indices[0].Name)
 	require.Equal(t, int64(4), indices[0].RowCount)
 	require.Equal(t, int64(1536), indices[0].DataSize)
+	require.JSONEq(t, `{"aliases":{},"mappings":{},"settings":{"index.number_of_shards":"1"}}`, indices[0].CreateOptions)
 	require.Equal(t, "beta", indices[1].Name)
 	require.Equal(t, int64(2), indices[1].RowCount)
 	require.Equal(t, int64(227), indices[1].DataSize)
@@ -315,8 +315,8 @@ func TestGetIndicesWithoutDataStreams(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.RequestURI() {
-		case hiddenSettingsRoute:
-			_, _ = w.Write([]byte(`{}`))
+		case indicesRoute:
+			_, _ = w.Write([]byte(`{"alpha":{"aliases":{},"mappings":{},"settings":{}}}`))
 		case dataStreamsRoute:
 			w.WriteHeader(http.StatusBadRequest)
 			_, _ = w.Write([]byte(`{"error":{"root_cause":[{"type":"invalid_index_name_exception","reason":"Invalid index name [_data_stream], must not start with '_'.","index_uuid":"_na_","index":"_data_stream"}],"type":"invalid_index_name_exception","reason":"Invalid index name [_data_stream], must not start with '_'.","index_uuid":"_na_","index":"_data_stream"},"status":400}`))
@@ -341,7 +341,7 @@ func TestGetIndicesWithoutDataStreams(t *testing.T) {
 	srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch r.URL.RequestURI() {
-		case hiddenSettingsRoute:
+		case indicesRoute:
 			_, _ = w.Write([]byte(`{}`))
 		case dataStreamsRoute:
 			w.WriteHeader(http.StatusForbidden)
@@ -360,7 +360,7 @@ func TestSyncInstanceFailsOpenOnUsers(t *testing.T) {
 		switch r.URL.RequestURI() {
 		case "/":
 			_, _ = w.Write([]byte(`{"version":{"number":"8.19.25"}}`))
-		case hiddenSettingsRoute:
+		case indicesRoute:
 			_, _ = w.Write([]byte(`{}`))
 		case dataStreamsRoute:
 			_, _ = w.Write([]byte(`{"data_streams":[]}`))
