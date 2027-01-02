@@ -86,3 +86,12 @@ func TestTableNamedAsViewInAnotherCase(t *testing.T) {
 		}},
 	}))
 }
+
+func TestCaseInsensitiveDataset(t *testing.T) {
+	require.Equal(t, "CREATE VIEW z_view\nAS SELECT 1 AS x;\n\nCREATE VIEW a_view\nAS SELECT * FROM D.Z_view;\n\n", DatabaseDefinition("p", &metadatapb.DatabaseSchemaMetadata{
+		Name: "d",
+		Schemas: []*metadatapb.SchemaMetadata{{
+			Views: []*metadatapb.ViewMetadata{{Name: "a_view", Definition: "SELECT * FROM D.Z_view"}, {Name: "z_view", Definition: "SELECT 1 AS x"}},
+		}},
+	}))
+}
