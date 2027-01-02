@@ -1,6 +1,7 @@
 package parser
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/bytebase/omni/bigquery/ast"
@@ -62,15 +63,20 @@ func TestCreateMaterializedView_ReplicaOf(t *testing.T) {
 }
 
 func TestCreateMaterializedView_ReplicaOfOptions(t *testing.T) {
-	// Review finding / DDL-012: trailing OPTIONS(...) after AS REPLICA OF source.
-	// The legacy .g4 omits this (OPTIONS only before AS), but BigQuery documents it
-	// and accepting it is additive (Spanner rejects the whole REPLICA-OF view).
-	mv := mvOf(t, "CREATE MATERIALIZED VIEW ds.r AS REPLICA OF ds.src OPTIONS(replication_interval_seconds=300)")
+	mv := mvOf(t, "CREATE MATERIALIZED VIEW ds.r OPTIONS(replication_interval_seconds=300) AS REPLICA OF ds.src")
 	if mv.ReplicaOf == nil || mv.ReplicaOf.String() != "ds.src" {
 		t.Errorf("ReplicaOf = %v, want ds.src", mv.ReplicaOf)
 	}
 	if len(mv.Options) != 1 {
-		t.Errorf("Options = %d, want 1 (trailing OPTIONS after REPLICA OF)", len(mv.Options))
+		t.Errorf("Options = %d, want 1", len(mv.Options))
+	}
+
+	// The reference writes the options after the source, and BigQuery refuses them
+	// there: "Expected end of input but got keyword OPTIONS at [1:52]".
+	_, err := Parse("CREATE MATERIALIZED VIEW ds.r AS REPLICA OF ds.src OPTIONS(replication_interval_seconds=300)")
+	var parseErr *ParseError
+	if !errors.As(err, &parseErr) || parseErr.Position != 51 {
+		t.Errorf("options after the source: error = %v, want one at byte 51", err)
 	}
 }
 
