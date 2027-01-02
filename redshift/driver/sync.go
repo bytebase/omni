@@ -7,12 +7,14 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/jackc/pgx/v5/stdlib"
 
 	"github.com/bytebase/omni/driver"
 	metadatapb "github.com/bytebase/omni/metadata"
+	"github.com/bytebase/omni/redshift/parser"
 )
 
 // notSystemSchema is the predicate that leaves out the schemas a sync does not
@@ -63,8 +65,9 @@ func (d *Driver) SyncInstance(ctx context.Context) (*driver.Instance, error) {
 
 // SyncDatabase reads the schema of the database the driver is connected to: its
 // schemas, and inside each the tables with their columns, indexes and foreign
-// keys, and the views with their columns. A datashare database is read through
-// the SVV_ALL_* views, because it publishes no pg_catalog entries.
+// keys, the views and materialized views with their columns, and the functions and
+// procedures. A datashare database is read through the SVV_ALL_* views, because it
+// publishes no pg_catalog entries.
 func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMetadata, error) {
 	databases, err := d.getDatabases(ctx)
 	if err != nil {
@@ -92,7 +95,8 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		return nil, fmt.Errorf("failed to get schemas from database %q: %w", d.databaseName, err)
 	}
 	var tableMap map[string][]*metadatapb.TableMetadata
-	var viewMap map[string][]*metadatapb.ViewMetadata
+	// The views, functions and procedures of each schema.
+	objects := make(map[string]*metadatapb.SchemaMetadata)
 	if d.datashare {
 		tableMap, err = d.getDatashareTables(txn)
 		if err != nil {
@@ -107,29 +111,42 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 		if err != nil {
 			return nil, fmt.Errorf("failed to get tables from database %q: %w", d.databaseName, err)
 		}
-		viewMap, err = d.getViews(ctx, txn, columnMap)
-		if err != nil {
+		if err := d.getViews(ctx, txn, columnMap, objects); err != nil {
 			return nil, fmt.Errorf("failed to get views from database %q: %w", d.databaseName, err)
+		}
+		if err := d.getRoutines(ctx, txn, objects); err != nil {
+			return nil, fmt.Errorf("failed to get functions and procedures from database %q: %w", d.databaseName, err)
 		}
 	}
 	if err := txn.Commit(); err != nil {
 		return nil, err
 	}
-	for _, schemaName := range schemaList {
-		databaseMetadata.Schemas = append(databaseMetadata.Schemas, &metadatapb.SchemaMetadata{
-			Name:   schemaName,
-			Tables: tableMap[schemaName],
-			Views:  viewMap[schemaName],
-		})
+	for _, schema := range schemaList {
+		schema.Tables = tableMap[schema.Name]
+		if o := objects[schema.Name]; o != nil {
+			schema.Views, schema.MaterializedViews = o.Views, o.MaterializedViews
+			schema.Functions, schema.Procedures = o.Functions, o.Procedures
+		}
+		databaseMetadata.Schemas = append(databaseMetadata.Schemas, schema)
 	}
 	return databaseMetadata, nil
 }
 
-// getSchemas reads the database's schema names in name order.
-func (d *Driver) getSchemas(txn *sql.Tx) ([]string, error) {
+// schemaOf returns the entry of a schema in objects, which it adds if missing.
+func schemaOf(objects map[string]*metadatapb.SchemaMetadata, name string) *metadatapb.SchemaMetadata {
+	if objects[name] == nil {
+		objects[name] = &metadatapb.SchemaMetadata{}
+	}
+	return objects[name]
+}
+
+// getSchemas reads the database's schemas in name order. A dump leaves out an
+// external one, which another database holds.
+func (d *Driver) getSchemas(txn *sql.Tx) ([]*metadatapb.SchemaMetadata, error) {
 	query := fmt.Sprintf(`
 		SELECT
-			schema_name
+			schema_name,
+			schema_type = 'external'
 		FROM
 			SVV_ALL_SCHEMAS
 		WHERE
@@ -144,13 +161,13 @@ func (d *Driver) getSchemas(txn *sql.Tx) ([]string, error) {
 	}
 	defer rows.Close()
 
-	var result []string
+	var result []*metadatapb.SchemaMetadata
 	for rows.Next() {
-		var schemaName string
-		if err := rows.Scan(&schemaName); err != nil {
+		schema := &metadatapb.SchemaMetadata{}
+		if err := rows.Scan(&schema.Name, &schema.SkipDump); err != nil {
 			return nil, err
 		}
-		result = append(result, schemaName)
+		result = append(result, schema)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -168,6 +185,10 @@ func getTables(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata)
 	foreignKeysMap, err := getForeignKeys(txn)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get foreign keys: %w", err)
+	}
+	clauseMap, err := getStorage(txn, columnMap)
+	if err != nil {
+		return nil, fmt.Errorf("failed to get storage attributes: %w", err)
 	}
 
 	tableMap := make(map[string][]*metadatapb.TableMetadata)
@@ -204,12 +225,129 @@ func getTables(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata)
 		table.Columns = columnMap[key]
 		table.Indexes = indexMap[key]
 		table.ForeignKeys = foreignKeysMap[key]
+		table.Clauses = clauseMap[key]
 		tableMap[schemaName] = append(tableMap[schemaName], table)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
 	return tableMap, nil
+}
+
+// getStorage reads how each table is distributed and sorted, as the clauses of its
+// CREATE, and sets what INFORMATION_SCHEMA does not state of its columns: the
+// encoding, the collation, and the length of a VARBYTE or the fields of an
+// INTERVAL. A style or key that Redshift chooses by itself is not stated.
+func getStorage(txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[tableKey][]string, error) {
+	rows, err := txn.Query(fmt.Sprintf(`
+	SELECT
+		n.nspname,
+		c.relname,
+		c.reldiststyle,
+		a.attname,
+		format_type(a.atttypid, a.atttypmod),
+		format_encoding(a.attencodingtype::integer),
+		a.attencrypttype,
+		a.attisdistkey,
+		a.attsortkeyord
+	FROM pg_class AS c
+	JOIN pg_namespace AS n ON n.oid = c.relnamespace
+	JOIN pg_attribute AS a ON a.attrelid = c.oid
+	WHERE c.relkind = 'r' AND a.attnum > 0 AND NOT a.attisdropped AND %s
+	ORDER BY n.nspname, c.relname, abs(a.attsortkeyord), a.attnum;`, notSystemSchema("n.nspname")))
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	clauses := make(map[tableKey][]string)
+	sortKeys := make(map[tableKey][]string)
+	interleaved := make(map[tableKey]bool)
+	for rows.Next() {
+		var key tableKey
+		var distStyle, collation, sortOrder int
+		var name, typ, encoding string
+		var isDistKey bool
+		if err := rows.Scan(&key.Schema, &key.Table, &distStyle, &name, &typ, &encoding, &collation, &isDistKey, &sortOrder); err != nil {
+			return nil, err
+		}
+		if _, ok := clauses[key]; !ok {
+			clauses[key] = nil
+			switch distStyle {
+			case 0:
+				clauses[key] = []string{"DISTSTYLE EVEN"}
+			case 8:
+				clauses[key] = []string{"DISTSTYLE ALL"}
+			}
+		}
+		if distStyle == 1 && isDistKey {
+			clauses[key] = []string{"DISTSTYLE KEY", "DISTKEY (" + quoteIdent(name) + ")"}
+		}
+		if sortOrder != 0 {
+			sortKeys[key] = append(sortKeys[key], quoteIdent(name))
+			interleaved[key] = interleaved[key] || sortOrder < 0
+		}
+		i := slices.IndexFunc(columnMap[key], func(column *metadatapb.ColumnMetadata) bool { return column.Name == name })
+		if i < 0 {
+			continue
+		}
+		column := columnMap[key][i]
+		column.Type = typ
+		if encoding == "none" {
+			encoding = "raw"
+		}
+		column.Clauses = []string{"ENCODE " + encoding}
+		switch collation {
+		case 1:
+			column.Collation = "case_sensitive"
+		case 2:
+			column.Collation = "case_insensitive"
+		}
+	}
+	for key, columns := range sortKeys {
+		sortKey := "SORTKEY (" + strings.Join(columns, ", ") + ")"
+		if interleaved[key] {
+			sortKey = "INTERLEAVED " + sortKey
+		}
+		clauses[key] = append(clauses[key], sortKey)
+	}
+	return clauses, rows.Err()
+}
+
+// identityDefault is the default of an identity column, with its seed and step.
+var identityDefault = regexp.MustCompile(`^(?:"identity"|(default_identity))\(\d+, \d+, '(-?\d+),(-?\d+)'::text\)$`)
+
+// backslashEscape is an escape of a string literal, which the catalog writes for a
+// quote where SQL has two.
+var backslashEscape = regexp.MustCompile(`(?s)\\.`)
+
+// setDefault sets the default of a column, or the identity that the catalog states
+// as one. CURRENT_DATE is the one function that the catalog states in another form.
+func setDefault(column *metadatapb.ColumnMetadata, value string) error {
+	if value == "('now'::text)::date" {
+		value = "CURRENT_DATE"
+	}
+	match := identityDefault.FindStringSubmatch(value)
+	if match == nil {
+		column.Default = backslashEscape.ReplaceAllStringFunc(value, func(escape string) string {
+			if escape == `\'` {
+				return "''"
+			}
+			return escape
+		})
+		return nil
+	}
+	column.IsIdentity = true
+	column.IdentityGeneration = metadatapb.ColumnMetadata_ALWAYS
+	if match[1] != "" {
+		column.IdentityGeneration = metadatapb.ColumnMetadata_BY_DEFAULT
+	}
+	var err error
+	if column.IdentitySeed, err = strconv.ParseInt(match[2], 10, 64); err != nil {
+		return err
+	}
+	column.IdentityIncrement, err = strconv.ParseInt(match[3], 10, 64)
+	return err
 }
 
 // getTableColumns reads every column of every table and view, in schema, table
@@ -253,7 +391,9 @@ func getTableColumns(txn *sql.Tx) (map[tableKey][]*metadatapb.ColumnMetadata, er
 			return nil, err
 		}
 		if defaultStr.Valid {
-			column.Default = defaultStr.String
+			if err := setDefault(column, defaultStr.String); err != nil {
+				return nil, err
+			}
 		}
 		isNullBool, err := convertYesNo(nullable)
 		if err != nil {
@@ -380,10 +520,9 @@ func (d *Driver) getDatashareTableColumns(txn *sql.Tx) (map[tableKey][]*metadata
 	return columnsMap, nil
 }
 
-// getViews reads the database's views with their definitions and comments.
-func (d *Driver) getViews(ctx context.Context, txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata) (map[string][]*metadatapb.ViewMetadata, error) {
-	viewMap := make(map[string][]*metadatapb.ViewMetadata)
-
+// getViews reads the database's views and materialized views into objects, with
+// their definitions and comments.
+func (d *Driver) getViews(ctx context.Context, txn *sql.Tx, columnMap map[tableKey][]*metadatapb.ColumnMetadata, objects map[string]*metadatapb.SchemaMetadata) error {
 	query := fmt.Sprintf(`
 SELECT
 	pgv.schemaname,
@@ -396,58 +535,173 @@ WHERE %s
 ORDER BY pgv.schemaname, pgv.viewname;`, notSystemSchema("pgv.schemaname"))
 	rows, err := txn.Query(query)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	var views []viewRow
+	var views []*metadatapb.ViewMetadata
+	var shown []shownObject
 	for rows.Next() {
 		view := &metadatapb.ViewMetadata{}
 		var schemaName string
 		var comment sql.NullString
 		if err := rows.Scan(&schemaName, &view.Name, &comment); err != nil {
 			rows.Close()
-			return nil, err
+			return err
 		}
 		if comment.Valid {
 			view.Comment = comment.String
 		}
-		views = append(views, viewRow{schemaName: schemaName, view: view})
+		views = append(views, view)
+		shown = append(shown, shownObject{schemaName: schemaName, name: view.Name, definition: &view.Definition,
+			statement: "SHOW VIEW " + quoteIdent(schemaName) + "." + quoteIdent(view.Name)})
 	}
 	err = rows.Err()
 	rows.Close()
 	if err != nil {
-		return nil, err
+		return err
 	}
 
 	// PG_VIEWS states a definition in a varchar(256), so a long view's text is
-	// cut short there; SHOW VIEW states it whole, for one view at a time. A
-	// transaction answers one request at a time, so a parallel read leaves it.
-	var q queryer = txn
-	if d.parallel > 1 {
-		q = d.db
+	// cut short there; SHOW VIEW states it whole, for one view at a time.
+	if err := d.show(ctx, txn, shown); err != nil {
+		return err
 	}
-	batches := slices.Collect(slices.Chunk(views, viewsPerRead))
-	if err := driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
-		if d.parallel > 1 && d.showViews(ctx, batches[i]) == nil {
-			return nil
+	for i, view := range views {
+		schema := schemaOf(objects, shown[i].schemaName)
+		columns := columnMap[tableKey{Schema: shown[i].schemaName, Table: view.Name}]
+		materialized, names, clauses, query := splitView(view.Definition)
+		if materialized {
+			schema.MaterializedViews = append(schema.MaterializedViews, &metadatapb.MaterializedViewMetadata{
+				Name: view.Name, Definition: query, Columns: columns, Clauses: clauses,
+			})
+			continue
 		}
-		// One view the account cannot read fails its whole request, so the views
-		// are asked for again one at a time, which names it.
-		for _, row := range batches[i] {
-			var err error
-			if row.view.Definition, err = showView(ctx, q, row.schemaName, row.view.Name); err != nil {
-				return err
+		view.Columns, view.Clauses, view.Definition = columns, clauses, query
+		if len(names) > 0 {
+			view.ListsColumns, view.Columns = true, nil
+			for i, name := range names {
+				view.Columns = append(view.Columns, &metadatapb.ColumnMetadata{Name: name, Position: int32(i + 1), Nullable: true})
 			}
 		}
-		return nil
-	}); err != nil {
-		return nil, err
+		schema.Views = append(schema.Views, view)
 	}
-	for _, row := range views {
-		key := tableKey{Schema: row.schemaName, Table: row.view.Name}
-		row.view.Columns = columnMap[key]
-		viewMap[row.schemaName] = append(viewMap[row.schemaName], row.view)
+	return nil
+}
+
+const noSchemaBinding = "WITH NO SCHEMA BINDING"
+
+var endsInNoSchemaBinding = regexp.MustCompile(`(?i)\s+WITH\s+NO\s+SCHEMA\s+BINDING$`)
+
+// splitView splits the statement of a view. Redshift states the query of an
+// ordinary view, and the whole CREATE of a materialized or a late-binding one. Only
+// the latter can have the names of its columns here.
+func splitView(definition string) (materialized bool, columns, clauses []string, query string) {
+	query = strings.TrimRight(definition, "; \t\r\n")
+	tokens := parser.Tokenize(definition)
+	word := func(i int) string {
+		if i >= len(tokens) {
+			return ""
+		}
+		return strings.ToUpper(definition[tokens[i].Loc:tokens[i].End])
 	}
-	return viewMap, nil
+	if word(0) != "CREATE" {
+		return false, nil, nil, query
+	}
+	i := 1
+	for ; i < len(tokens) && word(i) != "VIEW"; i++ {
+		materialized = materialized || word(i) == "MATERIALIZED"
+	}
+	// VIEW and the name.
+	for i += 2; word(i) == "."; i += 2 {
+	}
+	if word(i) == "(" {
+		for i++; i < len(tokens) && word(i-1) != ")"; i++ {
+			if word(i) != "," && word(i) != ")" {
+				columns = append(columns, tokens[i].Str)
+			}
+		}
+	}
+	start := i
+	for ; i < len(tokens) && word(i) != "AS"; i++ {
+		switch word(i + 1) {
+		case "SORTKEY":
+			if word(i) == "COMPOUND" || word(i) == "INTERLEAVED" {
+				continue
+			}
+		case "AS", "BACKUP", "DISTSTYLE", "DISTKEY", "COMPOUND", "INTERLEAVED", "AUTO":
+		default:
+			continue
+		}
+		clauses = append(clauses, definition[tokens[start].Loc:tokens[i].End])
+		start = i + 1
+	}
+	if i < len(tokens) {
+		query = strings.TrimSpace(query[tokens[i].End:])
+	}
+	if late := endsInNoSchemaBinding.FindString(query); late != "" {
+		query, clauses = strings.TrimSuffix(query, late), append(clauses, noSchemaBinding)
+	}
+	return materialized, columns, clauses, query
+}
+
+// getRoutines reads the database's functions and procedures into objects. Redshift
+// states no definition of a Lambda function, so a dump leaves it out.
+func (d *Driver) getRoutines(ctx context.Context, txn *sql.Tx, objects map[string]*metadatapb.SchemaMetadata) error {
+	rows, err := txn.Query(fmt.Sprintf(`
+	SELECT
+		n.nspname,
+		p.proname,
+		p.prokind = 'p',
+		l.lanname,
+		oidvectortypes(p.proargtypes),
+		format_type(p.prorettype, NULL),
+		CASE p.provolatile WHEN 'i' THEN 'IMMUTABLE' WHEN 's' THEN 'STABLE' ELSE 'VOLATILE' END,
+		p.prosrc
+	FROM pg_proc_info AS p
+	JOIN pg_namespace AS n ON n.oid = p.pronamespace
+	JOIN pg_language AS l ON l.oid = p.prolang
+	WHERE has_schema_privilege(n.nspname, 'USAGE') AND %s
+	ORDER BY n.nspname, p.proname, oidvectortypes(p.proargtypes);`, notSystemSchema("n.nspname")))
+	if err != nil {
+		return err
+	}
+	defer rows.Close()
+
+	var shown []shownObject
+	for rows.Next() {
+		var schemaName, name, language, arguments, returns, volatility, body string
+		var isProcedure bool
+		if err := rows.Scan(&schemaName, &name, &isProcedure, &language, &arguments, &returns, &volatility, &body); err != nil {
+			return err
+		}
+		schema := schemaOf(objects, schemaName)
+		signature := quoteIdent(name) + "(" + arguments + ")"
+		if isProcedure {
+			procedure := &metadatapb.ProcedureMetadata{Name: name, Signature: signature}
+			schema.Procedures = append(schema.Procedures, procedure)
+			shown = append(shown, shownObject{schemaName: schemaName, name: signature, definition: &procedure.Definition,
+				statement: "SHOW PROCEDURE " + quoteIdent(schemaName) + "." + signature})
+			continue
+		}
+		function := &metadatapb.FunctionMetadata{Name: name, Signature: signature}
+		if language == "sql" {
+			quote := "$$"
+			for strings.Contains(body, quote) {
+				quote = "$_" + quote[1:]
+			}
+			function.Definition = fmt.Sprintf("CREATE OR REPLACE FUNCTION %s.%s\n RETURNS %s\n %s\nAS %s%s%s LANGUAGE sql", quoteIdent(schemaName), signature, returns, volatility, quote, body, quote)
+		} else {
+			function.SkipDump = true
+		}
+		schema.Functions = append(schema.Functions, function)
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	// The transaction answers one request at a time.
+	if err := rows.Close(); err != nil {
+		return err
+	}
+	return d.show(ctx, txn, shown)
 }
 
 // queryer is what sql.Tx and sql.DB share.
@@ -455,21 +709,44 @@ type queryer interface {
 	QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
 }
 
-// viewRow is a view and the schema it is in.
-type viewRow struct {
-	schemaName string
-	view       *metadatapb.ViewMetadata
+// shownObject is a view or procedure, whose definition a SHOW statement states.
+type shownObject struct {
+	schemaName, name, statement string
+	definition                  *string
 }
 
-// viewsPerRead is how many views' definitions one request asks for.
-const viewsPerRead = 100
+// showsPerRead is how many definitions one request asks for.
+const showsPerRead = 100
 
-// showViews reads the whole definition of each view as showView does, with every
-// SHOW VIEW in one request of the simple query protocol.
-func (d *Driver) showViews(ctx context.Context, views []viewRow) error {
+// show reads the definition of each object. A transaction answers one request at a
+// time, so a parallel read leaves it.
+func (d *Driver) show(ctx context.Context, txn *sql.Tx, objects []shownObject) error {
+	var q queryer = txn
+	if d.parallel > 1 {
+		q = d.db
+	}
+	batches := slices.Collect(slices.Chunk(objects, showsPerRead))
+	return driver.ForEach(ctx, len(batches), d.parallel, func(ctx context.Context, i int) error {
+		if d.parallel > 1 && d.showBatch(ctx, batches[i]) == nil {
+			return nil
+		}
+		// One object the account cannot read fails its whole request, so they are
+		// asked for again one at a time, which names it.
+		for _, object := range batches[i] {
+			if err := showOne(ctx, q, object); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// showBatch reads the definition of each object as showOne does, with every SHOW
+// in one request of the simple query protocol.
+func (d *Driver) showBatch(ctx context.Context, objects []shownObject) error {
 	var statements strings.Builder
-	for _, row := range views {
-		statements.WriteString(showViewStatement(row.schemaName, row.view.Name))
+	for _, object := range objects {
+		statements.WriteString(object.statement + ";")
 	}
 	conn, err := d.db.Conn(ctx)
 	if err != nil {
@@ -485,46 +762,42 @@ func (d *Driver) showViews(ctx context.Context, views []viewRow) error {
 		if err != nil {
 			return err
 		}
-		if len(results) != len(views) {
-			return fmt.Errorf("%d answers for %d views", len(results), len(views))
+		if len(results) != len(objects) {
+			return fmt.Errorf("%d answers for %d objects", len(results), len(objects))
 		}
 		for i, result := range results {
 			if len(result.Rows) == 0 {
-				return errEmptyDefinition(views[i].schemaName, views[i].view.Name)
+				return objects[i].errEmptyDefinition()
 			}
 			definition := slices.IndexFunc(result.Rows[0], func(value []byte) bool { return len(value) > 0 })
 			if definition < 0 {
-				return errEmptyDefinition(views[i].schemaName, views[i].view.Name)
+				return objects[i].errEmptyDefinition()
 			}
-			views[i].view.Definition = string(result.Rows[0][definition])
+			*objects[i].definition = strings.TrimSpace(string(result.Rows[0][definition]))
 		}
 		return nil
 	})
 }
 
-func showViewStatement(schemaName, viewName string) string {
-	return fmt.Sprintf("SHOW VIEW %s.%s;", quoteIdent(schemaName), quoteIdent(viewName))
+func (o shownObject) errEmptyDefinition() error {
+	return fmt.Errorf("schema %q object %q has empty definition; please check whether proper privileges have been granted to Bytebase", o.schemaName, o.name)
 }
 
-func errEmptyDefinition(schemaName, viewName string) error {
-	return fmt.Errorf("schema %q view %q has empty definition; please check whether proper privileges have been granted to Bytebase", schemaName, viewName)
-}
-
-// showView reads a view's whole definition, which is what a synced view needs to
-// be recreated. PG_VIEWS truncates it, and a view the account cannot read
-// states none: the sync refuses rather than record a view it cannot recreate.
-func showView(ctx context.Context, q queryer, schemaName, viewName string) (string, error) {
-	rows, err := q.QueryContext(ctx, showViewStatement(schemaName, viewName))
+// showOne reads an object's whole definition, which is what a synced one needs to
+// be recreated. An object the account cannot read states none: the sync refuses
+// rather than record an object it cannot recreate.
+func showOne(ctx context.Context, q queryer, object shownObject) error {
+	rows, err := q.QueryContext(ctx, object.statement+";")
 	if err != nil {
-		return "", err
+		return err
 	}
 	defer rows.Close()
 	if !rows.Next() {
-		return "", errEmptyDefinition(schemaName, viewName)
+		return object.errEmptyDefinition()
 	}
 	columns, err := rows.Columns()
 	if err != nil {
-		return "", err
+		return err
 	}
 	values := make([]any, len(columns))
 	dest := make([]any, len(columns))
@@ -532,21 +805,20 @@ func showView(ctx context.Context, q queryer, schemaName, viewName string) (stri
 		dest[i] = &values[i]
 	}
 	if err := rows.Scan(dest...); err != nil {
-		return "", err
+		return err
 	}
 	for _, value := range values {
 		switch text := value.(type) {
 		case string:
-			if text != "" {
-				return text, nil
-			}
+			*object.definition = strings.TrimSpace(text)
 		case []byte:
-			if len(text) > 0 {
-				return string(text), nil
-			}
+			*object.definition = strings.TrimSpace(string(text))
+		}
+		if *object.definition != "" {
+			return nil
 		}
 	}
-	return "", errEmptyDefinition(schemaName, viewName)
+	return object.errEmptyDefinition()
 }
 
 // getIndexes reads the database's indexes with their key expressions. Redshift

@@ -14,10 +14,11 @@ import (
 	metadatapb "github.com/bytebase/omni/metadata"
 )
 
-// SyncDatabase reads the schema of the dataset the driver is open on: every
-// table's and view's columns, and each view's definition, from the dataset's
+// SyncDatabase reads the schema of the dataset the driver is open on: its
+// tables, views, routines and search indexes from the dataset's
 // INFORMATION_SCHEMA, and each table's comment, row count and data size from its
-// metadata.
+// metadata. INFORMATION_SCHEMA states keys, partitioning, clustering and options
+// best in the statement that creates a table, which the sync splits into parts.
 //
 // The dataset is one unnamed schema in the synced metadata, which is what
 // Bytebase's driver reported: a BigQuery dataset has no schema layer below it.
@@ -43,12 +44,15 @@ func (d *Driver) SyncDatabase(ctx context.Context) (*metadatapb.DatabaseSchemaMe
 	if err != nil {
 		return nil, notFoundError(err)
 	}
-	views, err := d.viewDefinitions(ctx)
+	definitions, err := d.definitions(ctx)
 	if err != nil {
 		return nil, notFoundError(err)
 	}
-	schema, err := d.relations(ctx, columns, views)
+	schema, err := d.relations(ctx, columns, definitions)
 	if err != nil {
+		return nil, notFoundError(err)
+	}
+	if err := d.addRoutinesAndIndexes(ctx, schema); err != nil {
 		return nil, notFoundError(err)
 	}
 	return &metadatapb.DatabaseSchemaMetadata{
@@ -215,50 +219,11 @@ func convertYesNo(value string) (bool, error) {
 	}
 }
 
-// viewDefinitions reads the definition of every logical view in the dataset,
-// keyed by view name. A materialized view is not listed in
-// INFORMATION_SCHEMA.VIEWS, so it stays a table: it stores rows, and a query
-// reads them rather than its definition.
-func (d *Driver) viewDefinitions(ctx context.Context) (map[string]string, error) {
-	statement := fmt.Sprintf(`
-		SELECT
-			table_name,
-			view_definition
-		FROM %s.INFORMATION_SCHEMA.VIEWS ORDER BY table_name;`, quoteIdentifier(d.databaseName))
-	it, err := d.client.Read(ctx, d.databaseName, statement)
-	if err != nil {
-		return nil, err
-	}
-	views := make(map[string]string)
-	for {
-		values, err := it.Next()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-		if err != nil {
-			return nil, err
-		}
-		if len(values) < 2 {
-			return nil, fmt.Errorf("INFORMATION_SCHEMA.VIEWS row holds %d values, want 2", len(values))
-		}
-		name, ok := values[0].(string)
-		if !ok {
-			return nil, fmt.Errorf("unexpected table_name value %T", values[0])
-		}
-		definition, ok := values[1].(string)
-		if !ok {
-			return nil, fmt.Errorf("unexpected view_definition value %T", values[1])
-		}
-		views[name] = definition
-	}
-	return views, nil
-}
-
 // relations reads every table and view of the dataset, ordered by name: a table
 // with its columns, comment, row count and data size, and a view with its
 // columns, comment and definition. Table IDs are sorted before reading each
 // one's metadata so the answer is in name order.
-func (d *Driver) relations(ctx context.Context, columns map[string][]*metadatapb.ColumnMetadata, views map[string]string) (*metadatapb.SchemaMetadata, error) {
+func (d *Driver) relations(ctx context.Context, columns map[string][]*metadatapb.ColumnMetadata, definitions map[string]definition) (*metadatapb.SchemaMetadata, error) {
 	tableIDs, err := d.client.ListTables(ctx, d.databaseName)
 	if err != nil {
 		return nil, err
@@ -283,22 +248,28 @@ func (d *Driver) relations(ctx context.Context, columns map[string][]*metadatapb
 	}
 	for i, tableID := range tableIDs {
 		metadata := tables[i]
-		if definition, ok := views[tableID]; ok {
-			schema.Views = append(schema.Views, &metadatapb.ViewMetadata{
-				Name:       tableID,
-				Definition: definition,
-				Columns:    columns[tableID],
-				Comment:    metadata.Description,
-			})
+		definition := definitions[tableID]
+		if definition.tableType == "VIEW" {
+			view := &metadatapb.ViewMetadata{
+				Name:    tableID,
+				Columns: columns[tableID],
+				Comment: metadata.Description,
+			}
+			setView(view, definition)
+			schema.Views = append(schema.Views, view)
 			continue
 		}
-		schema.Tables = append(schema.Tables, &metadatapb.TableMetadata{
+		// A materialized view is a table too: it stores rows, and a query reads
+		// them rather than its definition.
+		table := &metadatapb.TableMetadata{
 			Name:     tableID,
 			Columns:  columns[tableID],
 			RowCount: int64(metadata.NumRows),
 			Comment:  metadata.Description,
 			DataSize: metadata.NumBytes,
-		})
+		}
+		setTable(table, definition)
+		schema.Tables = append(schema.Tables, table)
 	}
 	return schema, nil
 }

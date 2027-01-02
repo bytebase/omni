@@ -16,10 +16,10 @@ import (
 
 // DatabaseDefinition renders a Redshift database snapshot from
 // metadatapb.DatabaseSchemaMetadata as logical DDL (schemas, tables, views,
-// materialized views, functions, procedures, comments, and owners). Physical
-// storage attributes (DISTSTYLE, DISTKEY, SORTKEY, column ENCODE) are not
-// captured by Redshift metadata sync into metadatapb; explicit unrendered table
-// or column option fields fail rather than being silently dropped.
+// materialized views, functions, procedures, comments, and owners). The clauses
+// of a table and a column hold its DISTSTYLE, DISTKEY, SORTKEY and ENCODE;
+// explicit unrendered table or column option fields fail rather than being
+// silently dropped.
 func DatabaseDefinition(to *metadatapb.DatabaseSchemaMetadata) (string, error) {
 	if to == nil {
 		return "", nil
@@ -2674,6 +2674,7 @@ type tableState struct {
 	indexes             []*indexState
 	foreignKeys         []*foreignKeyState
 	comment             string
+	clauses             []string
 }
 
 func sortedForeignKeys(fks []*foreignKeyState) []*foreignKeyState {
@@ -2733,10 +2734,16 @@ func (t *tableState) toStringWithFKs(buf *strings.Builder, foreignKeys []*foreig
 		}
 	}
 
-	if _, err := buf.WriteString("\n);\n"); err != nil {
+	if _, err := buf.WriteString("\n)"); err != nil {
 		return err
 	}
-	return nil
+	for _, clause := range t.clauses {
+		if _, err := buf.WriteString("\n" + clause); err != nil {
+			return err
+		}
+	}
+	_, err := buf.WriteString(";\n")
+	return err
 }
 
 func newTableState(id int, name string) *tableState {
@@ -2772,6 +2779,7 @@ func convertToTableState(id int, schemaName string, table *metadatapb.TableMetad
 	state.schema = schemaName
 	state.owner = table.Owner
 	state.comment = table.Comment
+	state.clauses = table.Clauses
 	for _, cc := range table.CheckConstraints {
 		if cc != nil {
 			state.hasCheckConstraints = true
@@ -3084,6 +3092,7 @@ type columnState struct {
 	identityGeneration metadatapb.ColumnMetadata_IdentityGeneration
 	identitySeed       int64
 	identityIncrement  int64
+	clauses            []string
 }
 
 func (c *columnState) toString(buf *strings.Builder) error {
@@ -3123,6 +3132,11 @@ func (c *columnState) toString(buf *strings.Builder) error {
 			}
 		}
 	}
+	for _, clause := range c.clauses {
+		if _, err := buf.WriteString(" " + clause); err != nil {
+			return err
+		}
+	}
 	if !c.nullable {
 		if _, err := buf.WriteString(" NOT NULL"); err != nil {
 			return err
@@ -3152,6 +3166,7 @@ func convertToColumnState(id int, column *metadatapb.ColumnMetadata) *columnStat
 		identityGeneration: column.IdentityGeneration,
 		identitySeed:       column.IdentitySeed,
 		identityIncrement:  column.IdentityIncrement,
+		clauses:            column.Clauses,
 	}
 	if strings.EqualFold(strings.TrimSpace(column.Default), "NULL") {
 		result.defaultValue = &defaultValueNull{}
@@ -3403,6 +3418,7 @@ type viewState struct {
 	id                int
 	schema            string
 	name              string
+	afterName         string
 	definition        string
 	comment           string
 	duplicateColumn   string
@@ -3478,11 +3494,22 @@ func convertToViewState(id int, schemaName string, view *metadatapb.ViewMetadata
 		}
 		cols[col.Name] = convertToColumnState(i, col)
 	}
+	// The one clause of a view follows its query.
+	definition := strings.Join(append([]string{view.Definition}, view.Clauses...), "\n")
+	var names string
+	if view.ListsColumns {
+		var quoted []string
+		for _, column := range view.Columns {
+			quoted = append(quoted, quoteDefinitionIdentifier(column.GetName()))
+		}
+		names = " (" + strings.Join(quoted, ", ") + ")"
+	}
 	return &viewState{
 		id:                id,
 		schema:            schemaName,
 		name:              view.Name,
-		definition:        view.Definition,
+		afterName:         names,
+		definition:        definition,
 		comment:           view.Comment,
 		duplicateColumn:   duplicateColumn,
 		unsupportedReason: unsupportedReason,
@@ -3504,6 +3531,7 @@ func convertToMaterializedViewState(id int, schemaName string, mv *metadatapb.Ma
 		id:                id,
 		schema:            schemaName,
 		name:              mv.Name,
+		afterName:         strings.Join(append([]string{""}, mv.Clauses...), "\n"),
 		definition:        mv.Definition,
 		comment:           mv.Comment,
 		unsupportedReason: unsupportedReason,
@@ -3687,7 +3715,7 @@ func (v *viewState) toString(buf io.StringWriter) error {
 		}
 		stmt = trimmed
 	} else {
-		stmt = fmt.Sprintf("CREATE OR REPLACE VIEW %s AS %s", v.qualifiedName(), v.definition)
+		stmt = fmt.Sprintf("CREATE OR REPLACE VIEW %s%s AS %s", v.qualifiedName(), v.afterName, v.definition)
 	}
 	stmt = qualifyRedshiftViewDependencies(stmt, v.schema, v.deps, v.caseSensitive)
 	stmt = appendTerminator(stmt) + "\n"
@@ -3712,7 +3740,7 @@ func (v *viewState) toMaterializedString(buf io.StringWriter) error {
 		}
 		stmt = trimmed
 	} else {
-		stmt = fmt.Sprintf("CREATE MATERIALIZED VIEW %s AS %s", v.qualifiedName(), v.definition)
+		stmt = fmt.Sprintf("CREATE MATERIALIZED VIEW %s%s AS %s", v.qualifiedName(), v.afterName, v.definition)
 	}
 	stmt = qualifyRedshiftViewDependencies(stmt, v.schema, v.deps, v.caseSensitive)
 	stmt = appendTerminator(stmt) + "\n"

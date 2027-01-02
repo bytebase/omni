@@ -51,9 +51,12 @@ func TestCreateSearchIndex_ColumnList(t *testing.T) {
 }
 
 func TestCreateSearchIndex_AllColumnsWithOptions(t *testing.T) {
-	svi := sviOf(t, "CREATE SEARCH INDEX i ON t(ALL COLUMNS WITH COLUMN OPTIONS(a))")
+	svi := sviOf(t, "CREATE SEARCH INDEX i ON t(ALL COLUMNS WITH COLUMN OPTIONS(a OPTIONS(index_granularity='COLUMN'), b))")
 	if !svi.AllColumns {
 		t.Error("AllColumns = false, want true")
+	}
+	if len(svi.Keys) != 2 || svi.Keys[0].Name != "a" || len(svi.Keys[0].Options) != 1 || svi.Keys[1].Name != "b" {
+		t.Errorf("Keys = %+v, want a with its option, and b", svi.Keys)
 	}
 }
 

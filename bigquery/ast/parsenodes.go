@@ -2675,7 +2675,7 @@ type SearchVectorIndexStmt struct {
 	Table       *PathExpr     // ON <table>
 	TableAlias  string        // optional table alias after ON <table>
 	Unnest      []*UnnestExpr // index_unnest_expression_list; nil if absent
-	Keys        []*KeyPart    // column list (index_order_by_and_options); nil for ALL COLUMNS
+	Keys        []*KeyPart    // column list (index_order_by_and_options), or the columns of WITH COLUMN OPTIONS
 	AllColumns  bool          // ( ALL COLUMNS [WITH COLUMN OPTIONS(…)] ) — SEARCH index
 	Storing     []Node        // STORING ( col, … ) — vector index; nil if absent
 	PartitionBy []Node        // PARTITION BY expr — vector index; nil if absent

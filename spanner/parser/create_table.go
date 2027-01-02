@@ -396,24 +396,32 @@ func (p *Parser) parseTableElementList() ([]*ast.ColumnDef, []*ast.TableConstrai
 	return cols, cons, nil
 }
 
-// parseTableElement parses one table_element: either a table_constraint_definition
-// (when it begins with PRIMARY / FOREIGN / CHECK / CONSTRAINT) or a
-// table_column_definition (otherwise — a column name followed by its schema).
-// Exactly one of the returned (column, constraint) is non-nil.
+// parseTableElement parses one table_element: a table_constraint_definition or a
+// table_column_definition (a column name followed by its schema). Exactly one of
+// the returned (column, constraint) is non-nil.
 func (p *Parser) parseTableElement() (*ast.ColumnDef, *ast.TableConstraint, error) {
-	switch p.cur.Type {
-	case kwPRIMARY, kwFOREIGN, kwCHECK, kwCONSTRAINT:
+	if p.atTableConstraint() {
 		con, err := p.parseTableConstraint()
-		if err != nil {
-			return nil, nil, err
-		}
-		return nil, con, nil
+		return nil, con, err
+	}
+	col, err := p.parseColumnDefinition()
+	return col, nil, err
+}
+
+// atTableConstraint reports whether a constraint starts here. The words that
+// start one are not reserved, so each can name a column too, as
+// in `check INT64`. Spanner takes no name for a primary key.
+func (p *Parser) atTableConstraint() bool {
+	switch p.cur.Type {
+	case kwPRIMARY, kwFOREIGN, kwCHECK:
+		// Alone, each is a constraint cut short, not a column without a type.
+		next := p.peekNext().Type
+		return next == kwKEY || next == int('(') || next == int(',') || next == int(')')
+	case kwCONSTRAINT:
+		after := p.peekSecond().Type
+		return after == kwFOREIGN || after == kwCHECK
 	default:
-		col, err := p.parseColumnDefinition()
-		if err != nil {
-			return nil, nil, err
-		}
-		return col, nil, nil
+		return false
 	}
 }
 

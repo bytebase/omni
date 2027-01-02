@@ -75,7 +75,9 @@ what the server disagreed with in these documents:
 The tapes were recorded again on 2026-12-17, when `TestQueryStreamOverBatchSize`
 and `TestQueryStreamCallbackAbort` joined them, from a scratch `rg.large` cluster
 in us-west-2 that ran `Redshift 1.0.635772` and is deleted. Beside the pin, only
-the release and the login name changed in the other six.
+the release and the login name changed in the other six. They were recorded
+again on 2027-01-02, with `TestDump` and a larger corpus, from a scratch
+`rg.large` cluster that ran `Redshift 1.0.613398` and is deleted.
 
 ## What is here, and what is missing
 
@@ -85,10 +87,10 @@ the release and the login name changed in the other six.
 | `Session.Query` (decode, limit, explain, `MaxResultBytes`, search path) | ported, recorded from a cluster |
 | `Execute` (one transaction, autocommit, `CreateDatabase`) | ported, recorded from a cluster |
 | `CountAffectedRows` | ported, recorded from a cluster |
-| `Dump` | **not implemented**: `catalog.DatabaseDefinition` exists, but `SyncDatabase` does not yet sync functions, procedures, MVs, or storage attributes |
-| tapes (`testdata/tapes`) | eight, recorded on 2026-12-17 and byte-identical across two recordings |
+| `Dump` | renders the synced metadata; recorded restoring into a cluster |
+| tapes (`testdata/tapes`) | nine, recorded on 2027-01-02 and byte-identical across two recordings |
 | sync goldens (`testdata/sync`) | `dev.json`, compared with `proto.Equal` |
-| `driver` row in `redshift/testdata/pins.tsv` | `aws:redshift:1.0.635772`, digest of `SELECT version()` |
+| `driver` row in `redshift/testdata/pins.tsv` | `aws:redshift:1.0.613398`, digest of `SELECT version()` |
 | live tests (`live_test.go`) | replay tapes with no credentials; record with `OMNI_RECORD=1` and `REDSHIFT_DSN` |
 
 The unit tests that do run without a server cover the connection configuration,
@@ -100,7 +102,7 @@ need nothing.
 ## Step 1 — the cluster
 
 Pin one dedicated, scratch-only cluster. The tests create temp tables, `Execute`
-writes, and a future dump will execute DDL, so it must be a cluster nobody else
+writes, and `TestDump` drops the corpus and restores it, so it must be a cluster nobody else
 uses. Either form works:
 
 - a provisioned cluster (`ra3.xlplus` is enough) with a database named
@@ -225,8 +227,10 @@ the reads, then the writes, then the estimate.
 
 The table names each test by what it records, which is the name it takes once it
 replays a tape. `live_test.go` holds `TestSyncDatabase`, `TestSyncInstance`,
-`TestQuery`, `TestExecute`, `TestExecuteCreateDatabase`, `TestCountAffectedRows`
-and `TestSyncDatabaseDatashare`, and the tapes are named for them.
+`TestQuery`, `TestExecute`, `TestExecuteCreateDatabase`, `TestCountAffectedRows`,
+`TestSyncDatabaseDatashare` and `TestDump`, and the tapes are named for them.
+`TestDump` replaces the corpus with its restored dump: record it last, and then
+drop `app` and `public.lookup` and load the corpus again before another recording.
 
 Recording commands, one test at a time so a failure is attributable. A `-run`
 pattern that matches nothing exits 0 and records nothing, which reads as a pass:
@@ -239,6 +243,7 @@ OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" go test ./redshift/driver/ -run '^Tes
 OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" go test ./redshift/driver/ -run '^TestExecuteCreateDatabase$' -count=1 -v
 OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" go test ./redshift/driver/ -run '^TestCountAffectedRows$' -count=1 -v
 OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" go test ./redshift/driver/ -run '^TestSyncDatabaseDatashare$' -count=1 -v
+OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" go test ./redshift/driver/ -run '^TestDump$' -count=1 -v
 ```
 
 Then record everything twice and require byte-identical tapes. Two runs of one
@@ -249,6 +254,8 @@ the tapes but not in a protojson golden, so compare the sync goldens as protos:
 go test -c -o /tmp/redshift-driver.test ./redshift/driver/
 OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" /tmp/redshift-driver.test -test.count=1
 sha256sum redshift/driver/testdata/tapes/*.tape > /tmp/redshift-tapes.a
+psql "$REDSHIFT_DSN" -c 'DROP SCHEMA app CASCADE' -c 'DROP TABLE public.lookup'
+psql "$REDSHIFT_DSN" -v ON_ERROR_STOP=1 -f redshift/driver/testdata/corpus.sql
 OMNI_RECORD=1 REDSHIFT_DSN="$REDSHIFT_DSN" /tmp/redshift-driver.test -test.count=1
 sha256sum redshift/driver/testdata/tapes/*.tape | diff /tmp/redshift-tapes.a -
 ```
@@ -269,12 +276,10 @@ because Step 2 produced no share.
 
 ## Step 7 — the dump
 
-`Dump` is not enabled on `redshift/driver` yet: although
-`redshift/catalog.DatabaseDefinition` renders synced snapshots (and is verified
-against `testdata/sync/dev.json` in `redshift/catalog/definition_test.go`),
-`SyncDatabase` does not yet query functions, procedures, materialized views, or
-storage options (`DISTSTYLE`/`DISTKEY`/`SORTKEY`/`ENCODE`), and changing `sync.go`
-queries requires re-recording `TestSyncDatabase.tape` against `REDSHIFT_DSN`.
+`TestDump` holds the dump of the corpus to `testdata/dump/dev.sql`, restores it
+over the dropped corpus, and requires the same metadata from a second sync. A
+view's definition is not compared: Redshift adds casts to one each time it states
+it from its own text.
 
 ## Step 8 — the parity harness
 
